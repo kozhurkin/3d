@@ -170,7 +170,7 @@ check('санузел: рамка левой стены, размеры с «П�
   assert.deepStrictEqual([fl.min, fl.max], [1200, 1900]);
   p.run('VS.bath.L=900'); assert.deepStrictEqual(p.run('VIEWS.bath.frame()').slice(2), [-200, 1200]);
   p.run('VS.bath.L=1900');
-  assert.deepStrictEqual(JSON.parse(storage.get('apt-view-bath-v1')), { Wm: 'auto', Wh: 100, L: 1900, sizes: true, fronts: 'closed', dims: true, walls: true });
+  assert.deepStrictEqual(JSON.parse(storage.get('apt-view-bath-v1')), { Wm: 'auto', Wh: 100, L: 1900, sizes: true, fronts: 'closed', dims: true, walls: true, xray: false });
   // the plan makes the niche wider: the frame, the partition, the cabinets and the panel follow
   p.run('setModel({bNiche:1350})'); p.tick();
   assert.deepStrictEqual(p.run(bathWalls).find((x) => x.id === 'bathStub').r, [-700, -600, 0, 550]);

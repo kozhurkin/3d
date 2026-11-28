@@ -1,5 +1,5 @@
-// шкафы санузла: по нише с «Планировки», сборка, пенал и отступ над инсталляцией, размер между полками (src/js/rooms/bath/cabinets.js)
-const { round, runPage, PAGES, check, slide, assert } = require('../harness');
+// шкафы санузла: по нише с «Планировки», сборка, пенал и отступ над инсталляцией, размер между полками, «Раскладка» и «Рентген» (src/js/rooms/bath/cabinets.js)
+const { round, matches, runPage, PAGES, check, slide, assert } = require('../harness');
 
 check('санузел: шкафы по нише с «Планировки»', () => {
   // the niche's width and depth, the ceiling, the riser box: the plan's; the module's own starting sizes are these too
@@ -226,4 +226,54 @@ check('санузел: выбранный цвет остаётся после �
   q('#b-resetDef').click();
   p = open();
   assert.deepStrictEqual(p.run(() => VS.bath.fin.front), { type: 'wood', decor: 'H1386' });
+});
+
+check('санузел: «Раскладка» — детали на полу по изделиям, остальное убрано, панель без лишнего; «Рентген»; повторное нажатие собирает', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const bp = p.document.querySelector('[data-panel="bath"]'), q = (s) => bp.querySelector(s), btn = q('#b-layout');
+  // what is on screen: the cabinets' own boards, the layout, the walls, the sanitary ware, the dimensions
+  const seen = () => p.run(() => {
+    const f = tt.fur('bath'), m = f.model, g = m.children.find((o) => o.userData.layout === true);
+    return { cab: m.children.filter((o) => o !== f.extra && o !== f.dims && o !== f.foot && o !== g).some((o) => o.visible), lay: !!g,
+      walls: wallGroup.visible, sani: f.extra.visible, dims: f.dims.visible };
+  });
+  // the heaps' names, how many boards lie, how many there are
+  const heaps = () => p.run(() => { const f = tt.fur('bath'), g = f.model.children.find((o) => o.userData.layout === true);
+    return [g.userData.labels.map((s) => s.userData.name), g.children.filter((o) => o.userData.lay).length, f.current.parts.length]; });
+  btn.click(); p.tick(100);
+  assert.deepStrictEqual(seen(), { cab: false, lay: true, walls: false, sani: false, dims: false });
+  let [names, n, all] = heaps();
+  assert.deepStrictEqual(names, ['Пенал, нижний корпус', 'Пенал, верхний корпус', 'Облицовка короба', 'Ниша над инсталляцией', 'Верхний шкаф']);
+  assert.strictEqual(n, all, 'every board');
+  // the plinths and the doors with their carcass, the cladding a heap of its own
+  const un = (ns) => p.run((ns) => Object.fromEntries(ns.map((nm) => [nm, [...new Set(tt.fur('bath').current.parts.filter((x) => x.name === nm).map((x) => x.u))]])), ns);
+  assert.deepStrictEqual(un(['Цоколь пенала', 'Цоколь пенала и короба (заподлицо с фасадами)', 'Фасад пенала', 'Облицовка короба, нижняя (фасад, глухой)',
+    'Бок ниши над инсталляцией', 'Фасад верхнего шкафа']), { 'Цоколь пенала': ['tallB'], 'Цоколь пенала и короба (заподлицо с фасадами)': ['tallB'],
+    'Фасад пенала': ['tallB', 'tallU'], 'Облицовка короба, нижняя (фасад, глухой)': ['clad'], 'Бок ниши над инсталляцией': ['niche'], 'Фасад верхнего шкафа': ['upper'] });
+  // the panel without what the layout has no use for
+  const off = (s) => matches(q(s), '[data-laid] .lay-off ' + s);
+  assert.deepStrictEqual([['[data-door]', '#b-tWall', '[data-wm]', '#bFrameL', '[data-cams]', '#wcs'].filter((s) => !off(s)),
+    ['#b-layout', '#b-xray', '[data-lay]', '#b-Hi', '#Laz'].filter(off)], [[], []]);
+  // the section at the riser box (layout 3): its carcasses, the door with the upper one
+  q('[data-for="LayT"][data-lay="3"]').click(); p.tick(100);
+  [names, n, all] = heaps();
+  assert.deepStrictEqual(names, ['Пенал, нижний корпус', 'Пенал, верхний корпус', 'Секция у короба, нижний корпус', 'Секция у короба, верхний корпус',
+    'Облицовка короба', 'Ниша над инсталляцией', 'Верхний шкаф']);
+  assert.strictEqual(n, all);
+  assert.deepStrictEqual(un(['Цоколь секции у короба', 'Фасад секции у короба']), { 'Цоколь секции у короба': ['secB'], 'Фасад секции у короба': ['secU'] });
+  // «Рентген»: every board see-through, laid out or on the spot; kept with the view
+  // the cabinets' own boards (not the sanitary ware's, the sink's cabinet's): any, how many solid, how many see-through
+  const see = () => p.run(() => { const f = tt.fur('bath'), bs = [], walk = (o) => { if (o === f.extra) return; if (o.userData.part && o.material) bs.push(o); o.children.forEach(walk); };
+    walk(f.model); const n = bs.filter((o) => o.userData.solid).length; return [bs.length > 0, bs.length - n, n]; });
+  q('#b-xray').click(); p.tick();
+  assert.deepStrictEqual([see().slice(0, 2), q('#b-xray').getAttribute('aria-pressed'), p.run(() => VS.bath.xray)], [[true, 0], 'true', true]);
+  // again: the cabinets come back, the panel whole; see-through still, until «Рентген» is off
+  btn.click(); p.tick(100);
+  assert.deepStrictEqual(seen(), { cab: true, lay: false, walls: true, sani: true, dims: true });
+  assert.deepStrictEqual([bp.hasAttribute('data-laid'), see().slice(0, 2)], [false, [true, 0]]);
+  q('#b-xray').click(); p.tick();
+  assert.strictEqual(see()[2], 0, 'solid again');
+  // the sanitary ware and the sink's cabinet stay as they are under «Рентген»
+  q('#b-xray').click(); p.tick();
+  assert.strictEqual(p.run(() => { let n = 0; const walk = (o) => { if (o.userData.solid) n++; o.children.forEach(walk); }; walk(tt.fur('bath').extra); return n; }), 0);
 });

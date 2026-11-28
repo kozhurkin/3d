@@ -22,7 +22,8 @@
      syncFlags(), onDoorMode(), panelText(),
      groups    — finish groups (default carcass, front), shown(g), matName(m) (null: the plain board), takeFin(sFIN, ok),
      finNowTail(), afterSyncFinish(),
-     view      {frame(show), fade, sun, defaults} */
+     view      {frame(show), fade, sun, defaults},
+     layout    {units()→[[u, the heap's name]], mid()→x mm} — «Раскладка» and «Рентген» (roomLayout, below) */
 
 // a box mesh in group g, from its corner coordinates (m)
 const boxIn=g=>(x0,x1,y0,y1,z0,z1,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=m.receiveShadow=true;g.add(m);return m;};
@@ -260,5 +261,144 @@ function roomKit(id,cfg){
   modelHooks.push(()=>{const was=JSON.stringify(P);cur=cfg.fromModel(want);if(JSON.stringify(P)!==was)dirty=true;else place();sync();});
 
   const finDesc=()=>{const fc=finName(FIN.carcass),ff=finName(FIN.front);return fc===ff?fc:`корпус — ${fc}; фасады — ${ff}`;};
+  if(cfg.layout)roomLayout(id,cfg);   // (its frame hook after the kit's: it hides what the kit shows)
   return {build,syncThick,syncIds,syncFinish,updatePanel,finDesc,keep};
+}
+
+/* ---------- «Раскладка»: a room's cabinet boards on the floor, as if laid out to be put together — each piece made and put up on its
+   own (the boards' u) a heap of its own, a little apart, in the order of cfg.layout.units(). Everything else goes away; the boards fly
+   down from where they stand and back. In room axes, LAY.z0 from the wall at z 0, the heaps' middle at cfg.layout.mid() ----------
+   mm: between the boards, between the heaps, from the wall; s: the flight, seconds; late: the last board starts this far into it;
+   see: how opaque a see-through board is; dim: the hovered board's dimension lines off its edges */
+const LAY={gap:40,apart:300,z0:100,s:1.4,late:.35,see:.5,dim:60};
+/* where each board lies: its biggest face down; a standing one as if the cabinet were tipped back — its bottom toward the viewer, its top
+   away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
+   deeper than the deepest board of the cabinet. → boards {p, o: its sides [away, across, up], L, B, t (their sizes), x, z — the
+   middle, mm}, heaps {name, x0, x1, z1}, box [x0, x1, z0, z1] */
+function layoutPlan(parts,units,mid){
+  const bs=parts.map(p=>{const d=[p.x1-p.x0,p.y1-p.y0,p.z1-p.z0],t=d.indexOf(Math.min(...d));
+    const o=t!==1?[1,t===0?2:0,t]:d[0]>=d[2]?[0,2,1]:[2,0,1];return {p,o,L:d[o[0]],B:d[o[1]],t:d[o[2]]};});
+  const deep=Math.max(...bs.map(b=>b.L)),boards=[],heaps=[];let x=0;
+  units.forEach(([u,name])=>{
+    const mine=bs.filter(b=>b.p.u===u).sort((a,b)=>b.L-a.L||b.B-a.B);if(!mine.length)return;
+    const cols=[];let x1=x,z1=0;
+    mine.forEach(b=>{
+      let c=cols.find(c=>c.w>=b.B&&c.d+LAY.gap+b.L<=deep);
+      if(!c){c={x:cols.length?x1+LAY.gap:x,w:b.B,d:-LAY.gap};cols.push(c);x1=c.x+c.w;}
+      b.x=c.x+b.B/2;b.z=LAY.z0+c.d+LAY.gap+b.L/2;c.d+=LAY.gap+b.L;z1=Math.max(z1,b.z+b.L/2);boards.push(b);
+    });
+    heaps.push({name,x0:x,x1,z1});x=x1+LAY.apart;
+  });
+  // the whole of it about mid
+  const dx=mid-(x-LAY.apart)/2;boards.forEach(b=>{b.x+=dx;});heaps.forEach(h=>{h.x0+=dx;h.x1+=dx;});
+  return {boards,heaps,box:[dx,x-LAY.apart+dx,LAY.z0,LAY.z0+deep]};
+}
+/* the dimension lines of a laid-out board: outside it, LAY.dim off its edges, at its top's height — the length by its left edge, the
+   width in front of it, each with extension lines from its corners (a little past the line); whole mm */
+function boardDims(m){
+  const L=m.userData.lay,b=m.userData.size,d=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1);
+  const x=L.to.x/MM,z=L.to.z/MM,x0=x-b.B/2,x1=x+b.B/2,z0=z-b.L/2,z1=z+b.L/2,y=b.t+2,o=LAY.dim,e=o+20;
+  const t=[b.L,b.B].map(v=>String(Math.round(v)));
+  roomDim(d,V(x0-o,y,z0),V(x0-o,y,z1),t[0],X);
+  roomDim(d,V(x0,y,z1+o),V(x1,y,z1+o),t[1],Z);
+  const ext=[[x0,z0,x0-e,z0],[x0,z1,x0-e,z1],[x0,z1,x0,z1+e],[x1,z1,x1,z1+e]].flatMap(([a,b,c,f])=>[V(a,y,b),V(c,y,f)]);
+  const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ext),roomDimMat);l.renderOrder=19;d.add(l);
+  d.userData.of=m;d.userData.texts=t;return d;
+}
+// a board see-through or back: its own copies of its finish (the boards of one finish share it), as clipped as they are
+function showThrough(m,on){
+  if(on){const cs=new Map();m.userData.solid=m.material;m.material=m.material.map(x=>{if(!cs.has(x)){const c=x.clone();
+    Object.assign(c,{clippingPlanes:x.clippingPlanes,transparent:true,opacity:LAY.see,depthWrite:false});cs.set(x,c);}return cs.get(x);});}
+  else if(m.userData.solid){new Set(m.material).forEach(c=>c.dispose());m.material=m.userData.solid;delete m.userData.solid;}
+}
+// a group's boards, however deep (not in skip: the room's extras — the sanitary ware, the sink's cabinet — are no boards of its cabinets)
+const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(o);o.children.forEach(c=>boardsIn(c,f,skip));};
+/* «Раскладка» and «Рентген» of room id (roomKit's cfg: panel, px, mats, origin, layout). The board under the cursor in the layout (once
+   every board lies) shows through — its holes, whichever face they are in — with its dimension lines; a finger: the board tapped. Off it,
+   or the layout going, it is as it was. «Рентген» (VS[id].xray, kept with the view): every board see-through, standing or laid out, in
+   the room's own view; the feet's pucks and pins stay as they are. The panel: buttons #px-layout, #px-xray; while laid out it has
+   data-laid, and what it has no use for (.lay-off: the fronts, the walls, the cameras, the walls' colour) hides */
+function roomLayout(id,cfg){
+  const {panel,mats}=cfg,pq=s=>panel.querySelector('#'+cfg.px+'-'+s),fur=()=>VIEWS[id].furniture();
+  const plan=()=>layoutPlan(fur().current.parts,cfg.layout.units(),cfg.layout.mid());
+  const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
+  // the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
+  function build(model){
+    const parts=fur().current.parts,g=new THREE.Group(),seed=partSeeder(),seeds=new Map(parts.map(p=>[p,seed(p)])),{boards,heaps}=plan();
+    g.userData.layout=true;g.userData.labels=[];
+    const V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),n=boards.length;
+    boards.forEach((b,i)=>{
+      const p=b.p,m=partMesh(p,mats,seeds.get(p));
+      // its sides turned: o[0] along z (a standing board's up away from the viewer: −z), o[1] across (x), o[2] up (y); a turn, not a
+      // mirror: the way across goes with the sides' order and the way along z
+      const o=b.o,sz=o[0]===1?-1:1,ax=[];ax[o[0]]=[0,0,sz];ax[o[2]]=[0,1,0];ax[o[1]]=[(((o[0]>o[1])+(o[0]>o[2])+(o[1]>o[2]))%2?-1:1)*sz,0,0];
+      const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...ax.map(a=>new THREE.Vector3(...a))));
+      m.userData.size={L:b.L,B:b.B,t:b.t};
+      m.userData.lay={from:V((p.x0+p.x1)/2,(p.y0+p.y1)/2,(p.z0+p.z1)/2),to:V(b.x,b.t/2,b.z),q,ax,k:i/n*LAY.late};   // k: when it starts
+      g.add(m);
+    });
+    // the heaps' names on the floor in front of them
+    heaps.forEach(h=>{const s=dimLabel(h.name,.12);s.userData.name=h.name;s.position.copy(V((h.x0+h.x1)/2,20,h.z1+170));s.visible=false;g.add(s);g.userData.labels.push(s);});
+    model.add(g);return g;
+  }
+  let on=false,lay=0,cam0=null;   // asked for, how far laid out (0…1), the camera before it
+  const smooth=e=>e*e*(3-2*e);
+  // the camera over the whole layout, a little from the front
+  function layCam(){
+    const {box:[x0,x1,z0,z1]}=plan(),[ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360),a=camera.aspect||1;
+    goal.theta=0;goal.phi=.62;goal.r=Math.max((x1-x0)*MM/2/(tv*a),(z1-z0)*MM*.7/tv)*1.2;
+    goalT.set(ox+(x0+x1)/2*MM,0,oz+(z0+z1)/2*MM);shortWay();
+  }
+  const pressed=v=>{pq('layout').setAttribute('aria-pressed',v);panel.toggleAttribute('data-laid',v);};
+  function setLayout(v){
+    if(v===on)return;on=v;pressed(v);
+    if(v){cam0={theta:goal.theta,phi:goal.phi,r:goal.r,t:goalT.clone()};layCam();}
+    else if(cam0){goal.theta=cam0.theta;goal.phi=cam0.phi;goal.r=cam0.r;goalT.copy(cam0.t);shortWay();cam0=null;}
+  }
+  // the cabinet itself in its group (not the extras, the dimensions, the footprint, the layout); back as «Фасады» has it
+  const ownParts=(m,f)=>m.children.filter(o=>o!==f.extra&&o!==f.dims&&o!==f.foot&&!o.userData.layout);
+  const putBack=(m,f)=>ownParts(m,f).forEach(o=>{o.visible=!o.userData.front||VS[id].fronts!=='hidden';});
+  // see-through as «Рентген» has it, and the board under the cursor
+  function syncSee(){
+    const f=fur(),m=f.model;if(!m)return;
+    const g=group(),hv=g&&g.userData.hover&&g.userData.hover.userData.of,xr=view===id&&!!VS[id].xray;
+    boardsIn(m,o=>{const v=xr||o===hv;if(v!==!!o.userData.solid)showThrough(o,v);},f.extra);
+  }
+  // the layout put away: its boards' own see-through copies of the finish first
+  const unlay=g=>{boardsIn(g,o=>{if(o.userData.solid)showThrough(o,false);});disposeGroup(g);};
+  function hover(e){
+    const g=group();if(!g)return;
+    const h=e&&lay>=1&&!ownMouse()?hitAt(e):null,m=h&&h.object.userData.lay?h.object:null,was=g.userData.hover;
+    if(was&&was.userData.of===m)return;
+    if(was){disposeGroup(was);g.userData.hover=null;}
+    if(m)g.add(g.userData.hover=boardDims(m));
+    syncSee();
+  }
+  // every frame, after the kit's: the boards on their way; while any is off its place, the cabinet, the walls and the rest are away
+  frameHooks.push(dt=>{
+    const f=fur(),m=f.model;if(!m)return;
+    let g=group();
+    syncSee();   // (a rebuilt cabinet, the boards just laid out too; nothing see-through away from its view)
+    if(view!==id){   // away from the room: put together at once
+      if(on){on=false;cam0=null;pressed(false);}
+      lay=0;if(g){hover(null);unlay(g);putBack(m,f);if(wallGroup)wallGroup.visible=true;}
+      return;
+    }
+    lay=reduce?(on?1:0):Math.max(0,Math.min(1,lay+(on?1:-1)*dt/LAY.s));
+    if(!lay){if(g){unlay(g);putBack(m,f);}return;}
+    if(!g)g=build(m);   // (a rebuilt cabinet: its new group)
+    ownParts(m,f).forEach(o=>{o.visible=false;});   // every frame: «Фасады» shows the fronts again
+    g.children.forEach(o=>{const L=o.userData.lay;if(!L)return;const e=smooth(Math.max(0,Math.min(1,(lay-L.k)/(1-LAY.late))));
+      o.position.copy(L.from).lerp(L.to,e);o.position.y+=Math.sin(Math.PI*e)*.3;o.quaternion.identity().slerp(L.q,e);});
+    const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>.95;});
+    if(g.userData.hover&&lay<1)hover(null);
+    fitLabels(g.userData.hover?ls.concat(g.userData.hover.children):ls);
+    [f.extra,f.dims,f.foot,wallGroup,doorGroup,arcs].forEach(o=>{if(o)o.visible=false;});
+  });
+  canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&!ptrs.size)hover(e);});
+  canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch')hover(e);});
+  canvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')hover(null);});
+  pq('layout').addEventListener('click',()=>setLayout(!on));
+  pq('xray').addEventListener('click',()=>{VS[id].xray=!VS[id].xray;saveView(id);pq('xray').setAttribute('aria-pressed',VS[id].xray);syncSee();});
+  pq('xray').setAttribute('aria-pressed',!!VS[id].xray);
 }

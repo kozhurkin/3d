@@ -349,7 +349,7 @@ check('прихожая: «Раскладка» — детали на полу �
   assert.strictEqual(btn.getAttribute('aria-pressed'), 'true');
   assert.deepStrictEqual(seen(), { cab: false, lay: true, walls: false, doors: false, box: false, dims: false });
   // the panel without what the layout has no use for: the fronts, the walls, the cameras, the walls' colour; the rest stays
-  const hp = p.document.querySelector('[data-panel="hall"]'), off = (s) => matches(hp.querySelector(s), '[data-lay] .lay-off ' + s);
+  const hp = p.document.querySelector('[data-panel="hall"]'), off = (s) => matches(hp.querySelector(s), '[data-laid] .lay-off ' + s);
   const gone = ['[data-door]', '#h-tDims', '#h-tWall', '[data-wm]', '#hWh', '#hFrameSd', '[data-cams]', '#wcs', '#wEdge'];
   const kept = ['#h-layout', '#h-xray', '#h-chips', '#h-tMezzOne', '#h-sizesBox', '#h-cut', '#Laz', '#wFly'];
   assert.deepStrictEqual([gone.filter((s) => !off(s)), kept.filter(off)], [[], []]);
@@ -428,7 +428,7 @@ check('прихожая: «Раскладка» — детали на полу �
   // away from the hall: put together at once, the button off
   p.run(() => showView('plan')); p.tick();
   assert.strictEqual(btn.getAttribute('aria-pressed'), 'false');
-  assert.strictEqual(hp.hasAttribute('data-lay'), false);
+  assert.strictEqual(hp.hasAttribute('data-laid'), false);
   assert.strictEqual(p.run(() => !!tt.fur('hall').model.children.find((o) => o.userData.layout === true)), false);
   assert.strictEqual(p.run(() => wallGroup.visible), true);
 });

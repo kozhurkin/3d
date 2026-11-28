@@ -254,8 +254,8 @@ function fittingMates(id,at,{n,m,thick}){
 const holeMat=new THREE.MeshBasicMaterial({color:0x000000});
 /* one board of a cabinet as a mesh, its middle at 0 (m): the finish on its faces, the end faces and their lines. seed: its grain
    (partSeeder). Its holes (p.holes: {at: the mouth's middle on a face, mm, room axes; ax: 'x'/'y'/'z' and s: ±1 — the way into the board;
-   d, depth, mm; through}) — dark cylinders as deep as they go, a hair out of the face (a through one: of both) so the mouth shows. buildParts places it; the hall's
-   «Раскладка» lays it on the floor */
+   d, depth, mm; through}) — dark cylinders as deep as they go, a hair out of the face (a through one: of both) so the mouth shows. buildParts places it; a room's
+   «Раскладка» (roomLayout) lays it on the floor */
 function partMesh(p,mats,seed){
   const sx=(p.x1-p.x0)*MM,sy=(p.y1-p.y0)*MM,sz=(p.z1-p.z0)*MM;
   const thin=[sx,sy,sz].indexOf(Math.min(sx,sy,sz)),cx=(p.x0+p.x1)/2*MM,cz=(p.z0+p.z1)/2*MM;

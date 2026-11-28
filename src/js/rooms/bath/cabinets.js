@@ -1,7 +1,9 @@
 /* ---------- parts (mm) ---------- */
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
-  const [parts,add]=partList(),W=p.W,H=p.H,RB=100,FL=p.Feet?10:0;   // FL: the tall cabinet sits on 10 mm feet
+  const [parts,put]=partList(),W=p.W,H=p.H,RB=100,FL=p.Feet?10:0;   // FL: the tall cabinet sits on 10 mm feet
+  // each board belongs to what is made and put up as one piece (u: «Раскладка»), the one set last
+  let u='';const add=(...a)=>{const o=put(...a);o.u=u;return o;};
   const zf=Math.max(p.Dt,p.Rz+TF), zc=zf-TF;   // front plane of the back run (tall cabinet + riser cladding)
   const xb=W, xa=W-Math.min(p.Wc,W-p.Rx);     // carcass at the right; cladding covers riser + filler on the left
   const pl=p.Pl, sp=p.Hi;   // door split follows the installation height
@@ -24,28 +26,28 @@ function computeParts(p){
     for(let i=1;i<=n;i++){const y=yd+T+i*st-T/2;add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,T,flush?zd:zd-20);}
   };
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
-  body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);
-  body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);
+  u='tallB';body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);
   const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf);
   if(pl>0){if(os)plinth(xa,W-G/2);else plinth(G/2,W-G/2);}   // with the section: the cladding goes down to the floor, no plinth under it
   // the tall cabinet's own plinth: across the front between its sides, under its bottom, the fronts' plinth fixed onto it
   if(pl>0)add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc);
+  u='tallU';body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.
   // Layout 2: both open, as deep as the run (flush with the cladding and the doors); the lower one has no top, the upper one's bottom closes it.
   // Layout 3: the upper one behind a door as the tall cabinet's (hinged at the riser box, opening away from the tall cabinet),
   // so the lower one has its own top (the upper one's bottom is behind the door)
   if(os){
     const shut=p.LayT===3;
-    if(pl>0)add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl-G/2,zc,zf);
+    u='secB';if(pl>0)add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl-G/2,zc,zf);
     body('нижнего корпуса секции у короба',xs,xa,FL,FL+pl,sp,zf,p.Nsb,{back:true,flush:true,lid:shut});
-    body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut});
+    u='secU';body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut});
     if(shut)add('Фасад секции у короба','front',xs+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L'});
   }
   // fronts: riser cladding (fixed, two panels; with the section: the lower one down to the floor) + 4 doors, split at the same height
   const xm=(xa+xb)/2;
-  [[FL+pl+G/2,sp-G/2,'нижняя'],[sp+G/2,H-G/2,'верхняя']].forEach(([y0,y1,nm])=>{
-    add('Облицовка короба, '+nm+' (фасад, глухой)','front',xc0,xc,os&&y0<sp?FL:y0,y1,zc,zf);
-    add('Фасад пенала','front',xa+G/2,xm-G/2,y0,y1,zc,zf,{hinge:'L'});
+  [[FL+pl+G/2,sp-G/2,'нижняя','tallB'],[sp+G/2,H-G/2,'верхняя','tallU']].forEach(([y0,y1,nm,un])=>{
+    u='clad';add('Облицовка короба, '+nm+' (фасад, глухой)','front',xc0,xc,os&&y0<sp?FL:y0,y1,zc,zf);
+    u=un;add('Фасад пенала','front',xa+G/2,xm-G/2,y0,y1,zc,zf,{hinge:'L'});
     add('Фасад пенала','front',xm+G/2,xb-G/2,y0,y1,zc,zf,{hinge:'R'});
   });
   // upper cabinet above the installation, along the left wall
@@ -53,6 +55,7 @@ function computeParts(p){
   p.Lt=Math.max(200,p.L-zf);   // installation run fills the rest of the left wall
   const L2=p.LayU===2,yb=L2?p.Hi:p.Hi+p.Gap,dc=p.Du-TF,z0=zf,z1=zf+p.Lt;
   // separate product: open niche box in the gap between the installation and the upper cabinet, with its own LDSP back
+  u='niche';
   if(!L2&&p.Gap>2*T+20){
     const dm=p.Dm||200;
     add('Бок ниши над инсталляцией','carcass',0,dm,p.Hi,yb,z0,z0+T);
@@ -61,6 +64,7 @@ function computeParts(p){
     add('Крышка ниши над инсталляцией','carcass',T,dm,yb-T,yb,z0+T,z1-T);
     add('Задняя стенка ниши над инсталляцией','carcass',0,T,p.Hi,yb,z0+T,z1-T);
   }
+  u='upper';
   if(H-yb>2*T+60){
     const dk=L2?p.Du:dc;   // inset doors: the boards go the whole depth, the doors sit in front of the shelves between them
     add('Бок верхнего шкафа','carcass',0,dk,yb,H,z0,z0+T);

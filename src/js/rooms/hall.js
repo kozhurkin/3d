@@ -41,7 +41,7 @@ let current=null;
 function computeParts(p){
   const [parts,put]=partList(), W=p.W, Dc=p.D-TF, Hb=p.H-p.Ht, FL=FEET;   // FL: floor-standing parts sit on the feet
   const xa=p.Gw, xb=W-p.Gw;   // the cabinet's outer faces, Gw in from the walls (x is from the left wall)
-  // each board belongs to what is made and put up as one piece (u): the columns, the mezzanine boxes (the hall's «Раскладка»)
+  // each board belongs to what is made and put up as one piece (u): the columns, the mezzanine boxes («Раскладка»)
   const unit=u=>(...a)=>{const o=put(...a);o.u=u;return o;};
   // a fitting of a board's end: its holes in the board (returned), its mates in the board «into» (FITTINGS)
   // (fittings stand at whole mm: n of them spread evenly from a to b, rounded)
@@ -267,143 +267,10 @@ function setCam(v){
   shortWay();
 }
 
-/* ---------- «Раскладка»: the cabinet's boards on the floor, as if laid out to be put together — each piece made and put up on
-   its own (the columns, the mezzanine boxes, each with the reveal's cladding it carries) a heap of its own, a little apart. Everything else goes away;
-   the boards fly down from where they stand and back. In hall axes, in front of the bearing wall, the hall's middle between the ends ---------- */
-/* mm: between the boards, between the heaps, from the bearing wall; s: the flight, seconds; late: the last board starts this far into it;
-   see: how opaque the board under the cursor is */
-const LAY={gap:40,apart:300,z0:100,s:1.4,late:.35,see:.5,dim:60};   // (dim: the hovered board's dimension lines off its edges, mm)
-const lUnits=()=>[['left','Левая стойка'],['right','Правая стойка'],['mezz',P.mezzOne?'Антресоль':'Антресоль большая'],
-  ['mezzR','Антресоль малая']];
-/* where each board lies: its biggest face down; a standing one as if the cabinet were tipped back — its bottom toward the viewer, its top
-   away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
-   deeper than the deepest board of the cabinet. → boards {p, o: its sides [away, across, up], L, B, t (their sizes), x, z — the
-   middle, mm}, heaps {name, x0, x1, z1}, box [x0, x1, z0, z1] */
-function layoutPlan(parts){
-  const bs=parts.map(p=>{const d=[p.x1-p.x0,p.y1-p.y0,p.z1-p.z0],t=d.indexOf(Math.min(...d));
-    const o=t!==1?[1,t===0?2:0,t]:d[0]>=d[2]?[0,2,1]:[2,0,1];return {p,o,L:d[o[0]],B:d[o[1]],t:d[o[2]]};});
-  const deep=Math.max(...bs.map(b=>b.L)),boards=[],heaps=[];let x=0;
-  lUnits().forEach(([u,name])=>{
-    const mine=bs.filter(b=>b.p.u===u).sort((a,b)=>b.L-a.L||b.B-a.B);if(!mine.length)return;
-    const cols=[];let x1=x,z1=0;
-    mine.forEach(b=>{
-      let c=cols.find(c=>c.w>=b.B&&c.d+LAY.gap+b.L<=deep);
-      if(!c){c={x:cols.length?x1+LAY.gap:x,w:b.B,d:-LAY.gap};cols.push(c);x1=c.x+c.w;}
-      b.x=c.x+b.B/2;b.z=LAY.z0+c.d+LAY.gap+b.L/2;c.d+=LAY.gap+b.L;z1=Math.max(z1,b.z+b.L/2);boards.push(b);
-    });
-    heaps.push({name,x0:x,x1,z1});x=x1+LAY.apart;
-  });
-  // the whole of it in the hall's middle
-  const dx=P.W/2-(x-LAY.apart)/2;boards.forEach(b=>{b.x+=dx;});heaps.forEach(h=>{h.x0+=dx;h.x1+=dx;});
-  return {boards,heaps,box:[dx,x-LAY.apart+dx,LAY.z0,LAY.z0+deep]};
-}
-// the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
-function buildLayout(model){
-  const g=new THREE.Group(),seed=partSeeder(),seeds=new Map(current.parts.map(p=>[p,seed(p)])),{boards,heaps}=layoutPlan(current.parts);
-  g.userData.layout=true;g.userData.labels=[];
-  const V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),n=boards.length;
-  boards.forEach((b,i)=>{
-    const p=b.p,m=partMesh(p,mats,seeds.get(p));
-    // its sides turned: o[0] along z (a standing board's up away from the viewer: −z), o[1] across (x), o[2] up (y); a turn, not a mirror:
-    // the way across goes with the sides' order and the way along z
-    const o=b.o,sz=o[0]===1?-1:1,ax=[];ax[o[0]]=[0,0,sz];ax[o[2]]=[0,1,0];ax[o[1]]=[(((o[0]>o[1])+(o[0]>o[2])+(o[1]>o[2]))%2?-1:1)*sz,0,0];
-    const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...ax.map(a=>new THREE.Vector3(...a))));
-    m.userData.size={L:b.L,B:b.B,t:b.t};
-    m.userData.lay={from:V((p.x0+p.x1)/2,(p.y0+p.y1)/2,(p.z0+p.z1)/2),to:V(b.x,b.t/2,b.z),q,ax,k:i/n*LAY.late};   // k: when it starts
-    g.add(m);
-  });
-  // the heaps' names on the floor in front of them
-  heaps.forEach(h=>{const s=dimLabel(h.name,.12);s.userData.name=h.name;s.position.copy(V((h.x0+h.x1)/2,20,h.z1+170));s.visible=false;g.add(s);g.userData.labels.push(s);});
-  model.add(g);return g;
-}
-let layOn=false,lay=0,layCam0=null;   // asked for, how far laid out (0…1), the camera before it
-const smooth=e=>e*e*(3-2*e);
-// the camera over the whole layout, a little from the front
-function layCam(){
-  const {box:[x0,x1,z0,z1]}=layoutPlan(current.parts),[ox,oz]=O().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360),a=camera.aspect||1;
-  goal.theta=0;goal.phi=.62;goal.r=Math.max((x1-x0)*MM/2/(tv*a),(z1-z0)*MM*.7/tv)*1.2;
-  goalT.set(ox+(x0+x1)/2*MM,0,oz+(z0+z1)/2*MM);shortWay();
-}
-// the button, and the panel without what the layout has no use for (the fronts, the walls, the cameras; the walls' colour)
-const layPressed=on=>{hq('#h-layout').setAttribute('aria-pressed',on);panel.toggleAttribute('data-lay',on);};
-function setLayout(on){
-  if(on===layOn)return;layOn=on;layPressed(on);
-  if(on){layCam0={theta:goal.theta,phi:goal.phi,r:goal.r,t:goalT.clone()};layCam();}
-  else if(layCam0){goal.theta=layCam0.theta;goal.phi=layCam0.phi;goal.r=layCam0.r;goalT.copy(layCam0.t);shortWay();layCam0=null;}
-}
-// the cabinet itself in its group (not the tool box, the dimensions, the footprint, the layout); back as «Фасады» has it
-const ownParts=(m,f)=>m.children.filter(o=>o!==f.extra&&o!==f.dims&&o!==f.foot&&!o.userData.layout);
-const putBack=(m,f)=>ownParts(m,f).forEach(o=>{o.visible=!o.userData.front||VS.hall.fronts!=='hidden';});
-// every frame, after the kit's: the boards on their way; while any is off its place, the cabinet, the walls and the rest are away
-function layFrame(dt){
-  const f=VIEWS.hall.furniture(),m=f.model;if(!m)return;
-  let g=m.children.find(o=>o.userData.layout===true);
-  syncSee();   // see-through as «Рентген» has it (a rebuilt cabinet, the boards just laid out too; nothing away from the hall)
-  if(view!=='hall'){   // away from the hall: put together at once
-    if(layOn){layOn=false;layCam0=null;layPressed(false);}
-    lay=0;if(g){layHover(null);unlay(g);putBack(m,f);if(wallGroup)wallGroup.visible=true;}
-    return;
-  }
-  lay=reduce?(layOn?1:0):Math.max(0,Math.min(1,lay+(layOn?1:-1)*dt/LAY.s));
-  if(!lay){if(g){unlay(g);putBack(m,f);}return;}
-  if(!g)g=buildLayout(m);   // (a rebuilt cabinet: its new group)
-  ownParts(m,f).forEach(o=>{o.visible=false;});   // every frame: «Фасады» shows the fronts again
-  g.children.forEach(o=>{const L=o.userData.lay;if(!L)return;const e=smooth(Math.max(0,Math.min(1,(lay-L.k)/(1-LAY.late))));
-    o.position.copy(L.from).lerp(L.to,e);o.position.y+=Math.sin(Math.PI*e)*.3;o.quaternion.identity().slerp(L.q,e);});
-  const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>.95;});
-  if(g.userData.hover&&lay<1)layHover(null);
-  fitLabels(g.userData.hover?ls.concat(g.userData.hover.children):ls);
-  [f.extra,f.dims,f.foot,wallGroup,doorGroup,arcs].forEach(o=>{if(o)o.visible=false;});
-}
-
 /* ---------- panel: what the cabinet has and its texts ---------- */
 const panel=document.querySelector('[data-panel="hall"]'),hq=s=>panel.querySelector(s);
 // the mezzanine in one box (stays through a reload)
 hq('#h-tMezzOne').addEventListener('change',e=>{P.mezzOne=e.target.checked;k.build();k.keep();});
-/* the board under the cursor in the layout (once every board lies): it shows through — its holes, whichever face they are in — and
-   its dimension lines are outside it, LAY.dim off its edges, at its top's height: the length by its left edge, the width in front of
-   it, each with extension lines from its corners (a little past the line); whole mm. A finger: the board tapped. Off it, or the layout
-   going, it is as it was (see-through still under «Рентген») */
-const layGroup=()=>{const m=VIEWS.hall.furniture().model;return m&&m.children.find(o=>o.userData.layout===true);};
-function boardDims(m){
-  const L=m.userData.lay,b=m.userData.size,d=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1);
-  const x=L.to.x/MM,z=L.to.z/MM,x0=x-b.B/2,x1=x+b.B/2,z0=z-b.L/2,z1=z+b.L/2,y=b.t+2,o=LAY.dim,e=o+20;
-  const t=[b.L,b.B].map(v=>String(Math.round(v)));
-  roomDim(d,V(x0-o,y,z0),V(x0-o,y,z1),t[0],X);
-  roomDim(d,V(x0,y,z1+o),V(x1,y,z1+o),t[1],Z);
-  const ext=[[x0,z0,x0-e,z0],[x0,z1,x0-e,z1],[x0,z1,x0,z1+e],[x1,z1,x1,z1+e]].flatMap(([a,b,c,f])=>[V(a,y,b),V(c,y,f)]);
-  const l=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ext),roomDimMat);l.renderOrder=19;d.add(l);
-  d.userData.of=m;d.userData.texts=t;return d;
-}
-// a board see-through or back: its own copies of its finish (the boards of one finish share it), as clipped as they are
-function showThrough(m,on){
-  if(on){const cs=new Map();m.userData.solid=m.material;m.material=m.material.map(x=>{if(!cs.has(x)){const c=x.clone();
-    Object.assign(c,{clippingPlanes:x.clippingPlanes,transparent:true,opacity:LAY.see,depthWrite:false});cs.set(x,c);}return cs.get(x);});}
-  else if(m.userData.solid){new Set(m.material).forEach(c=>c.dispose());m.material=m.userData.solid;delete m.userData.solid;}
-}
-/* «Рентген» (VS.hall.xray, kept with the view): every board of the cabinet see-through, standing or laid out, in the hall's own view;
-   and in the layout the board under the cursor. The feet's pucks and pins stay as they are */
-const boardsIn=(o,f)=>{if(o.userData.part&&o.material)f(o);o.children.forEach(c=>boardsIn(c,f));};   // (its boards, however deep)
-function syncSee(){
-  const m=VIEWS.hall.furniture().model;if(!m)return;
-  const g=layGroup(),hv=g&&g.userData.hover&&g.userData.hover.userData.of,xr=view==='hall'&&!!VS.hall.xray;
-  boardsIn(m,o=>{const on=xr||o===hv;if(on!==!!o.userData.solid)showThrough(o,on);});
-}
-// the layout put away: its boards' own see-through copies of the finish first
-const unlay=g=>{boardsIn(g,o=>{if(o.userData.solid)showThrough(o,false);});disposeGroup(g);};
-function layHover(e){
-  const g=layGroup();if(!g)return;
-  const h=e&&lay>=1&&!ownMouse()?hitAt(e):null,m=h&&h.object.userData.lay?h.object:null,was=g.userData.hover;
-  if(was&&was.userData.of===m)return;
-  if(was){disposeGroup(was);g.userData.hover=null;}
-  if(m)g.add(g.userData.hover=boardDims(m));
-  syncSee();
-}
-canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&!ptrs.size)layHover(e);});
-canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch')layHover(e);});
-canvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')layHover(null);});
-hq('#h-layout').addEventListener('click',()=>setLayout(!layOn));
-hq('#h-xray').addEventListener('click',()=>{VS.hall.xray=!VS.hall.xray;saveView('hall');hq('#h-xray').setAttribute('aria-pressed',VS.hall.xray);syncSee();});
 // what comes from the plan, the space between the shelves, the opening left between the columns
 function panelText(){
   // the hall from the plan; the cabinet's height under the ceiling; the false panel and the column as they are, Gw off the walls
@@ -433,6 +300,8 @@ const k=roomKit('hall',{
   walls:on=>{if(on&&VS.hall.walls===false){if(wallGroup)wallGroup.visible=false;doorGroup.visible=false;if(arcs)arcs.visible=false;}
     else if(on&&wallGroup)wallGroup.visible=true;},
   syncFlags:()=>{hq('#h-tMezzOne').checked=!!P.mezzOne;},
+  // «Раскладка»: the columns, the mezzanine boxes (each with the reveal's cladding it carries), in the hall's middle
+  layout:{units:()=>[['left','Левая стойка'],['right','Правая стойка'],['mezz',P.mezzOne?'Антресоль':'Антресоль большая'],['mezzR','Антресоль малая']],mid:()=>P.W/2},
   view:{
     // the bearing wall from the outer face of the left wall to the outer face of the right one, the side walls up to Sd from it
     frame:Sd=>{const [ox,oz]=O();return [ox-A.wt,ox+A.hallW+A.bear,oz-A.bear,oz+Sd];},
@@ -441,6 +310,4 @@ const k=roomKit('hall',{
     defaults:{Wm:'auto',Wh:100,Sd:650,sizes:true,fronts:'closed',dims:true,walls:true,xray:false}
   }
 });
-frameHooks.push(layFrame);   // after the kit's: it hides what the kit shows
-hq('#h-xray').setAttribute('aria-pressed',!!VS.hall.xray);
 })();

@@ -62,7 +62,8 @@ const lays=[...panel.querySelectorAll('[data-lay]')];
 lays.forEach(b=>b.addEventListener('click',()=>{P[b.dataset.for]=+b.dataset.lay;k.syncThick();k.build();k.keep();}));
 // the niche, the ceiling and the riser box (from the plan), the space between the shelves
 function panelText(){
-  bq('#b-W').textContent=P.W+' мм';bq('#b-L').textContent=P.L+' мм';bq('#b-H').textContent=A.H+' мм';bq('#b-Hc').textContent=P.H+' мм';bq('#b-R').textContent=`${P.Rx} × ${P.Rz} мм`;
+  [['W',P.W],['L',P.L],['H',A.H],['Hc',P.H]].forEach(([n,v])=>{bq('#b-'+n).textContent=v+' мм';});   // (H: the ceiling, Hc: the cabinets)
+  bq('#b-R').textContent=`${P.Rx} × ${P.Rz} мм`;
   bq('#bSub').textContent=`ниша ${P.W} × ${P.L} мм · потолок ${A.H} мм · `+k.finDesc();
   const fl=P.Feet?10:0,L2=P.LayU===2,yb=L2?P.Hi:P.Hi+P.Gap;
   /* the free height between neighbouring boards of a carcass (its bottom, shelves and top: from the top of one to the underside of the
@@ -104,9 +105,8 @@ const k=roomKit('bath',{
     sun:()=>{const [ox,oz]=O();return {x:(ox+A.bNiche/2)*MM,y:A.H/2*MM,z:oz*MM,half:3};},
     defaults:{Wm:'auto',Wh:100,L:1400,sizes:true,decor:true,fronts:'closed',dims:true,walls:true,xray:false}
   },
-  // «Раскладка»: each carcass of the tall cabinet and of the section with its fronts (and the riser cladding of its level), the niche,
-  // the upper cabinet, the riser cladding when there is no section;
-  // in two rows (in one it is too wide to see)
+  /* «Раскладка»: each carcass of the tall cabinet and of the section with its fronts (and the riser cladding of its level), the niche,
+     the upper cabinet, the riser cladding when there is no section; in two rows (in one it is too wide to see) */
   layout:{rows:2,units:()=>[['tallB','Пенал, нижний корпус'],['tallU','Пенал, верхний корпус'],['secB','Секция у короба, нижний корпус'],
     ['secU','Секция у короба, верхний корпус'],['clad','Облицовка короба'],['niche','Ниша над инсталляцией'],['upper','Шкаф над инсталляцией']],mid:()=>P.W/2}
 });

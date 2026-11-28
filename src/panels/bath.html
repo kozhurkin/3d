@@ -5,7 +5,11 @@
 
     <div>
       <h2>Вид</h2>
-      <div class="row" style="margin-top:0;grid-template-columns:1fr 1fr"><button class="btn" id="b-layout" aria-pressed="false" title="Детали шкафов разложены на полу по изделиям: корпуса пенала и секции, ниша, шкаф над инсталляцией, облицовка короба">Раскладка</button><button class="btn" id="b-xray" aria-pressed="false" title="Все детали шкафов полупрозрачные — и на месте, и в раскладке">Рентген</button></div>
+      <div class="row" style="margin-top:0;grid-template-columns:1fr 1fr">
+        <button class="btn" id="b-layout" aria-pressed="false"
+          title="Детали шкафов разложены на полу по изделиям: корпуса пенала и секции, ниша, шкаф над инсталляцией, облицовка короба">Раскладка</button>
+        <button class="btn" id="b-xray" aria-pressed="false" title="Все детали шкафов полупрозрачные — и на месте, и в раскладке">Рентген</button>
+      </div>
       <div class="lay-off">   <!-- not in «Раскладка»: the boards lie without the walls, the fronts are among them -->
       <h3>Фасады</h3>
       <div class="seg" role="group" aria-label="Фасады">
@@ -74,7 +78,8 @@
       <div class="field"><label for="b-Gc">До потолка</label><output data-p-out="Gc"></output><input type="range" id="b-Gc" data-p="Gc" min="0" max="10" step="1"></div>
       <div class="field"><label for="b-Gw">До стен</label><output data-p-out="Gw"></output><input type="range" id="b-Gw" data-p="Gw" min="0" max="10" step="1"></div>
       <div class="field"><label>Высота шкафов</label><output id="b-Hc"></output></div>
-      <p class="note" style="margin:0 0 10px">Шкафы не доходят до потолка и до боковых стен: пенал — до правой, облицовка короба — до левой, ниша и шкаф над инсталляцией — до торцевой стены ниши. К задней стене и к стене инсталляции шкафы крепятся вплотную.</p>
+      <p class="note" style="margin:0 0 10px">Шкафы не доходят до потолка и до боковых стен: пенал — до правой, облицовка короба — до левой,
+        ниша и шкаф над инсталляцией — до торцевой стены ниши. К задней стене и к стене инсталляции шкафы крепятся вплотную.</p>
     </div>
 
     <div>

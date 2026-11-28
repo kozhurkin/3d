@@ -36,7 +36,7 @@ check('перелёт «Планировка» → «Кухня»: стены, �
   // the sun's shadows close in on the kitchen, the camera is halfway
   const k = p.run('({s:presence("kitchen"), y:VIEWS.kitchen.furniture().model.position.y, sb:presence("bath"), yb:VIEWS.bath.furniture().model.position.y, sh:presence("hall"), half:sunHalf, theta:cam.theta, r:cam.r})');
   near(k.s, 1, 'kitchen presence'); near(k.y, 0, 'kitchen on the floor'); near(k.half, 3.8, 'shadow box');
-  near(k.sb, 0.5, 'bathroom presence'); near(k.yb, -2.695 / 2, 'bathroom below the floor (its cabinets 2595)'); near(k.sh, 0.5, 'hall presence');
+  near(k.sb, 0.5, 'bathroom presence'); near(k.yb, -1.35, 'bathroom below the floor'); near(k.sh, 0.5, 'hall presence');
   near(k.theta, (c0.theta + g.theta) / 2, 'camera angle'); near(k.r, (c0.r + g.r) / 2, 'camera distance');
   inset().forEach((v, i) => near(v, (b0[i] + bT[i]) / 2, 'the mini view halfway'));
   p.tick(24, 16.67);   // ≈ 0.97 of the flight: the leaving walls are below 1 cm

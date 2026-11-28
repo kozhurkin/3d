@@ -16,23 +16,23 @@ check('прихожая: несущая стена с входной дверь�
   assert.strictEqual(hp.hidden, false);
   assert.ok(matches(p.document.getElementById('shared'), '[data-panel="hall"] #shared'), 'light and wall colour moved to the hall');
   assert.strictEqual(hq('#hFrameSdOut').textContent, 650);
-  assert.strictEqual(hq('#hSub').textContent, '1190 × 2595 × 400 мм · Базовый коричневый декор');
+  assert.strictEqual(hq('#hSub').textContent, '1200 × 2600 × 400 мм · Базовый коричневый декор');
   // the opening left between the claddings
   assert.strictEqual(hq('#h-chips').innerHTML, '<span class="chip">ширина 860 мм</span><span class="chip">высота 2000 мм</span>');
   // camera: «3/4» on the first visit at the cabinet; the mezzanine; the sun over the middle of the cabinet
-  assert.deepStrictEqual(vec(p, 'goalT'), [0.6, 1.2975, 0.16]);
+  assert.deepStrictEqual(vec(p, 'goalT'), [0.6, 1.3, 0.16]);
   hq('[data-cam="mezz"]').click();
-  assert.deepStrictEqual(vec(p, 'goalT'), [0.6, 2.2975, 0.2]);
-  assert.deepStrictEqual([...vec(p, 'VIEWS.hall.sun()'), p.run('sunHalf')], [0.6, 1.2975, 0, 3]);
+  assert.deepStrictEqual(vec(p, 'goalT'), [0.6, 2.3, 0.2]);
+  assert.deepStrictEqual([...vec(p, 'VIEWS.hall.sun()'), p.run('sunHalf')], [0.6, 1.3, 0, 3]);
 });
 
 check('прихожая: шкаф по стенам и проёму с «Планировки»', () => {
   // its width is the hall's, the false panel and the column reach the opening's sides (54…946, the cladding 16 into it), the mezzanine
-  // sits on the opening's top (2016 less the cladding: 2595 − 2000, the cabinet 5 under the ceiling)
+  // sits on the opening's top (2016 less the cladding: 2600 − 2000, the cabinet up to the ceiling: no gaps to start with)
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
-  assert.deepStrictEqual(p.run('(f=>[f.P.W,f.P.Lw,f.P.Rw,f.P.Ht,f.P.Rv,f.current.parts.length])(VIEWS.hall.furniture())'), [1200, 70, 270, 595, 100, 37]);
+  assert.deepStrictEqual(p.run('(f=>[f.P.W,f.P.Lw,f.P.Rw,f.P.Ht,f.P.Rv,f.current.parts.length])(VIEWS.hall.furniture())'), [1200, 70, 270, 600, 100, 37]);
   // the module's own starting sizes are these too
-  assert.match(PAGES.app.slice(PAGES.app.indexOf('«Прихожая» view')), /^const P=\{W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,/m);
+  assert.match(PAGES.app.slice(PAGES.app.indexOf('«Прихожая» view')), /^const P=\{W:1200,H:2600,Gc:0,Gw:0,D:400,Ht:600,Lw:70,Rw:270,/m);
 });
 
 check('прихожая: шкаф-портал собирается, «Состав» и размеры его меняют, проём остаётся', () => {
@@ -44,14 +44,14 @@ check('прихожая: шкаф-портал собирается, «Сост�
   assert.deepStrictEqual([r.doors, r.parts.length, r.visible], [nDoors, 37, true], 'built on screen, every door on a hinge');
   assert.strictEqual(nDoors, 3, 'three mezzanine doors');
   // the panel: what comes from the plan, the cabinet sizes, the space between the shelves
-  assert.deepStrictEqual(['W', 'Hc', 'Rv', 'Ht', 'Lw', 'Rw'].map((k) => hq('#h-' + k).textContent), ['1200 мм', '2600 мм', '100 мм', '595 мм', '65 мм', '265 мм']);
+  assert.deepStrictEqual(['W', 'Hc', 'Rv', 'Ht', 'Lw', 'Rw'].map((k) => hq('#h-' + k).textContent), ['1200 мм', '2600 мм', '100 мм', '600 мм', '70 мм', '270 мм']);
   assert.strictEqual(hq('#h-shelfGap').textContent, 'Между полками 299–300 мм · секций 6');
   assert.strictEqual(hq('#h-sizesBox').open, true, 'the sizes are open');
   /* the gaps to the ceiling and to the side walls, 0…10: the height is the ceiling's less its gap, the width the hall's less two;
      a value past them comes within */
   const gap = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
   assert.deepStrictEqual(['Gc', 'Gw'].map((k) => ['min', 'max'].map((a) => hq(`[data-p="${k}"]`).getAttribute(a))), [['0', '10'], ['0', '10']]);
-  assert.strictEqual(hq('#h-H').textContent, '2595 мм');
+  assert.strictEqual(hq('#h-H').textContent, '2600 мм', 'no gaps to start with');
   gap('Gc', 10); r = h(); assert.deepStrictEqual([r.P.H, r.P.Ht, hq('#h-H').textContent], [2590, 590, '2590 мм']);
   gap('Gc', 0); r = h(); assert.deepStrictEqual([r.P.H, r.P.Ht], [2600, 600]);
   gap('Gc', 30); r = h(); assert.deepStrictEqual([r.P.Gc, r.P.H], [10, 2590]);
@@ -60,7 +60,7 @@ check('прихожая: шкаф-портал собирается, «Сост�
   assert.deepStrictEqual(p.run(() => { const ps = tt.fur('hall').current.parts; return [Math.min(...ps.map((q) => q.x0)), Math.max(...ps.map((q) => q.x1))]; }), [0, 1200]);
   gap('Gw', 10); assert.match(hq('#hSub').textContent, /^1180 × 2590 × 400 мм/);
   gap('Gw', -3); assert.strictEqual(h().P.Gw, 0);
-  gap('Gc', 5); gap('Gw', 5);
+  gap('Gc', 5); gap('Gw', 5);   // (5 for what follows)
   // the carcass 16, always: no switch for it (the fronts' thickness has one)
   assert.deepStrictEqual([hq('[data-for="T"]'), !!hq('[data-for="TF"]'), 'T' in h().P], [null, true, false]);
   r = h();
@@ -93,8 +93,9 @@ check('прихожая: шкаф-портал собирается, «Сост�
   assert.deepStrictEqual(mz(), two);
 });
 
-check('прихожая: шкаф целиком — корпуса и фасады — в 5 мм от боковых стен и от потолка', () => {
+check('прихожая: шкаф целиком — корпуса и фасады — в зазоре от боковых стен и от потолка (5 мм)', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  ['Gc', 'Gw'].forEach((k) => { const e = p.document.querySelector(`[data-panel="hall"] [data-p="${k}"]`); e.value = '5'; e.dispatch('input'); });
   // the carcasses' and the fronts' outer box, hall mm: [x0, x1, top]; then the false panel and the column below the mezzanine
   const box = () => p.run(() => {
     const ps = tt.fur('hall').current.parts;
@@ -133,7 +134,7 @@ check('прихожая: без «Шкафов» на плане — тольк�
   assert.strictEqual(p.run('VIEWS.hall.furniture().model'), null, 'not built while the hall is not in the scene');
   p.run('showView("hall")'); p.tick(25, 17);
   const m = p.run('(f=>({y:f.model.position.y, s:presence("hall")}))(VIEWS.hall.furniture())');
-  near(m.s, 0.5, 'halfway'); near(m.y, -1.3475, 'halfway up out of the floor');   // half the cabinet's 2595
+  near(m.s, 0.5, 'halfway'); near(m.y, -1.35, 'halfway up out of the floor');   // half the cabinet's 2600
   p.fly();
   assert.deepStrictEqual(p.run('(f=>[f.model.visible, f.model.position.y])(VIEWS.hall.furniture())'), [true, 0]);
   p.run('showView("plan")'); p.fly();
@@ -141,7 +142,7 @@ check('прихожая: без «Шкафов» на плане — тольк�
   // a lower ceiling takes the cabinet down with it
   p.run('setModel({H:2500})'); p.tick();
   p.run('showView("hall")'); p.fly();
-  assert.deepStrictEqual(p.run('(f=>[f.P.H, f.P.Ht])(VIEWS.hall.furniture())'), [2495, 495]);
+  assert.deepStrictEqual(p.run('(f=>[f.P.H, f.P.Ht])(VIEWS.hall.furniture())'), [2500, 500]);
   assert.strictEqual(p.document.getElementById('h-Hc').textContent, '2500 мм');
 });
 
@@ -191,12 +192,12 @@ check('прихожая: отделка, фасады, «Стены и двер�
   p = runPage(PAGES.app, { storage, parentWin: { appView: 'hall' } }); p.tick();
   hp = p.document.querySelector('[data-panel="hall"]');
   assert.deepStrictEqual(p.run('(f=>[f.P.H,f.P.Ht,f.P.Lw])(VIEWS.hall.furniture())'), [2590, 590, 70]);
-  assert.match(sub(), /^1190 × 2590 × 400 мм · Дуб Чарльстон тёмно-коричневый/);
+  assert.match(sub(), /^1200 × 2590 × 400 мм · Дуб Чарльстон тёмно-коричневый/);
   assert.deepStrictEqual(pressed(), ['hidden'], 'the view remembers the fronts taken off');
   hq('#h-resetDef').click();
-  assert.deepStrictEqual(p.run('(f=>[f.P.H,f.P.Ht])(VIEWS.hall.furniture())'), [2595, 595]);
+  assert.deepStrictEqual(p.run('(f=>[f.P.H,f.P.Ht])(VIEWS.hall.furniture())'), [2600, 600]);
   assert.ok(!storage.has('apt-hall-v2'));
-  assert.strictEqual(sub(), '1190 × 2595 × 400 мм · Базовый коричневый декор');
+  assert.strictEqual(sub(), '1200 × 2600 × 400 мм · Базовый коричневый декор');
 });
 
 check('прихожая: шкаф следует проёму с «Планировки», откос — размер двери, рамка боковых стен', () => {
@@ -204,7 +205,7 @@ check('прихожая: шкаф следует проёму с «Планир�
   const p = runPage(PAGES.app, { storage, parentWin: { appView: 'plan' } }); p.tick();
   // the opening moves and grows on the plan: the false panel and the column reach its sides, the mezzanine sits on its top
   p.run('setModel({eD0:150, eD1:1000, eDH:2100})'); p.tick();
-  assert.deepStrictEqual(p.run('(f=>[f.P.Lw,f.P.Rw,f.P.Ht])(VIEWS.hall.furniture())'), [166, 216, 511]);
+  assert.deepStrictEqual(p.run('(f=>[f.P.Lw,f.P.Rw,f.P.Ht])(VIEWS.hall.furniture())'), [166, 216, 516]);
   // the door frame sits as deep as the reveal; the plan's slider stops where the 70 mm frame leaves the 200 mm wall
   slide(p, 'eRv', 300); p.tick();
   assert.strictEqual(p.run('A.eRv'), 130);
@@ -241,17 +242,17 @@ check('прихожая: размеры шкафа — внутри прихож
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   // each line's label (in its middle), hall mm
   const ds = p.run(`VIEWS.hall.furniture().dims.children.slice(0,16).filter((o,i)=>i%2).map(s=>[s.position.x,s.position.y,s.position.z].map(v=>Math.round(v/MM)))`);
-  const W = 1200, H = 2595, D = 400, z = D + 60, r = Math.round;   // the cabinet 5 under the ceiling
+  const W = 1200, H = 2600, D = 400, z = D + 60, r = Math.round;   // the cabinet up to the ceiling (no gaps)
   // nothing past the cabinet's sides (0 and W: the walls)
   ds.forEach((q) => assert.ok(q[0] >= 0 && q[0] <= W, 'inside the hall: ' + q));
   // the height by the right wall, the mezzanine's by the left one, 60 in; the depth over the top by the right wall
   assert.deepStrictEqual(ds[1], [W - 60, r(H / 2), z]);
   assert.deepStrictEqual(ds[2], [60, r((2000 + H) / 2), z], 'from the mezzanine\'s bottom (the opening\'s top less its cladding)');
   assert.deepStrictEqual(ds[7], [W - 60, H + 140, D / 2]);
-  // the cabinet's width over it, 5 off each wall
+  // the cabinet's width over it, wall to wall
   assert.deepStrictEqual(ds[0], [W / 2, H + 140, z]);
-  // at 260: the left column 65 (5 off the wall), the opening between the claddings 860, the right column 265 — end to end
-  assert.deepStrictEqual([3, 4, 5].map((i) => ds[i]), [[r(37.5), 260, z], [70 + 430, 260, z], [r(W - 5 - 132.5), 260, z]]);
+  // at 260: the left column 70, the opening between the claddings 860, the right column 270 — end to end
+  assert.deepStrictEqual([3, 4, 5].map((i) => ds[i]), [[35, 260, z], [70 + 430, 260, z], [W - 135, 260, z]]);
   assert.deepStrictEqual(p.run('VIEWS.hall.furniture().P.Lw + 860 + VIEWS.hall.furniture().P.Rw'), W);
 });
 
@@ -263,15 +264,15 @@ check('прихожая: размер между полками — в прав�
   // where each stands, hall mm: the middle of the width and depth its boards share
   const at = () => p.run(`${f}.dims.children.slice(16).filter((o,i)=>i%2).map(s=>[s.position.x,s.position.y,s.position.z].map(v=>Math.round(v/MM)))`);
   // the column; the mezzanine's central and right boxes, under their shelf
-  assert.deepStrictEqual(gaps(), ['300', '274', '274']);
-  assert.deepStrictEqual(at(), [[1055, 887, 200], [468, 2153, 182], [1063, 2153, 182]]);
+  assert.deepStrictEqual(gaps(), ['300', '276', '276']);
+  assert.deepStrictEqual(at(), [[1057, 887, 200], [465, 2154, 182], [1065, 2154, 182]]);
   assert.deepStrictEqual(p.run(`(d=>d.children.map(o=>o.material.depthTest===true))(${f}.dims)`), [...Array(16).fill(false), ...Array(6).fill(true)]);
   // the mezzanine in one box: its sections, on either side of the partition
   const one = hq('#h-tMezzOne'); one.checked = true; one.dispatch('change');
-  assert.deepStrictEqual(gaps(), ['300', '274', '274']);
-  assert.deepStrictEqual(at().slice(1), [[472, 2153, 182], [1059, 2153, 182]]);
+  assert.deepStrictEqual(gaps(), ['300', '276', '276']);
+  assert.deepStrictEqual(at().slice(1), [[469, 2154, 182], [1061, 2154, 182]]);
   const n = hq('[data-p="N"]'); n.value = '2'; n.dispatch('input');
-  assert.deepStrictEqual(gaps(), ['616', '274', '274']);
+  assert.deepStrictEqual(gaps(), ['616', '276', '276']);
 });
 
 check('прихожая: ящик для инструмента STANLEY FatMax на полу в углу у прохода на кухню — 662 × 293 × 295, в своей вкладке, когда рамка дошла до него, едет за стеной', () => {
@@ -686,16 +687,16 @@ check('прихожая: левая стойка — три ребра на шк
       // in the scene: a dark cylinder for each hole of the column's board
       meshes: tt.meshes(f.model, (q) => q.holes && /левой фальш-панели|Левая фальш-панель/.test(q.name)).map((m) => m.children.filter((o) => o.userData.hole).length) };
   });
-  const { T, Lw, Dc, Hb, FL } = r, xs = Lw - T, xm = Math.round((5 + xs) / 2), ys = [FL, Math.round((FL + Hb - T) / 2), Hb - T];
+  const { T, Lw, Dc, Hb, FL } = r, xs = Lw - T, xm = Math.round(xs / 2), ys = [FL, Math.round((FL + Hb - T) / 2), Hb - T];
   // the side lines the opening's reveal too: from the door frame (Rv into the opening) to the front, on the feet; no board of its own
   assert.deepStrictEqual(p.run(() => tt.box(tt.fur('hall').current.parts.filter((q) => /^Бок левой/.test(q.name)), 'xzy')), [xs, Lw, -100, Dc, FL, Hb]);
   assert.ok(!p.run(() => tt.fur('hall').current.parts.some((q) => q.name === 'Обрамление откоса левое')));
-  /* between the wall (5 mm off it) and the side, the whole depth: at the bottom (on the feet), in the middle, at the top; the middle one
+  /* between the wall (no gap to start with) and the side, the whole depth: at the bottom (on the feet), in the middle, at the top; the middle one
      in front of the back post (by the bearing wall, from the bottom rib to the top one, as wide as they are) */
   const z0 = [0, T, 0];
   assert.deepStrictEqual(r.ribs.map((q) => [q.name, q.box]),
-    ['нижнее', 'среднее', 'верхнее'].map((n, i) => ['Ребро левой фальш-панели — ' + n, [5, xs, ys[i], ys[i] + T, z0[i], Dc]]));
-  assert.deepStrictEqual(r.post.box, [5, xs, FL + T, Hb - T, 0, T]);
+    ['нижнее', 'среднее', 'верхнее'].map((n, i) => ['Ребро левой фальш-панели — ' + n, [0, xs, ys[i], ys[i] + T, z0[i], Dc]]));
+  assert.deepStrictEqual(r.post.box, [0, xs, FL + T, Hb - T, 0, T]);
   // Ø8 × 22 in the rib, 100 from its ends; Ø8 × 13 in the side (from its inner face) and in the front (from its back)
   const d = (at, ax, s, depth) => ({ k: 'dowel', at, ax, s, d: 8, depth });
   const cf = (at, ax, s) => ({ k: 'confirmat', at, ax, s, d: 5, depth: 40 }), thru = (at, ax, s) => ({ k: 'confirmat', at, ax, s, d: 8, depth: T, through: true });
@@ -728,7 +729,7 @@ check('прихожая: крепёж правой стойки — шканты
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const r = p.run(() => {
     const f = tt.fur('hall'), ps = f.current.parts.filter((q) => /правой колонны/.test(q.name) && /^(Дно|Полка|Крышка|Цоколь)/.test(q.name));
-    return { T: 16, rx: f.P.W - f.P.Rw, xb: f.P.W - 5, Dc: f.current.Dc, N: f.P.N,
+    return { T: 16, rx: f.P.W - f.P.Rw, xb: f.P.W - f.P.Gw, Dc: f.current.Dc, N: f.P.N,
       parts: ps.map((q) => ({ name: q.name, y: q.y0, holes: q.holes || [] })),
       // in the scene: a dark cylinder for each hole of the column's board
       meshes: tt.meshes(f.model, (q) => q.holes && /правой колонны/.test(q.name)).map((m) => m.children.filter((o) => o.userData.hole).length) };

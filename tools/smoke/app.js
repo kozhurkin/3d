@@ -485,8 +485,7 @@ check('«Планировка»: «Резать шкафы по стенам» (
   p.run('showView("kitchen")'); p.tick(25, 17);
   const c = cut('kitchen'); near(c[0], 2.65 / 2, 'the kitchen halfway up'); near(c[2], 0.5, 'its footprint');
   const b = p.run('(f=>[f.clip[1].constant, f.model.position.y, f.foot.material.opacity, f.foot.position.y+f.model.position.y])(VIEWS.bath.furniture())');
-  // (the bathroom's cabinets 2595 high: 5 under the ceiling)
-  near(b[1], -2.695 / 2, 'the bathroom halfway down'); near(b[0], b[1], 'cut at the floor, going down with it');
+  near(b[1], -1.35, 'the bathroom halfway down'); near(b[0], b[1], 'cut at the floor, going down with it');
   near(b[2], 0.5, 'its footprint fades'); near(b[3], 0.003, 'on the floor');
   p.fly();
   assert.deepStrictEqual(cut('kitchen').slice(1), [false, 0]); near(cut('kitchen')[0], 2.65, 'whole in its own view');

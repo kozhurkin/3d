@@ -22,10 +22,10 @@ check('санузел: стены ниши, обрезанные рамкой', 
   assert.ok(matches(p.document.getElementById('shared'), '[data-panel="bath"] #shared'), 'light and wall colour moved to the bathroom');
   assert.strictEqual(bq('#bFrameLOut').textContent, 1400);
   assert.strictEqual(bq('#bSub').textContent, 'ниша 1250 × 1100 мм · потолок 2600 мм · корпус — Диамант серый U963 ST9; фасады — Базовый коричневый декор');
-  // camera: «3/4» on the first visit, at the bathroom's cabinets (half their height: 5 under the ceiling); the sun over the back wall
-  assert.deepStrictEqual(vec(p, 'goalT'), [-1.425, 1.2975, 0.55]);
+  // camera: «3/4» on the first visit, at the bathroom's cabinets (half their height); the sun over the back wall
+  assert.deepStrictEqual(vec(p, 'goalT'), [-1.425, 1.3, 0.55]);
   bq('[data-cam="tall"]').click();
-  assert.deepStrictEqual(vec(p, 'goalT'), [-1.3, 1.2975, 0.15]);
+  assert.deepStrictEqual(vec(p, 'goalT'), [-1.3, 1.3, 0.15]);
   assert.deepStrictEqual([...vec(p, 'VIEWS.bath.sun()'), p.run('sunHalf')], [-1.425, 1.3, 0, 3]);
 });
 
@@ -138,16 +138,16 @@ check('санузел: без «Шкафов» на плане — только 
   assert.strictEqual(p.run('tt.fur("bath").model'), null, 'not built while the bathroom is not in the scene');
   p.run('showView("bath")'); p.tick(25, 17);
   const m = p.run('(f=>({y:f.model.position.y, s:presence("bath")}))(tt.fur("bath"))');
-  near(m.s, 0.5, 'halfway'); near(m.y, -1.3475, 'halfway up out of the floor');   // half the cabinets' 2595
+  near(m.s, 0.5, 'halfway'); near(m.y, -1.35, 'halfway up out of the floor');   // half the cabinets' 2600
   p.fly();
   assert.deepStrictEqual(p.run('(f=>[f.model.visible, f.model.position.y])(tt.fur("bath"))'), [true, 0]);
   p.run('showView("plan")'); p.fly();
   assert.strictEqual(p.run('tt.fur("bath").model.visible'), false, 'hidden on the plan');
   p.run('setModel({bL:1200, H:2700})'); p.tick();
   p.run('showView("bath")'); p.fly();
-  // the installation fills the rest of the left wall: 1200 − 300 = 900; the cabinets 5 under the higher ceiling
-  assert.deepStrictEqual(p.run('(f=>[f.P.L, f.P.H, f.P.Lt])(tt.fur("bath"))'), [1200, 2695, 900]);
-  assert.deepStrictEqual(['b-H', 'b-Hc'].map((id) => p.document.getElementById(id).textContent), ['2700 мм', '2695 мм']);
+  // the installation fills the rest of the left wall: 1200 − 300 = 900; the cabinets up to the higher ceiling
+  assert.deepStrictEqual(p.run('(f=>[f.P.L, f.P.H, f.P.Lt])(tt.fur("bath"))'), [1200, 2700, 900]);
+  assert.deepStrictEqual(['b-H', 'b-Hc'].map((id) => p.document.getElementById(id).textContent), ['2700 мм', '2700 мм']);
 });
 
 check('санузел: рамка левой стены, размеры с «Планировки», перелёт', () => {

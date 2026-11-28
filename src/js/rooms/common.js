@@ -25,7 +25,7 @@
      view      {frame(show), fade, sun, defaults},
      layout    {units()→[[u, the heap's name]], mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below) */
 
-/* a cabinet's gaps (P.Gc, P.Gw: panel sliders), 0…GAP_MAX mm: the cabinet (carcasses and fronts) this far under the ceiling and off the
+/* a cabinet's gaps (P.Gc, P.Gw: panel sliders; 0 to start with), 0…GAP_MAX mm: the cabinet (carcasses and fronts) this far under the ceiling and off the
    side walls — walls and ceiling aren't true, a cabinet goes in past what juts out and its doors open clear of the ceiling. The ceiling is
    the plan's, the cabinet's height what is left under it */
 const GAP_MAX=10;

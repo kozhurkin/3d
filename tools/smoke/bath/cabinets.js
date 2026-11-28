@@ -243,7 +243,7 @@ check('санузел: «Раскладка» — детали на полу п�
   btn.click(); p.tick(100);
   assert.deepStrictEqual(seen(), { cab: false, lay: true, walls: false, sani: false, dims: false });
   let [names, n, all] = heaps();
-  assert.deepStrictEqual(names, ['Пенал, нижний корпус', 'Пенал, верхний корпус', 'Облицовка короба', 'Ниша над инсталляцией', 'Верхний шкаф']);
+  assert.deepStrictEqual(names, ['Пенал, нижний корпус', 'Пенал, верхний корпус', 'Облицовка короба', 'Ниша над инсталляцией', 'Шкаф над инсталляцией']);
   assert.strictEqual(n, all, 'every board');
   /* in two rows: the heaps' names (on the floor in front of each) by the row they are in — the back one by the wall, the front one
      past the back row's deepest heap and LAY.row (450) */
@@ -252,8 +252,8 @@ check('санузел: «Раскладка» — детали на полу п�
     const zs = [...new Set(hs.map((h) => h[1]))].sort((a, b) => a - b), gaps = zs.slice(1).map((z, i) => z - zs[i]), cut = zs[gaps.indexOf(Math.max(...gaps)) + 1];
     return [hs.filter((h) => h[1] < cut).map((h) => h[0]), hs.filter((h) => h[1] >= cut).map((h) => h[0])];
   });
-  assert.deepStrictEqual(rows(), [['Пенал, нижний корпус', 'Пенал, верхний корпус'], ['Облицовка короба', 'Ниша над инсталляцией', 'Верхний шкаф']]);
-  // the plinths and the doors with their carcass, the cladding a heap of its own
+  assert.deepStrictEqual(rows(), [['Пенал, нижний корпус', 'Пенал, верхний корпус'], ['Облицовка короба', 'Ниша над инсталляцией', 'Шкаф над инсталляцией']]);
+  // the plinths and the doors with their carcass, the cladding (no section) a heap of its own
   const un = (ns) => p.run((ns) => Object.fromEntries(ns.map((nm) => [nm, [...new Set(tt.fur('bath').current.parts.filter((x) => x.name === nm).map((x) => x.u))]])), ns);
   assert.deepStrictEqual(un(['Цоколь пенала', 'Цоколь пенала и короба (заподлицо с фасадами)', 'Фасад пенала', 'Облицовка короба, нижняя (фасад, глухой)',
     'Бок ниши над инсталляцией', 'Фасад верхнего шкафа']), { 'Цоколь пенала': ['tallB'], 'Цоколь пенала и короба (заподлицо с фасадами)': ['tallB'],
@@ -262,11 +262,13 @@ check('санузел: «Раскладка» — детали на полу п�
   const off = (s) => matches(q(s), '[data-laid] .lay-off ' + s);
   assert.deepStrictEqual([['[data-door]', '#b-tWall', '[data-wm]', '#bFrameL', '[data-cams]', '#wcs'].filter((s) => !off(s)),
     ['#b-layout', '#b-xray', '[data-lay]', '#b-Hi', '#Laz'].filter(off)], [[], []]);
-  // the section at the riser box (layout 3): its carcasses, the door with the upper one
+  // the section at the riser box (layout 3): its carcasses, the door with the upper one, the cladding with the carcass of its level
   q('[data-for="LayT"][data-lay="3"]').click(); p.tick(100);
   [names, n, all] = heaps();
   assert.deepStrictEqual(names, ['Пенал, нижний корпус', 'Пенал, верхний корпус', 'Секция у короба, нижний корпус', 'Секция у короба, верхний корпус',
-    'Облицовка короба', 'Ниша над инсталляцией', 'Верхний шкаф']);
+    'Ниша над инсталляцией', 'Шкаф над инсталляцией']);
+  assert.deepStrictEqual(un(['Облицовка короба, нижняя (фасад, глухой)', 'Облицовка короба, верхняя (фасад, глухой)']),
+    { 'Облицовка короба, нижняя (фасад, глухой)': ['secB'], 'Облицовка короба, верхняя (фасад, глухой)': ['secU'] });
   assert.strictEqual(n, all);
   assert.deepStrictEqual(rows()[0], ['Пенал, нижний корпус', 'Пенал, верхний корпус']);
   // no board over another

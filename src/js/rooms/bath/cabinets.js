@@ -45,8 +45,9 @@ function computeParts(p){
   }
   // fronts: riser cladding (fixed, two panels; with the section: the lower one down to the floor) + 4 doors, split at the same height
   const xm=(xa+xb)/2;
-  [[FL+pl+G/2,sp-G/2,'нижняя','tallB'],[sp+G/2,H-G/2,'верхняя','tallU']].forEach(([y0,y1,nm,un])=>{
-    u='clad';add('Облицовка короба, '+nm+' (фасад, глухой)','front',xc0,xc,os&&y0<sp?FL:y0,y1,zc,zf);
+  // (the cladding with the section's carcass of its level, when there is the section; a piece of its own when not)
+  [[FL+pl+G/2,sp-G/2,'нижняя','tallB','secB'],[sp+G/2,H-G/2,'верхняя','tallU','secU']].forEach(([y0,y1,nm,un,sec])=>{
+    u=os?sec:'clad';add('Облицовка короба, '+nm+' (фасад, глухой)','front',xc0,xc,os&&y0<sp?FL:y0,y1,zc,zf);
     u=un;add('Фасад пенала','front',xa+G/2,xm-G/2,y0,y1,zc,zf,{hinge:'L'});
     add('Фасад пенала','front',xm+G/2,xb-G/2,y0,y1,zc,zf,{hinge:'R'});
   });

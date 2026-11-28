@@ -103,7 +103,8 @@ const k=roomKit('bath',{
     sun:()=>{const [ox,oz]=O();return {x:(ox+A.bNiche/2)*MM,y:A.H/2*MM,z:oz*MM,half:3};},
     defaults:{Wm:'auto',Wh:100,L:1400,sizes:true,fronts:'closed',dims:true,walls:true,xray:false}
   },
-  // «Раскладка»: each carcass of the tall cabinet and of the section with its fronts, the niche, the upper cabinet, the riser cladding
-  layout:{units:()=>[['tallB','Пенал, нижний корпус'],['tallU','Пенал, верхний корпус'],['secB','Секция у короба, нижний корпус'],
+  // «Раскладка»: each carcass of the tall cabinet and of the section with its fronts, the niche, the upper cabinet, the riser cladding;
+  // in two rows (in one it is too wide to see)
+  layout:{rows:2,units:()=>[['tallB','Пенал, нижний корпус'],['tallU','Пенал, верхний корпус'],['secB','Секция у короба, нижний корпус'],
     ['secU','Секция у короба, верхний корпус'],['clad','Облицовка короба'],['niche','Ниша над инсталляцией'],['upper','Верхний шкаф']],mid:()=>P.W/2}
 });

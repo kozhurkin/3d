@@ -23,7 +23,7 @@
      groups    — finish groups (default carcass, front), shown(g), matName(m) (null: the plain board), takeFin(sFIN, ok),
      finNowTail(), afterSyncFinish(),
      view      {frame(show), fade, sun, defaults},
-     layout    {units()→[[u, the heap's name]], mid()→x mm} — «Раскладка» and «Рентген» (roomLayout, below) */
+     layout    {units()→[[u, the heap's name]], mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below) */
 
 // a box mesh in group g, from its corner coordinates (m)
 const boxIn=g=>(x0,x1,y0,y1,z0,z1,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=m.receiveShadow=true;g.add(m);return m;};
@@ -266,32 +266,41 @@ function roomKit(id,cfg){
 }
 
 /* ---------- «Раскладка»: a room's cabinet boards on the floor, as if laid out to be put together — each piece made and put up on its
-   own (the boards' u) a heap of its own, a little apart, in the order of cfg.layout.units(). Everything else goes away; the boards fly
-   down from where they stand and back. In room axes, LAY.z0 from the wall at z 0, the heaps' middle at cfg.layout.mid() ----------
-   mm: between the boards, between the heaps, from the wall; s: the flight, seconds; late: the last board starts this far into it;
-   see: how opaque a see-through board is; dim: the hovered board's dimension lines off its edges */
-const LAY={gap:40,apart:300,z0:100,s:1.4,late:.35,see:.5,dim:60};
+   own (the boards' u) a heap of its own, a little apart, in the order of cfg.layout.units(), in cfg.layout.rows rows (one if none).
+   Everything else goes away; the boards fly down from where they stand and back. In room axes, LAY.z0 from the wall at z 0, each row's
+   middle at cfg.layout.mid() ----------
+   mm: between the boards, between the heaps, between the rows (the heaps' names between them), from the wall; s: the flight, seconds;
+   late: the last board starts this far into it; see: how opaque a see-through board is; dim: the hovered board's dimension lines off its edges */
+const LAY={gap:40,apart:300,row:450,z0:100,s:1.4,late:.35,see:.5,dim:60};
 /* where each board lies: its biggest face down; a standing one as if the cabinet were tipped back — its bottom toward the viewer, its top
    away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
-   deeper than the deepest board of the cabinet. → boards {p, o: its sides [away, across, up], L, B, t (their sizes), x, z — the
-   middle, mm}, heaps {name, x0, x1, z1}, box [x0, x1, z0, z1] */
-function layoutPlan(parts,units,mid){
+   deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
+   → boards {p, o: its sides [away, across, up], L, B, t (their sizes), x, z — the middle, mm}, heaps {name, x0, x1, z1}, box [x0, x1, z0, z1] */
+function layoutPlan(parts,units,mid,rows=1){
   const bs=parts.map(p=>{const d=[p.x1-p.x0,p.y1-p.y0,p.z1-p.z0],t=d.indexOf(Math.min(...d));
     const o=t!==1?[1,t===0?2:0,t]:d[0]>=d[2]?[0,2,1]:[2,0,1];return {p,o,L:d[o[0]],B:d[o[1]],t:d[o[2]]};});
-  const deep=Math.max(...bs.map(b=>b.L)),boards=[],heaps=[];let x=0;
+  const deep=Math.max(...bs.map(b=>b.L)),hs=[];
+  // each heap on its own: its boards from its left back corner, its width and depth
   units.forEach(([u,name])=>{
     const mine=bs.filter(b=>b.p.u===u).sort((a,b)=>b.L-a.L||b.B-a.B);if(!mine.length)return;
-    const cols=[];let x1=x,z1=0;
+    const cols=[];let w=0,d=0;
     mine.forEach(b=>{
       let c=cols.find(c=>c.w>=b.B&&c.d+LAY.gap+b.L<=deep);
-      if(!c){c={x:cols.length?x1+LAY.gap:x,w:b.B,d:-LAY.gap};cols.push(c);x1=c.x+c.w;}
-      b.x=c.x+b.B/2;b.z=LAY.z0+c.d+LAY.gap+b.L/2;c.d+=LAY.gap+b.L;z1=Math.max(z1,b.z+b.L/2);boards.push(b);
+      if(!c){c={x:cols.length?w+LAY.gap:0,w:b.B,d:-LAY.gap};cols.push(c);w=c.x+c.w;}
+      b.x=c.x+b.B/2;b.z=c.d+LAY.gap+b.L/2;c.d+=LAY.gap+b.L;d=Math.max(d,b.z+b.L/2);
     });
-    heaps.push({name,x0:x,x1,z1});x=x1+LAY.apart;
+    hs.push({name,w,d,boards:mine});
   });
-  // the whole of it about mid
-  const dx=mid-(x-LAY.apart)/2;boards.forEach(b=>{b.x+=dx;});heaps.forEach(h=>{h.x0+=dx;h.x1+=dx;});
-  return {boards,heaps,box:[dx,x-LAY.apart+dx,LAY.z0,LAY.z0+deep]};
+  // the rows: a heap goes to the next row when the row comes nearer the even width without it
+  const width=r=>r.reduce((s,h)=>s+h.w,0)+LAY.apart*(r.length-1),even=width(hs)/rows,rs=[[]];
+  hs.forEach(h=>{const r=rs[rs.length-1];if(r.length&&rs.length<rows&&Math.abs(width([...r,h])-even)>Math.abs(width(r)-even))rs.push([h]);else r.push(h);});
+  const boards=[],heaps=[];let z=LAY.z0,x0=Infinity,x1=-Infinity;
+  rs.forEach(r=>{
+    let x=mid-width(r)/2;x0=Math.min(x0,x);x1=Math.max(x1,x+width(r));
+    r.forEach(h=>{h.boards.forEach(b=>{b.x+=x;b.z+=z;boards.push(b);});heaps.push({name:h.name,x0:x,x1:x+h.w,z1:z+h.d});x+=h.w+LAY.apart;});
+    z+=Math.max(...r.map(h=>h.d))+LAY.row;
+  });
+  return {boards,heaps,box:[x0,x1,LAY.z0,z-LAY.row]};
 }
 /* the dimension lines of a laid-out board: outside it, LAY.dim off its edges, at its top's height — the length by its left edge, the
    width in front of it, each with extension lines from its corners (a little past the line); whole mm */
@@ -320,7 +329,7 @@ const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(
    data-laid, and what it has no use for (.lay-off: the fronts, the walls, the cameras, the walls' colour) hides */
 function roomLayout(id,cfg){
   const {panel,mats}=cfg,pq=s=>panel.querySelector('#'+cfg.px+'-'+s),fur=()=>VIEWS[id].furniture();
-  const plan=()=>layoutPlan(fur().current.parts,cfg.layout.units(),cfg.layout.mid());
+  const plan=()=>layoutPlan(fur().current.parts,cfg.layout.units(),cfg.layout.mid(),cfg.layout.rows);
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
   function build(model){

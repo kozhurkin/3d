@@ -43,8 +43,8 @@ check('санузел: шкафы, инсталляция и унитаз соб
   assert.deepStrictEqual(p.run(() => tt.fur('bath').current.feet), [[258, 32], [258, 252], [1237, 32], [1237, 252]]);
   feet.checked = false; feet.dispatch('change');
   r = b(); assert.deepStrictEqual([r.P.Feet, r.feet], [false, 0]);
-  bq('[data-thick="18"][data-for="T"]').click();
-  assert.strictEqual(b().P.T, 18);
+  // the carcass 16, always: no switch for it (the fronts' thickness has one)
+  assert.deepStrictEqual([bq('[data-for="T"]'), !!bq('[data-for="TF"]'), 'T' in b().P], [null, true, false]);
 });
 
 check('санузел: пенал из двух корпусов — нижний до верха инсталляции, верхний до потолка (в 5 под ним)', () => {

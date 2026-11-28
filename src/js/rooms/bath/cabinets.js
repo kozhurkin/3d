@@ -98,7 +98,7 @@ function clamp(w){
   P.Gap=Math.min(w.Gap,Math.max(0,P.H-P.Hi-200));
 }
 // sizes that belong to the walls come from the plan; the tall cabinet and the gap over the installation have to fit
-function fromModel(w){clampGaps(P);P.W=A.bNiche;P.L=A.bL;P.H=A.H-P.Gc;P.Rx=A.rX;P.Rz=A.rZ;clamp(w);T=P.T||16;TF=P.TF||16;return current=computeParts(P);}
+function fromModel(w){clampGaps(P);P.W=A.bNiche;P.L=A.bL;P.H=A.H-P.Gc;P.Rx=A.rX;P.Rz=A.rZ;clamp(w);TF=P.TF||16;return current=computeParts(P);}
 
 /* ---------- finishes and materials ---------- */
 // finish per part group, as in the bath tab: wood decor or plain colour (no worktop here)

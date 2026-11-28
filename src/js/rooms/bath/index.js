@@ -2,8 +2,9 @@
    Bathroom coordinates as in the bath tab, mm: x along the back wall from the left wall, y up, z from the back wall into the room;
    the bathroom's (0,0) is its origin on the plan. The niche, the ceiling and the riser box come from the plan
    (A.bNiche, A.bL, A.H, A.rX, A.rZ), how far the left wall shows is the view's frame (VS.bath.L). Own scope: the room modules share names. */
-let T=16, TF=16; const HDF=4, G=2;
+// the carcass's boards 16 (always), the fronts' as chosen (P.TF)
+const T=16, HDF=4, G=2; let TF=16;
 // cabinet sizes; W, L, Rx, Rz are the plan's niche and riser box, H the cabinets' height: the plan's ceiling less Gc (gaps: common.js)
-const P={W:1250,H:2595,Gc:5,Gw:5,Rx:250,Rz:250,Hi:1200,Di:200,Gap:300,Du:200,Nu:2,Dt:300,L:1100,Lt:800,Wc:800,Dm:200,Pl:80,Nb:2,Nh:3,Ec:30,T:16,TF:16,Feet:true,LayU:1,LayT:1,Nsb:2,Nsh:3,Cw:100};
+const P={W:1250,H:2595,Gc:5,Gw:5,Rx:250,Rz:250,Hi:1200,Di:200,Gap:300,Du:200,Nu:2,Dt:300,L:1100,Lt:800,Wc:800,Dm:200,Pl:80,Nb:2,Nh:3,Ec:30,TF:16,Feet:true,LayU:1,LayT:1,Nsb:2,Nsh:3,Cw:100};
 let current=null;
 

@@ -64,7 +64,7 @@ lays.forEach(b=>b.addEventListener('click',()=>{P[b.dataset.for]=+b.dataset.lay;
 function panelText(){
   bq('#b-W').textContent=P.W+' мм';bq('#b-L').textContent=P.L+' мм';bq('#b-H').textContent=A.H+' мм';bq('#b-Hc').textContent=P.H+' мм';bq('#b-R').textContent=`${P.Rx} × ${P.Rz} мм`;
   bq('#bSub').textContent=`ниша ${P.W} × ${P.L} мм · потолок ${A.H} мм · `+k.finDesc();
-  const t=P.T||16,f=v=>v.toFixed(1).replace('.',',').replace(',0',''),fl=P.Feet?10:0;
+  const t=T,f=v=>v.toFixed(1).replace('.',',').replace(',0',''),fl=P.Feet?10:0;
   // free height between neighbouring shelves (from the top of one shelf to the underside of the next)
   const sb=(P.Hi-t-P.Pl-fl-t)/(P.Nb+1),sh=(P.H-t-P.Hi-t)/(P.Nh+1);
   const L2=P.LayU===2,yb=L2?P.Hi:P.Hi+P.Gap,su=(P.H-yb-t)/(P.Nu+1);

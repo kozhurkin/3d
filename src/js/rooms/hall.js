@@ -5,10 +5,12 @@
    the reveal cladding is as deep as the door frame sits in the wall (A.eRv). How far the side walls show is the view's frame (VS.hall.Sd).
    Own scope: the room modules share names. */
 (function(){
-let T=16, TF=16; const HDF=4, G=2;
-// the whole cabinet (carcasses and fronts) this far from the side walls and from the ceiling: walls and ceiling aren't true, the
-// mezzanine goes in past the bathroom door's casing and slides over the columns, the doors open clear of the ceiling
-const MG=5;
+// the carcass's boards 16 (always), the fronts' as chosen (P.TF)
+const T=16, HDF=4, G=2; let TF=16;
+/* the whole cabinet (carcasses and fronts) Gw from the side walls and Gc from the ceiling, 0…GAP_MAX (panel sliders): walls and ceiling
+   aren't true, the mezzanine goes in past the bathroom door's casing and slides over the columns, the doors open clear of the ceiling.
+   The ceiling is the plan's, the cabinet's height what is left under it */
+const GAP_MAX=10;
 /* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN), the
    confirmats of the bottom and the top into its back panel (CONF_IN), the plinth's dowels from its top and bottom (PLINTH_IN, a quarter
    of its height at most), the back panel's into the sides from its top and bottom (SIDE_IN), the right reveal's cladding's cam fittings into the
@@ -17,8 +19,10 @@ const MG=5;
 const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
 // the mezzanine's back rails: how high (RB), their dowels into its sides from their top and bottom (RAIL_IN)
 const RB=60,RAIL_IN=10;
+// the mezzanine doors' hinges: two a door, their cups this far from its top and bottom
+const HINGE_IN=100;
 // cabinet sizes; W, Lw, Rw, Ht, Rv come from the plan's hall and entrance opening, L (the hall's length: where the tool box stands) too
-const P={W:1200,H:2600,D:400,Ht:600,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,T:16,TF:16,L:1900};
+const P={W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
 const FEET=10;
 /* the plinth: no higher than PL_MAX (a cabinet's plinth isn't), no lower than PL_MIN (the cam fixing it to the bottom, 34 from its top,
@@ -33,7 +37,7 @@ let current=null;
 /* ---------- parts (mm) ---------- */
 function computeParts(p){
   const [parts,put]=partList(), W=p.W, Dc=p.D-TF, Hb=p.H-p.Ht, FL=FEET;   // FL: floor-standing parts sit on the feet
-  const xa=MG, xb=W-MG;   // the cabinet's outer faces, MG in from the walls (x is from the left wall)
+  const xa=p.Gw, xb=W-p.Gw;   // the cabinet's outer faces, Gw in from the walls (x is from the left wall)
   // each board belongs to what is made and put up as one piece (u): the columns, the mezzanine boxes (the hall's «Раскладка»)
   const unit=u=>(...a)=>{const o=put(...a);o.u=u;return o;};
   // a fitting of a board's end: its holes in the board (returned), its mates in the board «into» (FITTINGS)
@@ -110,7 +114,7 @@ function computeParts(p){
   const shelf=(nm,x0,x1)=>add('Полка антресоли — '+nm,'carcass',x0,x1,ym,ym+T,0,Dc-20);
   if(p.mezzOne){
     add=unit('mezz');
-    // the one box as wide as the cabinet: W-2*MG goes past the bathroom door's casing (CT over the hall's left wall) with nothing to spare
+    // the one box as wide as the cabinet: W-2*Gw goes past the bathroom door's casing (CT over the hall's left wall) with nothing to spare at Gw 5
     const x0=xa;
     topBox('единый корпус',x0,xb);
     add('Перегородка антресоли','carcass',rx-T/2,rx+T/2,Hb+T,p.H-T,T,Dc);   // in front of the rails
@@ -127,12 +131,16 @@ function computeParts(p){
     {holes:spread(FL+REV_IN,Hb-REV_IN,5).flatMap((y,i)=>fit(i%4?'dowel':'dowelCam',[rx+T/2,y,0],{n:['z',-1],m:['y',i?-1:1],f:['x',1]},sideB))});
   add=unit('mezz');add('Обрамление откоса верхнее','carcass',p.Lw-T,rx+T,Hb,Hb+T,z0,0);
   const mid=(p.Lw+rx)/2;
+  // a door on two hinges: their cups in its inner face, HINGE_IN from its top and bottom, by its hinge-side edge
+  const door=(nm,x0,x1,hinge)=>{const [x,s]=hinge==='L'?[x0,1]:[x1,-1],y0=Hb+G/2;
+    add(nm,'front',x0,x1,y0,p.H,Dc,Dc+TF,{hinge,holes:[y0+HINGE_IN,p.H-HINGE_IN].flatMap(y=>
+      fittingHoles('hingeCup',[x,y,Dc+TF/2],{n:['x',s],m:['y',1],f:['z',-1],h:TF/2}))});};
   add=unit('mezz');
   add('Фальш-панель антресоли (под петли, глухая)','front',xa,p.Lw-G/2,Hb+G/2,p.H,Dc,Dc+TF);
-  add('Фасад антресоли','front',p.Lw+G/2,mid-G/2,Hb+G/2,p.H,Dc,Dc+TF,{hinge:'L'});
-  add('Фасад антресоли','front',mid+G/2,rx-G/2,Hb+G/2,p.H,Dc,Dc+TF,{hinge:'R'});
+  door('Фасад антресоли',p.Lw+G/2,mid-G/2,'L');
+  door('Фасад антресоли',mid+G/2,rx-G/2,'R');
   if(!p.mezzOne)add=unit('mezzR');
-  add('Фасад антресоли правый','front',rx+G/2,xb,Hb+G/2,p.H,Dc,Dc+TF,{hinge:'R'});
+  door('Фасад антресоли правый',rx+G/2,xb,'R');
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   /* feet 8 mm in from the outer faces: at the corners of the right column; under the left one's side by the opening, at its back (by
@@ -154,15 +162,13 @@ function computeParts(p){
 
 const O=()=>ROOMS.find(r=>r.id==='hall').origin;   // the hall's (0,0) on the plan, mm
 /* sizes that belong to the walls come from the plan: the false panel and the column reach the opening's sides, the mezzanine
-   starts at its top; the reveal cladding makes each one board bigger, the board lines the opening. The cabinet is no
-   higher than MG under the ceiling and leaves the mezzanine at least HT_MIN (its two back rails fit) */
-const HT_MIN=300;
-const hBottom=()=>A.eDH-(P.T||16);   // where the mezzanine starts: the top of the opening's cladding
-const hRange=()=>{const hi=A.H-MG;return [Math.min(hBottom()+HT_MIN,hi),hi];};
-function fromModel(w){
-  T=P.T||16;TF=P.TF||16;P.Pl=Math.max(PL_MIN,Math.min(P.Pl,PL_MAX));P.N=Math.min(P.N,N_MAX);const [h0,h1]=hRange();
-  P.W=A.hallW;P.L=hLen;P.Rv=A.eRv;P.H=Math.max(h0,Math.min(w.H,h1));
-  P.Lw=A.eD0+T;P.Rw=A.hallW-A.eD1+T;P.Ht=P.H-hBottom();
+   starts at its top; the reveal cladding makes each one board bigger, the board lines the opening. The cabinet is Gc under
+   the ceiling, the mezzanine what is left over the opening's cladding */
+function fromModel(){
+  TF=P.TF||16;P.Pl=Math.max(PL_MIN,Math.min(P.Pl,PL_MAX));P.N=Math.min(P.N,N_MAX);
+  ['Gc','Gw'].forEach(k=>{P[k]=Math.max(0,Math.min(P[k],GAP_MAX));});
+  P.W=A.hallW;P.L=hLen;P.Rv=A.eRv;P.H=A.H-P.Gc;
+  P.Lw=A.eD0+T;P.Rw=A.hallW-A.eD1+T;P.Ht=P.H-(A.eDH-T);
   return current=computeParts(P);
 }
 
@@ -209,13 +215,13 @@ function buildCase(g){
 function buildDims(dim,gaps){
   const V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0),z=P.D+60,Hb=current.Hb;
   const ow=P.W-P.Lw-P.Rw,xr=P.W-60;
-  dim(V(MG,P.H+140,z),V(P.W-MG,P.H+140,z),`${P.W-2*MG}`,Y);   // the cabinet, MG off each wall
+  dim(V(P.Gw,P.H+140,z),V(P.W-P.Gw,P.H+140,z),`${P.W-2*P.Gw}`,Y);   // the cabinet, Gw off each wall
   dim(V(xr,0,z),V(xr,P.H,z),`${P.H}`,X);
   dim(V(60,Hb,z),V(60,P.H,z),`${P.Ht}`,X);
   // across the opening at 260: the left column (the false panel), the opening, the right column
-  dim(V(MG,260,z),V(P.Lw,260,z),`${P.Lw-MG}`,Y);
+  dim(V(P.Gw,260,z),V(P.Lw,260,z),`${P.Lw-P.Gw}`,Y);
   dim(V(P.Lw,260,z),V(P.W-P.Rw,260,z),`проём ${ow}`,Y);
-  dim(V(P.W-P.Rw,260,z),V(P.W-MG,260,z),`${P.Rw-MG}`,Y);
+  dim(V(P.W-P.Rw,260,z),V(P.W-P.Gw,260,z),`${P.Rw-P.Gw}`,Y);
   dim(V((P.Lw+P.W-P.Rw)/2,0,z),V((P.Lw+P.W-P.Rw)/2,Hb,z),`${Hb}`,X);
   dim(V(xr,P.H+140,0),V(xr,P.H+140,P.D),`${P.D}`,Y);
   // between the shelves of the right column; in the mezzanine, each shelf with the bottom and the top over it (two boxes,
@@ -379,9 +385,9 @@ hq('#h-layout').addEventListener('click',()=>setLayout(!layOn));
 hq('#h-xray').addEventListener('click',()=>{VS.hall.xray=!VS.hall.xray;saveView('hall');hq('#h-xray').setAttribute('aria-pressed',VS.hall.xray);syncSee();});
 // what comes from the plan, the space between the shelves, the opening left between the columns
 function panelText(){
-  // the hall from the plan; the false panel and the column as they are, MG off the walls
-  [['W',P.W],['Hc',A.H],['Rv',P.Rv],['Ht',P.Ht],['Lw',P.Lw-MG],['Rw',P.Rw-MG]].forEach(([n,v])=>{hq('#h-'+n).textContent=v+' мм';});
-  hq('#hSub').textContent=`${P.W-2*MG} × ${P.H} × ${P.D} мм · `+k.finDesc();
+  // the hall from the plan; the cabinet's height under the ceiling; the false panel and the column as they are, Gw off the walls
+  [['W',P.W],['Hc',A.H],['Rv',P.Rv],['H',P.H],['Ht',P.Ht],['Lw',P.Lw-P.Gw],['Rw',P.Rw-P.Gw]].forEach(([n,v])=>{hq('#h-'+n).textContent=v+' мм';});
+  hq('#hSub').textContent=`${P.W-2*P.Gw} × ${P.H} × ${P.D} мм · `+k.finDesc();
   // between the column's shelves as they stand (whole mm: one apart at most)
   const ys=current.parts.filter(q=>/^(Дно|Полка|Крышка) правой колонны$/.test(q.name)).map(q=>q.y0).sort((a,b)=>a-b);
   const gs=ys.slice(1).map((y,i)=>y-ys[i]-T),lo=Math.min(...gs),hi=Math.max(...gs);
@@ -393,11 +399,9 @@ function panelText(){
 
 const k=roomKit('hall',{
   P,FIN,mats,px:'h',panel,origin:O,fromModel,setCam,panelText,
-  fromPlan:['W','L','Lw','Rw','Ht','Rv'],
-  ids:['H','D','N','Pl'],
-  wish:['H'],
+  fromPlan:['W','L','H','Lw','Rw','Ht','Rv'],   // (the height: the ceiling's less Gc)
+  ids:['Gc','Gw','D','N','Pl'],
   keepFin:true,keepP:['mezzOne'],   // the finish and the mezzanine in one box stay through a reload
-  onSyncIds:()=>{const [h0,h1]=hRange(),hs=hq('[data-p="H"]');hs.min=h0;hs.max=h1;},   // the height stays between the mezzanine's least and MG under the ceiling
   slider:{sel:'#hFrameSd',key:'Sd',max:()=>hLen},   // how far from the bearing wall the side walls show, up to the kitchen wall
   dims:buildDims,
   // the tool box: in the hall's own view once the frame shows the right wall past it; its footprint on the plan

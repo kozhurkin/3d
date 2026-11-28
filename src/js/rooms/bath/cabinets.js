@@ -5,11 +5,13 @@ function computeParts(p){
   // each board belongs to what is made and put up as one piece (u: «Раскладка»), the one set last
   let u='';const add=(...a)=>{const o=put(...a);o.u=u;return o;};
   const zf=Math.max(p.Dt,p.Rz+TF), zc=zf-TF;   // front plane of the back run (tall cabinet + riser cladding)
-  const xb=W, xa=W-Math.min(p.Wc,W-p.Rx);     // carcass at the right; cladding covers riser + filler on the left
+  // (the cabinets Gw off the side walls: the tall cabinet off the right one, the cladding off the left one, the niche and the upper
+  // cabinet off the wall at the niche end; against the back wall and the left wall behind the upper cabinet they are fixed)
+  const xb=W-p.Gw, xa=xb-Math.min(p.Wc,xb-p.Rx);     // carcass at the right; cladding covers riser + filler on the left
   const pl=p.Pl, sp=p.Hi;   // door split follows the installation height
   // each cabinet has its own layout. The tall cabinet's (LayT) 2 and 3: a section between the riser box and it, the cladding only over the box and Cw wide:
   // the installation box, the upper cabinet (and the niche under it) hide the rest of it, so it starts no further out than the shallowest of them
-  const xs=p.Rx, os=p.LayT>=2&&xa-xs>2*T+40, xc=os?xs:xa-G/2, xc0=os?Math.max(0,Math.min(xs-p.Cw,p.Di,p.Du,p.LayU===2?p.Du:p.Dm)):0;
+  const xs=p.Rx, os=p.LayT>=2&&xa-xs>2*T+40, xc=os?xs:xa-G/2, xc0=Math.max(p.Gw,os?Math.min(xs-p.Cw,p.Di,p.Du,p.LayU===2?p.Du:p.Dm):0);
   /* one carcass (no LDSP sheet is floor to ceiling high, so each run is two, one on the other, split at the installation's top):
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
      behind — two ribs or an LDSP back (back); the shelves 20 mm short of the front edge (behind a door) or flush with it (flush);
@@ -28,7 +30,7 @@ function computeParts(p){
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
   u='tallB';body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);
   const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf);
-  if(pl>0){if(os)plinth(xa,W-G/2);else plinth(G/2,W-G/2);}   // with the section: the cladding goes down to the floor, no plinth under it
+  if(pl>0){if(os)plinth(xa,xb-G/2);else plinth(p.Gw+G/2,xb-G/2);}   // with the section: the cladding goes down to the floor, no plinth under it
   // the tall cabinet's own plinth: across the front between its sides, under its bottom, the fronts' plinth fixed onto it
   if(pl>0)add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc);
   u='tallU';body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);
@@ -54,7 +56,7 @@ function computeParts(p){
   // upper cabinet above the installation, along the left wall
   // its layout (LayU) 1: over an open niche, its doors overlay; 2: no niche, it sits on the installation, its doors inset between its boards
   p.Lt=Math.max(200,p.L-zf);   // installation run fills the rest of the left wall
-  const L2=p.LayU===2,yb=L2?p.Hi:p.Hi+p.Gap,dc=p.Du-TF,z0=zf,z1=zf+p.Lt;
+  const L2=p.LayU===2,yb=L2?p.Hi:p.Hi+p.Gap,dc=p.Du-TF,z0=zf,z1=zf+p.Lt-p.Gw;
   // separate product: open niche box in the gap between the installation and the upper cabinet, with its own LDSP back
   u='niche';
   if(!L2&&p.Gap>2*T+20){
@@ -77,7 +79,7 @@ function computeParts(p){
     add('Ребро жёсткости верхнего шкафа','carcass',0,T,H-T-rb,H-T,z0+T,z1-T);
     const su=(H-yb-T)/(p.Nu+1);
     for(let i=1;i<=p.Nu;i++){const y=yb+i*su;add('Полка верхнего шкафа','carcass',T,dc-10,y,y+T,z0+T,z1-T);}
-    const zm=(z0+z1)/2,[fy0,fy1,za,zb]=L2?[yb+T+G,H-T-G,z0+T+G,z1-T-G]:[yb,H-G/2,z0+G/2,z1-G/2];
+    const zm=Math.round((z0+z1)/2),[fy0,fy1,za,zb]=L2?[yb+T+G,H-T-G,z0+T+G,z1-T-G]:[yb,H-G/2,z0+G/2,z1-G/2];
     add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,za,zm-G/2,{pivot:{x:p.Du,z:za,s:1}});
     add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,zm+G/2,zb,{pivot:{x:p.Du,z:zb,s:-1}});
   }
@@ -92,11 +94,11 @@ function computeParts(p){
 
 const O=()=>ROOMS.find(r=>r.id==='bath').origin;   // the bathroom's (0,0) on the plan, mm
 function clamp(w){
-  P.Wc=Math.min(w.Wc,P.W-P.Rx);
+  P.Wc=Math.min(w.Wc,P.W-P.Gw-P.Rx);
   P.Gap=Math.min(w.Gap,Math.max(0,P.H-P.Hi-200));
 }
 // sizes that belong to the walls come from the plan; the tall cabinet and the gap over the installation have to fit
-function fromModel(w){P.W=A.bNiche;P.L=A.bL;P.H=A.H;P.Rx=A.rX;P.Rz=A.rZ;clamp(w);T=P.T||16;TF=P.TF||16;return current=computeParts(P);}
+function fromModel(w){clampGaps(P);P.W=A.bNiche;P.L=A.bL;P.H=A.H-P.Gc;P.Rx=A.rX;P.Rz=A.rZ;clamp(w);T=P.T||16;TF=P.TF||16;return current=computeParts(P);}
 
 /* ---------- finishes and materials ---------- */
 // finish per part group, as in the bath tab: wood decor or plain colour (no worktop here)

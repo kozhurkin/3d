@@ -14,10 +14,10 @@ frameHooks.push(()=>{
 function buildDims(dim,gaps){
   const V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0);
   const zf=current.zf,yb=current.yb,z1=zf+P.Lt,xe=Math.max(P.Du,P.Di)+80;
-  { const wc=Math.min(P.Wc,P.W-P.Rx),xa=P.W-wc,yd=P.H+120;
+  { const xb=P.W-P.Gw,wc=Math.min(P.Wc,xb-P.Rx),xa=xb-wc,yd=P.H+120;
     dim(V(0,yd,0),V(P.Rx,yd,0),`${P.Rx}`,Y);
     if(xa>P.Rx)dim(V(P.Rx,yd,0),V(xa,yd,0),`${xa-P.Rx}`,Y);
-    dim(V(xa,yd,0),V(P.W,yd,0),`${wc}`,Y);
+    dim(V(xa,yd,0),V(xb,yd,0),`${wc}`,Y);
     dim(V(0,yd+160,0),V(P.W,yd+160,0),`${P.W}`,Y); }
   dim(V(P.W,P.H+120,0),V(P.W,P.H+120,zf),`${zf}`,Y);
   dim(V(0,P.H+120,0),V(0,P.H+120,P.Rz),`${P.Rz}`,Y);
@@ -62,8 +62,8 @@ const lays=[...panel.querySelectorAll('[data-lay]')];
 lays.forEach(b=>b.addEventListener('click',()=>{P[b.dataset.for]=+b.dataset.lay;k.syncThick();k.build();k.keep();}));
 // the niche, the ceiling and the riser box (from the plan), the space between the shelves
 function panelText(){
-  bq('#b-W').textContent=P.W+' мм';bq('#b-L').textContent=P.L+' мм';bq('#b-H').textContent=P.H+' мм';bq('#b-R').textContent=`${P.Rx} × ${P.Rz} мм`;
-  bq('#bSub').textContent=`ниша ${P.W} × ${P.L} мм · потолок ${P.H} мм · `+k.finDesc();
+  bq('#b-W').textContent=P.W+' мм';bq('#b-L').textContent=P.L+' мм';bq('#b-H').textContent=A.H+' мм';bq('#b-Hc').textContent=P.H+' мм';bq('#b-R').textContent=`${P.Rx} × ${P.Rz} мм`;
+  bq('#bSub').textContent=`ниша ${P.W} × ${P.L} мм · потолок ${A.H} мм · `+k.finDesc();
   const t=P.T||16,f=v=>v.toFixed(1).replace('.',',').replace(',0',''),fl=P.Feet?10:0;
   // free height between neighbouring shelves (from the top of one shelf to the underside of the next)
   const sb=(P.Hi-t-P.Pl-fl-t)/(P.Nb+1),sh=(P.H-t-P.Hi-t)/(P.Nh+1);
@@ -82,7 +82,7 @@ const k=roomKit('bath',{
   P,FIN,mats,px:'b',panel,origin:O,fromModel,setCam,panelText,
   keepFin:true,keepP:['LayU','LayT','Feet'],   // the finish, the layouts and the feet stay through a reload
   fromPlan:['W','L','H','Rx','Rz','Lt'],
-  ids:['Hi','Di','Gap','Du','Nu','Dm','Dt','Wc','Pl','Nh','Nb'],
+  ids:['Gc','Gw','Hi','Di','Gap','Du','Nu','Dm','Dt','Wc','Pl','Nh','Nb'],
   wish:['Wc','Gap'],
   slider:{sel:'#bFrameL',key:'L',max:()=>hLen,min:()=>A.bL+A.wt},   // how far from the back wall the left wall shows: from the niche end's far face up to the kitchen wall
   dims:buildDims,

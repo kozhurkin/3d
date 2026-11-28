@@ -7,10 +7,8 @@
 (function(){
 // the carcass's boards 16 (always), the fronts' as chosen (P.TF)
 const T=16, HDF=4, G=2; let TF=16;
-/* the whole cabinet (carcasses and fronts) Gw from the side walls and Gc from the ceiling, 0…GAP_MAX (panel sliders): walls and ceiling
-   aren't true, the mezzanine goes in past the bathroom door's casing and slides over the columns, the doors open clear of the ceiling.
-   The ceiling is the plan's, the cabinet's height what is left under it */
-const GAP_MAX=10;
+// the whole cabinet Gw from the side walls and Gc from the ceiling (common.js: clampGaps): the mezzanine goes in past the bathroom
+// door's casing and slides over the columns
 /* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN), the
    confirmats of the bottom and the top into its back panel (CONF_IN), the plinth's dowels from its top and bottom (PLINTH_IN, a quarter
    of its height at most), the back panel's into the sides from its top and bottom (SIDE_IN), the right reveal's cladding's cam fittings into the
@@ -187,7 +185,7 @@ const O=()=>ROOMS.find(r=>r.id==='hall').origin;   // the hall's (0,0) on the pl
    the ceiling, the mezzanine what is left over the opening's cladding */
 function fromModel(){
   TF=P.TF||16;P.Pl=Math.max(PL_MIN,Math.min(P.Pl,PL_MAX));P.N=Math.min(P.N,N_MAX);
-  ['Gc','Gw'].forEach(k=>{P[k]=Math.max(0,Math.min(P[k],GAP_MAX));});
+  clampGaps(P);
   P.W=A.hallW;P.L=hLen;P.Rv=A.eRv;P.H=A.H-P.Gc;
   P.Lw=A.eD0+T;P.Rw=A.hallW-A.eD1+T;P.Ht=P.H-(A.eDH-T);
   return current=computeParts(P);

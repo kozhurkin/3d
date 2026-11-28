@@ -26,7 +26,7 @@ check('кухня: рамка левой стены, переходы и раз�
   const fl = p.document.getElementById('kFrameL');
   fl.value = '2000'; fl.dispatch('input');
   assert.deepStrictEqual(p.run(kitchenWalls)[0].r, [-2250, -2050, 1900, 4000]);
-  assert.deepStrictEqual(JSON.parse(storage.get('apt-view-kitchen-v1')), { Wm: 'auto', Wh: 100, L: 2000, sizes: true, fronts: 'closed', dims: true, walls: true });
+  assert.deepStrictEqual(JSON.parse(storage.get('apt-view-kitchen-v1')), { Wm: 'auto', Wh: 100, L: 2000, sizes: true, decor: true, fronts: 'closed', dims: true, walls: true });
   fl.value = '9000'; fl.dispatch('input');   // no further than 2650 from the kitchen wall
   assert.deepStrictEqual(p.run(kitchenWalls).map((w) => w.r[3]), [4650, 2000]);
   assert.deepStrictEqual([fl.max, fl.value], [2650, 2650]);

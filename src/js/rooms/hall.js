@@ -305,7 +305,7 @@ const k=roomKit('hall',{
     frame:Sd=>{const [ox,oz]=O();return [ox-A.wt,ox+A.hallW+A.bear,oz-A.bear,oz+Sd];},
     // the sun aims at the middle of the cabinet, shadows cover 6 × 6 m
     sun:()=>{const [ox,oz]=O();return {x:(ox+A.hallW/2)*MM,y:P.H/2*MM,z:oz*MM,half:3};},
-    defaults:{Wm:'auto',Wh:100,Sd:650,sizes:true,fronts:'closed',dims:true,walls:true,xray:false}
+    defaults:{Wm:'auto',Wh:100,Sd:650,sizes:true,decor:true,fronts:'closed',dims:true,walls:true,xray:false}
   }
 });
 })();

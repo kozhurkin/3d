@@ -214,7 +214,7 @@ check('прихожая: шкаф следует проёму с «Планир�
   const sd = p.document.getElementById('hFrameSd'); sd.value = '1900'; sd.dispatch('input');
   assert.deepStrictEqual(p.run(hallWalls).find((x) => x.id === 'hallBath').r, [-100, 0, 0, 1900]);
   assert.deepStrictEqual(p.run('doors.map(d=>d.g.visible)'), [true, true]);
-  assert.deepStrictEqual(JSON.parse(storage.get('apt-view-hall-v1')), { Wm: 'auto', Wh: 100, Sd: 1900, sizes: true, fronts: 'closed', dims: true, walls: true, xray: false });
+  assert.deepStrictEqual(JSON.parse(storage.get('apt-view-hall-v1')), { Wm: 'auto', Wh: 100, Sd: 1900, sizes: true, decor: true, fronts: 'closed', dims: true, walls: true, xray: false });
   // a flight to the bathroom and back
   p.run('showView("bath")'); p.fly();
   assert.strictEqual(p.run('view'), 'bath');

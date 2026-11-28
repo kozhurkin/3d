@@ -231,12 +231,12 @@ function roomKit(id,cfg){
     cfg.panelText();
     updateCut();
   }
-  // the sizes block stays open or closed as it was left
-  const sizesBox=pq('sizesBox');
-  sizesBox.addEventListener('toggle',()=>{if(VS[id].sizes!==sizesBox.open){VS[id].sizes=sizesBox.open;saveView(id);}});
+  // the sizes block and the finish block («Цвет и декор») stay open or closed as they were left (VS[id].sizes, VS[id].decor)
+  const boxes=[[pq('sizesBox'),'sizes'],[pq('decorBox'),'decor']];
+  boxes.forEach(([el,k])=>el.addEventListener('toggle',()=>{if(VS[id][k]!==el.open){VS[id][k]=el.open;saveView(id);}}));
   function sync(){
     frameEl.max=sl.max();if(sl.min)frameEl.min=sl.min();frameEl.value=show();q(sl.sel+'Out').textContent=show();
-    sizesBox.open=VS[id].sizes!==false;
+    boxes.forEach(([el,k])=>{el.open=VS[id][k]!==false;});
     Object.entries(toggles).forEach(([k,el])=>{el.checked=VS[id][k]!==false;});
     syncIds();syncThick();syncDoorMode();syncFinish();syncEc();updatePanel();applyVisibility();
   }

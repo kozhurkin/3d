@@ -671,3 +671,17 @@ check('декор: деталь вырезается из одной плиты 
   p.document.querySelector('[data-panel="hall"]').querySelector('[data-decor]').click(); p.tick();
   assert.ok(m0 && p.run(() => VIEWS.hall.furniture().model !== window._m0), 'rebuilt');
 });
+
+check('комнаты: «Размеры и секции» и «Цвет и декор» сворачиваются, каждая комната помнит их с видом', () => {
+  const storage = new Map();
+  const open = (v) => { const p = runPage(PAGES.app, { storage, parentWin: { appView: v } }); p.tick(); return p; };
+  [['kitchen', 'k'], ['bath', 'b'], ['hall', 'h']].forEach(([v, px]) => {
+    let p = open(v);
+    const box = (k) => p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${px}-${k}Box`);
+    assert.deepStrictEqual([box('sizes').open, box('decor').open], [true, true], v + ': open at first');
+    box('decor').open = false; box('decor').dispatch('toggle');
+    assert.strictEqual(p.run((v) => VS[v].decor, v), false);
+    p = open(v);
+    assert.deepStrictEqual([box('sizes').open, box('decor').open], [true, false], v + ': folded after a reload');
+  });
+});

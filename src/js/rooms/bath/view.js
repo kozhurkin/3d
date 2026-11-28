@@ -101,7 +101,7 @@ const k=roomKit('bath',{
     fade:{bathStub:'+x',nicheEnd:'+z',shower:'+z',showerStep:'+z',shaft:'nicheEnd'},
     // as in the bath tab: the sun aims at the middle of the back wall, shadows cover 6 × 6 m
     sun:()=>{const [ox,oz]=O();return {x:(ox+A.bNiche/2)*MM,y:A.H/2*MM,z:oz*MM,half:3};},
-    defaults:{Wm:'auto',Wh:100,L:1400,sizes:true,fronts:'closed',dims:true,walls:true,xray:false}
+    defaults:{Wm:'auto',Wh:100,L:1400,sizes:true,decor:true,fronts:'closed',dims:true,walls:true,xray:false}
   },
   // «Раскладка»: each carcass of the tall cabinet and of the section with its fronts (and the riser cladding of its level), the niche,
   // the upper cabinet, the riser cladding when there is no section;

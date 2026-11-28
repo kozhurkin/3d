@@ -93,6 +93,6 @@ const k=roomKit('kitchen',{
     frame:L=>{const [ox,oz]=O();return [ox-A.bear,ox+kW,kZ0,oz+L];},
     // as in the kitchen tab: the sun aims at the middle of the wall, shadows cover 6 × 6 m
     sun:()=>{const [ox,oz]=O();return {x:(ox+kW/2)*MM,y:A.H/2*MM,z:oz*MM,half:3};},
-    defaults:{Wm:'auto',Wh:100,L:1350,sizes:true,fronts:'closed',dims:true,walls:true}
+    defaults:{Wm:'auto',Wh:100,L:1350,sizes:true,decor:true,fronts:'closed',dims:true,walls:true}
   }
 });

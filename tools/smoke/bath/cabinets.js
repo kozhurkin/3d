@@ -313,8 +313,15 @@ check('санузел: зазоры до потолка и до боковых �
   // the ceiling 2600, the niche 1250 × 1100
   assert.deepStrictEqual(at(), { H: 2595, top: 2595, right: 1245, clad: 5, end: 1095, back: 0, left: 0 });
   assert.deepStrictEqual(['#b-H', '#b-Hc'].map((s) => bq(s).textContent), ['2600 мм', '2595 мм']);
+  /* the dimension chains over the cabinets (bath mm): along the back wall — the riser box, the filler (or the section), the tall cabinet; along
+     the left wall — the riser box, to the run's front, the upper cabinet: the cabinets as they are, the gaps left out of the chain */
+  const chains = () => p.run(() => { const f = tt.fur('bath'), y = f.P.H + 120, ls = f.dims.children.filter((o) => o.userData.text != null);
+    const on = (k) => ls.filter((s) => tt.mm(s.position.y) === y && tt.mm(s.position[k]) === 0).map((s) => s.userData.text);
+    return [on('z'), on('x')]; });
+  assert.deepStrictEqual(chains(), [['250', '195', '800'], ['250', '50', '795']]);
   set('Gc', 10); set('Gw', 0);
   assert.deepStrictEqual(at(), { H: 2590, top: 2590, right: 1250, clad: 0, end: 1100, back: 0, left: 0 });
+  assert.deepStrictEqual(chains(), [['250', '200', '800'], ['250', '50', '800']], 'the filler and the upper cabinet grow back');
   assert.strictEqual(bq('#b-Hc').textContent, '2590 мм');
   set('Gc', 30); set('Gw', -2);
   assert.deepStrictEqual(p.run(() => [tt.fur('bath').P.Gc, tt.fur('bath').P.Gw]), [10, 0], 'within 0…10');

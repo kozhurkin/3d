@@ -13,7 +13,7 @@ frameHooks.push(()=>{
 /* ---------- dimension lines of the bathroom (bath axes; they belong to the bathroom and move with it) ---------- */
 function buildDims(dim,gaps){
   const V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),X=new THREE.Vector3(1,0,0),Y=new THREE.Vector3(0,1,0);
-  const zf=current.zf,yb=current.yb,z1=zf+P.Lt,xe=Math.max(P.Du,P.Di)+80;
+  const zf=current.zf,yb=current.yb,z1=zf+P.Lt-P.Gw,xe=Math.max(P.Du,P.Di)+80;   // z1: the upper cabinet's end, Gw off the niche end
   { const xb=P.W-P.Gw,wc=Math.min(P.Wc,xb-P.Rx),xa=xb-wc,yd=P.H+120;
     dim(V(0,yd,0),V(P.Rx,yd,0),`${P.Rx}`,Y);
     if(xa>P.Rx)dim(V(P.Rx,yd,0),V(xa,yd,0),`${xa-P.Rx}`,Y);
@@ -22,7 +22,7 @@ function buildDims(dim,gaps){
   dim(V(P.W,P.H+120,0),V(P.W,P.H+120,zf),`${zf}`,Y);
   dim(V(0,P.H+120,0),V(0,P.H+120,P.Rz),`${P.Rz}`,Y);
   if(zf>P.Rz)dim(V(0,P.H+120,P.Rz),V(0,P.H+120,zf),`${zf-P.Rz}`,Y);
-  dim(V(0,P.H+120,zf),V(0,P.H+120,z1),`${P.Lt}`,Y);
+  dim(V(0,P.H+120,zf),V(0,P.H+120,z1),`${z1-zf}`,Y);
   dim(V(0,P.H+280,0),V(0,P.H+280,P.L),`${P.L}`,Y);
   dim(V(P.W-60,0,zf+60),V(P.W-60,P.H,zf+60),`${P.H}`,X);
   dim(V(xe,0,z1-60),V(xe,P.Hi,z1-60),`${P.Hi}`,X);

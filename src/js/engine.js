@@ -391,7 +391,7 @@ function dimLabel(text,h,depth=false){
   g.fillStyle=text.includes('?')?'#9a4d16':'#1f4a3f';g.textBaseline='middle';g.fillText(text,18,c.height/2+2);
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:depth,transparent:true}));
-  s.renderOrder=20;s.userData.ar=w/c.height;s.userData.h=h;s.scale.set(h*s.userData.ar,h,1);return s;
+  s.renderOrder=20;s.userData.ar=w/c.height;s.userData.h=h;s.userData.text=text;s.scale.set(h*s.userData.ar,h,1);return s;
 }
 const _lv=new THREE.Vector3();
 function fitLabels(list){

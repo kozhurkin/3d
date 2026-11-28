@@ -17,8 +17,11 @@ const GAP_MAX=10;
    side by the bearing wall from its bottom and top (REV_IN); the left column's: the ribs' dowels into its side, the side's fittings
    into its front (LEFT_IN) */
 const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
-// the mezzanine's back rails: how high (RB), their dowels into its sides from their top and bottom (RAIL_IN)
-const RB=60,RAIL_IN=10;
+/* the mezzanine: its back rails how high (RB), their dowels into the bottom or the top RAIL_DOW from their ends when the rail is
+   RAIL_LONG or longer (one in the middle when shorter); the confirmats of its bottom and top into the sides MZ_IN from their front and
+   back, of its shelves SHELF_IN, the right section's shelf's into the partition (one box) MZ_PART, off the left one's; the partition's
+   fittings into the bottom and the top PART_IN from its front and back */
+const RB=60,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=70,PART_IN=100;
 // the mezzanine doors' hinges: two a door, their cups this far from its top and bottom
 const HINGE_IN=100;
 // cabinet sizes; W, Lw, Rw, Ht, Rv come from the plan's hall and entrance opening, L (the hall's length: where the tool box stands) too
@@ -100,28 +103,46 @@ function computeParts(p){
   plinth.holes.push(...join('dowelCam',[rx+T/2,FL+pl,(T+Dc)/2-FITTINGS.dowelCam.of[1][1]/2],{n:['y',-1],m:['z',1],f:['x',1],h:T/2},bottom));
   /* top: two separate carcasses for easier installation, or one (mezzOne) — its bottom, top and rails across the whole width,
      a partition centred on the joint of the fronts (each section half a board wider than its box was), the fronts the same.
-     No back panel: two RB rails at the back (on the bottom and under the top) keep the box square and take the wall fixings; each
-     holds to the sides on dowels, two in each end, RAIL_IN from its top and bottom */
-  const ym=Hb+p.Ht/2-T/2;
-  const topBox=(nm,x0,x1)=>{
-    const sides=[x0,x1-T].map(x=>add('Бок антресоли — '+nm,'carcass',x,x+T,Hb,p.H,0,Dc,{holes:[]}));
-    add('Дно антресоли — '+nm,'carcass',x0+T,x1-T,Hb,Hb+T,0,Dc);
-    add('Крышка антресоли — '+nm,'carcass',x0+T,x1-T,p.H-T,p.H,0,Dc);
-    [Hb+T,p.H-T-RB].forEach(y=>add('Ребро жёсткости антресоли — '+nm,'carcass',x0+T,x1-T,y,y+RB,0,T,
-      {holes:[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]].flatMap(([x,s,sd])=>[y+RAIL_IN,y+RB-RAIL_IN].flatMap(v=>
-        fit('dowel',[x,v,T/2],{n:['x',s],m:['y',1],f:['z',1]},sd)))}));
+     No back panel: two RB rails at the back (on the bottom and under the top) keep the box square and take the wall fixings.
+     The bottom, the top and the shelves hold to the sides on confirmats, two in each end; the rails on one in each end, in its middle,
+     and on dowels into the board they are on (the constants above) */
+  const ym=Hb+Math.round((p.Ht-T)/2);   // the shelf (whole mm)
+  // confirmats in a board's ends: each end [x, the way into the board, the board it goes into, its points [y, z] (pts if none)]
+  const confs=(ends,pts)=>ends.flatMap(([x,s,into,ps=pts])=>ps.flatMap(([y,z])=>fit('confirmat',[x,y,z],{n:['x',s],m:['y',1],f:['z',1]},into)));
+  // the rails' dowels of a box from x0 to x1
+  const railXs=(x0,x1)=>x1-x0-2*T>=RAIL_LONG?[x0+T+RAIL_DOW,x1-T-RAIL_DOW]:[Math.round((x0+x1)/2)];
+  // a box: its sides, the bottom, the top and the rails (their dowels at xs); → the ends of a board between its sides, its bottom, top, rails
+  const topBox=(nm,x0,x1,xs=railXs(x0,x1))=>{
+    const sides=[x0,x1-T].map(x=>add('Бок антресоли — '+nm,'carcass',x,x+T,Hb,p.H,0,Dc,{holes:[]})),ends=[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]];
+    const across=y=>({holes:confs(ends,[MZ_IN,Dc-MZ_IN].map(z=>[y+T/2,z]))});
+    const bottom=add('Дно антресоли — '+nm,'carcass',x0+T,x1-T,Hb,Hb+T,0,Dc,across(Hb));
+    const top=add('Крышка антресоли — '+nm,'carcass',x0+T,x1-T,p.H-T,p.H,0,Dc,across(p.H-T));
+    // each rail: its end on the board under or over it (y), the way into the rail from there
+    const rails=[[Hb+T,1,bottom],[p.H-T,-1,top]].map(([y,s,on])=>{const y0=s>0?y:y-RB;
+      return add('Ребро жёсткости антресоли — '+nm,'carcass',x0+T,x1-T,y0,y0+RB,0,T,{holes:[...confs(ends,[[y0+RB/2,T/2]]),
+        ...xs.flatMap(x=>fit('dowel',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on))]});});
+    return {ends,bottom,top,rails};
   };
-  const shelf=(nm,x0,x1)=>add('Полка антресоли — '+nm,'carcass',x0,x1,ym,ym+T,0,Dc-20);
+  // a shelf between two boards (ends as confs has them, a fourth: its confirmats this far from its front and back)
+  const shelf=(nm,ends)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,Dc-20,
+    {holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,Dc-20-i].map(z=>[ym+T/2,z])]))});
   if(p.mezzOne){
     add=unit('mezz');
     // the one box as wide as the cabinet: W-2*Gw goes past the bathroom door's casing (CT over the hall's left wall) with nothing to spare at Gw 5
-    const x0=xa;
-    topBox('единый корпус',x0,xb);
-    add('Перегородка антресоли','carcass',rx-T/2,rx+T/2,Hb+T,p.H-T,T,Dc);   // in front of the rails
-    shelf('левая секция',x0+T,rx-T/2);shelf('правая секция',rx+T/2,xb-T);
+    // (its rails' dowels where the two boxes' are)
+    const {ends:[l,r],bottom,top,rails}=topBox('единый корпус',xa,xb,[...railXs(xa,rx),...railXs(rx,xb)]);
+    /* the partition, in front of the rails, PART_IN from its front and back: into the bottom on a dowel and a cam fitting (the cams from
+       the left, the bigger section; the dowels 32 toward the edges — turned, as may be: toward the middle the two pairs meet in a shallow
+       cabinet); the top's confirmats into it from above; each rail's through it into its back end, in the rail's middle */
+    const ins=[[T+PART_IN,1],[Dc-PART_IN,-1]],f=['x',-1];
+    const part=add('Перегородка антресоли','carcass',rx-T/2,rx+T/2,Hb+T,p.H-T,T,Dc,{holes:[
+      ...ins.flatMap(([z,m])=>fit('dowelCam',[rx,Hb+T,z],{n:['y',1],m:['z',-m],f},bottom)),
+      ...ins.flatMap(([z])=>fit('confirmat',[rx,p.H-T,z],{n:['y',-1],m:['z',1],f},top)),
+      ...rails.flatMap(q=>fit('confirmat',[rx,(q.y0+q.y1)/2,T],{n:['z',1],m:['y',1],f},q))]});
+    shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],r]);
   }else{
-    add=unit('mezz');topBox('центральный корпус',xa,rx);shelf('центральный корпус',xa+T,rx-T);
-    add=unit('mezzR');topBox('правый корпус',rx,xb);shelf('правый корпус',rx+T,xb-T);
+    add=unit('mezz');shelf('центральный корпус',topBox('центральный корпус',xa,rx).ends);
+    add=unit('mezzR');shelf('правый корпус',topBox('правый корпус',rx,xb).ends);
   }
   /* the reveals' cladding (the left one is the left column's side) goes up with what it lines: the right board with the right column — into
      its side by the bearing wall by its end: a dowel and a cam fitting REV_IN from its bottom and top (the cams from the opening's wall,

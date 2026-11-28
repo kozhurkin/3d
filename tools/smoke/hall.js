@@ -611,27 +611,68 @@ check('прихожая: соединения сходятся — у каждо
   set('N', 12); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 8);
 });
 
-check('прихожая: рёбра жёсткости антресоли — 60 мм, к бокам на шкантах, по два в торце в 10 мм от верха и низа', () => {
+check('прихожая: антресоль — дно, крышка и полки на конфирматах, рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {
+  /* the bottom and the top two confirmats in each end, 100 from the edges, the shelves 50 (the right one into the partition 70); the rails
+     one in each end, in the middle, and dowels into the bottom or the top (one box: three, where the two boxes' are); the partition on
+     dowels with cams into the bottom, on confirmats into the top and the rails */
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
-  const rails = () => p.run(() => { const f = tt.fur('hall'), ps = f.current.parts, T = 16;
-    return ps.filter((q) => /^Ребро жёсткости антресоли/.test(q.name)).map((q) => {
-      // its box's sides: the ones its ends meet
-      const sd = ps.filter((s) => /^Бок антресоли/.test(s.name) && s.name.split(' — ')[1] === q.name.split(' — ')[1] && (s.x1 === q.x0 || s.x0 === q.x1));
-      return { q: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], h: q.holes, sides: sd.map((s) => s.holes), T, H: f.P.H, Hb: f.current.Hb };
-    }); });
-  const d = (at, s, depth) => ({ k: 'dowel', at, ax: 'x', s, d: 8, depth });
-  const look = (rs) => rs.forEach(({ q: [x0, x1, y0, y1, z0, z1], h, sides, T, H, Hb }, i) => {
-    // on the bottom and under the top, at the back, 60 high
-    assert.deepStrictEqual([y1 - y0, z0, z1, y0 === Hb + T || y1 === H - T], [60, 0, T, true]);
-    const ys = [y0 + 10, y1 - 10], at = (x) => ys.map((y) => [x, y, T / 2]);
-    assert.deepStrictEqual(h, [...at(x0).map((a) => d(a, 1, 22)), ...at(x1).map((a) => d(a, -1, 22))]);
-    // their mates in the two sides, from the inside
-    assert.strictEqual(sides.length, 2);
-    sides.forEach((sh, j) => { const x = j ? x1 : x0; at(x).forEach((a) => assert.ok(sh.some((m) => JSON.stringify(m) === JSON.stringify(d(a, j ? 1 : -1, 13))), `${i}: [${a}]`)); });
+  // each board between the sides: its holes, the boards its ends meet (by x) and, a rail's, the bottom or the top it is on
+  const boards = () => p.run(() => {
+    const f = tt.fur('hall'), mz = f.current.parts.filter((q) => /антресоли/.test(q.name) && q.mat === 'carcass');
+    const meet = (q, s) => (s.x1 === q.x0 || s.x0 === q.x1) && s.y0 < q.y1 && q.y0 < s.y1 && s.z0 < q.z1 && q.z0 < s.z1;
+    return { H: f.P.H, Hb: f.current.Hb, bs: mz.filter((q) => /^(Ребро жёсткости|Дно|Крышка|Полка) антресоли/.test(q.name)).map((q) => {
+      const on = mz.find((s) => /^(Дно|Крышка)/.test(s.name) && (s.y1 === q.y0 || s.y0 === q.y1) && s.x0 === q.x0 && s.x1 === q.x1);
+      return { name: q.name, q: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], h: q.holes, on: on && on.holes,
+        ends: mz.filter((s) => /^(Бок|Перегородка) антресоли/.test(s.name) && meet(q, s)).sort((a, b) => a.x0 - b.x0).map((s) => ({ name: s.name, h: s.holes })) };
+    }) };
   });
-  let r = rails(); assert.strictEqual(r.length, 4); look(r);
+  const c = (at, s) => ({ k: 'confirmat', at, ax: 'x', s, d: 5, depth: 40 }), cm = (at, s) => ({ k: 'confirmat', at, ax: 'x', s, d: 8, depth: 16, through: true });
+  const dw = (at, s, depth) => ({ k: 'dowel', at, ax: 'y', s, d: 8, depth }), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  // → the rails' dowels (x); where they are: xsOf(x0, x1) of the rail's box, the rule of the two boxes if none
+  const look = ({ H, Hb, bs }, xsOf) => bs.map(({ name, q: [x0, x1, y0, y1, , z1], h, on, ends }) => {
+    const kind = name.split(' ')[0], my = (y0 + y1) / 2;
+    assert.ok(Number.isInteger(y0), name);
+    // its confirmats: a rail's one in each end, in its middle; the others' two from the front and the back: the bottom's and the
+    // top's 100, a shelf's 50 (the right one's into the partition 70)
+    const e = (j) => (kind !== 'Полка' ? 100 : j === 0 && /правая секция/.test(name) ? 70 : 50);
+    const pts = (j) => (kind === 'Ребро' ? [[my, 8]] : [e(j), z1 - e(j)].map((z) => [my, z]));
+    const at = (j) => pts(j).map(([y, z]) => [j ? x1 : x0, y, z]);
+    assert.deepStrictEqual(h.filter((o) => o.k === 'confirmat' && !o.through), [...at(0).map((a) => c(a, 1)), ...at(1).map((a) => c(a, -1))], name);
+    // their mates right through the boards the ends meet, from the inside
+    assert.strictEqual(ends.length, 2, name);
+    ends.forEach((e, j) => at(j).forEach((a) => assert.ok(e.h.some((m) => same(m, cm(a, j ? 1 : -1))), `${name} → ${e.name}: [${a}]`)));
+    if (kind !== 'Ребро') return null;
+    // a rail: 60 high at the back, on the bottom or under the top; dowels into it from there, their mates in it: two 200 from the ends
+    // of a rail 600 or longer, one in the middle of a shorter one (the one box's: where the two boxes' are)
+    const low = y0 === Hb + 16, y = low ? y0 : y1, s = low ? 1 : -1;
+    assert.deepStrictEqual([y1 - y0, low || y1 === H - 16], [60, true]);
+    const xs = xsOf ? xsOf() : x1 - x0 >= 600 ? [x0 + 200, x1 - 200] : [Math.round((x0 + x1) / 2)];
+    assert.deepStrictEqual(h.filter((o) => o.k === 'dowel'), xs.map((x) => dw([x, y, 8], s, 22)), name);
+    xs.forEach((x) => assert.ok(on.some((m) => same(m, dw([x, y, 8], -s, 13))), `${name}: the dowel's mate at ${x}`));
+    return xs;
+  }).filter((xs) => xs != null);
+  const kinds = (r) => ['Ребро', 'Дно', 'Крышка', 'Полка'].map((k) => r.bs.filter((b) => b.name.startsWith(k)).length);
+  let r = boards(); assert.deepStrictEqual(kinds(r), [4, 2, 2, 2]);
+  const two = look(r);
+  assert.deepStrictEqual(two.map((xs) => xs.length), [2, 2, 1, 1], 'the central box\'s rails long, the right one\'s short');
   const one = p.document.querySelector('[data-panel="hall"]').querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
-  r = rails(); assert.strictEqual(r.length, 2, 'one box'); look(r);
+  r = boards(); assert.deepStrictEqual(kinds(r), [2, 1, 1, 2], 'one box');
+  assert.deepStrictEqual(look(r, () => [...two[0], ...two[2]]).map((xs) => xs.length), [3, 3], 'three dowels, where the two boxes\' are');
+  /* the partition, 100 from its front and back: into the bottom on a dowel and a cam fitting (the screw up its end, the cam in its
+     left face 34 up, the dowel 32 toward the edge; their mates in the bottom); the top's confirmats down into it (right through the
+     top); each rail's through it into the partition's back end, in the rail's middle */
+  const pt = p.run(() => { const ps = tt.fur('hall').current.parts, f = (re) => ps.find((q) => re.test(q.name));
+    const q = f(/^Перегородка антресоли/), b = f(/^Дно антресоли/), t = f(/^Крышка антресоли/), on = (o) => o.at[0] === (q.x0 + q.x1) / 2;
+    return { q: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], h: q.holes.filter((o) => o.ax !== 'x' || o.k === 'cam'), b: b.holes.filter(on), t: t.holes.filter(on),
+      rails: ps.filter((r) => /^Ребро жёсткости антресоли/.test(r.name)).map((r) => [(r.y0 + r.y1) / 2, r.holes.filter((o) => o.ax === 'z')]) }; });
+  const [px0, px1, py0, py1, pz0, pz1] = pt.q, x = (px0 + px1) / 2, zs = [[pz0 + 100, 1], [pz1 - 100, -1]];
+  const hole = (k, at, ax, s, d, depth, through) => Object.assign({ k, at, ax, s, d, depth }, through ? { through } : {});
+  assert.deepStrictEqual(pt.h, [...zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', 1, 8, 30), hole('cam', [px0, py0 + 34, z], 'x', 1, 15, 13),
+    hole('dowel', [x, py0, z - 32 * m], 'y', 1, 8, 22)]),
+    ...zs.map(([z]) => hole('confirmat', [x, py1, z], 'y', -1, 5, 40)), ...pt.rails.map(([y]) => hole('confirmat', [x, y, pz0], 'z', 1, 5, 40))]);
+  assert.deepStrictEqual(pt.b.filter((o) => o.ax === 'y'), zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', -1, 5, 13), hole('dowel', [x, py0, z - 32 * m], 'y', -1, 8, 13)]));
+  assert.deepStrictEqual(pt.t.filter((o) => o.ax === 'y'), zs.map(([z]) => hole('confirmat', [x, py1, z], 'y', 1, 8, 16, true)));
+  assert.deepStrictEqual(pt.rails, pt.rails.map(([y]) => [y, [hole('confirmat', [x, y, pz0], 'z', -1, 8, 16, true)]]), 'right through each rail');
 });
 
 check('прихожая: левая стойка — три ребра на шкантах, задняя стойка на конфирматах и шкантах, бок к лицевой панели на шкантах со стяжками', () => {

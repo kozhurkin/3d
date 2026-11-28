@@ -24,8 +24,9 @@ function computeParts(p){
     if(lid)add('Крышка '+nm,'carcass',x0+T,x1-T,y1-T,y1,zb,zd);
     if(back)add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T);
     else{add('Ребро жёсткости '+nm,'carcass',x0+T,x1-T,yd+T,yd+T+RB,0,T);add('Ребро жёсткости '+nm,'carcass',x0+T,x1-T,y1-T-RB,y1-T,0,T);}
-    const st=(yt-yd-T)/(n+1);
-    for(let i=1;i<=n;i++){const y=yd+T+i*st-T/2;add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,T,flush?zd:zd-20);}
+    // the bottom, the shelves and what closes it from above with an even step, the shelves at whole mm (the gaps 1 mm apart at most)
+    const st=(yt-yd)/(n+1);
+    for(let i=1;i<=n;i++){const y=yd+Math.round(i*st);add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,T,flush?zd:zd-20);}
   };
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
   u='tallB';body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);
@@ -46,7 +47,7 @@ function computeParts(p){
     if(shut)add('Фасад секции у короба','front',xs+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L'});
   }
   // fronts: riser cladding (fixed, two panels; with the section: the lower one down to the floor) + 4 doors, split at the same height
-  const xm=(xa+xb)/2;
+  const xm=Math.round((xa+xb)/2);   // (the doors' joint at whole mm)
   // (the cladding with the section's carcass of its level, when there is the section; a piece of its own when not)
   [[FL+pl+G/2,sp-G/2,'нижняя','tallB','secB'],[sp+G/2,H-G/2,'верхняя','tallU','secU']].forEach(([y0,y1,nm,un,sec])=>{
     u=os?sec:'clad';add('Облицовка короба, '+nm+' (фасад, глухой)','front',xc0,xc,os&&y0<sp?FL:y0,y1,zc,zf);
@@ -77,8 +78,8 @@ function computeParts(p){
     const rb=Math.min(RB,(H-yb-2*T)/3);
     add('Ребро жёсткости верхнего шкафа','carcass',0,T,yb+T,yb+T+rb,z0+T,z1-T);
     add('Ребро жёсткости верхнего шкафа','carcass',0,T,H-T-rb,H-T,z0+T,z1-T);
-    const su=(H-yb-T)/(p.Nu+1);
-    for(let i=1;i<=p.Nu;i++){const y=yb+i*su;add('Полка верхнего шкафа','carcass',T,dc-10,y,y+T,z0+T,z1-T);}
+    const su=(H-yb-T)/(p.Nu+1);   // (as in the carcasses: an even step, whole mm)
+    for(let i=1;i<=p.Nu;i++){const y=yb+Math.round(i*su);add('Полка верхнего шкафа','carcass',T,dc-10,y,y+T,z0+T,z1-T);}
     const zm=Math.round((z0+z1)/2),[fy0,fy1,za,zb]=L2?[yb+T+G,H-T-G,z0+T+G,z1-T-G]:[yb,H-G/2,z0+G/2,z1-G/2];
     add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,za,zm-G/2,{pivot:{x:p.Du,z:za,s:1}});
     add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,zm+G/2,zb,{pivot:{x:p.Du,z:zb,s:-1}});

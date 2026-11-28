@@ -64,18 +64,19 @@ lays.forEach(b=>b.addEventListener('click',()=>{P[b.dataset.for]=+b.dataset.lay;
 function panelText(){
   bq('#b-W').textContent=P.W+' мм';bq('#b-L').textContent=P.L+' мм';bq('#b-H').textContent=A.H+' мм';bq('#b-Hc').textContent=P.H+' мм';bq('#b-R').textContent=`${P.Rx} × ${P.Rz} мм`;
   bq('#bSub').textContent=`ниша ${P.W} × ${P.L} мм · потолок ${A.H} мм · `+k.finDesc();
-  const t=T,f=v=>v.toFixed(1).replace('.',',').replace(',0',''),fl=P.Feet?10:0;
-  // free height between neighbouring shelves (from the top of one shelf to the underside of the next)
-  const sb=(P.Hi-t-P.Pl-fl-t)/(P.Nb+1),sh=(P.H-t-P.Hi-t)/(P.Nh+1);
-  const L2=P.LayU===2,yb=L2?P.Hi:P.Hi+P.Gap,su=(P.H-yb-t)/(P.Nu+1);
-  const gap=(n,v)=>(n?`между полками ${f(v-t)} мм`:`без полок: высота отделения ${f(v-t)} мм`);
-  bq('#b-gapB').textContent=`Высота дверей ${P.Hi-P.Pl-fl} мм · `+gap(P.Nb,sb);
-  bq('#b-gapH').textContent=`Высота дверей ${P.H-P.Hi} мм · `+gap(P.Nh,sh);
+  const fl=P.Feet?10:0,L2=P.LayU===2,yb=L2?P.Hi:P.Hi+P.Gap;
+  /* the free height between neighbouring boards of a carcass (its bottom, shelves and top: from the top of one to the underside of the
+     next) as they stand: whole mm, 1 apart at most */
+  const gap=(n,nm)=>{const bs=current.parts.filter(q=>['Дно','Полка','Крышка'].some(w=>q.name===w+' '+nm)).sort((a,b)=>a.y0-b.y0);
+    const gs=bs.slice(1).map((q,i)=>q.y0-bs[i].y1),lo=Math.min(...gs),hi=Math.max(...gs),v=lo===hi?lo:lo+'–'+hi;
+    return !gs.length?'':n?`между полками ${v} мм`:`без полок: высота отделения ${v} мм`;};
+  bq('#b-gapB').textContent=`Высота дверей ${P.Hi-P.Pl-fl} мм · `+gap(P.Nb,'нижнего корпуса пенала');
+  bq('#b-gapH').textContent=`Высота дверей ${P.H-P.Hi} мм · `+gap(P.Nh,'верхнего корпуса пенала');
   // the upper cabinet on the installation: no niche, its depth and the gap over the installation are off
   ['Dm','Gap'].forEach(j=>{bq('#b-'+j).disabled=L2;bq('#b-f'+j).style.opacity=L2?.45:1;});
-  bq('#b-gapM').textContent=L2?'Ниши нет: шкаф стоит на инсталляции':`Высота ниши ${P.Gap} мм · внутри ${Math.max(0,P.Gap-2*t)} мм`;
+  bq('#b-gapM').textContent=L2?'Ниши нет: шкаф стоит на инсталляции':`Высота ниши ${P.Gap} мм · внутри ${Math.max(0,P.Gap-2*T)} мм`;
   bq('#b-gapM').style.opacity=L2?.45:1;
-  bq('#b-gapU').textContent=`Высота шкафа ${P.H-yb} мм · `+gap(P.Nu,su);
+  bq('#b-gapU').textContent=`Высота шкафа ${P.H-yb} мм · `+gap(P.Nu,'верхнего шкафа');
 }
 
 const k=roomKit('bath',{

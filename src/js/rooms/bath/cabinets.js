@@ -63,9 +63,10 @@ function computeParts(p){
     const bottom=add('Дно '+nm,'carcass',x0+T,x1-T,yd,yd+T,zb,zd);confs(bottom,ends,'x','z',edges(zb,zd));
     const top=lid&&add('Крышка '+nm,'carcass',x0+T,x1-T,y1-T,y1,zb,zd);if(top)confs(top,ends,'x','z',edges(zb,zd));
     const ribs=[];   // (the shelves keep in front of them)
+    let bk=null;
     if(back){
       // the back between the sides, the bottom and the top in front of it: it into the sides by its ends, they into it by their back ends
-      const bk=add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T);
+      bk=add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T);
       bk.holes.push(...ends.flatMap(([x,s,into])=>backs(yd,y1,x1-x0-2*T).flatMap(y=>fit('confirmat',[x,y,T/2],{n:['x',s],m:['y',1],f:['z',1]},into))));
       [bottom,top].filter(Boolean).forEach(q=>q.holes.push(...bx.flatMap(x=>fit('confirmat',[x,q.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},bk))));
     }else [[bottom,yd+T,1],[top,y1-T,-1]].forEach(([on,y,s])=>{
@@ -80,7 +81,7 @@ function computeParts(p){
     const st=(yt-yd)/(n+1),zs=flush?zd:zd-SHELF_DOOR;
     for(let i=1;i<=n;i++){const y=yd+Math.round(i*st),z0=back?T:shelfBack(y,y+T,ribs,T);
       confs(add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,z0,zs),ends,'x','z',edges(z0,zs));}
-    return {sides,bottom};
+    return {sides,bottom,back:bk};
   };
   /* a plinth between two sides (ends as in body), from FL to y1, z0…z1 thick T: a confirmat in the middle of each end; on (the bottom over
      it): a dowel and a cam fitting from its top into it, centred, the cam from its back */
@@ -96,7 +97,14 @@ function computeParts(p){
   // the fronts' plinth on the sides' front ends: two dowels in each, 32 apart, centred on its height (whole mm), blind in it — unseen
   const yp=FL+Math.round(pl/2)-16;
   tb.sides.forEach(sd=>sd.holes.push(...[yp,yp+32].flatMap(y=>fit('dowel',[sd.x0+T/2,y,zc],{n:['z',-1],m:['y',1],f:['x',1]},fp))));
-  u='tallU';tSides.push(body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh).sides[0]);
+  /* a carcass on another (at the installation's top): each side on a dowel in the middle of its end (the confirmats are 50 in from the
+     edges), an LDSP back on two, EDGE_IN in from its edges (a quarter of its width when narrower than EDGE_TWO: clear of the bottom's
+     confirmat in its middle); from the lower one's ends up into the upper one's */
+  const stack=(lo,up)=>{const zm=mid(0,Math.min(lo.sides[0].z1,up.sides[0].z1));
+    lo.sides.forEach((sd,i)=>sd.holes.push(...fit('dowel',[sd.x0+T/2,sp,zm],{n:['y',-1],m:['z',1],f:['x',1]},up.sides[i])));
+    const b=lo.back;if(!b)return;const w=b.x1-b.x0,e=w>=EDGE_TWO?EDGE_IN:Math.round(w/4);
+    b.holes.push(...[b.x0+e,b.x1-e].flatMap(x=>fit('dowel',[x,sp,T/2],{n:['y',-1],m:['x',1],f:['z',1]},up.back)));};
+  u='tallU';const tu=body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);tSides.push(tu.sides[0]);stack(tb,tu);
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.
   // Layout 2: both open, as deep as the run (flush with the cladding and the doors); the lower one has no top, the upper one's bottom closes it.
   // Layout 3: the upper one behind a door as the tall cabinet's (hinged at the riser box, opening away from the tall cabinet),
@@ -108,7 +116,7 @@ function computeParts(p){
     // (its plinth 16 thick, flush in front, up to the bottom: on its confirmats into the sides and a dowel up into the bottom, in the middle)
     const spl=add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl,zf-T,zf);plinthFix(spl,[[xs+T,1,sec[0].sides[0]],[xa-T,-1,sec[0].sides[1]]]);
     spl.holes.push(...fit('dowel',[mid(xs,xa),FL+pl,zf-T/2],{n:['y',-1],m:['x',1],f:['z',1]},sec[0].bottom));
-    u='secU';sec.push(body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut}));
+    u='secU';sec.push(body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut}));stack(...sec);
     if(shut)add('Фасад секции у короба','front',xs+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L',holes:cups([xs+G/2,1],sp+G/2,H-G/2)});
   }
   // fronts: riser cladding (fixed, two panels, the lower one down to the floor) + 4 doors, split at the same height

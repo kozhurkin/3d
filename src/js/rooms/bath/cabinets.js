@@ -20,6 +20,8 @@ const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,PAIR_IN=100,LONG_IN=100,LONG_STEP=400
    the confirmats (50 and 70 in) and clear of the strip's cams. A bolt's head inside the carcass keeps FOOT_WALL (3 mm) off the bottom, the
    shelves and the top against the side: one that would come nearer goes up or down to the nearest place clear of them (whole mm) */
 const STRIP_D=100,STRIP_IN=100,STRIP_Z=60;
+// a carcass on another: the connector bolts in the corners of the joint, their middles this far from the boards there (the head Ø10: 5 mm off)
+const STACK_IN=10;
 // layouts 2 and 3: the section by the riser box no narrower than SEC_MIN (clamp takes it off the tall cabinet's width)
 const SEC_MIN=150;
 function computeParts(p){
@@ -98,10 +100,10 @@ function computeParts(p){
   tb.sides.forEach(sd=>sd.holes.push(...[yp,yp+32].flatMap(y=>fit('dowel',[sd.x0+T/2,y,zc],{n:['z',-1],m:['y',1],f:['x',1]},fp))));
   /* a carcass on another (at the installation's top): the upper one goes in from the front over the lower one (up to the ceiling: it
      can't be let down onto anything standing out of the joint), then the lower one's top and its bottom are drawn together on connector
-     bolts through both, from inside: one in each corner, as far in it as goes — the head (and the nut) FOOT_WALL off the sides, off the
-     ribs or the back (T from the wall) and off the front edge both have (the shelf over it stays clear; the ends' confirmats are 50 in).
+     bolts through both, from inside: one in each corner, STACK_IN off the sides, off the ribs or the back (T from the wall) and off the
+     front edge both have (the shelf over it stays clear; the ends' confirmats are 50 in).
      No top under it (the open section): nothing to draw — it holds on the tall cabinet */
-  const stack=(lo,up)=>{const t=lo.top,b=up.bottom,r=FITTINGS.connector.holes[0].head/2+FOOT_WALL;if(!t)return;
+  const stack=(lo,up)=>{const t=lo.top,b=up.bottom,r=STACK_IN;if(!t)return;
     b.holes.push(...[b.x0+r,b.x1-r].flatMap(x=>[T+r,Math.min(t.z1,b.z1)-r].flatMap(z=>fit('connector',[x,sp,z],{n:['y',1],m:['x',1],f:['z',1]},t))));};
   u='tallU';const tu=body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);tSides.push(tu.sides[0]);stack(tb,tu);
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.

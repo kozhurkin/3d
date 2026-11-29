@@ -361,13 +361,13 @@ check('санузел: крепёж корпусов — дно, крышка, �
   const ribbed = (nm, shelves, plinth) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Бок ${nm}: конфирмат 4`,
     `Ребро жёсткости ${nm} → Бок ${nm}: конфирмат 4`, `Ребро жёсткости ${nm} → Дно ${nm}: шкант 2`, `Ребро жёсткости ${nm} → Крышка ${nm}: шкант 2`,
     `Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`, ...(plinth ? [`Цоколь пенала → Бок ${nm}: шкант 4`, `Цоколь пенала → Дно ${nm}: стяжка 1, шкант 1`] : [])];
-  // one with an LDSP back: the back into the sides on confirmats (three an end: 1110 and 1400 high), the bottom and the top into it and
-  // into the sides on confirmats
-  const backed = (nm, top, shelves) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Дно ${nm} → Задняя стенка ${nm}: конфирмат 2`,
-    ...(top ? [`Крышка ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Задняя стенка ${nm}: конфирмат 2`] : []),
+  // one with an LDSP back: the back into the sides on confirmats (three an end: 1110 and 1400 high), the bottom and the top into the sides
+  // on confirmats and into it on one, in the middle (the section is 168 inside: narrow)
+  const backed = (nm, top, shelves) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Дно ${nm} → Задняя стенка ${nm}: конфирмат 1`,
+    ...(top ? [`Крышка ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Задняя стенка ${nm}: конфирмат 1`] : []),
     `Задняя стенка ${nm} → Бок ${nm}: конфирмат 6`, ...(shelves ? [`Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`] : [])];
   const tall = [...ribbed('нижнего корпуса пенала', 2, true), ...ribbed('верхнего корпуса пенала', 3)], upper = ribbed('верхнего шкафа', 2);
-  // the niche: its bottom and top across the left wall, its back against it (two confirmats an end: it is 300 high)
+  // the niche: its bottom and top across the left wall, into its back on two (768 long), its back against the wall (two an end: it is 300 high)
   const niche = ['Дно', 'Крышка'].flatMap((w) => [`${w} ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4`,
     `${w} ниши над инсталляцией → Задняя стенка ниши над инсталляцией: конфирмат 2`]).concat('Задняя стенка ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4');
   // layout 1: the strip on the tall cabinet behind the cladding, by its front end into it (as the hall's false panel's side)
@@ -384,7 +384,7 @@ check('санузел: крепёж корпусов — дно, крышка, �
   bq('[data-lay="3"][data-for="LayT"]').click();
   const j = joins(p);
   assert.deepStrictEqual(j.filter((s) => /^Облицовка/.test(s)), clad.slice(0, 1));
-  assert.ok(j.includes(`Крышка ${lo} → Задняя стенка ${lo}: конфирмат 2`));
+  assert.ok(j.includes(`Крышка ${lo} → Задняя стенка ${lo}: конфирмат 1`));
 });
 
 check('санузел: крепёж пенала — конфирматы в 50 мм от краёв, шканты рёбер в 200 мм от концов, цоколь на шкантах в 20 мм и на стяжке по центру', () => {

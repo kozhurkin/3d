@@ -357,16 +357,17 @@ check('санузел: крепёж корпусов — дно, крышка, �
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
   // a carcass with ribs (the tall cabinet's two, the upper cabinet): the bottom, the top, the shelves and the ribs into the sides on
-  // confirmats, the ribs into the bottom or the top on dowels; the tall cabinet's plinth on dowels into the sides, on a pair into the bottom
-  const ribbed = (nm, shelves, plinth) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Бок ${nm}: конфирмат 4`,
-    `Ребро жёсткости ${nm} → Бок ${nm}: конфирмат 4`, `Ребро жёсткости ${nm} → Дно ${nm}: шкант 2`, `Ребро жёсткости ${nm} → Крышка ${nm}: шкант 2`,
+  // confirmats, the ribs into the bottom or the top on dowels (the upper cabinet's: on confirmats, rib); the tall cabinet's plinth on dowels
+  // into the sides, on a pair into the bottom
+  const ribbed = (nm, shelves, plinth, rib = 'шкант 2') => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Бок ${nm}: конфирмат 4`,
+    `Ребро жёсткости ${nm} → Бок ${nm}: конфирмат 4`, `Ребро жёсткости ${nm} → Дно ${nm}: ${rib}`, `Ребро жёсткости ${nm} → Крышка ${nm}: ${rib}`,
     `Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`, ...(plinth ? [`Цоколь пенала → Бок ${nm}: шкант 4`, `Цоколь пенала → Дно ${nm}: стяжка 1, шкант 1`] : [])];
   // one with an LDSP back: the back into the sides on confirmats (three an end: 1110 and 1400 high), the bottom and the top into the sides
   // on confirmats and into it on one, in the middle (the section is 168 inside: narrow)
   const backed = (nm, top, shelves) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Дно ${nm} → Задняя стенка ${nm}: конфирмат 1`,
     ...(top ? [`Крышка ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Задняя стенка ${nm}: конфирмат 1`] : []),
     `Задняя стенка ${nm} → Бок ${nm}: конфирмат 6`, ...(shelves ? [`Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`] : [])];
-  const tall = [...ribbed('нижнего корпуса пенала', 2, true), ...ribbed('верхнего корпуса пенала', 3)], upper = ribbed('верхнего шкафа', 2);
+  const tall = [...ribbed('нижнего корпуса пенала', 2, true), ...ribbed('верхнего корпуса пенала', 3)], upper = ribbed('верхнего шкафа', 2, false, 'конфирмат 2');
   // the niche: its bottom and top across the left wall, into its back on two (768 long), its back against the wall (two an end: it is 300 high)
   const niche = ['Дно', 'Крышка'].flatMap((w) => [`${w} ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4`,
     `${w} ниши над инсталляцией → Задняя стенка ниши над инсталляцией: конфирмат 2`]).concat('Задняя стенка ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4');
@@ -395,6 +396,21 @@ check('санузел: ниша над инсталляцией — дно и к
     return { len: q.z1 - q.z0, back: at('x', 2, q.z0), sides: at('z', 0, 0) }; }));
   // 768 long: two (a third from 1000 on), the corners' confirmats 100 and 66 from the corner, not 66 and 66
   r.forEach((q) => assert.deepStrictEqual(q, { len: 768, back: [100, 668], sides: [66, 150, 66, 150] }));
+  assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
+});
+
+check('санузел: верхний шкаф — дно и крышка в рёбра на конфирматах по длинной кромке, в 100 мм от концов', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
+  // each rib: its height, its holes from the bottom or the top (in its long edge: up or down) — what, from its start along the wall, how deep
+  const r = () => p.run(() => tt.fur('bath').current.parts.filter((q) => q.name === 'Ребро жёсткости верхнего шкафа').map((q) =>
+    [q.y1 - q.y0, q.holes.filter((h) => h.ax === 'y').map((h) => [h.k, Math.round(h.at[2] - q.z0), h.depth])]));
+  // 768 long: two, no dowels left
+  const two = [['confirmat', 100, 40], ['confirmat', 668, 40]];
+  assert.deepStrictEqual(r(), [[60, two], [60, two]]);
+  // the cabinet as low as it goes (200): the ribs 56 high, the confirmats still fit, the joints meet
+  const gap = bq('[data-p="Gap"]'); gap.value = '1500'; gap.dispatch('input');
+  assert.deepStrictEqual(r(), [[56, two], [56, two]]);
   assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
 });
 

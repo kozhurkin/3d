@@ -9,7 +9,7 @@
    fittings PAIR_IN from its bottom and top (one centred on a shorter end than 2·PAIR_IN+40), the cams from behind it, a dowel in the middle
    of a long end. A plinth: dowels in its ends PLINTH_IN from its top and bottom (a quarter of its height at most), a dowel and a cam
    fitting from its top into the bottom in the middle, the cam behind it (the plinth no lower than PL_MIN for it).
-   A board's long edge into a board (the niche's bottom and top into its back): LONG_IN from the ends, evenly no nearer than LONG_STEP
+   A board's long edge into a board (the niche's bottom and top into its back, the upper cabinet's into its ribs): LONG_IN from the ends, evenly no nearer than LONG_STEP
    apart (a third from 2·LONG_IN+2·LONG_STEP on), one in the middle of a joint shorter than BACK_TWO — clear of the end's confirmats in the corners */
 const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,BACK_LONG=500,RAIL_DOW=200,RAIL_LONG=600,PAIR_IN=100,PLINTH_IN=20,LONG_IN=100,LONG_STEP=400;
 /* layout 1: the cladding's strip behind it, STRIP_D deep with it from the run's front, hangs on the tall cabinet's left side on three
@@ -155,12 +155,13 @@ function computeParts(p){
     const ends=zEnds(s0,s1);
     const bottom=add('Дно верхнего шкафа','carcass',0,dk,yb,yb+T,z0+T,z1-T),top=add('Крышка верхнего шкафа','carcass',0,dk,H-T,H,z0+T,z1-T);
     [bottom,top].forEach(q=>confs(q,ends,'z','x',edges(0,dk)));
-    // the ribs against the wall, on the bottom and under the top, as a carcass's (whole mm)
+    /* the ribs against the wall, on the bottom and under the top (whole mm): into the sides as a carcass's, but the bottom and the top into
+       them on confirmats along their long edge (the heads unseen: under the bottom the niche's top or the installation, over the top the ceiling) */
     const rb=Math.min(RB,Math.floor((H-yb-2*T)/3));
     const ribs=[[bottom,yb+T,1],[top,H-T,-1]].map(([on,y,s])=>{const y0=s>0?y:y-rb,ym=y0+Math.floor(rb/2);
       return add('Ребро жёсткости верхнего шкафа','carcass',0,T,y0,y0+rb,z0+T,z1-T,{holes:[
         ...ends.flatMap(([z,s2,into])=>fit('confirmat',[T/2,ym,z],{n:['z',s2],m:['y',1],f:['x',1]},into)),
-        ...rails(z0+T,z1-T).flatMap(z=>fit('dowel',[T/2,y,z],{n:['y',s],m:['z',1],f:['x',1]},on))]});});
+        ...along(z0+T,z1-T).flatMap(z=>fit('confirmat',[T/2,y,z],{n:['y',s],m:['z',1],f:['x',1]},on))]});});
     // (as in the carcasses: an even step, whole mm, from the wall); the shelves SHELF_DOOR behind the doors' inner face at dc, overlay or inset
     const su=(H-yb-T)/(p.Nu+1),ze=dc-SHELF_DOOR;
     for(let i=1;i<=p.Nu;i++){const y=yb+Math.round(i*su),xw=shelfBack(y,y+T,ribs,T);

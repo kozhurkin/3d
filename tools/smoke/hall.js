@@ -546,8 +546,8 @@ check('прихожая: соединения сходятся — у каждо
   set('N', 12); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 8);
 });
 
-check('прихожая: антресоль — дно, крышка и полки на конфирматах, рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {
-  /* the bottom and the top two confirmats in each end, 100 from the edges, the shelves 50 (the right one into the partition 70); the rails
+check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая у перегородки — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {
+  /* the bottom and the top two confirmats in each end, 100 from the edges, the shelves 50 (one box: the right one on dowels, 70 at both ends); the rails
      one in each end, in the middle, and dowels into the bottom or the top (one box: three, where the two boxes' are); the partition on
      dowels with cams into the bottom, on confirmats into the top and the rails */
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
@@ -567,15 +567,17 @@ check('прихожая: антресоль — дно, крышка и полк
   const look = ({ H, Hb, bs }, xsOf) => bs.map(({ name, q: [x0, x1, y0, y1, , z1], h, on, ends }) => {
     const kind = name.split(' ')[0], my = (y0 + y1) / 2;
     assert.ok(Number.isInteger(y0), name);
-    // its confirmats: a rail's one in each end, in its middle; the others' two from the front and the back: the bottom's and the
-    // top's 100, a shelf's 50 (the right one's into the partition 70)
-    const e = (j) => (kind !== 'Полка' ? 100 : j === 0 && /правая секция/.test(name) ? 70 : 50);
+    /* its confirmats: a rail's one in each end, in its middle; the others' two from the front and the back: the bottom's and the
+       top's 100, a shelf's 50; the one box's right shelf (by the partition, the left one's confirmats there) on dowels, 70 at both ends */
+    const dow = /правая секция/.test(name), e = () => (kind !== 'Полка' ? 100 : dow ? 70 : 50);
     const pts = (j) => (kind === 'Ребро' ? [[my, 8]] : [e(j), z1 - e(j)].map((z) => [my, z]));
     const at = (j) => pts(j).map(([y, z]) => [j ? x1 : x0, y, z]);
-    assert.deepStrictEqual(h.filter((o) => o.k === 'confirmat' && !o.through), [...at(0).map((a) => c(a, 1)), ...at(1).map((a) => c(a, -1))], name);
-    // their mates right through the boards the ends meet, from the inside
+    const fx = (a, s) => (dow ? { k: 'dowel', at: a, ax: 'x', s, d: 8, depth: 22 } : c(a, s));
+    const mx = (a, s) => (dow ? { k: 'dowel', at: a, ax: 'x', s, d: 8, depth: 13 } : cm(a, s));
+    assert.deepStrictEqual(h.filter((o) => o.ax === 'x' && !o.through), [...at(0).map((a) => fx(a, 1)), ...at(1).map((a) => fx(a, -1))], name);
+    // their mates in the boards the ends meet, from the inside (a confirmat's right through)
     assert.strictEqual(ends.length, 2, name);
-    ends.forEach((e, j) => at(j).forEach((a) => assert.ok(e.h.some((m) => same(m, cm(a, j ? 1 : -1))), `${name} → ${e.name}: [${a}]`)));
+    ends.forEach((e, j) => at(j).forEach((a) => assert.ok(e.h.some((m) => same(m, mx(a, j ? 1 : -1))), `${name} → ${e.name}: [${a}]`)));
     if (kind !== 'Ребро') return null;
     // a rail: 60 high at the back, on the bottom or under the top; dowels into it from there, their mates in it: two 200 from the ends
     // of a rail 600 or longer, one in the middle of a shorter one (the one box's: where the two boxes' are)

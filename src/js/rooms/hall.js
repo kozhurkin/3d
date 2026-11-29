@@ -17,8 +17,9 @@ const T=16, HDF=4, G=2; let TF=16;
 const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
 /* the mezzanine: its back rails how high (RB), their dowels into the bottom or the top RAIL_DOW from their ends when the rail is
    RAIL_LONG or longer (one in the middle when shorter); the confirmats of its bottom and top into the sides MZ_IN from their front and
-   back, of its shelves SHELF_IN, the right section's shelf's into the partition (one box) MZ_PART, off the left one's; the partition's
-   fittings into the bottom and the top PART_IN from its front and back */
+   back, of its shelves SHELF_IN; the right section's shelf (one box) on dowels MZ_PART from its front and back at both ends (off the left
+   one's confirmats in the partition: those go in through it from the right, the right shelf would cover them both ways — it goes in
+   before the right side, which closes over its dowels); the partition's fittings into the bottom and the top PART_IN from its front and back */
 const RB=60,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=70,PART_IN=100;
 // cabinet sizes; W, Lw, Rw, Ht, Rv come from the plan's hall and entrance opening, L (the hall's length: where the tool box stands) too
 const P={W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
@@ -98,8 +99,8 @@ function computeParts(p){
      The bottom, the top and the shelves hold to the sides on confirmats, two in each end; the rails on one in each end, in its middle,
      and on dowels into the board they are on (the constants above) */
   const ym=Hb+Math.round((p.Ht-T)/2);   // the shelf (whole mm)
-  // confirmats in a board's ends: each end [x, the way into the board, the board it goes into, its points [y, z] (pts if none)]
-  const confs=(ends,pts)=>ends.flatMap(([x,s,into,ps=pts])=>ps.flatMap(([y,z])=>fit('confirmat',[x,y,z],{n:['x',s],m:['y',1],f:['z',1]},into)));
+  // confirmats (or id) in a board's ends: each end [x, the way into the board, the board it goes into, its points [y, z] (pts if none)]
+  const confs=(ends,pts,id='confirmat')=>ends.flatMap(([x,s,into,ps=pts])=>ps.flatMap(([y,z])=>fit(id,[x,y,z],{n:['x',s],m:['y',1],f:['z',1]},into)));
   // the rails' dowels of a box from x0 to x1
   const railXs=(x0,x1)=>x1-x0-2*T>=RAIL_LONG?[x0+T+RAIL_DOW,x1-T-RAIL_DOW]:[Math.round((x0+x1)/2)];
   // a box: its sides, the bottom, the top and the rails (their dowels at xs); → the ends of a board between its sides, its bottom, top, rails
@@ -114,10 +115,10 @@ function computeParts(p){
         ...xs.flatMap(x=>fit('dowel',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on))]});});
     return {ends,bottom,top,rails};
   };
-  /* a shelf between two boards (ends as confs has them, a fourth: its confirmats this far from its front and back), SHELF_DOOR behind
-     the overlay doors (their inner face at Dc) */
-  const ze=Dc-SHELF_DOOR,shelf=(nm,ends)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,ze,
-    {holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]))});
+  /* a shelf between two boards (ends as confs has them, a fourth: its fittings this far from its front and back; id: confirmats or
+     dowels), SHELF_DOOR behind the overlay doors (their inner face at Dc) */
+  const ze=Dc-SHELF_DOOR,shelf=(nm,ends,id)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,ze,
+    {holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]),null,id)});
   if(p.mezzOne){
     add=unit('mezz');
     // the one box as wide as the cabinet: W-2*Gw goes past the bathroom door's casing (CT over the hall's left wall) with nothing to spare at Gw 5
@@ -131,7 +132,7 @@ function computeParts(p){
       ...ins.flatMap(([z,m])=>fit('dowelCam',[rx,Hb+T,z],{n:['y',1],m:['z',-m],f},bottom)),
       ...ins.flatMap(([z])=>fit('confirmat',[rx,p.H-T,z],{n:['y',-1],m:['z',1],f},top)),
       ...rails.flatMap(q=>fit('confirmat',[rx,(q.y0+q.y1)/2,T],{n:['z',1],m:['y',1],f},q))]});
-    shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],r]);
+    shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],[...r,MZ_PART]],'dowel');
   }else{
     add=unit('mezz');shelf('центральный корпус',topBox('центральный корпус',xa,rx).ends);
     add=unit('mezzR');shelf('правый корпус',topBox('правый корпус',rx,xb).ends);

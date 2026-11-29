@@ -183,13 +183,13 @@ function computeParts(p){
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   /* feet at the corners of each carcass on the floor (the tall cabinet's, the open section's), as the hall's: in its sides' ends (8 from
-     their outer faces), 8 in from its back and 8 behind its plinth (across its front, T thick), the pucks a flat toward the back wall and the
-     front — but where its corner would go
-     into a side wall or the riser box, a flat toward that. Each goes in along its side off the holes there, the pucks before it, the walls
-     (furniture.js: placeFeet); the fronts' plinth and the riser cladding have none */
-  const Q=Math.PI/2,ft=(x0,x1,zd)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,8,0,1,[Q,0]],[x,zd-T-8,0,-1,[Q,0]]]);
+     their outer faces), 8 in from its back and behind its plinth (across its front, T thick): the tall cabinet's 16, the section's 8; the pucks
+     a flat toward the back wall and the front — but where its corner would go into a side wall or the riser box, a flat toward that. Each goes
+     in along its side off the holes there, the pucks before it, the walls (furniture.js: placeFeet); the fronts' plinth and the riser
+     cladding have none */
+  const Q=Math.PI/2,ft=(x0,x1,zd,bp)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,8,0,1,[Q,0]],[x,zd-T-bp,0,-1,[Q,0]]]);   // bp: behind the plinth
   const clear=(x0,x1,z0,z1)=>x0>=0&&x1<=W&&z0>=0&&!(x0<p.Rx&&z0<p.Rz);   // the niche's walls, the riser box
-  const feet=placeFeet(parts,FL,[...ft(xa,xb,zc),...(os?ft(xs,xa,zf):[])],clear);
+  const feet=placeFeet(parts,FL,[...ft(xa,xb,zc,16),...(os?ft(xs,xa,zf,8):[])],clear);
   return {parts,zf,yb,Hb:p.Hi,FL,feet};
 }
 

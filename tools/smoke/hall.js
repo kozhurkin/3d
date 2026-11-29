@@ -739,3 +739,20 @@ check('прихожая: крепёж правой стойки — шканты
   const pls = p.document.querySelector('[data-panel="hall"]').querySelector('[data-p="Pl"]'); pls.value = '50'; pls.dispatch('input');
   assert.deepStrictEqual(plinth().slice(0, 4).map((h) => h[1]), [13, 37, 13, 37].map((y) => FL + y));
 });
+
+check('прихожая: петли антресоли — монтажные планки на боку или перегородке, на которых висят створки', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  // each board with plates: its name, its plates' screws [y, z] — Ø3 × 8 into its face at x, 37 behind the doors (384 − 37), 32 apart about the hinges
+  const plates = () => p.run(() => tt.fur('hall').current.parts.filter((q) => (q.holes || []).some((h) => h.k === 'plate'))
+    .map((q) => [q.name, ...new Set(q.holes.filter((h) => h.k === 'plate').map((h) => `${h.d}×${h.depth} x${h.at[0]}${h.s > 0 ? '+' : '-'}`)),
+      q.holes.filter((h) => h.k === 'plate').map((h) => [h.at[1], h.at[2]])]));
+  // the doors 594 high: two hinges, 100 from the ends (2101, 2495), the shelf (2290…2306) clear of them
+  const ys = [2085, 2117, 2479, 2511].map((y) => [y, 347]);
+  // two boxes: the middle door on the central box's right side (914…930), the right one on the right box's (1179…1195), their left faces
+  assert.deepStrictEqual(plates(), [['Бок антресоли — центральный корпус', '3×8 x914+', ys], ['Бок антресоли — правый корпус', '3×8 x1179+', ys]]);
+  assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
+  // one box: the middle door on the partition (922…938, half overlay), the right one on the box's right side
+  const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
+  assert.deepStrictEqual(plates(), [['Бок антресоли — единый корпус', '3×8 x1179+', ys], ['Перегородка антресоли', '3×8 x922+', ys]]);
+  assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
+});

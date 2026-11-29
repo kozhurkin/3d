@@ -298,6 +298,12 @@ const SHELF_DOOR=10;
 /* a shelf of a carcass without a back panel (its ribs at the wall) goes back to the wall; where its height meets a rib (ribs: their y0, y1),
    it stops in front of it (t: the rib's thickness) → how far off the wall it starts */
 const shelfBack=(y0,y1,ribs,t)=>ribs.some(r=>y0<r.y1&&r.y0<y1)?t:0;
+/* a door from y0 to y1 hung on the side sd of a cabinet (its boards: parts): the side's inner face at f (k: the boards against it there
+   have that coordinate — 'x0': right of it…), n: into the side from it; the door's inner face at «at» along the axis a, d: from it into
+   the carcass. The hinges' heights off the boards against the side where their places are, their plates on it → the heights (hingeCups) */
+function hingeHang(parts,sd,[f,k],n,[a,at],d,y0,y1){const lo=Math.min(at,at+d[1]*PLATE_D),hi=Math.max(at,at+d[1]*PLATE_D),p=[0,0,0];
+  const ys=hingeYs(y0,y1,parts.filter(b=>b[k]===f&&b[d[0]+'0']<hi&&b[d[0]+'1']>lo).map(b=>[b.y0,b.y1]));
+  p['xyz'.indexOf(n[0])]=f;p['xyz'.indexOf(a)]=at;(sd.holes=sd.holes||[]).push(...hingePlates(p,ys,{n,d}));return ys;}
 const hingeCups=([x,z],y0,y1,{n,f,h,ys=hingeYs(y0,y1)})=>ys.flatMap(y=>fittingHoles('hingeCup',[x,y,z],{n,m:['y',1],f,h}));
 /* adjustable feet under a cabinet's boards on the floor (FL: their height). Each starts at [x, z] and goes in along its board [dx, dz]
    FOOT_STEP at a time until its insert (Ø10 × 16 up into the end of the board standing on it) is no nearer than FOOT_WALL to a hole there,

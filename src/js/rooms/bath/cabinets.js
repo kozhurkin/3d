@@ -45,12 +45,7 @@ function computeParts(p){
   const zf=Math.max(p.Dt,p.Rz+TF), zc=zf-TF;   // front plane of the back run (tall cabinet + riser cladding)
   // the hinges of a door in the run's front (its inner face at zc): by its edge at x, s the way into it, at the heights ys (furniture.js: hingeCups)
   const cups=([x,s],y0,y1,ys)=>hingeCups([x,zc+TF/2],y0,y1,{n:['x',s],f:['z',-1],h:TF/2,ys});
-  /* a door's hinges on the side sd, its inner face at f (k: the boards against it there have that coordinate — 'x0': right of it…),
-     n: into the side from it; the door's inner face at «at» (along d into the carcass): their heights off the boards against the side
-     where the hinges' places are, their plates on it (furniture.js: hingeYs, hingePlates) → the heights */
-  const hang=(sd,[f,k],n,[a,at],d,y0,y1)=>{const lo=Math.min(at,at+d[1]*PLATE_D),hi=Math.max(at,at+d[1]*PLATE_D),p=[0,0,0];
-    const ys=hingeYs(y0,y1,parts.filter(b=>b[k]===f&&b[d[0]+'0']<hi&&b[d[0]+'1']>lo).map(b=>[b.y0,b.y1]));
-    p['xyz'.indexOf(n[0])]=f;p['xyz'.indexOf(a)]=at;sd.holes.push(...hingePlates(p,ys,{n,d}));return ys;};
+  const hang=(...a)=>hingeHang(parts,...a);   // a door's hinges on a side: their heights, the plates (furniture.js)
   // (the cabinets Gw off the side walls: the tall cabinet off the right one, the niche and the upper cabinet off the wall at the niche end;
   // the cladding starts behind the installation box, off the left wall; against the back wall and the left wall behind the upper cabinet they are fixed)
   const xb=W-p.Gw, xa=xb-Math.min(p.Wc,xb-p.Rx);     // carcass at the right; cladding over the riser box and the filler on the left

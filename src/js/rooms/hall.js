@@ -120,6 +120,7 @@ function computeParts(p){
      dowels), SHELF_DOOR behind the overlay doors (their inner face at Dc) */
   const ze=Dc-SHELF_DOOR,shelf=(nm,ends,id)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,ze,
     {holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]),[],id)});
+  let hangs;   // the boards the doors right of the left one hang on: the middle one's, the right one's
   if(p.mezzOne){
     add=unit('mezz');
     // the one box as wide as the cabinet: W-2*Gw goes past the bathroom door's casing (CT over the hall's left wall) with nothing to spare at Gw 5
@@ -133,10 +134,10 @@ function computeParts(p){
       ...ins.flatMap(([z,m])=>fit('dowelCam',[rx,Hb+T,z],{n:['y',1],m:['z',-m],f},bottom)),
       ...ins.flatMap(([z])=>fit('confirmat',[rx,p.H-T,z],{n:['y',-1],m:['z',1],f},top)),
       ...rails.flatMap(q=>fit('confirmat',[rx,(q.y0+q.y1)/2,T],{n:['z',1],m:['y',1],f},q))]});
-    shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],[...r,MZ_PART]],'dowel');
+    shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],[...r,MZ_PART]],'dowel');hangs=[part,r[2]];
   }else{
-    add=unit('mezz');shelf('центральный корпус',topBox('центральный корпус',xa,rx).ends);
-    add=unit('mezzR');shelf('правый корпус',topBox('правый корпус',rx,xb).ends);
+    add=unit('mezz');const c=topBox('центральный корпус',xa,rx).ends;shelf('центральный корпус',c);
+    add=unit('mezzR');const r=topBox('правый корпус',rx,xb).ends;shelf('правый корпус',r);hangs=[c[1][2],r[1][2]];
   }
   /* the reveals' cladding (the left one is the left column's side) goes up with what it lines: the right board with the right column — into
      its side by the bearing wall by its end: a dowel and a cam fitting REV_IN from its bottom and top (the cams from the opening's wall,
@@ -146,15 +147,17 @@ function computeParts(p){
     {holes:spread(FL+REV_IN,Hb-REV_IN,5).flatMap((y,i)=>fit(i%4?'dowel':'dowelCam',[rx+T/2,y,0],{n:['z',-1],m:['y',i?-1:1],f:['x',1]},sideB))});
   add=unit('mezz');add('Обрамление откоса верхнее','carcass',p.Lw-T,rx+T,Hb,Hb+T,z0,0);
   const mid=(p.Lw+rx)/2;
-  // a door on two hinges: their cups in its inner face by its hinge-side edge (furniture.js: hingeCups)
-  const door=(nm,x0,x1,hinge)=>{const [x,s]=hinge==='L'?[x0,1]:[x1,-1],y0=Hb+G/2;
-    add(nm,'front',x0,x1,y0,p.H,Dc,Dc+TF,{hinge,holes:hingeCups([x,Dc+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2})});};
+  /* a door on two hinges: their cups in its inner face by its hinge-side edge, their plates on the board sd it hangs on, PLATE_IN behind
+     it, off the shelf (furniture.js: hingeHang, hingeCups) */
+  const door=(nm,x0,x1,hinge,sd)=>{const [x,s]=hinge==='L'?[x0,1]:[x1,-1],y0=Hb+G/2;
+    const ys=sd&&hingeHang(parts,sd,s>0?[sd.x1,'x0']:[sd.x0,'x1'],['x',-s],['z',Dc],['z',-1],y0,p.H);
+    add(nm,'front',x0,x1,y0,p.H,Dc,Dc+TF,{hinge,holes:hingeCups([x,Dc+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2,ys:ys||undefined})});};
   add=unit('mezz');
   add('Фальш-панель антресоли (под петли, глухая)','front',xa,p.Lw-G/2,Hb+G/2,p.H,Dc,Dc+TF);
   door('Фасад антресоли',p.Lw+G/2,mid-G/2,'L');
-  door('Фасад антресоли',mid+G/2,rx-G/2,'R');
+  door('Фасад антресоли',mid+G/2,rx-G/2,'R',hangs[0]);
   if(!p.mezzOne)add=unit('mezzR');
-  door('Фасад антресоли правый',rx+G/2,xb,'R');
+  door('Фасад антресоли правый',rx+G/2,xb,'R',hangs[1]);
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   /* feet: in the middle of the boards' ends, FOOT_IN in — under the left column's side by the opening (along z), from the bearing wall's

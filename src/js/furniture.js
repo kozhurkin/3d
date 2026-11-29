@@ -278,13 +278,14 @@ const HINGE_IN=100,HINGE_3=900,HINGE_4=1600;
    the side's front edge; an inset one's: TF in from it), 32 apart about the hinge's height. The hinge's place there (pad: the plate and
    the hinge's arm on it) — PLATE_H high, PLATE_D deep from the door's inner face — takes no board against the side and no bolt's head */
 const PLATE_IN=37,PLATE_H=50,PLATE_D=70;
+// the nearest place to v (whole mm, up first) where ok holds, no farther than n; none — v
+const nearMm=(v,ok,n)=>{for(let d=0;d<=n;d++){if(ok(v+d))return v+d;if(ok(v-d))return v-d;}return v;};
 /* the hinges' heights on a door from y0 to y1: the outer ones HINGE_IN from its ends (a quarter of its height on one lower than
-   4·HINGE_IN: two apart still), the others evenly between (whole mm), each moved (whole mm, the nearest way, its place within the door) until that place keeps FOOT_WALL off the boards against the
-   side there (busy: their [y0, y1]); no such place — where it was */
-const hingeYs=(y0,y1,busy=[])=>{const h=y1-y0,e=Math.min(HINGE_IN,Math.round(h/4)),n=h<HINGE_3?2:h<=HINGE_4?3:4;
-  return spreadMm(y0+e,y1-e,n).map(y=>{
-  const ok=v=>v-PLATE_H/2>=y0&&v+PLATE_H/2<=y1&&busy.every(([a,b])=>v+PLATE_H/2+FOOT_WALL<=a||v-PLATE_H/2-FOOT_WALL>=b);
-  for(let d=0;d<=y1-y0;d++){if(ok(y+d))return y+d;if(ok(y-d))return y-d;}return y;});};
+   4·HINGE_IN: two apart still), the others evenly between; each moved to the nearest place within the door where its place keeps
+   FOOT_WALL off the boards against the side there (busy: their [y0, y1]); no such place — where it was */
+const hingeYs=(y0,y1,busy=[])=>{const h=y1-y0,e=Math.min(HINGE_IN,Math.round(h/4)),n=h<HINGE_3?2:h<=HINGE_4?3:4,r=PLATE_H/2;
+  const ok=v=>v-r>=y0&&v+r<=y1&&busy.every(([a,b])=>v+r+FOOT_WALL<=a||v-r-FOOT_WALL>=b);
+  return spreadMm(y0+e,y1-e,n).map(y=>nearMm(y,ok,h));};
 /* the plates' holes at the heights ys: at — a point on the side's inner face in the door's inner face's plane; n: into the side from
    that face, d: from the door into the carcass. Each screw's hole carries its plate's place (pad: a box, flat on the face) */
 function hingePlates(at,ys,{n,d}){const i='xyz'.indexOf(d[0]);

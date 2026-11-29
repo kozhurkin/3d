@@ -66,7 +66,7 @@ function computeParts(p){
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
      behind — two ribs or an LDSP back (back); the shelves SHELF_DOOR short of its front edge (an overlay door's inner face) or flush with it (flush);
      lid false: no top, the carcass above closes it (no two boards at the joint where it shows); zl: its left side that deep (the rest zd).
-     Its fittings as above; → its sides, its bottom, its top, its back */
+     Its fittings as above; → its sides, its bottom, its top */
   const body=(nm,x0,x1,y0,yd,y1,zd,n,{back=false,flush=false,lid=true,zl=zd}={})=>{
     const zb=back?T:0,yt=lid?y1-T:y1;   // yt: the underside of what closes it from above
     const sides=[add('Бок '+nm,'carcass',x0,x0+T,y0,y1,0,zl),add('Бок '+nm,'carcass',x1-T,x1,y0,y1,0,zd)];
@@ -99,7 +99,7 @@ function computeParts(p){
     q.holes.push(...ends.flatMap(([x,s,into])=>fit('confirmat',[x,mid(q.y0,q.y1),zm],{n:['x',s],m:['y',1],f:['z',1]},into)));
     if(on)q.holes.push(...fit('dowelCam',[mid(q.x0,q.x1)-16,q.y1,zm],{n:['y',-1],m:['x',1],f:['z',-1]},on));};
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
-  u='tallB';const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);const tSides=[tb.sides[0]];
+  u='tallB';const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);
   const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf);
   const fp=plinth(xa,xb-G/2);   // the cladding goes down to the floor, no plinth under it
   // the tall cabinet's own plinth: across the front between its sides, under its bottom
@@ -114,7 +114,7 @@ function computeParts(p){
      No top under it (the open section): nothing to draw — it holds on the tall cabinet */
   const stack=(lo,up)=>{const t=lo.top,b=up.bottom,r=STACK_IN;if(!t)return;
     b.holes.push(...[b.x0+r,b.x1-r].flatMap(x=>[T+r,Math.min(t.z1,b.z1)-r].flatMap(z=>fit('connector',[x,sp,z],{n:['y',1],m:['x',1],f:['z',1]},t))));};
-  u='tallU';const tu=body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);tSides.push(tu.sides[0]);stack(tb,tu);
+  u='tallU';const tu=body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh),tall=[tb,tu];stack(tb,tu);
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.
   // Layout 2: both open, as deep as the run (flush with the cladding and the doors); the lower one has no top, the upper one's bottom closes it.
   // Layout 3: the upper one behind a door as the tall cabinet's (hinged at the riser box, opening away from the tall cabinet),
@@ -135,36 +135,35 @@ function computeParts(p){
   const xm=Math.round((xa+xb)/2);   // (the doors' joint at whole mm)
   // the tall cabinet's doors, two a level (y0…y1), hinged at its sides (the left one's at the left side): the hinges' heights, the plates on the sides
   const lv=[[FL+pl+G/2,sp-G/2],[sp+G/2,H-G/2]];
-  const tHinges=lv.map(([y0,y1],i)=>[tb,tu][i].sides.map((sd,j)=>j?hang(sd,[sd.x0,'x1'],['x',1],['z',zc],['z',-1],y0,y1)
-    :hang(sd,[sd.x1,'x0'],['x',-1],['z',zc],['z',-1],y0,y1)));
+  const tHinges=lv.map(([y0,y1],i)=>tall[i].sides.map((sd,j)=>hang(sd,j?[sd.x0,'x1']:[sd.x1,'x0'],['x',j?1:-1],['z',zc],['z',-1],y0,y1)));
   /* connector bolts across the tall cabinet's left side at z, y0…y1: their heads (and nuts) lie on the faces at x (the boards against
      each from the side k there: 'x0' — right of it, 'x1' — left), FOOT_WALL off those boards and off the hinges' places on those faces.
      y → the nearest place clear of them (whole mm) */
   const boltY=(faces,z,y0,y1)=>{const r=FITTINGS.connector.holes[0].head/2+FOOT_WALL;
     const pads=parts.flatMap(b=>b.holes.filter(h=>h.pad&&faces.some(([x])=>h.pad[0][0]===x&&h.pad[0][1]===x)).map(h=>({y0:h.pad[1][0],y1:h.pad[1][1],z0:h.pad[2][0],z1:h.pad[2][1]})));
     const on=[...parts.filter(b=>faces.some(([x,k])=>b[k]===x)),...pads].filter(b=>b.y0<y1&&b.y1>y0&&b.z0<z+r&&z-r<b.z1),clear=y=>on.every(b=>y+r<=b.y0||y-r>=b.y1);
-    return y=>{for(let d=0;d<=y1-y0;d++){if(clear(y+d))return y+d;if(clear(y-d))return y-d;}return y;};};
+    return y=>nearMm(y,clear,y1-y0);};
   /* the section's carcasses on the tall cabinet's (layouts 2 and 3; layout 2's lower one has no top: it holds on this alone): two connector
      bolts each, through its right side and the tall cabinet's left one, STRIP_IN from the carcass's bottom and top, in the middle of the
      depth both sides have (clear of the ends' confirmats, 50 in, and of the hinges' places at the front) */
-  if(os)sec.forEach((c,i)=>{const sd=c.sides[1],ts=tSides[i],z=mid(0,Math.min(sd.z1,ts.z1)),near=boltY([[sd.x0,'x1'],[ts.x1,'x0']],z,sd.y0,sd.y1);
+  if(os)sec.forEach((c,i)=>{const sd=c.sides[1],ts=tall[i].sides[0],z=mid(0,Math.min(sd.z1,ts.z1)),near=boltY([[sd.x0,'x1'],[ts.x1,'x0']],z,sd.y0,sd.y1);
     sd.holes.push(...[sd.y0+STRIP_IN,sd.y1-STRIP_IN].map(near).flatMap(y=>fit('connector',[xa,y,z],{n:['x',-1],m:['y',1],f:['z',1]},ts)));});
   /* the cladding's strip in layout 1, behind it: two, as the carcasses (to the installation's top, from there to the ceiling), each on
      the tall cabinet's side of its level (no feet of its own) */
   u='clad';const fside=fs?[[FL,sp,'нижняя'],[sp,H,'верхняя']].map(([y0,y1,nm],i)=>{
     const q=add('Планка облицовки короба, '+nm,'carcass',xa-T,xa,y0,y1,zf-STRIP_D,zc);
     // (the heads inside the tall cabinet keep clear of the boards against its side)
-    const z=zc-STRIP_Z,ts=tSides[i],near=boltY([[ts.x1,'x0']],z,y0,y1);
+    const z=zc-STRIP_Z,ts=tall[i].sides[0],near=boltY([[ts.x1,'x0']],z,y0,y1);
     q.holes.push(...spreadMm(y0+STRIP_IN,y1-STRIP_IN,3).map(near).flatMap(y=>fit('connector',[xa,y,z],{n:['x',-1],m:['y',1],f:['z',1]},ts)));
     return q;}):null;
   // (the cladding with the section's carcass of its level, when there is the section; with its strip when not)
-  [[FL+pl+G/2,sp-G/2,'нижняя','tallB','secB',0],[sp+G/2,H-G/2,'верхняя','tallU','secU',1]].forEach(([y0,y1,nm,un,su,i])=>{
+  [['нижняя','tallB','secB'],['верхняя','tallU','secU']].forEach(([nm,un,su],i)=>{const [y0,y1]=lv[i];
     u=os?su:'clad';const cl=add('Облицовка короба, '+nm+' (фасад, глухой)','front',xc0,xc,y0<sp?FL:y0,y1,zc,zf);
-    /* its end meets the section's left side (as deep as the run: not the upper one behind a door) — into it, the cams from behind the
+    /* its end meets the section's left side (as deep as the run) — into it, the cams from behind the
        cladding, a dowel between them; the strip meets it by its front end — into it, as the hall's false panel's side, the cams from the
        void (unseen) */
     const sd=os&&sec[i].sides[0],st=fs&&fside[i];
-    if(sd&&sd.z1>=zf){const [a,b]=[cl.y0,cl.y1],ps=pairs(a,b),z=zc+TF/2,o=(m)=>({n:['x',-1],m:['y',m],f:['z',-1],h:TF/2});
+    if(sd){const [a,b]=[cl.y0,cl.y1],ps=pairs(a,b),z=zc+TF/2,o=(m)=>({n:['x',-1],m:['y',m],f:['z',-1],h:TF/2});
       cl.holes.push(...ps.flatMap(([y,m])=>fit('dowelCam',[xc,y,z],o(m),sd)),...(ps.length>1?fit('dowel',[xc,mid(a,b),z],o(1),sd):[]));}
     if(st){const [a,b]=[st.y0,st.y1],ps=pairs(a,b),x=xa-T/2,o=(m)=>({n:['z',-1],m:['y',m],f:['x',-1]});
       st.holes.push(...ps.flatMap(([y,m])=>fit('dowelCam',[x,y,zc],o(m),cl)),...(ps.length>1?fit('dowel',[x,mid(a,b),zc],o(1),cl):[]));}

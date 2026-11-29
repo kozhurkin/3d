@@ -12,8 +12,8 @@ const T=16, HDF=4, G=2; let TF=16;
 /* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN), the
    confirmats of the bottom and the top into its back panel (CONF_IN), the plinth's dowels from its top and bottom (PLINTH_IN, a quarter
    of its height at most), the back panel's into the sides from its top and bottom (SIDE_IN), the right reveal's cladding's cam fittings into the
-   side by the bearing wall from its bottom and top (REV_IN); the left column's: the ribs' dowels into its side, the side's fittings
-   into its front (LEFT_IN) */
+   side by the bearing wall from its bottom and top (REV_IN); the left column's: the ribs' dowels into its side, the back post's fittings
+   into it, the side's into its front (LEFT_IN) */
 const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
 /* the mezzanine: its back rails how high (RB), their dowels into the bottom or the top RAIL_DOW from their ends when the rail is
    RAIL_LONG or longer (one in the middle when shorter); the confirmats of its bottom and top into the sides MZ_IN from their front and
@@ -54,10 +54,11 @@ function computeParts(p){
     xa,p.Lw-T,y,y+T,T,Dc,{holes:[...[[T+LEFT_IN,1],[Dc-LEFT_IN,-1]].flatMap(([z,i])=>fit('dowel',[p.Lw-T,y+T/2,z],{n:['x',-1],m:['z',i],f:['y',1]},sideL)),
       ...fit('dowel',[xm,y+T/2,Dc],{n:['z',-1],m:['x',1],f:['y',1]},frontL)]}));
   /* the back post by the bearing wall, the side's height (on the feet up to the column's top), as wide as the ribs: into the side on four
-     dowels, LEFT_IN from its ends and two evenly between; through it into each rib's back end a confirmat in the middle (its head on the
-     post's back, against the wall) */
+     dowels with cam fittings, LEFT_IN from its ends and two evenly between (as the side into the front), the cams from inside the panel
+     (unseen), the dowels 32 toward the post's middle; through it into each rib's back end a confirmat in the middle (its head on the post's
+     back, against the wall) */
   const post=add('Задняя стойка левой фальш-панели','carcass',xa,p.Lw-T,FL,Hb,0,T,{holes:[]});
-  post.holes.push(...spread(FL+LEFT_IN,Hb-LEFT_IN,4).flatMap((y,i)=>fit('dowel',[p.Lw-T,y,T/2],{n:['x',-1],m:['y',i<2?1:-1],f:['z',1]},sideL)));
+  post.holes.push(...spread(FL+LEFT_IN,Hb-LEFT_IN,4).flatMap((y,i)=>fit('dowelCam',[p.Lw-T,y,T/2],{n:['x',-1],m:['y',i<2?1:-1],f:['z',1]},sideL)));
   ribs.forEach(r=>r.holes.push(...fit('confirmat',[xm,r.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},post)));
   /* right column: open toward the opening, its back to the right wall. Its two sides — by the bearing wall and the front one (in
      the fronts' finish, blind) — lap over the ends of the back panel alike, the back panel stands between them; so do the bottom,
@@ -156,9 +157,10 @@ function computeParts(p){
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   /* feet: in the middle of the boards' ends, FOOT_IN in — under the left column's side by the opening (along z), from the bearing wall's
      face (the side goes on into the opening, lining its reveal: no foot there) and from its front end; under the right column's two sides
-     (along x: by the bearing wall and the front one), from their ends (by the opening and by the right wall). The pucks along the board (flats to its faces: 16 across them — under a carcass side
-     whole, clear of the walls and the front's face). Each in the end of the board standing on it; where its insert would come nearer
-     than FOOT_WALL to a hole there, it goes in along the board FOOT_STEP at a time ([x, z, the way in, the puck's turn]) */
+     (along x: by the bearing wall and the front one), from their ends (by the opening and by the right wall). The pucks along the board
+     (flats to its faces: 16 across them — under a carcass side whole, clear of the walls and the front's face). Each in the end of the
+     board standing on it; where its insert would come nearer than FOOT_WALL to a hole there, it goes in along the board FOOT_STEP at a
+     time ([x, z, the way in, the puck's turn]) */
   const Q=Math.PI/2,FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,Q],[xb-FOOT_IN,z,-1,0,Q]];
   const feet=placeFeet(parts,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
   return {parts,Dc,Hb,FL,feet};

@@ -392,8 +392,8 @@ check('санузел: крепёж корпусов — дно, крышка, �
   // the niche: its bottom and top across the left wall, into its back on two (768 long), its back against the wall (two an end: it is 300 high)
   const niche = ['Дно', 'Крышка'].flatMap((w) => [`${w} ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4`,
     `${w} ниши над инсталляцией → Задняя стенка ниши над инсталляцией: конфирмат 2`]).concat('Задняя стенка ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4');
-  // layout 1: the strip on the tall cabinet behind the cladding, by its front end into it (as the hall's false panel's side)
-  const side = ['нижняя', 'верхняя'].map((w) => `Планка облицовки короба, ${w} → Облицовка короба, ${w} (фасад, глухой): стяжка 2, шкант 3`);
+  // layout 1: the strip on the tall cabinet behind the cladding, by its front end into it: a pair centred, dowels by its ends
+  const side = ['нижняя', 'верхняя'].map((w) => `Планка облицовки короба, ${w} → Облицовка короба, ${w} (фасад, глухой): стяжка 1, шкант 3`);
   assert.deepStrictEqual(joins(p), [...tall, ...niche, ...upper, ...side].sort());
   // layout 2: the open section — its lower carcass without a top, its plinth on dowels only (1 mm under the bottom); the cladding into
   // the section's left side, on two pairs and a dowel, each piece into the carcass of its level

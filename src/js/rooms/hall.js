@@ -106,14 +106,14 @@ function computeParts(p){
   const railXs=(x0,x1)=>x1-x0-2*T>=RAIL_LONG?[x0+T+RAIL_DOW,x1-T-RAIL_DOW]:[Math.round((x0+x1)/2)];
   /* a box: its sides, the bottom, the top and the rails (their dowels at xs); → the ends of a board between its sides, its bottom, top, rails.
      under: the bottom from under[0] to under[1], under the sides (they stand on it), each side into it on two dowels with cam fittings
-     MZ_IN from its front and back (the cams from inside the box, behind the doors; the dowels 32 toward the middle) — nothing through it
-     from below, where it shows */
+     MZ_IN from its front and back (the cams from its outer face: the void behind the false panel, the wall; the dowels 32 toward the
+     middle) — nothing through it from below, where it shows */
   const topBox=(nm,x0,x1,xs=railXs(x0,x1),under)=>{const ys=under?Hb+T:Hb;
     const sides=[x0,x1-T].map(x=>add('Бок антресоли — '+nm,'carcass',x,x+T,ys,p.H,0,Dc,{holes:[]})),ends=[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]];
     const across=y=>({holes:confs(ends,[MZ_IN,Dc-MZ_IN].map(z=>[y+T/2,z]))});
     const bottom=under?add('Дно антресоли — '+nm,'carcass',under[0],under[1],Hb,Hb+T,0,Dc,{holes:[]}):add('Дно антресоли — '+nm,'carcass',x0+T,x1-T,Hb,Hb+T,0,Dc,across(Hb));
     if(under)sides.forEach((sd,i)=>sd.holes.push(...[[MZ_IN,1],[Dc-MZ_IN,-1]].flatMap(([z,m])=>
-      fit('dowelCam',[sd.x0+T/2,Hb+T,z],{n:['y',1],m:['z',m],f:['x',i?-1:1],h:T/2},bottom))));
+      fit('dowelCam',[sd.x0+T/2,Hb+T,z],{n:['y',1],m:['z',m],f:['x',i?1:-1],h:T/2},bottom))));
     const top=add('Крышка антресоли — '+nm,'carcass',x0+T,x1-T,p.H-T,p.H,0,Dc,across(p.H-T));
     // each rail: its end on the board under or over it (y), the way into the rail from there
     const rails=[[Hb+T,1,bottom],[p.H-T,-1,top]].map(([y,s,on])=>{const y0=s>0?y:y-RB;

@@ -105,13 +105,13 @@ check('санузел: фасады, размеры, деталировка, н�
   const dims = bq('#b-tDims'); dims.checked = false; dims.dispatch('change');
   assert.deepStrictEqual(p.run('[VS.bath.fronts, VS.bath.dims]'), ['hidden', false]);
   // cut list: every part, grouped by material; the same as CSV
-  assert.match(bq('#b-tot').innerHTML, /^<span>40 деталей<\/span>/);
+  assert.match(bq('#b-tot').innerHTML, /^<span>42 деталей<\/span>/);
   const csv = bq('#b-csv').value.split('\n');
   assert.strictEqual(csv[0], 'Деталь;Материал;Длина;Ширина;Толщина;Кол-во');
-  assert.strictEqual(csv.slice(1).reduce((s, l) => s + +l.split(';')[5], 0), 40);
+  assert.strictEqual(csv.slice(1).reduce((s, l) => s + +l.split(';')[5], 0), 42);
   assert.strictEqual(bq('#b-cut').querySelectorAll('th.mh').length, 2, 'carcass and fronts');
-  // feet are listed under the parts (always, four in the tall cabinet's sides)
-  assert.match(bq('#b-tot').innerHTML, /Опоры регулируемые М6, шестигранник 16×5: 4 шт/);
+  // feet are listed under the parts (always: four in the tall cabinet's sides, two in the cladding's side)
+  assert.match(bq('#b-tot').innerHTML, /Опоры регулируемые М6, шестигранник 16×5: 6 шт/);
   // remembered: cabinets and finishes, without the niche, the ceiling and the riser box
   const hi = bq('[data-p="Hi"]'); hi.value = '1300'; hi.dispatch('input');
   bq('[data-decor="H3154"]').click();

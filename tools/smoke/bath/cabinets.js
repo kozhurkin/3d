@@ -4,13 +4,13 @@ const { round, matches, runPage, PAGES, check, slide, assert } = require('../har
 check('санузел: шкафы по нише с «Планировки»', () => {
   // the niche's width and depth, the riser box: the plan's, the cabinets up to its ceiling (no gaps to start with); the module's own starting sizes are these too
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
-  assert.deepStrictEqual(p.run('(f=>[f.P.W,f.P.L,f.P.H,f.P.Rx,f.P.Rz,f.current.parts.length])(tt.fur("bath"))'), [1250, 1100, 2600, 250, 250, 40]);
+  assert.deepStrictEqual(p.run('(f=>[f.P.W,f.P.L,f.P.H,f.P.Rx,f.P.Rz,f.current.parts.length])(tt.fur("bath"))'), [1250, 1100, 2600, 250, 250, 42]);
   assert.match(PAGES.app.slice(PAGES.app.indexOf('«Санузел» view')), /^const P=\{W:1250,H:2600,Gc:0,Gw:0,Rx:250,Rz:250,/m);
   // the tall cabinet's own plinth: between its sides, under its bottom, across the front right behind the fronts' plinth
   const pl = p.run(() => (f => ['Цоколь пенала', 'Цоколь пенала и короба (заподлицо с фасадами)']
     .map((n) => f.current.parts.filter((q) => q.name === n).map((q) => [q.mat, q.x0, q.x1, q.y0, q.y1, q.z0, q.z1])))(tt.fur('bath')));
-  assert.deepStrictEqual(pl, [[['carcass', 466, 1234, 10, 90, 268, 284]], [['front', 1, 1249, 10, 89, 284, 300]]],
-    'sides 450…466 and 1234…1250, 284 deep; the bottom at 90; on the feet 10 high');
+  assert.deepStrictEqual(pl, [[['carcass', 466, 1234, 10, 90, 268, 284]], [['front', 450, 1249, 10, 89, 284, 300]]],
+    'sides 450…466 and 1234…1250, 284 deep; the bottom at 90; on the feet 10 high; the fronts\' plinth only under the tall cabinet');
 });
 
 check('санузел: шкафы, инсталляция и унитаз собираются, панель их меняет', () => {
@@ -20,7 +20,7 @@ check('санузел: шкафы, инсталляция и унитаз соб
   // the installation box, its flush plate, the toilet (the machine, the tray, the shower rack and its curtain have checks of their own): the last group of the bathroom
   const b = () => p.run('(f=>({doors:f.doors.length, parts:f.current.parts.map(x=>x.name), feet:f.current.FL?f.current.feet.length:0, visible:f.model&&f.model.visible, sani:f.sani.children.filter(m=>m.userData.wash!==true&&m.userData.tray!==true&&m.userData.rack!=="wall"&&m.userData.rack!=="over"&&m.userData.curtain!==true).map(m=>m.position.y), P:f.P}))(tt.fur("bath"))');
   let r = b();
-  assert.deepStrictEqual([r.doors, r.parts.length, r.visible], [nDoors + 5, 40, true],
+  assert.deepStrictEqual([r.doors, r.parts.length, r.visible], [nDoors + 5, 42, true],
     'built on screen, every door on a hinge, and the washing machine\'s, the two of the cabinet over the sink, the shower curtain and the toilet\'s lid');
   assert.strictEqual(nDoors, 6, 'four tall cabinet doors, two upper cabinet doors');
   assert.deepStrictEqual(r.sani.map((y) => round(y, 4)), [0.6, 1.0025, 0.065]);
@@ -38,7 +38,7 @@ check('санузел: шкафы, инсталляция и унитаз соб
   // the niche over the installation has no switch of its own: only the upper cabinet's layout 2 takes it away; feet under the tall cabinet
   assert.ok(r.parts.includes('Бок ниши над инсталляцией')); assert.strictEqual(bq('#b-tMid'), null);
   /* the feet, always (no switch): four, at the corners of the tall cabinet (1000 wide now: its left side at the riser box, its right one at
-     the right wall), none under the cladding; by the box and the wall a flat toward them, so the back ones 16 off the back wall */
+     the right wall: no room for the cladding's side, none under it); by the box and the wall a flat toward them, so the back ones 16 off the back wall */
   assert.strictEqual(bq('#b-tFeet'), null);
   assert.deepStrictEqual(p.run(() => tt.fur('bath').current.feet), [[258, 16, 0], [258, 260, Math.PI / 2], [1242, 16, 0], [1242, 260, 0]]);
   // the carcass 16, always: no switch for it (the fronts' thickness has one)
@@ -145,7 +145,7 @@ check('санузел: компоновка 2 — ниши нет, верхни�
   assert.deepStrictEqual(s.gaps.slice(-2), ['354', '330'], 'between the section\'s shelves, in each carcass');
   // back to layout 1: the niche and the overlay doors again
   bq('[data-lay="1"][data-for="LayU"]').click(); bq('[data-lay="1"][data-for="LayT"]').click();
-  assert.deepStrictEqual(p.run(() => (f => [f.current.yb, f.current.parts.length])(tt.fur('bath'))), [1500, 40]);
+  assert.deepStrictEqual(p.run(() => (f => [f.current.yb, f.current.parts.length])(tt.fur('bath'))), [1500, 42]);
 });
 
 check('санузел: пенал, вариант 3 — верхний корпус секции у короба за дверцей, у нижнего своя крышка', () => {
@@ -192,12 +192,12 @@ check('санузел: у каждого шкафа своя компоновк�
   assert.deepStrictEqual(lay(open()), [1, 1, 1500, true, false]);
 });
 
-check('санузел: ножки под пеналом — всегда, 10 мм', () => {
+check('санузел: ножки под пеналом и боковиной облицовки — всегда, 10 мм', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
-  assert.deepStrictEqual(p.run(() => (f => ['Feet' in f.P, f.current.FL, f.current.feet.length])(tt.fur('bath'))), [false, 10, 4]);
+  assert.deepStrictEqual(p.run(() => (f => ['Feet' in f.P, f.current.FL, f.current.feet.length])(tt.fur('bath'))), [false, 10, 6]);
   // each one a black hexagonal puck 16 across the flats, 5 high, on the floor, and its pin up to the side
   assert.deepStrictEqual(p.run(() => tt.fur('bath').model.children.filter((o) => o.geometry && o.geometry.kind === 'THREE.CylinderGeometry')
-    .map((o) => (([r, , h, n]) => [tt.mm(2 * r * (n === 6 ? Math.cos(Math.PI / 6) : 1)), tt.mm(h), n])(o.geometry.args))), Array(4).fill([[16, 5, 6], [6, 5, 12]]).flat(),
+    .map((o) => (([r, , h, n]) => [tt.mm(2 * r * (n === 6 ? Math.cos(Math.PI / 6) : 1)), tt.mm(h), n])(o.geometry.args))), Array(6).fill([[16, 5, 6], [6, 5, 12]]).flat(),
     'the puck: 16 across the flats, 5 high, six sides; the pin: Ø6, round');
 });
 
@@ -292,7 +292,7 @@ check('санузел: зазоры до потолка и до боковых �
   const p = runPage(PAGES.app, { storage, parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s), set = (k, v) => { const e = bq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
   // the cabinets' top, the tall cabinet's right side, the cladding's left edge, the niche's and the upper cabinet's end; what is against the
-  // back wall and the left wall (their least z and x)
+  // back wall and the left wall (their least z and x). The cladding starts behind the installation box (200 deep): the gap is not its
   const at = () => p.run(() => { const f = tt.fur('bath'), ps = f.current.parts;
     return { H: f.P.H, top: Math.max(...ps.map((q) => q.y1)), right: Math.max(...ps.filter((q) => /пенала/.test(q.name)).map((q) => q.x1)),
       clad: Math.min(...ps.filter((q) => /^Облицовка короба/.test(q.name)).map((q) => q.x0)),
@@ -300,9 +300,9 @@ check('санузел: зазоры до потолка и до боковых �
       left: Math.min(...ps.filter((q) => /верхнего шкафа/.test(q.name)).map((q) => q.x0)) }; });
   assert.deepStrictEqual(['Gc', 'Gw'].map((k) => ['min', 'max'].map((a) => bq(`[data-p="${k}"]`).getAttribute(a))), [['0', '10'], ['0', '10']]);
   // the ceiling 2600, the niche 1250 × 1100: no gaps to start with, then 5
-  assert.deepStrictEqual(at(), { H: 2600, top: 2600, right: 1250, clad: 0, end: 1100, back: 0, left: 0 });
+  assert.deepStrictEqual(at(), { H: 2600, top: 2600, right: 1250, clad: 200, end: 1100, back: 0, left: 0 });
   set('Gc', 5); set('Gw', 5);
-  assert.deepStrictEqual(at(), { H: 2595, top: 2595, right: 1245, clad: 5, end: 1095, back: 0, left: 0 });
+  assert.deepStrictEqual(at(), { H: 2595, top: 2595, right: 1245, clad: 200, end: 1095, back: 0, left: 0 });
   assert.deepStrictEqual(['#b-H', '#b-Hc'].map((s) => bq(s).textContent), ['2600 мм', '2595 мм']);
   /* the dimension chains over the cabinets (bath mm): along the back wall — the riser box, the filler (or the section), the tall cabinet; along
      the left wall — the riser box, to the run's front, the upper cabinet: the cabinets as they are, the gaps left out of the chain */
@@ -311,12 +311,12 @@ check('санузел: зазоры до потолка и до боковых �
     return [on('z'), on('x')]; });
   assert.deepStrictEqual(chains(), [['250', '195', '800'], ['250', '50', '795']]);
   set('Gc', 10); set('Gw', 0);
-  assert.deepStrictEqual(at(), { H: 2590, top: 2590, right: 1250, clad: 0, end: 1100, back: 0, left: 0 });
+  assert.deepStrictEqual(at(), { H: 2590, top: 2590, right: 1250, clad: 200, end: 1100, back: 0, left: 0 });
   assert.deepStrictEqual(chains(), [['250', '200', '800'], ['250', '50', '800']], 'the filler and the upper cabinet grow back');
   assert.strictEqual(bq('#b-Hc').textContent, '2590 мм');
   set('Gc', 30); set('Gw', -2);
   assert.deepStrictEqual(p.run(() => [tt.fur('bath').P.Gc, tt.fur('bath').P.Gw]), [10, 0], 'within 0…10');
-  // the section at the riser box: the cladding over the box only, its own edge as it was
+  // the section at the riser box: the cladding over the box only, at least 100 wide (it starts at 150 then)
   set('Gw', 8); bq('[data-for="LayT"][data-lay="2"]').click();
   assert.deepStrictEqual([at().right, at().clad], [1242, 150]);
   // saved: the gaps, not the height
@@ -370,7 +370,9 @@ check('санузел: крепёж корпусов — дно, крышка, �
   // the niche: its bottom and top across the left wall, its back against it (two confirmats an end: it is 300 high)
   const niche = ['Дно', 'Крышка'].flatMap((w) => [`${w} ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4`,
     `${w} ниши над инсталляцией → Задняя стенка ниши над инсталляцией: конфирмат 2`]).concat('Задняя стенка ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4');
-  assert.deepStrictEqual(joins(p), [...tall, ...niche, ...upper].sort());
+  // layout 1: the cladding into its side by the tall cabinet, as into the section's side in 2 and 3
+  const side = ['нижняя', 'верхняя'].map((w) => `Облицовка короба, ${w} (фасад, глухой) → Боковина облицовки короба, ${w}: стяжка 2, шкант 3`);
+  assert.deepStrictEqual(joins(p), [...tall, ...niche, ...upper, ...side].sort());
   // layout 2: the open section — its lower carcass without a top, its plinth on dowels only (1 mm under the bottom); the cladding into
   // the section's left side, on two pairs and a dowel, each piece into the carcass of its level
   bq('[data-lay="2"][data-for="LayU"]').click(); bq('[data-lay="2"][data-for="LayT"]').click();
@@ -416,7 +418,7 @@ check('санузел: без крепежа — только фасадный �
   // the boards with no holes of their own nor mates (the doors have their hinges' cups)
   const bare = () => p.run(() => [...new Set(tt.fur('bath').current.parts.filter((q) => !q.holes.length).map((q) => q.name))]);
   const plinth = 'Цоколь пенала и короба (заподлицо с фасадами)', clad = (w) => `Облицовка короба, ${w} (фасад, глухой)`;
-  assert.deepStrictEqual(bare(), [plinth, clad('нижняя'), clad('верхняя')]);
+  assert.deepStrictEqual(bare(), [plinth]);
   bq('[data-lay="2"][data-for="LayT"]').click(); assert.deepStrictEqual(bare(), [plinth]);
   bq('[data-lay="3"][data-for="LayT"]').click(); assert.deepStrictEqual(bare(), [plinth, clad('верхняя')]);
 });
@@ -430,12 +432,14 @@ check('санузел: опоры — по углам корпусов, гран
     return { feet: c.feet, ins: c.parts.flatMap((q) => q.holes.filter((h) => h.k === 'foot').map((h) => [q.name, h.d, h.depth, ...h.at, h.ax, h.s])) }; });
   /* the tall cabinet (450…1250, 284 deep): in the middle of its sides, 8 from the back wall; the front ones 8 from its front would come
      within 3 mm of the plinth's dowels (20 up, 8 in from the front) — 24 in. The right side at the right wall (no gap): a flat toward it
-     (else its corner goes 1.2 mm into the wall), its back one 16 off the back wall then */
-  const side = (w) => `Бок ${w}`, lo = 'нижнего корпуса пенала';
-  assert.deepStrictEqual(r(), { feet: [[458, 8, Q], [458, 260, Q], [1242, 16, 0], [1242, 260, 0]],
-    ins: [[side(lo), 10, 16, 458, 10, 8, 'y', 1], [side(lo), 10, 16, 458, 10, 260, 'y', 1], [side(lo), 10, 16, 1242, 10, 16, 'y', 1], [side(lo), 10, 16, 1242, 10, 260, 'y', 1]] });
+     (else its corner goes 1.2 mm into the wall), its back one 16 off the back wall then. The cladding's side (434…450, 300 deep): two,
+     its back one 24 in (16 from the tall cabinet's puck else), its front one 8 from the front (nothing there) */
+  const side = (w) => `Бок ${w}`, lo = 'нижнего корпуса пенала', cs = 'Боковина облицовки короба, нижняя';
+  assert.deepStrictEqual(r(), { feet: [[458, 8, Q], [458, 260, Q], [1242, 16, 0], [1242, 260, 0], [442, 24, Q], [442, 292, Q]],
+    ins: [[side(lo), 10, 16, 458, 10, 8, 'y', 1], [side(lo), 10, 16, 458, 10, 260, 'y', 1], [side(lo), 10, 16, 1242, 10, 16, 'y', 1], [side(lo), 10, 16, 1242, 10, 260, 'y', 1],
+      [cs, 10, 16, 442, 10, 24, 'y', 1], [cs, 10, 16, 442, 10, 292, 'y', 1]] });
   // 5 off the wall: a flat toward the back wall and the front again
-  set('Gw', 5); assert.deepStrictEqual(r().feet, [[453, 8, Q], [453, 260, Q], [1237, 8, Q], [1237, 260, Q]]);
+  set('Gw', 5); assert.deepStrictEqual(r().feet, [[453, 8, Q], [453, 260, Q], [1237, 8, Q], [1237, 260, Q], [437, 24, Q], [437, 292, Q]]);
   /* layout 2, the open section (250…450, 300 deep): its left side at the riser box — a flat toward it, the back one 16 off the wall; its
      right one by the tall cabinet's left side, their pucks 16 apart — the section's back one goes in till they keep off each other (24);
      the front ones 24 in off its plinth's dowels */
@@ -490,4 +494,25 @@ check('санузел: соединения сходятся (tt.joints) — п�
     const h = one('Дно верхнего шкафа').holes[0]; h.at = [h.at[0], h.at[1] + 0.5, h.at[2]];
     return [...new Set(tt.joints('bath').map((s) => s.split(' — ')[0]))].sort(); }),
   ['не в целых мм', 'ответное без отверстия в торце', 'ответных 0']);
+});
+
+check('санузел: пенал, вариант 1 — боковина у пенала, облицовка за коробом инсталляции до неё, до пола; цоколь только под пеналом', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const set = (k, v) => { const e = p.document.querySelector(`[data-panel="bath"] [data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
+  const r = () => p.run(() => { const ps = tt.fur('bath').current.parts, box = (re) => ps.filter((q) => re.test(q.name)).map((q) => [q.mat, q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.u]);
+    return { side: box(/^Боковина облицовки/), clad: box(/^Облицовка короба/), plinth: box(/^Цоколь пенала и короба/) }; });
+  /* the side against the tall cabinet's left one (450), as deep as the run (300), two pieces split at the installation's top, on the feet;
+     the cladding from behind the installation box (200 deep) up to it, the lower one down to the feet's height; both with the cladding */
+  assert.deepStrictEqual(r(), {
+    side: [['carcass', 434, 450, 10, 1200, 0, 300, 'clad'], ['carcass', 434, 450, 1200, 2600, 0, 300, 'clad']],
+    clad: [['front', 200, 434, 10, 1199, 284, 300, 'clad'], ['front', 200, 434, 1201, 2599, 284, 300, 'clad']],
+    plinth: [['front', 450, 1249, 10, 89, 284, 300, 'tallB']] });
+  // the shallowest of the installation box, the upper cabinet, the niche sets where it starts; at least 100 wide
+  set('Di', 120); assert.deepStrictEqual(r().clad.map((q) => q[1]), [120, 120]);
+  // a wider tall cabinet (960: from 290): the side 274…290, the cladding up to it
+  set('Wc', 960); assert.deepStrictEqual([r().side.map((q) => q.slice(1, 3)), r().clad.map((q) => q.slice(1, 3))], [[[274, 290], [274, 290]], [[120, 274], [120, 274]]]);
+  // the tall cabinet at the riser box (1000, the most): no room for the side — the cladding up to the door (1 mm off it), nothing to go into
+  set('Wc', 1000);
+  assert.deepStrictEqual([r().side, r().clad.map((q) => q.slice(1, 3)), p.run(() => tt.fur('bath').current.parts.filter((q) => /^Облицовка/.test(q.name)).map((q) => q.holes.length))],
+    [[], [[120, 249], [120, 249]], [0, 0]]);
 });

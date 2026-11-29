@@ -196,7 +196,8 @@ function matches(e, sel) {
 /* tt.joints(v): the faults of the joints of view v's cabinets as they are now (texts; none — []), independent of how they are made: what each
    hole is comes from FITTINGS — a hole in a board's end (and its mate, by kind), one from a face (the cam, a hinge's cup), or one with no mate
    (a foot's insert). Every hole within its board, at whole mm (a cup aside: 22.5 off the door's edge is the hinge's own size); each in an end
-   has one mate in the board it meets; a cam reaches its screw; one insert under each foot; no two holes of a board nearer than 3 mm.
+   has one mate in the board it meets; a bolt through two boards has its pair and its head is clear of other boards; a cam reaches its screw;
+   one insert under each foot; no two holes of a board nearer than 3 mm.
    Page code: it goes to the page as its text */
 function joints(v) {
   const AX = 'xyz', ends = [], faces = [], solo = [], thru = [], bad = [], eq = (a, b) => Math.abs(a - b) < 1e-6;
@@ -232,6 +233,11 @@ function joints(v) {
   hs.filter((x) => isThru(x.o)).forEach((x) => {
     const n = hs.filter((y) => y.q !== x.q && isThru(y.o) && y.o.k === x.o.k && y.o.ax === x.o.ax && y.o.s === -x.o.s && y.o.at.every((v, j) => eq(v, x.o.at[j]))).length;
     if (n !== 1) bad.push(`сквозь вторую доску: ${n} — ` + name(x));
+    // its head (or nut) on the board's far face: no other board stands against that face over it
+    const far = x.o.at[x.i] + x.o.s * x.o.depth, r = (isThru(x.o).head || x.o.d) / 2;
+    tt.fur(v).current.parts.filter((b) => b !== x.q && eq(x.o.s > 0 ? lo(b, x.i) : hi(b, x.i), far)
+      && [0, 1, 2].filter((j) => j !== x.i).every((j) => lo(b, j) < x.o.at[j] + r - 1e-6 && x.o.at[j] - r + 1e-6 < hi(b, j)))
+      .forEach((b) => bad.push(`шляпка ложится на «${b.name}» — ` + name(x)));
   });
   // a foot's insert: up into the board standing on it, right over it; one under each foot
   const { feet, FL } = tt.fur(v).current, over = (o, [fx, fz]) => o.ax === 'y' && o.s === 1 && eq(o.at[0], fx) && eq(o.at[1], FL) && eq(o.at[2], fz);

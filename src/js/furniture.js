@@ -232,8 +232,9 @@ const FITTINGS={
   foot:{name:'Опора регулируемая',holes:[{k:'foot',d:10,depth:16}]},   // its insert, in the board's end over it (no mate)
   // a hinge's cup: in the door's inner face, its middle 22.5 in from the hinge-side edge (the hinge's own size: not whole mm); no mate
   hingeCup:{name:'Петля (чашка)',holes:[{k:'cup',d:35,depth:13,from:22.5}]},
-  // two boards face to face: a connector bolt through both (its point on the joint, n: into the board it is given for, h: half that board)
-  connector:{name:'Стяжка межсекционная',holes:[{k:'connector',d:5,through:true}],mate:[{k:'connector',d:5,through:true}]},
+  /* two boards face to face: a connector bolt through both (its point on the joint, n: into the board it is given for, h: half that board);
+     its head and its nut (head: across) lie on their far faces — no board may stand against them there */
+  connector:{name:'Стяжка межсекционная',holes:[{k:'connector',d:5,through:true,head:12}],mate:[{k:'connector',d:5,through:true}]},
 };
 /* a plinth fixed to the bottom over it by a cam fitting from its top is no lower than this: the cam, 34 from its top, Ø15, keeps 8.5 mm
    off its lower edge (a room's plinth slider stops there) */

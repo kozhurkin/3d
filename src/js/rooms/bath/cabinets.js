@@ -11,7 +11,8 @@
 const EDGE_IN=50,EDGE_TWO=140,BACK_LONG=500,RAIL_DOW=200,RAIL_LONG=600,PAIR_IN=100,PLINTH_IN=20;
 /* layout 1: the cladding's strip behind it, STRIP_D deep with it from the run's front, hangs on the tall cabinet's left side on three
    connector bolts a piece (through both), STRIP_IN from its bottom and top and one between, STRIP_Z in from the side's front edge: between
-   the confirmats (50 and 70 in) and clear of the strip's cams */
+   the confirmats (50 and 70 in) and clear of the strip's cams. A bolt's head inside the carcass keeps FOOT_WALL off the bottom, the shelves
+   and the top against the side: one that would come nearer goes up or down to the nearest place clear of them (whole mm) */
 const STRIP_D=100,STRIP_IN=100,STRIP_Z=60;
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
@@ -100,7 +101,10 @@ function computeParts(p){
      the tall cabinet's side of its level (no feet of its own) */
   u='clad';const fside=fs?[[FL,sp,'нижняя'],[sp,H,'верхняя']].map(([y0,y1,nm],i)=>{
     const q=add('Планка облицовки короба, '+nm,'carcass',xa-T,xa,y0,y1,zf-STRIP_D,zc);
-    q.holes.push(...spreadMm(y0+STRIP_IN,y1-STRIP_IN,3).flatMap(y=>fit('connector',[xa,y,zc-STRIP_Z],{n:['x',-1],m:['y',1],f:['z',1]},tSides[i])));
+    const z=zc-STRIP_Z,r=FITTINGS.connector.holes[0].head/2+FOOT_WALL,sd=tSides[i];
+    const on=parts.filter(b=>b.x0===sd.x1&&b.y0<sd.y1&&b.y1>sd.y0&&b.z0<z+r&&z-r<b.z1),clear=y=>on.every(b=>y+r<=b.y0||y-r>=b.y1);
+    const near=y=>{for(let d=0;d<=y1-y0;d++){if(clear(y+d))return y+d;if(clear(y-d))return y-d;}return y;};
+    q.holes.push(...spreadMm(y0+STRIP_IN,y1-STRIP_IN,3).map(near).flatMap(y=>fit('connector',[xa,y,z],{n:['x',-1],m:['y',1],f:['z',1]},sd)));
     return q;}):null;
   // (the cladding with the section's carcass of its level, when there is the section; with its strip when not)
   [[FL+pl+G/2,sp-G/2,'нижняя','tallB','secB',0],[sp+G/2,H-G/2,'верхняя','tallU','secU',1]].forEach(([y0,y1,nm,un,su,i])=>{

@@ -485,6 +485,13 @@ check('санузел: соединения сходятся (tt.joints) — п�
     bq('[data-thick="18"][data-for="TF"]').click(); assert.deepStrictEqual(faults(), [], `layouts ${u}, ${t}: fronts 18`);
     bq('#b-resetDef').click();
   });
+  // a bolt's head on a board (the strip's bolt moved onto the bottom) — found too
+  bq('[data-for="LayT"][data-lay="1"]').click();
+  assert.deepStrictEqual(p.run(() => { const ps = tt.fur('bath').current.parts, at = (q) => q.holes.find((h) => h.k === 'connector').at;
+    [ps.find((q) => q.name === 'Бок нижнего корпуса пенала' && q.holes.some((h) => h.k === 'connector')), ps.find((q) => q.name === 'Планка облицовки короба, нижняя')]
+      .forEach((q) => { at(q)[1] = 100; });
+    return tt.joints('bath').map((s) => s.split(' — ')[0]); }), ['шляпка ложится на «Дно нижнего корпуса пенала»']);
+  bq('#b-resetDef').click();
   // and it finds what is wrong: a side without the mates of a shelf's confirmats, a side with no holes (the strip's bolts alone then), a hole off whole mm
   assert.deepStrictEqual(p.run(() => { const ps = tt.fur('bath').current.parts, one = (n) => ps.find((q) => q.name === n);
     one('Бок нижнего корпуса пенала').holes = one('Бок нижнего корпуса пенала').holes.filter((h) => !(h.k === 'confirmat' && h.at[1] > 300 && h.at[1] < 600));
@@ -507,12 +514,17 @@ check('санузел: пенал, вариант 1 — облицовка от 
     clad: [['front', 150, 449, 10, 1199, 284, 300, 'clad'], ['front', 150, 449, 1201, 2599, 284, 300, 'clad']],
     plinth: [['front', 450, 1249, 10, 89, 284, 300, 'tallB']] });
   /* each piece on the tall cabinet's side of its level: three connector bolts (Ø5, through both), 100 from its bottom and top and one
-     between, 60 in from the side's front edge (between the confirmats 50 and 70 in, clear of the strip's cams 34 in) */
+     between, 60 in from the side's front edge (between the confirmats 50 and 70 in, clear of the strip's cams 34 in). Inside the carcass
+     their heads (Ø12) keep 3 mm off the boards against the side: the lowest one up off the bottom (to 106) — 115; the middle upper one
+     would sit on the middle shelf (1892…1908) — 1917 */
   const bolts = () => p.run(() => tt.fur('bath').current.parts.filter((q) => q.holes.some((h) => h.k === 'connector'))
     .map((q) => [q.name, q.holes.filter((h) => h.k === 'connector').map((h) => [h.d, h.depth, ...h.at, h.ax, h.s])]));
   const b = (ys, s) => ys.map((y) => [5, 16, 450, y, 224, 'x', s]);
-  assert.deepStrictEqual(bolts(), [['Бок нижнего корпуса пенала', b([110, 605, 1100], 1)], ['Бок верхнего корпуса пенала', b([1300, 1900, 2500], 1)],
-    ['Планка облицовки короба, нижняя', b([110, 605, 1100], -1)], ['Планка облицовки короба, верхняя', b([1300, 1900, 2500], -1)]]);
+  assert.deepStrictEqual(bolts(), [['Бок нижнего корпуса пенала', b([115, 605, 1100], 1)], ['Бок верхнего корпуса пенала', b([1300, 1917, 2500], 1)],
+    ['Планка облицовки короба, нижняя', b([115, 605, 1100], -1)], ['Планка облицовки короба, верхняя', b([1300, 1917, 2500], -1)]]);
+  // other shelves, other places: 2 above (1661, 2123) — nothing in the way, the middle one back at 1900
+  set('Nh', 2);
+  assert.deepStrictEqual(bolts().slice(0, 2).map(([, h]) => h.map((o) => o[3])), [[115, 605, 1100], [1300, 1900, 2500]]);
   assert.deepStrictEqual(p.run(() => FITTINGS.connector.name), 'Стяжка межсекционная');
   // or from the shallowest of the installation box, the upper cabinet, the niche, when it is shallower
   set('Di', 120); assert.deepStrictEqual(r().clad.map((q) => q[1]), [120, 120]);

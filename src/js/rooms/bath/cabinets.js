@@ -24,6 +24,8 @@ const STRIP_D=100,STRIP_IN=100,STRIP_Z=60;
 const STACK_IN=10;
 // layouts 2 and 3: the section by the riser box no narrower than SEC_MIN (clamp takes it off the tall cabinet's width)
 const SEC_MIN=150;
+// the upper cabinet's gap over the installation (the niche there) no higher than this (its slider stops there)
+const NICHE_MAX=400;
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
   const [parts,put]=partList(),W=p.W,H=p.H,RB=60,FL=FEET;   // FL: the floor-standing carcasses sit on the feet; RB: the ribs' height
@@ -228,7 +230,7 @@ function computeParts(p){
 const O=()=>ROOMS.find(r=>r.id==='bath').origin;   // the bathroom's (0,0) on the plan, mm
 function clamp(w){
   P.Wc=Math.min(w.Wc,P.W-P.Gw-P.Rx-(P.LayT>=2?SEC_MIN:0));   // the section (2, 3) no narrower than SEC_MIN
-  P.Gap=Math.min(w.Gap,Math.max(0,P.H-P.Hi-200));
+  P.Gap=Math.min(w.Gap,NICHE_MAX,Math.max(0,P.H-P.Hi-200));   // (the upper cabinet no lower than 200: under the plan's lowest ceiling only)
   // the upper cabinet's shelves: no more than leave a hinge's place (PLATE_H, FOOT_WALL off the boards) between them
   const inner=P.H-(P.LayU===2?P.Hi:P.Hi+P.Gap)-2*T,g=PLATE_H+2*FOOT_WALL;
   P.Nu=Math.max(0,Math.min(w.Nu,Math.floor((inner-g)/(g+T))));

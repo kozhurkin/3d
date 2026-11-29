@@ -70,18 +70,20 @@ check('санузел: ширина пенала и отступ над инст
   assert.strictEqual(P()[0], 450);
   slide(p, 'bNiche', 1200); p.tick();
   assert.strictEqual(P()[0], 800);
-  // a higher installation leaves the upper cabinet its 200 mm (up to the ceiling less its gap): the gap gives way and comes back
+  // the gap over the installation: no more than 400 (its slider's end)
   const gap = bq('[data-p="Gap"]'); gap.value = '800'; gap.dispatch('input');
+  assert.strictEqual(P()[1], 400);
+  /* the lowest ceiling the plan takes (2070, under its slider's end) with the installation 1500 high leaves the upper cabinet its 200 mm:
+     the gap gives way (370) and comes back */
   const hi = bq('[data-p="Hi"]'); hi.value = '1500'; hi.dispatch('input');
-  assert.strictEqual(P()[1], 800);
-  slide(p, 'H', 2400); p.tick();
-  assert.strictEqual(P()[1], 700);
+  slide(p, 'H', 2000); p.tick();
+  assert.strictEqual(P()[1], 370);
   slide(p, 'H', 2600); p.tick();
-  assert.strictEqual(P()[1], 800);
+  assert.strictEqual(P()[1], 400);
   // the saved settings keep the sizes as chosen
-  slide(p, 'bNiche', 700); slide(p, 'H', 2400); p.tick();
+  slide(p, 'bNiche', 700); slide(p, 'H', 2000); p.tick();
   bq('#b-saveDef').click();
-  assert.deepStrictEqual((s => [s.P.Wc, s.P.Gap])(JSON.parse(storage.get('apt-bath-v2'))), [800, 800]);
+  assert.deepStrictEqual((s => [s.P.Wc, s.P.Gap])(JSON.parse(storage.get('apt-bath-v2'))), [800, 400]);
 });
 
 check('санузел: размер между полками — один на отделение, в целых мм, за дверцами и корпусом не виден', () => {
@@ -456,11 +458,12 @@ check('санузел: петли — монтажные планки на бо�
     [175, 207, 1083, 1115].map((y) => [3, 8, 1234, y, 247, 'x1'])]);
   const cups = (nm) => p.run((nm) => tt.fur('bath').current.parts.filter((q) => q.name === nm).map((q) => q.holes.map((h) => h.at[1])), nm);
   assert.deepStrictEqual(cups('Фасад пенала'), [[191, 1099], [191, 1099], [1301, 2499], [1301, 2499]]);
-  /* the upper cabinet 300 high (2300…2599), two shelves (2395…2411, 2489…2505): the hinges a quarter of the door from its ends (2375, 2524)
-     would sit on them — each goes the nearest way off them, its place (50 high) 3 mm off: 2367, 2533; the cups with them */
-  set('Gap', 1100);
-  assert.deepStrictEqual(cups('Фасад верхнего шкафа'), [[2367, 2533], [2367, 2533]]);
-  assert.deepStrictEqual(plates('Бок верхнего шкафа')[0].map((h) => h[3]), [2351, 2383, 2517, 2549]);
+  /* the upper cabinet as low as the sliders go: the ceiling 2200, the installation 1500, the gap 400 — 300 high (1900…2199), two shelves
+     (1995…2011, 2089…2105): the hinges a quarter of the door from its ends (1975, 2124) would sit on them — each goes the nearest way off
+     them, its place (50 high) 3 mm off: 1967, 2133; the cups with them */
+  slide(p, 'H', 2200); set('Hi', 1500); set('Gap', 400);
+  assert.deepStrictEqual(cups('Фасад верхнего шкафа'), [[1967, 2133], [1967, 2133]]);
+  assert.deepStrictEqual(plates('Бок верхнего шкафа')[0].map((h) => h[3]), [1951, 1983, 2117, 2149]);
   assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
   // what tt.joints finds: a shelf on a hinge's place; a bolt's head on one (the strip's at 1132 moved to the hinge at 1099)
   bq('#b-resetDef').click();
@@ -511,8 +514,9 @@ check('санузел: верхний шкаф — дно и крышка в р�
   // 768 long: two, no dowels left
   const two = [['confirmat', 100, 40], ['confirmat', 668, 40]];
   assert.deepStrictEqual(r(), [[60, two], [60, two]]);
-  // the cabinet as low as it goes (200): the ribs 56 high, the confirmats still fit, the joints meet
-  const gap = bq('[data-p="Gap"]'); gap.value = '1500'; gap.dispatch('input');
+  // the cabinet as low as it goes (200: the lowest ceiling the plan takes, 2070; the installation 1500): the ribs 56 high, the confirmats still fit, the joints meet
+  const hi = bq('[data-p="Hi"]'); hi.value = '1500'; hi.dispatch('input'); const gap = bq('[data-p="Gap"]'); gap.value = '400'; gap.dispatch('input');
+  slide(p, 'H', 2000); p.tick();
   assert.deepStrictEqual(r(), [[56, two], [56, two]]);
   assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
 });
@@ -562,12 +566,13 @@ check('санузел: полки без задней стенки — от ст
   // layout 1: the tall cabinet and the upper cabinet on ribs, the shelves at the wall
   let r = shelves(); ok(r);
   assert.deepStrictEqual([...new Set(r.map((q) => q[1]))], [0]);
-  /* the upper cabinet 240 high with 4 shelves asked: two fit (a hinge's place, 56, between them) — 58 apart, at the ribs' height (60),
-     in front of them; 200 high: one; higher again — the 4 asked */
+  /* the upper cabinet 240 high (a ceiling 2140, lower than the plan's slider; the installation 1500, the gap 400) with 4 shelves asked:
+     two fit (a hinge's place, 56, between them) — 58 apart, at the ribs' height (60), in front of them; 200 high: one; higher again — the 4 asked */
   const nu = () => p.run(() => tt.fur('bath').P.Nu);
-  set('Nu', 4); set('Gap', 1160); r = shelves().filter((q) => q[0] === 'верхнего шкафа'); ok(r);
+  set('Nu', 4); set('Hi', 1500); set('Gap', 400); slide(p, 'H', 2140); p.tick(); r = shelves().filter((q) => q[0] === 'верхнего шкафа'); ok(r);
   assert.deepStrictEqual(r.map((q) => q[1]), [16, 16]);
-  set('Gap', 1200); assert.strictEqual(nu(), 1); set('Gap', 300); assert.strictEqual(nu(), 4); set('Gap', 1160);
+  slide(p, 'H', 2100); p.tick(); assert.strictEqual(nu(), 1); slide(p, 'H', 2600); p.tick(); assert.strictEqual(nu(), 4);
+  slide(p, 'H', 2140); p.tick();
   // layout 2: the section's carcasses with their back panels, the shelves against them
   bq('[data-for="LayT"][data-lay="2"]').click(); r = shelves(); ok(r);
   assert.ok(r.some((q) => q[2]), 'the section has shelves');
@@ -640,7 +645,7 @@ check('санузел: соединения сходятся (tt.joints) — п�
   const faults = () => p.run(() => tt.joints('bath'));
   assert.deepStrictEqual(faults(), [], 'as it starts');
   // each layout of both cabinets, the sliders at their ends (and between), the fronts 18; back to the defaults after each layout
-  const tries = [['Pl', 50], ['Pl', 55], ['Pl', 120], ['Gap', 60], ['Gap', 800], ['Du', 150], ['Du', 450], ['Dm', 100], ['Dm', 400], ['Dt', 200], ['Dt', 600],
+  const tries = [['Pl', 50], ['Pl', 55], ['Pl', 120], ['Gap', 60], ['Gap', 400], ['Du', 150], ['Du', 450], ['Dm', 100], ['Dm', 400], ['Dt', 200], ['Dt', 600],
     ['Wc', 400], ['Wc', 1400], ['Nb', 4], ['Nh', 4], ['Nu', 4], ['Hi', 800], ['Hi', 1500], ['Di', 100], ['Di', 400], ['Gw', 10], ['Gc', 10]];
   [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3]].forEach(([u, t]) => {
     bq(`[data-for="LayU"][data-lay="${u}"]`).click(); bq(`[data-for="LayT"][data-lay="${t}"]`).click();

@@ -277,22 +277,26 @@ const shelfBack=(y0,y1,ribs,t)=>ribs.some(r=>y0<r.y1&&r.y0<y1)?t:0;
 const hingeCups=([x,z],y0,y1,{n,f,h})=>[y0+HINGE_IN,y1-HINGE_IN].flatMap(y=>fittingHoles('hingeCup',[x,y,z],{n,m:['y',1],f,h}));
 /* adjustable feet under a cabinet's boards on the floor (FL: their height). Each starts at [x, z] and goes in along its board [dx, dz]
    FOOT_STEP at a time until its insert (Ø10 × 16 up into the end of the board standing on it) is no nearer than FOOT_WALL to a hole there,
-   its puck keeps off the pucks placed before it (no nearer than across their corners) and, with clear(x0, x1, z0, z1), off the walls
-   (its box; a puck FOOT_FLAT from its middle to a flat). turns: its puck's turn about the vertical, or the turns it may take, the first
-   that fits (0: corners toward ±z, flats toward ±x; π/2: flats toward ±z). Each found gets its insert in that board → [x, z, turn];
-   one found nowhere stays where it started, bare (the joints' check finds it) */
+   its puck keeps off the pucks placed before it and, with clear(x0, x1, z0, z1), off the walls (its box; a puck FOOT_FLAT from its middle
+   to a flat, FOOT_R to a corner). turns: its puck's turn about the vertical, or the turns it may take, the first that fits (0: corners
+   toward ±z, flats toward ±x; π/2: flats toward ±z). Two pucks keep off each other when their boxes do not overlap along x or z, or when
+   they are no nearer than across their corners (pucks flat to flat side by side touch). Each found gets its insert in that board →
+   [x, z, turn]; one found nowhere stays where it started, bare (the joints' check finds it) */
 const FOOT_STEP=8,FOOT_WALL=3,FOOT_FLAT=8,FOOT_R=FOOT_FLAT/Math.cos(Math.PI/6);
+const footBox=t=>t?[FOOT_R,FOOT_FLAT]:[FOOT_FLAT,FOOT_R];   // a puck's half-extents along x and z at its turn
 function placeFeet(parts,FL,list,clear){
   const done=[];
   return list.map(([x0,z0,dx,dz,turns])=>{
     for(let k=0;k<20;k++){
       const x=x0+dx*k*FOOT_STEP,z=z0+dz*k*FOOT_STEP,q=parts.find(q=>q.y0===FL&&q.x0<x&&x<q.x1&&q.z0<z&&z<q.z1);
-      if(!q||done.some(([a,b])=>Math.hypot(a-x,b-z)<2*FOOT_R))continue;
+      if(!q)continue;
       const h=fittingHoles('foot',[x,FL,z],{n:['y',1]});
       if((q.holes||[]).some(o=>h.some(f=>holesMeet(o,f,FOOT_WALL))))continue;
-      const turn=[].concat(turns).find(t=>{const [ex,ez]=t?[FOOT_R,FOOT_FLAT]:[FOOT_FLAT,FOOT_R];return !clear||clear(x-ex,x+ex,z-ez,z+ez);});
+      const off=(t,[a,b,u])=>{const [ex,ez]=footBox(t),[fx,fz]=footBox(u);
+        return Math.abs(a-x)>=ex+fx-1e-6||Math.abs(b-z)>=ez+fz-1e-6||Math.hypot(a-x,b-z)>=2*FOOT_R;};
+      const turn=[].concat(turns).find(t=>{const [ex,ez]=footBox(t);return (!clear||clear(x-ex,x+ex,z-ez,z+ez))&&done.every(d=>off(t,d));});
       if(turn===undefined)continue;
-      (q.holes=q.holes||[]).push(...h);done.push([x,z]);return [x,z,turn];
+      (q.holes=q.holes||[]).push(...h);done.push([x,z,turn]);return [x,z,turn];
     }
     return [x0,z0,[].concat(turns)[0]];
   });

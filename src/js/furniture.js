@@ -269,18 +269,20 @@ const fitter=(T,tf)=>(id,at,o,into)=>{(into.holes=into.holes||[]).push(...fittin
   return fittingHoles(id,at,{h:T/2,...o});};
 // fittings stand at whole mm: n of them spread evenly from a to b, rounded
 const spreadMm=(a,b,n)=>n<2?[Math.round((a+b)/2)]:[...Array(n)].map((_,i)=>a+Math.round(i*(b-a)/(n-1)));
-/* a door's hinges: two, their cups in its inner face HINGE_IN from its top and bottom (y0, y1). edge: [x, z] — the middle of its thickness
+/* a door's hinges: two, three on one from HINGE_3 high, four over HINGE_4 (the hinge makers' tables), their cups in its inner face —
+   the outer ones HINGE_IN from its top and bottom (y0, y1), the others evenly between them. edge: [x, z] — the middle of its thickness
    on its hinge-side edge; n: into the door from that edge, f: toward its inner face, h: half its thickness; ys: the hinges' heights when
    they are not those (hingeYs) */
-const HINGE_IN=100;
+const HINGE_IN=100,HINGE_3=900,HINGE_4=1600;
 /* a hinge's mounting plate on the carcass side the door hangs on: two screws (Ø3 × 8) PLATE_IN behind the door's inner face (an overlay door's:
    the side's front edge; an inset one's: TF in from it), 32 apart about the hinge's height. The hinge's place there (pad: the plate and
    the hinge's arm on it) — PLATE_H high, PLATE_D deep from the door's inner face — takes no board against the side and no bolt's head */
 const PLATE_IN=37,PLATE_H=50,PLATE_D=70;
-/* the hinges' heights on a door from y0 to y1: HINGE_IN from its ends (a quarter of its height on one lower than 4·HINGE_IN: two apart
-   still), each moved (whole mm, the nearest way, its place within the door) until that place keeps FOOT_WALL off the boards against the
+/* the hinges' heights on a door from y0 to y1: the outer ones HINGE_IN from its ends (a quarter of its height on one lower than
+   4·HINGE_IN: two apart still), the others evenly between (whole mm), each moved (whole mm, the nearest way, its place within the door) until that place keeps FOOT_WALL off the boards against the
    side there (busy: their [y0, y1]); no such place — where it was */
-const hingeYs=(y0,y1,busy=[])=>{const e=Math.min(HINGE_IN,Math.round((y1-y0)/4));return [y0+e,y1-e].map(y=>{
+const hingeYs=(y0,y1,busy=[])=>{const h=y1-y0,e=Math.min(HINGE_IN,Math.round(h/4)),n=h<HINGE_3?2:h<=HINGE_4?3:4;
+  return spreadMm(y0+e,y1-e,n).map(y=>{
   const ok=v=>v-PLATE_H/2>=y0&&v+PLATE_H/2<=y1&&busy.every(([a,b])=>v+PLATE_H/2+FOOT_WALL<=a||v-PLATE_H/2-FOOT_WALL>=b);
   for(let d=0;d<=y1-y0;d++){if(ok(y+d))return y+d;if(ok(y-d))return y-d;}return y;});};
 /* the plates' holes at the heights ys: at — a point on the side's inner face in the door's inner face's plane; n: into the side from

@@ -508,20 +508,6 @@ check('прихожая: «Антресоль одним корпусом» ос
   assert.deepStrictEqual([one().checked, p.run(() => tt.fur('hall').P.mezzOne)], [false, false]);
 });
 
-check('прихожая: отверстия крепежа — в целых мм при любых размерах', () => {
-  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
-  const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
-  // (but a hinge's cup: 22.5 off the door's edge is the hinge's own size)
-  const odd = () => p.run(() => tt.fur('hall').current.parts.flatMap((q) => (q.holes || []).filter((h) => h.k !== 'cup' && !h.at.every(Number.isInteger)).map((h) => q.name)));
-  assert.deepStrictEqual(odd(), []);
-  // a plinth not a multiple of 4, other gaps, thicker fronts
-  const set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
-  set('Pl', 55); assert.deepStrictEqual(odd(), [], 'plinth 55');
-  set('Gc', 7); assert.deepStrictEqual(odd(), [], 'ceiling gap 7');
-  set('Gw', 3); assert.deepStrictEqual(odd(), [], 'walls gap 3');
-  hq('[data-thick="18"][data-for="TF"]').click(); assert.deepStrictEqual(odd(), [], 'fronts 18');
-});
-
 check('прихожая: створки антресоли — по две петли, чашки Ø35 × 13 во внутренней стороне, в 22,5 от края у петель, в 100 от верха и низа', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   // each front: its hinge side and its holes — what, the way in, mm off its hinge-side edge (into it), off its bottom and its top, z
@@ -541,7 +527,7 @@ check('прихожая: створки антресоли — по две пе�
   assert.deepStrictEqual(p.run(() => FITTINGS.hingeCup), { name: 'Петля (чашка)', holes: [{ k: 'cup', d: 35, depth: 13, from: 22.5 }] });
 });
 
-check('прихожая: соединения сходятся — у каждого отверстия в торце ответное в прилегающей доске, под каждой ножкой своё, всё внутри своих досок', () => {
+check('прихожая: соединения сходятся — у каждого отверстия в торце ответное в прилегающей доске, под каждой ножкой своё, всё внутри своих досок и в целых мм', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
   // the faults of the cabinet's joints (harness.js: tt.joints)
@@ -550,7 +536,8 @@ check('прихожая: соединения сходятся — у каждо
   const set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
   const one = hq('#h-tMezzOne'); one.checked = true; one.dispatch('change'); assert.deepStrictEqual(faults(), [], 'the mezzanine in one box');
   hq('[data-thick="18"][data-for="TF"]').click(); assert.deepStrictEqual(faults(), [], 'fronts 18');
-  [['Pl', 50], ['Pl', 55], ['Pl', 120], ['Gc', 0], ['Gc', 7], ['Gw', 0], ['Gw', 10], ['D', 300], ['N', 2], ['N', 8]].forEach(([k, v]) => { set(k, v); assert.deepStrictEqual(faults(), [], `${k} ${v}`); });
+  const tries = [['Pl', 50], ['Pl', 55], ['Pl', 120], ['Gc', 0], ['Gc', 7], ['Gw', 0], ['Gw', 3], ['Gw', 10], ['D', 300], ['N', 2], ['N', 8]];
+  tries.forEach(([k, v]) => { set(k, v); assert.deepStrictEqual(faults(), [], `${k} ${v}`); });
   // the plinth from 50 to 120: its slider stops there, a value past them comes within
   assert.deepStrictEqual(['min', 'max'].map((a) => hq('[data-p="Pl"]').getAttribute(a)), ['50', '120']);
   set('Pl', 200); assert.strictEqual(p.run(() => tt.fur('hall').P.Pl), 120);

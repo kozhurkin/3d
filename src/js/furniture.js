@@ -259,6 +259,10 @@ const fitter=(T,tf)=>(id,at,o,into)=>{(into.holes=into.holes||[]).push(...fittin
   return fittingHoles(id,at,{h:T/2,...o});};
 // fittings stand at whole mm: n of them spread evenly from a to b, rounded
 const spreadMm=(a,b,n)=>n<2?[Math.round((a+b)/2)]:[...Array(n)].map((_,i)=>a+Math.round(i*(b-a)/(n-1)));
+/* a door's hinges: two, their cups in its inner face HINGE_IN from its top and bottom (y0, y1). edge: [x, z] — the middle of its thickness
+   on its hinge-side edge; n: into the door from that edge, f: toward its inner face, h: half its thickness */
+const HINGE_IN=100;
+const hingeCups=([x,z],y0,y1,{n,f,h})=>[y0+HINGE_IN,y1-HINGE_IN].flatMap(y=>fittingHoles('hingeCup',[x,y,z],{n,m:['y',1],f,h}));
 /* adjustable feet under a cabinet's boards on the floor (FL: their height). Each starts at [x, z] and goes in along its board [dx, dz]
    FOOT_STEP at a time until its insert (Ø10 × 16 up into the end of the board standing on it) is no nearer than FOOT_WALL to a hole there,
    its puck keeps off the pucks placed before it (no nearer than across their corners) and, with clear(x0, x1, z0, z1), off the walls

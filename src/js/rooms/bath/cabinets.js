@@ -24,6 +24,8 @@ function computeParts(p){
   const confs=(q,ends,n,m,ps)=>q.holes.push(...ends.flatMap(([at,s,into])=>ps.flatMap(v=>{const c={y:q.y0+T/2};c[n]=at;c[m]=v;
     return fit('confirmat',[c.x,c.y,c.z],{n:[n,s],m:[m,1],f:['y',1]},into);})));
   const zf=Math.max(p.Dt,p.Rz+TF), zc=zf-TF;   // front plane of the back run (tall cabinet + riser cladding)
+  // the hinges of a door in the run's front (its inner face at zc): on two, by its edge at x, s the way into it (furniture.js: hingeCups)
+  const cups=([x,s],y0,y1)=>hingeCups([x,zc+TF/2],y0,y1,{n:['x',s],f:['z',-1],h:TF/2});
   // (the cabinets Gw off the side walls: the tall cabinet off the right one, the cladding off the left one, the niche and the upper
   // cabinet off the wall at the niche end; against the back wall and the left wall behind the upper cabinet they are fixed)
   const xb=W-p.Gw, xa=xb-Math.min(p.Wc,xb-p.Rx);     // carcass at the right; cladding covers riser + filler on the left
@@ -81,7 +83,7 @@ function computeParts(p){
     // (its plinth 16 thick, flush in front; its top G/2 under the bottom, as the fronts' plinth: on its dowels only)
     if(pl>0)plinthFix(add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl-G/2,zf-T,zf),[[xs+T,1,sec[0].sides[0]],[xa-T,-1,sec[0].sides[1]]]);
     u='secU';sec.push(body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut}));
-    if(shut)add('Фасад секции у короба','front',xs+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L'});
+    if(shut)add('Фасад секции у короба','front',xs+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L',holes:cups([xs+G/2,1],sp+G/2,H-G/2)});
   }
   // fronts: riser cladding (fixed, two panels; with the section: the lower one down to the floor) + 4 doors, split at the same height
   const xm=Math.round((xa+xb)/2);   // (the doors' joint at whole mm)
@@ -93,8 +95,8 @@ function computeParts(p){
     const sd=os&&sec[i].sides[0];
     if(sd&&sd.z1>=zf){const [a,b]=[cl.y0,cl.y1],ps=pairs(a,b),z=zc+TF/2,o=(m)=>({n:['x',-1],m:['y',m],f:['z',-1],h:TF/2});
       cl.holes.push(...ps.flatMap(([y,m])=>fit('dowelCam',[xs,y,z],o(m),sd)),...(ps.length>1?fit('dowel',[xs,mid(a,b),z],o(1),sd):[]));}
-    u=un;add('Фасад пенала','front',xa+G/2,xm-G/2,y0,y1,zc,zf,{hinge:'L'});
-    add('Фасад пенала','front',xm+G/2,xb-G/2,y0,y1,zc,zf,{hinge:'R'});
+    u=un;add('Фасад пенала','front',xa+G/2,xm-G/2,y0,y1,zc,zf,{hinge:'L',holes:cups([xa+G/2,1],y0,y1)});
+    add('Фасад пенала','front',xm+G/2,xb-G/2,y0,y1,zc,zf,{hinge:'R',holes:cups([xb-G/2,-1],y0,y1)});
   });
   // upper cabinet above the installation, along the left wall
   // its layout (LayU) 1: over an open niche, its doors overlay; 2: no niche, it sits on the installation, its doors inset between its boards
@@ -131,8 +133,11 @@ function computeParts(p){
     const su=(H-yb-T)/(p.Nu+1);   // (as in the carcasses: an even step, whole mm)
     for(let i=1;i<=p.Nu;i++){const y=yb+Math.round(i*su);confs(add('Полка верхнего шкафа','carcass',T,dc-10,y,y+T,z0+T,z1-T),ends,'z','x',edges(T,dc-10));}
     const zm=Math.round((z0+z1)/2),[fy0,fy1,za,zb]=L2?[yb+T+G,H-T-G,z0+T+G,z1-T-G]:[yb,H-G/2,z0+G/2,z1-G/2];
-    add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,za,zm-G/2,{pivot:{x:p.Du,z:za,s:1}});
-    add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,zm+G/2,zb,{pivot:{x:p.Du,z:zb,s:-1}});
+    /* its doors face the room across the left wall: each turns on its edge at the side (pivot), on two hinges as the others — their cups
+       in its inner face (toward the wall) by that edge */
+    const uc=(z,s)=>hingeCups([dc+TF/2,z],fy0,fy1,{n:['z',s],f:['x',-1],h:TF/2});
+    add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,za,zm-G/2,{pivot:{x:p.Du,z:za,s:1},holes:uc(za,1)});
+    add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,zm+G/2,zb,{pivot:{x:p.Du,z:zb,s:-1},holes:uc(zb,-1)});
   }
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});

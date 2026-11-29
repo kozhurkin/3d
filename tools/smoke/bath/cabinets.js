@@ -412,8 +412,8 @@ check('санузел: крепёж пенала — конфирматы в 50 
 check('санузел: без крепежа — только фасадный цоколь и облицовка, которой не к чему крепиться (её крепёж не показан)', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
-  // the boards with no holes of their own nor mates (the doors aside: their hinges' cups)
-  const bare = () => p.run(() => [...new Set(tt.fur('bath').current.parts.filter((q) => !q.hinge && !q.pivot && !q.holes.length).map((q) => q.name))]);
+  // the boards with no holes of their own nor mates (the doors have their hinges' cups)
+  const bare = () => p.run(() => [...new Set(tt.fur('bath').current.parts.filter((q) => !q.holes.length).map((q) => q.name))]);
   const plinth = 'Цоколь пенала и короба (заподлицо с фасадами)', clad = (w) => `Облицовка короба, ${w} (фасад, глухой)`;
   assert.deepStrictEqual(bare(), [plinth, clad('нижняя'), clad('верхняя')]);
   bq('[data-lay="2"][data-for="LayT"]').click(); assert.deepStrictEqual(bare(), [plinth]);
@@ -443,4 +443,26 @@ check('санузел: опоры — по углам корпусов, гран
   assert.deepStrictEqual(r().ins.slice(4).map((h) => h[0]), Array(4).fill(side('нижнего корпуса секции у короба')));
   // a puck: 16 across the flats, 18.5 across the corners
   assert.deepStrictEqual(p.run(() => [2 * FOOT_FLAT, Math.round(FOOT_R * 20) / 10]), [16, 18.5]);
+});
+
+check('санузел: створки — по две петли, чашки Ø35 × 13 во внутренней стороне, в 22,5 от края у петель, в 100 от верха и низа', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
+  /* each door: its holes — what, the way in, mm off its hinge-side edge, off its bottom and its top, whether on its inner face. The tall
+     cabinet's and the section's doors face the room (hinge L/R: the edge at x0/x1, the inner face at z0); the upper cabinet's face it
+     across the left wall (pivot: the edge at its side, the inner face toward the wall, at x0) */
+  const cups = () => p.run(() => tt.fur('bath').current.parts.filter((q) => q.hinge || q.pivot).map((q) => {
+    const [i, e] = q.pivot ? [2, q.pivot.s > 0 ? q.z0 : q.z1] : [0, q.hinge === 'L' ? q.x0 : q.x1], [j, f] = q.pivot ? [0, q.x0] : [2, q.z0];
+    return [q.name, q.holes.map((h) => [h.k, h.d, h.depth, h.ax, h.s, Math.abs(h.at[i] - e), h.at[1] - q.y0, q.y1 - h.at[1], h.at[j] === f])];
+  }));
+  const two = (ax, H) => [['cup', 35, 13, ax, 1, 22.5, 100, H - 100, true], ['cup', 35, 13, ax, 1, 22.5, H - 100, 100, true]];
+  // the tall cabinet's (1108 and 1398 high: on the plinth up to the installation's top, from there to the ceiling), the upper cabinet's (1099)
+  const tall = [...Array(2).fill(['Фасад пенала', two('z', 1108)]), ...Array(2).fill(['Фасад пенала', two('z', 1398)])];
+  assert.deepStrictEqual(cups(), [...tall, ...Array(2).fill(['Фасад верхнего шкафа', two('x', 1099)])]);
+  // the upper cabinet on the installation, its doors inset (1364 high); the section's door in layout 3 (1398)
+  bq('[data-lay="2"][data-for="LayU"]').click(); bq('[data-lay="3"][data-for="LayT"]').click();
+  assert.deepStrictEqual(cups(), [['Фасад секции у короба', two('z', 1398)], ...tall, ...Array(2).fill(['Фасад верхнего шкафа', two('x', 1364)])]);
+  // thicker fronts: the same, on their inner faces
+  bq('[data-thick="18"][data-for="TF"]').click();
+  assert.deepStrictEqual(cups().map(([, h]) => h.every((o) => o[5] === 22.5 && o[8])), Array(7).fill(true));
 });

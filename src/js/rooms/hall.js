@@ -20,8 +20,6 @@ const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
    back, of its shelves SHELF_IN, the right section's shelf's into the partition (one box) MZ_PART, off the left one's; the partition's
    fittings into the bottom and the top PART_IN from its front and back */
 const RB=60,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=70,PART_IN=100;
-// the mezzanine doors' hinges: two a door, their cups this far from its top and bottom
-const HINGE_IN=100;
 // cabinet sizes; W, Lw, Rw, Ht, Rv come from the plan's hall and entrance opening, L (the hall's length: where the tool box stands) too
 const P={W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
@@ -146,10 +144,9 @@ function computeParts(p){
     {holes:spread(FL+REV_IN,Hb-REV_IN,5).flatMap((y,i)=>fit(i%4?'dowel':'dowelCam',[rx+T/2,y,0],{n:['z',-1],m:['y',i?-1:1],f:['x',1]},sideB))});
   add=unit('mezz');add('Обрамление откоса верхнее','carcass',p.Lw-T,rx+T,Hb,Hb+T,z0,0);
   const mid=(p.Lw+rx)/2;
-  // a door on two hinges: their cups in its inner face, HINGE_IN from its top and bottom, by its hinge-side edge
+  // a door on two hinges: their cups in its inner face by its hinge-side edge (furniture.js: hingeCups)
   const door=(nm,x0,x1,hinge)=>{const [x,s]=hinge==='L'?[x0,1]:[x1,-1],y0=Hb+G/2;
-    add(nm,'front',x0,x1,y0,p.H,Dc,Dc+TF,{hinge,holes:[y0+HINGE_IN,p.H-HINGE_IN].flatMap(y=>
-      fittingHoles('hingeCup',[x,y,Dc+TF/2],{n:['x',s],m:['y',1],f:['z',-1],h:TF/2}))});};
+    add(nm,'front',x0,x1,y0,p.H,Dc,Dc+TF,{hinge,holes:hingeCups([x,Dc+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2})});};
   add=unit('mezz');
   add('Фальш-панель антресоли (под петли, глухая)','front',xa,p.Lw-G/2,Hb+G/2,p.H,Dc,Dc+TF);
   door('Фасад антресоли',p.Lw+G/2,mid-G/2,'L');

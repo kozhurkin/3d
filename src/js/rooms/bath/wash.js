@@ -30,10 +30,10 @@ function sinkCabParts(){
   add('Дно шкафчика над раковиной','carcass',x0+T,x1-T,y0,y0+T,0,dc);
   add('Крышка шкафчика над раковиной','carcass',x0+T,x1-T,y1-T,y1,0,dc);
   const rb=Math.min(100,(y1-y0-2*T)/3);
-  add('Ребро жёсткости шкафчика над раковиной','carcass',x0+T,x1-T,y0+T,y0+T+rb,0,T);
-  add('Ребро жёсткости шкафчика над раковиной','carcass',x0+T,x1-T,y1-T-rb,y1-T,0,T);
+  const ribs=[y0+T,y1-T-rb].map(y=>add('Ребро жёсткости шкафчика над раковиной','carcass',x0+T,x1-T,y,y+rb,0,T));
+  // the shelves from the wall (in front of a rib at their height)
   const su=(y1-y0-T)/(S.N+1);
-  for(let i=1;i<=S.N;i++){const y=y0+i*su;add('Полка шкафчика над раковиной','carcass',x0+T,x1-T,y,y+T,T,dc-SHELF_DOOR);}
+  for(let i=1;i<=S.N;i++){const y=y0+i*su;add('Полка шкафчика над раковиной','carcass',x0+T,x1-T,y,y+T,shelfBack(y,y+T,ribs,T),dc-SHELF_DOOR);}
   add('Фасад шкафчика над раковиной','front',x0+G/2,xm-G/2,y0+G/2,y1-G/2,dc,S.D,{hinge:'L'});
   add('Фасад шкафчика над раковиной','front',xm+G/2,x1-G/2,y0+G/2,y1-G/2,dc,S.D,{hinge:'R'});
   return parts;

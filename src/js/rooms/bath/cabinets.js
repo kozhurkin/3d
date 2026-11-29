@@ -56,6 +56,7 @@ function computeParts(p){
     const ends=[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]],bx=intoBack(x0+T,x1-T);
     const bottom=add('Дно '+nm,'carcass',x0+T,x1-T,yd,yd+T,zb,zd);confs(bottom,ends,'x','z',edges(zb,zd));
     const top=lid&&add('Крышка '+nm,'carcass',x0+T,x1-T,y1-T,y1,zb,zd);if(top)confs(top,ends,'x','z',edges(zb,zd));
+    const ribs=[];   // (the shelves keep in front of them)
     if(back){
       // the back between the sides, the bottom and the top in front of it: it into the sides by its ends, they into it by their back ends
       const bk=add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T);
@@ -63,13 +64,15 @@ function computeParts(p){
       [bottom,top].filter(Boolean).forEach(q=>q.holes.push(...bx.flatMap(x=>fit('confirmat',[x,q.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},bk))));
     }else [[bottom,yd+T,1],[top,y1-T,-1]].forEach(([on,y,s])=>{
       // each rib on the bottom or under the top: into the sides by its ends, into that board on dowels
-      const y0=s>0?y:y-RB,r=add('Ребро жёсткости '+nm,'carcass',x0+T,x1-T,y0,y0+RB,0,T);
+      const y0=s>0?y:y-RB,r=add('Ребро жёсткости '+nm,'carcass',x0+T,x1-T,y0,y0+RB,0,T);ribs.push(r);
       r.holes.push(...ends.flatMap(([x,s2,into])=>fit('confirmat',[x,y0+RB/2,T/2],{n:['x',s2],m:['y',1],f:['z',1]},into)));
       r.holes.push(...rails(x0+T,x1-T).flatMap(x=>fit('dowel',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on)));
     });
-    // the bottom, the shelves and what closes it from above with an even step, the shelves at whole mm (the gaps 1 mm apart at most)
+    /* the bottom, the shelves and what closes it from above with an even step, the shelves at whole mm (the gaps 1 mm apart at most);
+       a shelf from the back panel, or from the wall (in front of a rib at its height: shelfBack) */
     const st=(yt-yd)/(n+1),zs=flush?zd:zd-SHELF_DOOR;
-    for(let i=1;i<=n;i++){const y=yd+Math.round(i*st);confs(add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,T,zs),ends,'x','z',edges(T,zs));}
+    for(let i=1;i<=n;i++){const y=yd+Math.round(i*st),z0=back?T:shelfBack(y,y+T,ribs,T);
+      confs(add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,z0,zs),ends,'x','z',edges(z0,zs));}
     return {sides,bottom};
   };
   /* a plinth between two sides (ends as in body), from FL to y1, z0…z1 thick T: dowels in its ends; on (the bottom over it): a dowel and
@@ -151,13 +154,14 @@ function computeParts(p){
     [bottom,top].forEach(q=>confs(q,ends,'z','x',edges(0,dk)));
     // the ribs against the wall, on the bottom and under the top, as a carcass's (whole mm)
     const rb=Math.min(RB,Math.floor((H-yb-2*T)/3));
-    [[bottom,yb+T,1],[top,H-T,-1]].forEach(([on,y,s])=>{const y0=s>0?y:y-rb,ym=y0+Math.floor(rb/2);
-      add('Ребро жёсткости верхнего шкафа','carcass',0,T,y0,y0+rb,z0+T,z1-T,{holes:[
+    const ribs=[[bottom,yb+T,1],[top,H-T,-1]].map(([on,y,s])=>{const y0=s>0?y:y-rb,ym=y0+Math.floor(rb/2);
+      return add('Ребро жёсткости верхнего шкафа','carcass',0,T,y0,y0+rb,z0+T,z1-T,{holes:[
         ...ends.flatMap(([z,s2,into])=>fit('confirmat',[T/2,ym,z],{n:['z',s2],m:['y',1],f:['x',1]},into)),
         ...rails(z0+T,z1-T).flatMap(z=>fit('dowel',[T/2,y,z],{n:['y',s],m:['z',1],f:['x',1]},on))]});});
-    // (as in the carcasses: an even step, whole mm); the shelves SHELF_DOOR behind the doors' inner face at dc, overlay or inset
+    // (as in the carcasses: an even step, whole mm, from the wall); the shelves SHELF_DOOR behind the doors' inner face at dc, overlay or inset
     const su=(H-yb-T)/(p.Nu+1),ze=dc-SHELF_DOOR;
-    for(let i=1;i<=p.Nu;i++){const y=yb+Math.round(i*su);confs(add('Полка верхнего шкафа','carcass',T,ze,y,y+T,z0+T,z1-T),ends,'z','x',edges(T,ze));}
+    for(let i=1;i<=p.Nu;i++){const y=yb+Math.round(i*su),xw=shelfBack(y,y+T,ribs,T);
+      confs(add('Полка верхнего шкафа','carcass',xw,ze,y,y+T,z0+T,z1-T),ends,'z','x',edges(xw,ze));}
     const zm=Math.round((z0+z1)/2),[fy0,fy1,za,zb]=L2?[yb+T+G,H-T-G,z0+T+G,z1-T-G]:[yb,H-G/2,z0+G/2,z1-G/2];
     /* its doors face the room across the left wall: each turns on its edge at the side (pivot), on two hinges as the others — their cups
        in its inner face (toward the wall) by that edge */

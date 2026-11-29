@@ -271,6 +271,9 @@ const HINGE_IN=100;
 /* a shelf behind a door ends SHELF_DOOR short of the door's inner face, so the door shuts clear of it: of an overlay door — the carcass's
    front edge, of an inset one — TF in from the boards' front edge (the door between them) */
 const SHELF_DOOR=10;
+/* a shelf of a carcass without a back panel (its ribs at the wall) goes back to the wall; where its height meets a rib (ribs: their y0, y1),
+   it stops in front of it (t: the rib's thickness) → how far off the wall it starts */
+const shelfBack=(y0,y1,ribs,t)=>ribs.some(r=>y0<r.y1&&r.y0<y1)?t:0;
 const hingeCups=([x,z],y0,y1,{n,f,h})=>[y0+HINGE_IN,y1-HINGE_IN].flatMap(y=>fittingHoles('hingeCup',[x,y,z],{n,m:['y',1],f,h}));
 /* adjustable feet under a cabinet's boards on the floor (FL: their height). Each starts at [x, z] and goes in along its board [dx, dz]
    FOOT_STEP at a time until its insert (Ø10 × 16 up into the end of the board standing on it) is no nearer than FOOT_WALL to a hole there,

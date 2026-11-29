@@ -94,7 +94,7 @@ check('санузел: размер между полками — один на 
   const set = (k, v) => { const s = bq(`[data-p="${k}"]`); s.value = String(v); s.dispatch('input'); };
   // each in the middle of the width and depth its boards share (bath mm): the tall cabinet across x, the upper one (along the left wall) across z
   const at = p.run(() => tt.fur('bath').dims.children.slice(26).filter((o, i) => i % 2).map((s) => ['x', 'y', 'z'].map((k) => Math.round(s.position[k] / MM))));
-  assert.deepStrictEqual(at, [[850, 645, 145], [850, 1727, 145], [95, 2050, 700]]);
+  assert.deepStrictEqual(at, [[850, 645, 137], [850, 1727, 137], [87, 2050, 700]]);
   set('Nb', 0); set('Nu', 0);
   assert.deepStrictEqual(gaps(), ['330'], 'only the section that has shelves');
   set('Nh', 0);
@@ -404,12 +404,40 @@ check('санузел: крепёж пенала — конфирматы в 50 
   assert.deepStrictEqual(holes('Цоколь пенала'), [['dowel', 8, 22, 466, 30, 276, 'x', 1], ['dowel', 8, 22, 466, 70, 276, 'x', 1],
     ['dowel', 8, 22, 1234, 30, 276, 'x', -1], ['dowel', 8, 22, 1234, 70, 276, 'x', -1],
     ['screw', 8, 30, 834, 90, 276, 'y', -1], ['cam', 15, 13, 834, 56, 268, 'z', 1], ['dowel', 8, 22, 866, 90, 276, 'y', -1]]);
-  // the shelves 10 short of the doors (16…274): 50 in from both edges
-  assert.deepStrictEqual(holes('Полка нижнего корпуса пенала').map((h) => h[5]), [66, 224, 66, 224]);
+  // the shelves from the wall, 10 short of the doors (0…274): 50 in from both edges
+  assert.deepStrictEqual(holes('Полка нижнего корпуса пенала').map((h) => h[5]), [50, 224, 50, 224]);
   // the plinth no lower than 50 (the cam): its slider stops there, a value kept from before comes within
   const pl = p.document.querySelector('[data-panel="bath"] [data-p="Pl"]');
   assert.strictEqual(pl.getAttribute('min'), '50');
   pl.value = '20'; pl.dispatch('input'); assert.strictEqual(p.run(() => tt.fur('bath').P.Pl), 50);
+});
+
+check('санузел: полки без задней стенки — от стены, у ребра — перед ним; с задней стенкой — от неё', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
+  const set = (k, v) => { const s = bq(`[data-p="${k}"]`); s.value = String(v); s.dispatch('input'); };
+  // each shelf of a carcass: where it starts from the wall (z for the tall cabinet and the section, x for the upper cabinet) and whether
+  // a rib of that carcass is at its height
+  const shelves = () => p.run(() => {
+    const ps = tt.fur('bath').current.parts, x = (nm) => nm === 'верхнего шкафа';
+    return [...new Set(ps.filter((q) => /^Полка /.test(q.name)).map((q) => q.name.slice(6)))].flatMap((nm) => {
+      const ribs = ps.filter((q) => q.name === 'Ребро жёсткости ' + nm), back = ps.some((q) => q.name === 'Задняя стенка ' + nm);
+      return ps.filter((q) => q.name === 'Полка ' + nm).map((q) => [nm, x(nm) ? q.x0 : q.z0, back, ribs.some((r) => q.y0 < r.y1 && r.y0 < q.y1)]);
+    });
+  });
+  const ok = (r) => r.forEach(([nm, w, back, rib]) => assert.strictEqual(w, back || rib ? 16 : 0, nm));
+  // layout 1: the tall cabinet and the upper cabinet on ribs, the shelves at the wall
+  let r = shelves(); ok(r);
+  assert.deepStrictEqual([...new Set(r.map((q) => q[1]))], [0]);
+  // the upper cabinet as low as it goes (200) with 4 shelves: those at a rib's height in front of it
+  set('Gap', 1500); set('Nu', 4); r = shelves().filter((q) => q[0] === 'верхнего шкафа'); ok(r);
+  assert.deepStrictEqual(r.map((q) => q[1]), [16, 0, 0, 16]);
+  // layout 2: the section's carcasses with their back panels, the shelves against them
+  bq('[data-for="LayT"][data-lay="2"]').click(); r = shelves(); ok(r);
+  assert.ok(r.some((q) => q[2]), 'the section has shelves');
+  // the cabinet over the sink: its shelves at the wall too (its ribs at the bottom and the top)
+  assert.deepStrictEqual(p.run(() => tt.parts(tt.item('wash', 'bath'), (q) => q.name === 'Полка шкафчика над раковиной').map((q) => q.z0)), [0, 0]);
+  assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
 });
 
 check('санузел: без крепежа — только фасадный цоколь и облицовка, которой не к чему крепиться (её крепёж не показан)', () => {

@@ -111,20 +111,20 @@ check('прихожая: шкаф целиком — корпуса и фаса�
   const up = p.run(() => { const q = tt.fur('hall').current.parts.filter((x) => x.mat === 'carcass' && x.y0 >= 2000);
     return [Math.min(...q.map((x) => x.x0)), Math.max(...q.map((x) => x.x1)), Math.max(...q.map((x) => x.y1))]; });
   assert.deepStrictEqual(up, [5, 1195, 2595]);
-  // the feet too, 8 in from the outer faces (the left column's under its side by the opening only), the right column's by the right wall 24
+  // the feet too: the left column's 8 in from its side's outer face, the right column's 24 from its sides' ends (the right wall's one too)
   const fx = p.run(() => tt.fur('hall').current.feet.map((f) => f[0]));
   assert.deepStrictEqual([Math.min(...fx), Math.max(...fx)], [62, 1171]);
-  /* their pucks (hexagons 16 across the flats, mm, the six corners): the right column's by the opening turned a flat to the wall and to
-     the front, so they stay within both — from the bearing wall's face to the front's; those by the right wall not turned, a flat to it */
+  /* the right column's pucks (hexagons 16 across the flats, mm, the six corners): all along its sides (a flat to the bearing wall and to
+     the front), so they stay within both — from the bearing wall's face to the front's; by the right wall their corners 24 − 9.2 off it */
   const pk = p.run(() => { const f = tt.fur('hall'), rx = f.P.W - f.P.Rw, xb = Math.max(...f.current.parts.map((q) => q.x1));
     const ps = f.model.children.filter((o) => o.geometry && o.geometry.args && o.geometry.args[3] === 6 && tt.mm(o.position.x) > rx);
     const c = (o, k) => [0, 1, 2, 3, 4, 5].map((i) => (o.position[k] + o.geometry.args[0] * Math.cos(Math.PI / 3 * i + o.rotation.y
       - (k === 'x' ? Math.PI / 2 : 0))) / MM);
-    const near = ps.filter((o) => tt.mm(o.position.x) < (rx + xb) / 2), far = ps.filter((o) => tt.mm(o.position.x) > (rx + xb) / 2);
-    return { front: f.current.Dc + f.P.TF, xb, z: near.map((o) => c(o, 'z')), turn: far.map((o) => o.rotation.y), x: far.map((o) => c(o, 'x')) }; });
-  assert.deepStrictEqual([pk.z.length, pk.turn], [2, [0, 0]]);
+    const far = ps.filter((o) => tt.mm(o.position.x) > (rx + xb) / 2);
+    return { front: f.current.Dc + f.P.TF, xb, z: ps.map((o) => c(o, 'z')), turn: ps.map((o) => o.rotation.y), x: far.map((o) => c(o, 'x')) }; });
+  assert.deepStrictEqual([pk.z.length, pk.turn], [4, Array(4).fill(Math.PI / 2)]);
   assert.ok(pk.z.every((z) => Math.min(...z) > -1e-6 && Math.max(...z) < pk.front + 1e-6), JSON.stringify(pk.z.map((z) => [Math.min(...z), Math.max(...z)])));
-  assert.ok(pk.x.every((x) => Math.abs(Math.max(...x) - (pk.xb - 16)) < 1e-6), JSON.stringify(pk.x.map((x) => Math.max(...x))));
+  assert.ok(pk.x.every((x) => Math.abs(Math.max(...x) - (pk.xb - 24 + 8 / Math.cos(Math.PI / 6))) < 1e-6), JSON.stringify(pk.x.map((x) => Math.max(...x))));
 });
 
 check('прихожая: без «Шкафов» на плане — только в своей вкладке, поднимается из пола, не выше потолка', () => {
@@ -704,8 +704,8 @@ check('прихожая: крепёж правой стойки — шканты
   const rv = [0, 1, 2, 3, 4].map((i) => FL + 150 + Math.round(i * (Hb - FL - 300) / 4)), at0 = (y) => [rx + T / 2, y, 0], mi = (i) => (i ? -32 : 32);
   assert.deepStrictEqual(panels.map((q) => q.slice(0, -2)), [[...mates(T, -1), ...rv.flatMap((y, i) => (i % 4 ? [h('dowel', 8, at0(y), 1)]
     : [h('screw', 5, at0(y), 1), h('dowel', 8, at0(y + mi(i)), 1)]))], mates(Dc, 1)]);
-  /* and last the feet's inserts (Ø10 × 16 from below), 8 in from the outer faces: by the opening they would come within 3 mm of the
-     plinth's dowels, so they go in two 8 mm steps — 24 in; by the right wall they stand 24 in too */
+  /* and last the feet's inserts (Ø10 × 16 from below), in the middle of the sides' ends, 24 from their ends by the opening and by the
+     right wall (clear of the plinth's dowels) */
   assert.deepStrictEqual(panels.map((q) => q.slice(-2)), [8, Dc + 16 - 8].map((z) => [rx + 24, xb - 24].map((x) =>
     ({ k: 'foot', at: [x, FL, z], ax: 'y', s: 1, d: 10, depth: 16 }))));
   assert.deepStrictEqual(p.run(() => tt.fur('hall').current.parts.find((q) => q.name === 'Обрамление откоса правое').holes),

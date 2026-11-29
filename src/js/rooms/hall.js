@@ -104,11 +104,16 @@ function computeParts(p){
   const confs=(ends,pts,id='confirmat')=>ends.flatMap(([x,s,into,ps=pts])=>ps.flatMap(([y,z])=>fit(id,[x,y,z],{n:['x',s],m:['y',1],f:['z',1]},into)));
   // the rails' dowels of a box from x0 to x1
   const railXs=(x0,x1)=>x1-x0-2*T>=RAIL_LONG?[x0+T+RAIL_DOW,x1-T-RAIL_DOW]:[Math.round((x0+x1)/2)];
-  // a box: its sides, the bottom, the top and the rails (their dowels at xs); → the ends of a board between its sides, its bottom, top, rails
-  const topBox=(nm,x0,x1,xs=railXs(x0,x1))=>{
-    const sides=[x0,x1-T].map(x=>add('Бок антресоли — '+nm,'carcass',x,x+T,Hb,p.H,0,Dc,{holes:[]})),ends=[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]];
+  /* a box: its sides, the bottom, the top and the rails (their dowels at xs); → the ends of a board between its sides, its bottom, top, rails.
+     under: the bottom from under[0] to under[1], under the sides (they stand on it), each side into it on two dowels with cam fittings
+     MZ_IN from its front and back (the cams from inside the box, behind the doors; the dowels 32 toward the middle) — nothing through it
+     from below, where it shows */
+  const topBox=(nm,x0,x1,xs=railXs(x0,x1),under)=>{const ys=under?Hb+T:Hb;
+    const sides=[x0,x1-T].map(x=>add('Бок антресоли — '+nm,'carcass',x,x+T,ys,p.H,0,Dc,{holes:[]})),ends=[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]];
     const across=y=>({holes:confs(ends,[MZ_IN,Dc-MZ_IN].map(z=>[y+T/2,z]))});
-    const bottom=add('Дно антресоли — '+nm,'carcass',x0+T,x1-T,Hb,Hb+T,0,Dc,across(Hb));
+    const bottom=under?add('Дно антресоли — '+nm,'carcass',under[0],under[1],Hb,Hb+T,0,Dc,{holes:[]}):add('Дно антресоли — '+nm,'carcass',x0+T,x1-T,Hb,Hb+T,0,Dc,across(Hb));
+    if(under)sides.forEach((sd,i)=>sd.holes.push(...[[MZ_IN,1],[Dc-MZ_IN,-1]].flatMap(([z,m])=>
+      fit('dowelCam',[sd.x0+T/2,Hb+T,z],{n:['y',1],m:['z',m],f:['x',i?-1:1],h:T/2},bottom))));
     const top=add('Крышка антресоли — '+nm,'carcass',x0+T,x1-T,p.H-T,p.H,0,Dc,across(p.H-T));
     // each rail: its end on the board under or over it (y), the way into the rail from there
     const rails=[[Hb+T,1,bottom],[p.H-T,-1,top]].map(([y,s,on])=>{const y0=s>0?y:y-RB;
@@ -125,8 +130,9 @@ function computeParts(p){
   let hangs;
   if(p.mezzOne){
     add=unit('mezz');
-    // the one box from the false panel to the cabinet's right face (its rails' dowels where the two boxes' are)
-    const {ends:[l,r],bottom,top,rails}=topBox('единый корпус',p.Lw,xb,[...railXs(p.Lw,rx),...railXs(rx,xb)]);
+    /* the one box from the false panel to the cabinet's right face (its rails' dowels where the two boxes' are); its bottom under it, from
+       under the false panel's strip (on the left column's side) to the right face: the sides, the partition and the strip stand on it */
+    const {ends:[l,r],bottom,top,rails}=topBox('единый корпус',p.Lw,xb,[...railXs(p.Lw,rx),...railXs(rx,xb)],[p.Lw-T,xb]);
     /* the partition, in front of the rails, PART_IN from its front and back: into the bottom on a dowel and a cam fitting (the cams from
        the left, the bigger section; the dowels 32 toward the edges — turned, as may be: toward the middle the two pairs meet in a shallow
        cabinet); the top's confirmats into it from above; each rail's through it into its back end, in the rail's middle */
@@ -159,7 +165,7 @@ function computeParts(p){
   door('Фасад антресоли',mid+G/2,rx-G/2,'R',hangs[1]);
   /* the false panel on its strip, as the bathroom's cladding: on the left box's left side, the side's height, over the left column's side
      (furniture.js: stripHang; its bolts' heads inside the box off its bottom, shelf, top and the left door's hinges) */
-  const sd=hangs[0];stripHang(parts,fit,add('Планка фальш-панели антресоли','carcass',p.Lw-T,p.Lw,sd.y0,sd.y1,Dc+TF-STRIP_D,Dc),sd,fp,Dc);
+  const sd=hangs[0];stripHang(parts,fit,add('Планка фальш-панели антресоли','carcass',p.Lw-T,p.Lw,sd.y0,sd.y1,Dc+TF-STRIP_D,Dc),sd,fp,Dc);   // (the side's height: on the bottom in one box)
   if(!p.mezzOne)add=unit('mezzR');
   door('Фасад антресоли правый',rx+G/2,xb,'R',hangs[2]);
   // every board that reaches the floor is lifted onto the feet

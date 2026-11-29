@@ -146,6 +146,8 @@ function makeMats(){
     back:new THREE.MeshStandardMaterial({color:0xd9d2c4,roughness:.9})
   };
   EC_GROUPS.forEach(k=>mats[k+'Line']=new THREE.LineBasicMaterial({transparent:true,opacity:EC_OP}));
+  // the holes drilled in its boards: black, unlit — the room's own (clipToFloor gives each room's materials its own planes)
+  mats.hole=new THREE.MeshBasicMaterial({color:0x000000});
   mats.carcassEnd=new THREE.MeshStandardMaterial({roughness:.72});
   mats.frontEnd=new THREE.MeshStandardMaterial({roughness:.66});
   mats.topEnd=new THREE.MeshStandardMaterial({roughness:.55});
@@ -289,8 +291,6 @@ function placeFeet(parts,FL,list,clear){
     return [x0,z0,[].concat(turns)[0]];
   });
 }
-// a hole drilled in a board: black, unlit — no light or reflection greys it
-const holeMat=new THREE.MeshBasicMaterial({color:0x000000});
 /* one board of a cabinet as a mesh, its middle at 0 (m): the finish on its faces, the end faces and their lines. seed: its grain
    (partSeeder). Its holes (p.holes: {at: the mouth's middle on a face, mm, room axes; ax: 'x'/'y'/'z' and s: ±1 — the way into the board;
    d, depth, mm; through}) — dark cylinders as deep as they go, a hair out of the face (a through one: of both) so the mouth shows. buildParts places it; a room's
@@ -305,7 +305,7 @@ function partMesh(p,mats,seed){
   const e=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),mats[p.mat+'Line']);e.raycast=()=>{};mesh.add(e);
   const c=[cx,(p.y0+p.y1)/2*MM,cz],AX=['x','y','z'];
   (p.holes||[]).forEach(h=>{
-    const k=AX.indexOf(h.ax),o=new THREE.Mesh(new THREE.CylinderGeometry(h.d/2*MM,h.d/2*MM,(h.depth+(h.through?1:.5))*MM,16),holeMat);
+    const k=AX.indexOf(h.ax),o=new THREE.Mesh(new THREE.CylinderGeometry(h.d/2*MM,h.d/2*MM,(h.depth+(h.through?1:.5))*MM,16),mats.hole);
     const q=h.at.map((v,j)=>v*MM-c[j]+(j===k?h.s*(h.through?h.depth:h.depth-.5)/2*MM:0));o.position.set(...q);
     if(h.ax==='x')o.rotation.z=Math.PI/2;else if(h.ax==='z')o.rotation.x=Math.PI/2;
     o.userData.hole=h;o.raycast=()=>{};mesh.add(o);

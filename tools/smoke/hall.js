@@ -617,6 +617,12 @@ check('прихожая: антресоль — дно, крышка и полк
     q.holes.filter((o) => o.at[1] >= 2016 && o.at[1] <= 2050 && /screw|cam|dowel/.test(o.k)).map((o) => [o.k, ...o.at, o.ax + o.s])));
   const pr = (x, f, cx) => [100, 284].flatMap((z, i) => [['screw', x, 2016, z, 'y1'], ['cam', cx, 2050, z, f], ['dowel', x, 2016, z + (i ? -32 : 32), 'y1']]);
   assert.deepStrictEqual(sides, [pr(78, 'x1', 70), pr(1187, 'x-1', 1195)]);
+  /* over the left column's side (54…70) the bottom on two confirmats down into its top end: in the middle of the bottom's depth (192) and
+     50 from its front (334) — clear of the top rib's dowels there (116, 284); through the bottom Ø8 */
+  const ledge = p.run(() => { const ps = tt.fur('hall').current.parts, f = (n) => ps.find((q) => q.name.startsWith(n)), at = (q, k) => q.holes.filter((h) => h.k === k && h.ax === 'y' && h.at[0] === 62);
+    return [at(f('Бок левой фальш-панели'), 'confirmat').map((h) => [...h.at, h.d, h.depth, h.s]), at(f('Дно антресоли'), 'confirmat').map((h) => [...h.at, h.d, h.through, h.s])]; });
+  assert.deepStrictEqual(ledge, [[192, 334].map((z) => [62, 2000, z, 5, 40, -1]), [192, 334].map((z) => [62, 2000, z, 8, true, 1])]);
+  assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
   /* the partition, 100 from its front and back: into the bottom on a dowel and a cam fitting (the screw up its end, the cam in its
      right face 34 up — the smaller section —, the dowel 32 toward the edge; their mates in the bottom); the top's confirmats down into it (right through the
      top); each rail's through it into the partition's back end, in the rail's middle */

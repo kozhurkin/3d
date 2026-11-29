@@ -135,6 +135,9 @@ function computeParts(p){
     /* the one box from the false panel to the cabinet's right face (its rails' dowels where the two boxes' are); its bottom under it, from
        under the false panel's strip (on the left column's side) to the right face: the sides, the partition and the strip stand on it */
     const {ends:[l,r],bottom,top,rails}=topBox('единый корпус',p.Lw,xb,[...railXs(p.Lw,rx),...railXs(rx,xb)],[p.Lw-T,xb]);
+    /* its bottom over the left column's side: two confirmats down through it into the side's top end, in the middle of the bottom's depth
+       and FIX_IN from its front (clear of the top rib's dowels; their heads flush, the front one under the strip — in before it) */
+    sideL.holes.push(...[Math.round(Dc/2),Dc-FIX_IN].flatMap(z=>fit('confirmat',[p.Lw-T/2,Hb,z],{n:['y',-1],m:['z',1],f:['x',1]},bottom)));
     /* the partition, in front of the rails, PART_IN from its front and back: into the bottom on a dowel and a cam fitting (the cams from
        the right, the smaller section; the dowels 32 toward the edges — turned, as may be: toward the middle the two pairs meet in a shallow
        cabinet); the top's confirmats into it from above; each rail's through it into its back end, in the rail's middle */

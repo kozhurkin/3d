@@ -584,11 +584,11 @@ check('прихожая: антресоль — дно, крышка и полк
     assert.strictEqual(ends.length, 2, name);
     ends.forEach((e, j) => at(j).forEach((a) => assert.ok(e.h.some((m) => same(m, mx(a, j ? 1 : -1))), `${name} → ${e.name}: [${a}]`)));
     if (kind !== 'Ребро') return null;
-    /* a rail: 60 high at the back, on the bottom or under the top; dowels into it from there, their mates in it: two 200 from the ends
+    /* a rail: 80 high at the back, on the bottom or under the top; dowels into it from there, their mates in it: two 200 from the ends
        of a rail 600 or longer, one in the middle of a shorter one (the one box's: where the two boxes' are). The lower rail's with cam
        fittings: the screw there, the cam in its back face (to the wall) 34 up, the dowel 32 toward its middle */
     const low = y0 === Hb + 16, y = low ? y0 : y1, s = low ? 1 : -1;
-    assert.deepStrictEqual([y1 - y0, low || y1 === H - 16], [60, true]);
+    assert.deepStrictEqual([y1 - y0, low || y1 === H - 16], [80, true]);
     const xs = xsOf ? xsOf() : x1 - x0 >= 600 ? [x0 + 200, x1 - 200] : [Math.round((x0 + x1) / 2)];
     const xd = (x) => (low ? x + (x < (x0 + x1) / 2 ? 32 : -32) : x);
     assert.deepStrictEqual(h.filter((o) => o.k === 'dowel'), xs.map((x) => dw([xd(x), y, 8], s, 22)), name);

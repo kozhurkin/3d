@@ -619,7 +619,8 @@ check('прихожая: антресоль — дно, крышка и полк
   assert.deepStrictEqual(sides, [pr(78, 'x1', 70), pr(1187, 'x-1', 1195)]);
   /* over the left column's side (54…70) the bottom on two confirmats down into its top end: in the middle of the bottom's depth (192) and
      50 from its front (334) — clear of the top rib's dowels there (116, 284); through the bottom Ø8 */
-  const ledge = p.run(() => { const ps = tt.fur('hall').current.parts, f = (n) => ps.find((q) => q.name.startsWith(n)), at = (q, k) => q.holes.filter((h) => h.k === k && h.ax === 'y' && h.at[0] === 62);
+  const ledge = p.run(() => { const ps = tt.fur('hall').current.parts, f = (n) => ps.find((q) => q.name.startsWith(n));
+    const at = (q, k) => q.holes.filter((h) => h.k === k && h.ax === 'y' && h.at[0] === 62);
     return [at(f('Бок левой фальш-панели'), 'confirmat').map((h) => [...h.at, h.d, h.depth, h.s]), at(f('Дно антресоли'), 'confirmat').map((h) => [...h.at, h.d, h.through, h.s])]; });
   assert.deepStrictEqual(ledge, [[192, 334].map((z) => [62, 2000, z, 5, 40, -1]), [192, 334].map((z) => [62, 2000, z, 8, true, 1])]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);

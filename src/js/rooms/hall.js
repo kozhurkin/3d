@@ -9,7 +9,8 @@
 const T=16, HDF=4, G=2; let TF=16;
 // the whole cabinet Gw from the side walls and Gc from the ceiling (common.js: clampGaps): the mezzanine goes in past the bathroom
 // door's casing and slides over the columns
-/* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN), the
+/* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN; the one-box
+   mezzanine's bottom's front confirmat into the left column's side too), the
    confirmats of the bottom and the top into its back panel (CONF_IN), the plinth's dowels from its top and bottom (PLINTH_IN, a quarter
    of its height at most), the back panel's into the sides from its top and bottom (SIDE_IN), the right reveal's cladding's cam fittings into the
    side by the bearing wall from its bottom and top (REV_IN); the left column's: the ribs' dowels into its side, the back post's fittings
@@ -99,7 +100,7 @@ function computeParts(p){
      a partition centred on the joint of the fronts (each section half a board wider than its box was), the fronts the same.
      No back panel: two RB rails at the back (on the bottom and under the top) keep the box square and take the wall fixings.
      The bottom, the top and the shelves hold to the sides on confirmats, two in each end; the rails on one in each end, in its middle,
-     and on dowels into the board they are on (the constants above) */
+     and on dowels into the board they are on — the lower one's with cam fittings (the constants above) */
   const ym=Hb+Math.round((p.Ht-T)/2);   // the shelf (whole mm)
   // confirmats (or id) in a board's ends: each end [x, the way into the board, the board it goes into, its points [y, z] (pts if none)]
   const confs=(ends,pts,id='confirmat')=>ends.flatMap(([x,s,into,ps=pts])=>ps.flatMap(([y,z])=>fit(id,[x,y,z],{n:['x',s],m:['y',1],f:['z',1]},into)));

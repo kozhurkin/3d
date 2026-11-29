@@ -98,10 +98,11 @@ function computeParts(p){
   tb.sides.forEach(sd=>sd.holes.push(...[yp,yp+32].flatMap(y=>fit('dowel',[sd.x0+T/2,y,zc],{n:['z',-1],m:['y',1],f:['x',1]},fp))));
   /* a carcass on another (at the installation's top): the upper one goes in from the front over the lower one (up to the ceiling: it
      can't be let down onto anything standing out of the joint), then the lower one's top and its bottom are drawn together on connector
-     bolts through both, from inside: along the width as a long edge's confirmats, across the depth both have as an end's (clear of the
-     ends' confirmats and the ribs; the heads behind the doors). No top under it (the open section): nothing to draw — it holds on the tall cabinet */
-  const stack=(lo,up)=>{const t=lo.top,b=up.bottom;if(!t)return;
-    b.holes.push(...along(b.x0,b.x1).flatMap(x=>edges(b.z0,Math.min(t.z1,b.z1)).flatMap(z=>fit('connector',[x,sp,z],{n:['y',1],m:['x',1],f:['z',1]},t))));};
+     bolts through both, from inside: one in each corner, as far in it as goes — the head (and the nut) FOOT_WALL off the sides, off the
+     ribs or the back (T from the wall) and off the front edge both have (the shelf over it stays clear; the ends' confirmats are 50 in).
+     No top under it (the open section): nothing to draw — it holds on the tall cabinet */
+  const stack=(lo,up)=>{const t=lo.top,b=up.bottom,r=FITTINGS.connector.holes[0].head/2+FOOT_WALL;if(!t)return;
+    b.holes.push(...[b.x0+r,b.x1-r].flatMap(x=>[T+r,Math.min(t.z1,b.z1)-r].flatMap(z=>fit('connector',[x,sp,z],{n:['y',1],m:['x',1],f:['z',1]},t))));};
   u='tallU';const tu=body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);tSides.push(tu.sides[0]);stack(tb,tu);
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.
   // Layout 2: both open, as deep as the run (flush with the cladding and the doors); the lower one has no top, the upper one's bottom closes it.

@@ -415,17 +415,17 @@ check('санузел: верхний корпус на нижнем — меж�
   // [board, its bolts' points (x, z) at the installation's top, depth × the way]: the upper bottom's from it up, the lower top's from it down
   const r = (re) => p.run((re) => tt.fur('bath').current.parts.filter((q) => new RegExp(re).test(q.name)).map((q) =>
     [q.name.split(' корпуса')[0], q.holes.filter((h) => h.k === 'connector').map((h) => [h.at[0], h.at[2], h.at[1], h.s * h.depth])]), re);
-  // the tall cabinet (466…1234 inside, 284 deep): 100 from the sides as a long edge, 50 from the front and the back (clear of the ribs, 16)
+  // in the corners: the head (Ø12) 3 mm off the sides (466…1234 inside), the ribs (16) and the front edge (284) — 9 from them
   const pts = (xs, zs, s) => xs.flatMap((x) => zs.map((z) => [x, z, 1200, s]));
   assert.deepStrictEqual(r('^(Дно верхнего|Крышка нижнего) корпуса пенала$'),
-    [['Крышка нижнего', pts([566, 1134], [50, 234], -16)], ['Дно верхнего', pts([566, 1134], [50, 234], 16)]]);
+    [['Крышка нижнего', pts([475, 1225], [25, 275], -16)], ['Дно верхнего', pts([475, 1225], [25, 275], 16)]]);
   assert.deepStrictEqual(across(), []);
   // layout 2: the open section's lower carcass has no top — no bolts (it holds on the tall cabinet)
   bq('[data-lay="2"][data-for="LayT"]').click();
   assert.deepStrictEqual(r('^(Дно верхнего|Крышка нижнего) корпуса секции').map(([n, h]) => [n, h.length]), [['Дно верхнего', 0]]);
-  // layout 3: it has its top — two bolts in the middle of the section (250…450: narrow), 50 in from the back panel (16) and the upper carcass's front (284)
+  // layout 3: it has its top — in its corners too: 9 from the sides (266…434 inside), the back panel (16) and the upper carcass's front (284)
   bq('[data-lay="3"][data-for="LayT"]').click();
-  assert.deepStrictEqual(r('^(Дно верхнего|Крышка нижнего) корпуса секции'), [['Крышка нижнего', pts([350], [66, 234], -16)], ['Дно верхнего', pts([350], [66, 234], 16)]]);
+  assert.deepStrictEqual(r('^(Дно верхнего|Крышка нижнего) корпуса секции'), [['Крышка нижнего', pts([275, 425], [25, 275], -16)], ['Дно верхнего', pts([275, 425], [25, 275], 16)]]);
   assert.deepStrictEqual([across(), p.run(() => tt.joints('bath'))], [[], []]);
 });
 

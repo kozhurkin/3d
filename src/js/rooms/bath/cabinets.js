@@ -3,7 +3,8 @@
    neighbouring carcass), so the bottom, the top and the shelves go into its sides on confirmats: two in each end, EDGE_IN in from the
    board's front and back edges (one in the middle of an end shorter than EDGE_TWO); so do the bottom and the top into an LDSP back, but
    one in the middle of a joint shorter than BACK_TWO (the section is narrow).
-   An LDSP back into the sides the same way, by its ends: EDGE_IN from its bottom and top, a third in the middle of an end BACK_LONG or longer.
+   An LDSP back into the sides by its ends: as a board's end (EDGE_IN from its bottom and top) when they are its short sides, as a long edge
+   (below) when they are its long ones (the section's backs, 1110 and 1400 high: three and four).
    The ribs: a confirmat in the middle of each end into the sides; the bottom and the top into them on confirmats along their long edge
    (below). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam
    fittings PAIR_IN from its bottom and top (one centred on a shorter end than 2·PAIR_IN+40), the cams from behind it, a dowel in the middle
@@ -12,7 +13,7 @@
    A board's long edge into a board (the niche's bottom and top into its back, a carcass's into its ribs): LONG_IN from the ends, evenly
    no nearer than LONG_STEP apart (a third from 2·LONG_IN+2·LONG_STEP on), one in the middle of a joint shorter than BACK_TWO — clear of
    the end's confirmats in the corners */
-const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,BACK_LONG=500,PAIR_IN=100,PLINTH_IN=20,LONG_IN=100,LONG_STEP=400;
+const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,PAIR_IN=100,PLINTH_IN=20,LONG_IN=100,LONG_STEP=400;
 /* layout 1: the cladding's strip behind it, STRIP_D deep with it from the run's front, hangs on the tall cabinet's left side on three
    connector bolts a piece (through both), STRIP_IN from its bottom and top and one between, STRIP_Z in from the side's front edge: between
    the confirmats (50 and 70 in) and clear of the strip's cams. A bolt's head inside the carcass keeps FOOT_WALL (3 mm) off the bottom, the
@@ -26,9 +27,9 @@ function computeParts(p){
   // a fitting of a board's end (its holes in it come back, its mates go into «into»); where along an end the fittings stand (whole mm)
   const fit=fitter(T,()=>TF),mid=(a,b)=>Math.round((a+b)/2);
   const edges=(a,b)=>b-a>=EDGE_TWO?[a+EDGE_IN,b-EDGE_IN]:[mid(a,b)];
-  const backs=(a,b)=>b-a>=BACK_LONG?spreadMm(a+EDGE_IN,b-EDGE_IN,3):edges(a,b);   // along a back's end
   const intoBack=(a,b)=>b-a>=BACK_TWO?edges(a,b):[mid(a,b)];   // along the bottom's or the top's joint with a back
   const along=(a,b)=>b-a<BACK_TWO?[mid(a,b)]:spreadMm(a+LONG_IN,b-LONG_IN,Math.max(2,Math.floor((b-a-2*LONG_IN)/LONG_STEP)+1));   // along a long edge
+  const backs=(a,b,w)=>b-a>w?along(a,b):edges(a,b);   // along a back's end from a to b (w: the back's width)
   // the pairs (dowel + cam) along an end from a to b: [where the cam is, the way to its dowel]
   const pairs=(a,b)=>b-a>=2*PAIR_IN+40?[[a+PAIR_IN,1],[b-PAIR_IN,-1]]:[[mid(a,b)-16,1]];
   /* confirmats in the ends of a board q lying flat between two boards: ends [[where along n, the way into q, the board it goes into]],
@@ -63,7 +64,7 @@ function computeParts(p){
     if(back){
       // the back between the sides, the bottom and the top in front of it: it into the sides by its ends, they into it by their back ends
       const bk=add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T);
-      bk.holes.push(...ends.flatMap(([x,s,into])=>backs(yd,y1).flatMap(y=>fit('confirmat',[x,y,T/2],{n:['x',s],m:['y',1],f:['z',1]},into))));
+      bk.holes.push(...ends.flatMap(([x,s,into])=>backs(yd,y1,x1-x0-2*T).flatMap(y=>fit('confirmat',[x,y,T/2],{n:['x',s],m:['y',1],f:['z',1]},into))));
       [bottom,top].filter(Boolean).forEach(q=>q.holes.push(...bx.flatMap(x=>fit('confirmat',[x,q.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},bk))));
     }else [[bottom,yd+T,1],[top,y1-T,-1]].forEach(([on,y,s])=>{
       // each rib on the bottom or under the top: into the sides by its ends; that board into it on confirmats along its long edge (the heads
@@ -146,7 +147,7 @@ function computeParts(p){
     bt.forEach(q=>confs(q,ends,'z','x',edges(T,dm)));
     // the back against the wall, between the sides, the bottom and the top in front of it (as a carcass's back; they into it along their long edge)
     const bk=add('Задняя стенка ниши над инсталляцией','carcass',0,T,p.Hi,yb,z0+T,z1-T);
-    bk.holes.push(...ends.flatMap(([z,s,into])=>backs(p.Hi,yb).flatMap(y=>fit('confirmat',[T/2,y,z],{n:['z',s],m:['y',1],f:['x',1]},into))));
+    bk.holes.push(...ends.flatMap(([z,s,into])=>backs(p.Hi,yb,z1-z0-2*T).flatMap(y=>fit('confirmat',[T/2,y,z],{n:['z',s],m:['y',1],f:['x',1]},into))));
     bt.forEach(q=>q.holes.push(...along(z0+T,z1-T).flatMap(z=>fit('confirmat',[T,q.y0+T/2,z],{n:['x',1],m:['z',1],f:['y',1]},bk))));
   }
   u='upper';

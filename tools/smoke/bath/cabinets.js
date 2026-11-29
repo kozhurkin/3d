@@ -361,11 +361,11 @@ check('санузел: крепёж корпусов — дно, крышка, �
   const ribbed = (nm, shelves, plinth) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Бок ${nm}: конфирмат 4`,
     ...['Бок', 'Дно', 'Крышка'].map((w, i) => `Ребро жёсткости ${nm} → ${w} ${nm}: конфирмат ${i ? 2 : 4}`),
     `Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`, ...(plinth ? [`Цоколь пенала → Бок ${nm}: шкант 4`, `Цоколь пенала → Дно ${nm}: стяжка 1, шкант 1`] : [])];
-  // one with an LDSP back: the back into the sides on confirmats (three an end: 1110 and 1400 high), the bottom and the top into the sides
+  // one with an LDSP back: the back into the sides on confirmats (n an end: 1110 and 1400 high — three and four, 100 from its ends, no nearer than 400), the bottom and the top into the sides
   // on confirmats and into it on one, in the middle (the section is 168 inside: narrow)
-  const backed = (nm, top, shelves) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Дно ${nm} → Задняя стенка ${nm}: конфирмат 1`,
+  const backed = (nm, top, shelves, n) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Дно ${nm} → Задняя стенка ${nm}: конфирмат 1`,
     ...(top ? [`Крышка ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Задняя стенка ${nm}: конфирмат 1`] : []),
-    `Задняя стенка ${nm} → Бок ${nm}: конфирмат 6`, ...(shelves ? [`Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`] : [])];
+    `Задняя стенка ${nm} → Бок ${nm}: конфирмат ${2 * n}`, ...(shelves ? [`Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`] : [])];
   const tall = [...ribbed('нижнего корпуса пенала', 2, true), ...ribbed('верхнего корпуса пенала', 3)], upper = ribbed('верхнего шкафа', 2);
   // the niche: its bottom and top across the left wall, into its back on two (768 long), its back against the wall (two an end: it is 300 high)
   const niche = ['Дно', 'Крышка'].flatMap((w) => [`${w} ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4`,
@@ -377,7 +377,7 @@ check('санузел: крепёж корпусов — дно, крышка, �
   // the section's left side, on two pairs and a dowel, each piece into the carcass of its level
   bq('[data-lay="2"][data-for="LayU"]').click(); bq('[data-lay="2"][data-for="LayT"]').click();
   const lo = 'нижнего корпуса секции у короба', hi = 'верхнего корпуса секции у короба';
-  const sec = [...backed(lo, false, 2), `Цоколь секции у короба → Бок ${lo}: шкант 4`, ...backed(hi, true, 3)];
+  const sec = [...backed(lo, false, 2, 3), `Цоколь секции у короба → Бок ${lo}: шкант 4`, ...backed(hi, true, 3, 4)];
   const clad = [`Облицовка короба, нижняя (фасад, глухой) → Бок ${lo}: стяжка 2, шкант 3`, `Облицовка короба, верхняя (фасад, глухой) → Бок ${hi}: стяжка 2, шкант 3`];
   assert.deepStrictEqual(joins(p), [...tall, ...sec, ...clad, ...upper].sort());
   // layout 3: the upper carcass behind its door is no deeper than it — the upper cladding has nothing to go into; the lower one has its top
@@ -395,6 +395,19 @@ check('санузел: ниша над инсталляцией — дно и к
     return { len: q.z1 - q.z0, back: at('x', 2, q.z0), sides: at('z', 0, 0) }; }));
   // 768 long: two (a third from 1000 on), the corners' confirmats 100 and 66 from the corner, not 66 and 66
   r.forEach((q) => assert.deepStrictEqual(q, { len: 768, back: [100, 668], sides: [66, 150, 66, 150] }));
+  assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
+});
+
+check('санузел: задние стенки в бока — по длинной стороне в 100 мм от концов не чаще 400, по короткой — в 50 от кромок', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="2"]').click();
+  // each back: its height, its confirmats into one side (the first end) from its bottom
+  const r = p.run(() => tt.fur('bath').current.parts.filter((q) => /^Задняя стенка /.test(q.name)).map((q) => {
+    const hs = q.holes.filter((h) => h.k === 'confirmat' && h.ax === q.holes[0].ax && h.s === q.holes[0].s);
+    return [q.name.slice(14), q.y1 - q.y0, hs.map((h) => Math.round(h.at[1] - q.y0))]; }));
+  // the section's (170 wide): their ends are their long sides — 1110 high: three, 1400: four 400 apart; the niche's (768 wide): its short sides
+  assert.deepStrictEqual(r, [['нижнего корпуса секции у короба', 1110, [100, 555, 1010]], ['верхнего корпуса секции у короба', 1400, [100, 500, 900, 1300]],
+    ['ниши над инсталляцией', 300, [50, 250]]]);
   assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
 });
 

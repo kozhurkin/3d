@@ -317,14 +317,14 @@ function boltNear(parts,faces,z,y0,y1){const r=FITTINGS.connector.holes[0].head/
 const PAIR_IN=100;
 const endPairs=(a,b)=>b-a>=2*PAIR_IN+40?[[a+PAIR_IN,1],[b-PAIR_IN,-1]]:[[Math.round((a+b)/2)-16,1]];
 /* a front's strip: a board q against the outer face of a carcass side sd, left of it (q.x1 = sd.x0), STRIP_D deep with the front from
-   the front's face, up to the front's inner face at zc. It hangs on sd on three connector bolts, STRIP_IN from its bottom and top and one
-   between, STRIP_Z behind zc (their heads inside sd's carcass off its boards and its hinges: boltNear); the front cl goes on its front end:
+   the front's face, up to the front's inner face at zc. It hangs on sd on connector bolts STRIP_IN from its bottom and top, one between
+   on one from STRIP_3 long, STRIP_Z behind zc (their heads inside sd's carcass off its boards and its hinges: boltNear); the front cl goes on its front end:
    a dowel with a cam fitting centred on it (the cam from the void left of it), dowels PAIR_IN from its ends (fit: the cabinet's) */
-const STRIP_D=100,STRIP_IN=100,STRIP_Z=60;
+const STRIP_D=100,STRIP_IN=100,STRIP_Z=60,STRIP_3=1000;
 function stripHang(parts,fit,q,sd,cl,zc){
   const z=zc-STRIP_Z,near=boltNear(parts,[[sd.x1,'x0']],z,q.y0,q.y1),x=(q.x0+q.x1)/2,o={n:['z',-1],m:['y',1],f:['x',-1]};
   const ym=Math.round((q.y0+q.y1)/2),ends=q.y1-q.y0>=2*PAIR_IN+40?[q.y0+PAIR_IN,q.y1-PAIR_IN]:[];
-  (q.holes=q.holes||[]).push(...spreadMm(q.y0+STRIP_IN,q.y1-STRIP_IN,3).map(near).flatMap(y=>fit('connector',[sd.x0,y,z],{n:['x',-1],m:['y',1],f:['z',1]},sd)),
+  (q.holes=q.holes||[]).push(...spreadMm(q.y0+STRIP_IN,q.y1-STRIP_IN,q.y1-q.y0<STRIP_3?2:3).map(near).flatMap(y=>fit('connector',[sd.x0,y,z],{n:['x',-1],m:['y',1],f:['z',1]},sd)),
     ...fit('dowelCam',[x,ym-16,zc],o,cl),...ends.flatMap(y=>fit('dowel',[x,y,zc],o,cl)));}
 const hingeCups=([x,z],y0,y1,{n,f,h,ys=hingeYs(y0,y1)})=>ys.flatMap(y=>fittingHoles('hingeCup',[x,y,z],{n,m:['y',1],f,h}));
 /* adjustable feet under a cabinet's boards on the floor (FL: their height). Each starts at [x, z] and goes in along its board [dx, dz]

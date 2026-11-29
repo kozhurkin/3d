@@ -769,19 +769,19 @@ check('прихожая: петли антресоли — монтажные п
   assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — центральный корпус', '3×8 x86-'], ['Бок антресоли — центральный корпус', '3×8 x914+'],
     ['Бок антресоли — правый корпус', '3×8 x1179+']]);
   assert.ok(plates().every((q) => JSON.stringify(q[2]) === JSON.stringify(ys)));
-  /* the false panel on its strip (54…70, on the box's left side, 300…384): three connector bolts through both, 60 behind the doors (324),
-     100 from the strip's ends and between — off the left door's hinges' places (2076…2126, 2470…2520) and the shelf (2290…2306), their
-     heads 3 mm off: 2068, 2314, 2528; the strip's front end into the false panel on a dowel with a cam fitting centred (the screw 16 under
+  /* the false panel on its strip (54…70, on the box's left side, 300…384): two connector bolts through both (the strip shorter than
+     1000), 60 behind the doors (324), 100 from the strip's ends — off the left door's hinges' places (2076…2126, 2470…2520), their heads
+     3 mm off: 2068, 2528; the strip's front end into the false panel on a dowel with a cam fitting centred (the screw 16 under
      the middle, the dowel 16 over it) and a dowel 100 from each end */
   const strip = () => p.run(() => tt.fur('hall').current.parts.filter((q) => q.name === 'Планка фальш-панели антресоли').map((q) =>
     [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.holes.filter((h) => h.k === 'connector').map((h) => [h.at[1], h.at[2]]), q.holes.filter((h) => h.k === 'screw').map((h) => h.at[1]), q.holes.filter((h) => h.k === 'dowel').map((h) => h.at[1])]));
-  assert.deepStrictEqual(strip(), [[54, 70, 2000, 2595, 300, 384, [[2068, 324], [2314, 324], [2528, 324]], [2282], [2314, 2100, 2495]]]);
+  assert.deepStrictEqual(strip(), [[54, 70, 2000, 2595, 300, 384, [[2068, 324], [2528, 324]], [2282], [2314, 2100, 2495]]]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
   // one box: the middle door on the partition (922…938, half overlay), the right one on the box's right side
   const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
   assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — единый корпус', '3×8 x86-'], ['Бок антресоли — единый корпус', '3×8 x1179+'],
     ['Перегородка антресоли', '3×8 x922+']]);
   // the strip on the bottom now (from 2016): the lowest bolt up off the left door's hinge (2134), its middle 2306, the lower dowel 2116
-  assert.deepStrictEqual(strip(), [[54, 70, 2016, 2595, 300, 384, [[2134, 324], [2314, 324], [2528, 324]], [2290], [2322, 2116, 2495]]]);
+  assert.deepStrictEqual(strip(), [[54, 70, 2016, 2595, 300, 384, [[2134, 324], [2528, 324]], [2290], [2322, 2116, 2495]]]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
 });

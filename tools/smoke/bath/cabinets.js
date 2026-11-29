@@ -387,6 +387,17 @@ check('санузел: крепёж корпусов — дно, крышка, �
   assert.ok(j.includes(`Крышка ${lo} → Задняя стенка ${lo}: конфирмат 1`));
 });
 
+check('санузел: ниша над инсталляцией — дно и крышка в заднюю стенку по длинной кромке в 100 мм от концов, в боковины — в 50 от кромок', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  // each board's confirmats: along its long edge into the back (x), along its ends into the sides (z) — from the start of that edge or end
+  const r = p.run(() => ['Дно', 'Крышка'].map((w) => { const q = tt.fur('bath').current.parts.find((b) => b.name === w + ' ниши над инсталляцией');
+    const at = (ax, i, o) => q.holes.filter((h) => h.k === 'confirmat' && h.ax === ax).map((h) => Math.round(h.at[i] - o));
+    return { len: q.z1 - q.z0, back: at('x', 2, q.z0), sides: at('z', 0, 0) }; }));
+  // 768 long: two (a third from 1000 on), the corners' confirmats 100 and 66 from the corner, not 66 and 66
+  r.forEach((q) => assert.deepStrictEqual(q, { len: 768, back: [100, 668], sides: [66, 150, 66, 150] }));
+  assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
+});
+
 check('санузел: крепёж пенала — конфирматы в 50 мм от краёв, шканты рёбер в 200 мм от концов, цоколь на шкантах в 20 мм и на стяжке по центру', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   // the lower carcass: 466…1234 between its sides, 284 deep; the bottom at 90, the rib on it, the plinth under its front edge

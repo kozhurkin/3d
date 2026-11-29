@@ -8,8 +8,10 @@
    shorter than RAIL_LONG). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam
    fittings PAIR_IN from its bottom and top (one centred on a shorter end than 2·PAIR_IN+40), the cams from behind it, a dowel in the middle
    of a long end. A plinth: dowels in its ends PLINTH_IN from its top and bottom (a quarter of its height at most), a dowel and a cam
-   fitting from its top into the bottom in the middle, the cam behind it (the plinth no lower than PL_MIN for it) */
-const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,BACK_LONG=500,RAIL_DOW=200,RAIL_LONG=600,PAIR_IN=100,PLINTH_IN=20;
+   fitting from its top into the bottom in the middle, the cam behind it (the plinth no lower than PL_MIN for it).
+   A board's long edge into a board (the niche's bottom and top into its back): LONG_IN from the ends, evenly no nearer than LONG_STEP
+   apart (a third from 2·LONG_IN+2·LONG_STEP on), one in the middle of a joint shorter than BACK_TWO — clear of the end's confirmats in the corners */
+const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,BACK_LONG=500,RAIL_DOW=200,RAIL_LONG=600,PAIR_IN=100,PLINTH_IN=20,LONG_IN=100,LONG_STEP=400;
 /* layout 1: the cladding's strip behind it, STRIP_D deep with it from the run's front, hangs on the tall cabinet's left side on three
    connector bolts a piece (through both), STRIP_IN from its bottom and top and one between, STRIP_Z in from the side's front edge: between
    the confirmats (50 and 70 in) and clear of the strip's cams. A bolt's head inside the carcass keeps FOOT_WALL (3 mm) off the bottom, the
@@ -25,6 +27,7 @@ function computeParts(p){
   const edges=(a,b)=>b-a>=EDGE_TWO?[a+EDGE_IN,b-EDGE_IN]:[mid(a,b)];
   const backs=(a,b)=>b-a>=BACK_LONG?spreadMm(a+EDGE_IN,b-EDGE_IN,3):edges(a,b);   // along a back's end
   const intoBack=(a,b)=>b-a>=BACK_TWO?edges(a,b):[mid(a,b)];   // along the bottom's or the top's joint with a back
+  const along=(a,b)=>b-a<BACK_TWO?[mid(a,b)]:spreadMm(a+LONG_IN,b-LONG_IN,Math.max(2,Math.floor((b-a-2*LONG_IN)/LONG_STEP)+1));   // along a long edge
   const rails=(a,b)=>b-a>=RAIL_LONG?[a+RAIL_DOW,b-RAIL_DOW]:[mid(a,b)];
   // the pairs (dowel + cam) along an end from a to b: [where the cam is, the way to its dowel]
   const pairs=(a,b)=>b-a>=2*PAIR_IN+40?[[a+PAIR_IN,1],[b-PAIR_IN,-1]]:[[mid(a,b)-16,1]];
@@ -140,10 +143,10 @@ function computeParts(p){
     const ends=zEnds(s0,s1);
     const bt=[add('Дно ниши над инсталляцией','carcass',T,dm,p.Hi,p.Hi+T,z0+T,z1-T),add('Крышка ниши над инсталляцией','carcass',T,dm,yb-T,yb,z0+T,z1-T)];
     bt.forEach(q=>confs(q,ends,'z','x',edges(T,dm)));
-    // the back against the wall, between the sides, the bottom and the top in front of it (as a carcass's back)
+    // the back against the wall, between the sides, the bottom and the top in front of it (as a carcass's back; they into it along their long edge)
     const bk=add('Задняя стенка ниши над инсталляцией','carcass',0,T,p.Hi,yb,z0+T,z1-T);
     bk.holes.push(...ends.flatMap(([z,s,into])=>backs(p.Hi,yb).flatMap(y=>fit('confirmat',[T/2,y,z],{n:['z',s],m:['y',1],f:['x',1]},into))));
-    bt.forEach(q=>q.holes.push(...intoBack(z0+T,z1-T).flatMap(z=>fit('confirmat',[T,q.y0+T/2,z],{n:['x',1],m:['z',1],f:['y',1]},bk))));
+    bt.forEach(q=>q.holes.push(...along(z0+T,z1-T).flatMap(z=>fit('confirmat',[T,q.y0+T/2,z],{n:['x',1],m:['z',1],f:['y',1]},bk))));
   }
   u='upper';
   if(H-yb>2*T+60){

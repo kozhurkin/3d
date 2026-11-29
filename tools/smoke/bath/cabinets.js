@@ -382,7 +382,7 @@ check('санузел: крепёж корпусов — дно, крышка, �
   // the section's left side, on two pairs and a dowel, each piece into the carcass of its level
   bq('[data-lay="2"][data-for="LayU"]').click(); bq('[data-lay="2"][data-for="LayT"]').click();
   const lo = 'нижнего корпуса секции у короба', hi = 'верхнего корпуса секции у короба';
-  const sec = [...backed(lo, false, 2, 3), `Цоколь секции у короба → Бок ${lo}: шкант 4`, ...backed(hi, true, 3, 4)];
+  const sec = [...backed(lo, false, 2, 3), `Цоколь секции у короба → Бок ${lo}: конфирмат 2`, `Цоколь секции у короба → Дно ${lo}: шкант 1`, ...backed(hi, true, 3, 4)];
   const clad = [`Облицовка короба, нижняя (фасад, глухой) → Бок ${lo}: стяжка 2, шкант 3`, `Облицовка короба, верхняя (фасад, глухой) → Бок ${hi}: стяжка 2, шкант 3`];
   assert.deepStrictEqual(joins(p), [...tall, ...sec, ...clad, ...upper].sort());
   // layout 3: the upper carcass behind its door is no deeper than it — the upper cladding has nothing to go into; the lower one has its top
@@ -456,10 +456,11 @@ check('санузел: крепёж пенала — конфирматы в 50 
   assert.deepStrictEqual(holes('Цоколь пенала и короба (заподлицо с фасадами)'), [458, 1242].flatMap((x) => [34, 66].map((y) => ['dowel', 8, 13, x, y, 284, 'z', 1])));
   // the shelves from the wall, 10 short of the doors (0…274): 50 in from both edges
   assert.deepStrictEqual(holes('Полка нижнего корпуса пенала').map((h) => h[5]), [50, 224, 50, 224]);
-  // the plinth no lower than 50 (the cam): its slider stops there, a value kept from before comes within
+  // the plinth from 50 (the cam) to 120 (as the hall's): its slider stops there, a value kept from before comes within
   const pl = p.document.querySelector('[data-panel="bath"] [data-p="Pl"]');
-  assert.strictEqual(pl.getAttribute('min'), '50');
+  assert.deepStrictEqual(['min', 'max'].map((a) => pl.getAttribute(a)), ['50', '120']);
   pl.value = '20'; pl.dispatch('input'); assert.strictEqual(p.run(() => tt.fur('bath').P.Pl), 50);
+  pl.value = '200'; pl.dispatch('input'); assert.strictEqual(p.run(() => tt.fur('bath').P.Pl), 120);
 });
 
 check('санузел: полки без задней стенки — от стены, у ребра — перед ним; с задней стенкой — от неё', () => {
@@ -554,7 +555,7 @@ check('санузел: соединения сходятся (tt.joints) — п�
   const faults = () => p.run(() => tt.joints('bath'));
   assert.deepStrictEqual(faults(), [], 'as it starts');
   // each layout of both cabinets, the sliders at their ends (and between), the fronts 18; back to the defaults after each layout
-  const tries = [['Pl', 50], ['Pl', 55], ['Pl', 200], ['Gap', 60], ['Gap', 800], ['Du', 150], ['Du', 450], ['Dm', 100], ['Dm', 400], ['Dt', 200], ['Dt', 600],
+  const tries = [['Pl', 50], ['Pl', 55], ['Pl', 120], ['Gap', 60], ['Gap', 800], ['Du', 150], ['Du', 450], ['Dm', 100], ['Dm', 400], ['Dt', 200], ['Dt', 600],
     ['Wc', 400], ['Wc', 1400], ['Nb', 8], ['Nh', 4], ['Nu', 4], ['Hi', 800], ['Hi', 1500], ['Di', 100], ['Di', 400], ['Gw', 10], ['Gc', 10]];
   [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3]].forEach(([u, t]) => {
     bq(`[data-for="LayU"][data-lay="${u}"]`).click(); bq(`[data-for="LayT"][data-lay="${t}"]`).click();

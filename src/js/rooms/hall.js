@@ -24,9 +24,8 @@ const RB=60,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=70,PART_IN=
 const P={W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
 const FEET=10;
-/* the plinth: no higher than PL_MAX (a cabinet's plinth isn't), no lower than PL_MIN (furniture.js: the cam fixing it to the bottom);
-   its slider stops there, a value kept from before comes within */
-const PL_MAX=120;
+/* the plinth: no higher than PL_MAX, no lower than PL_MIN (furniture.js: the cam fixing it to the bottom); its slider stops there, a value
+   kept from before comes within */
 // the right column's shelves: no more than N_MAX; its slider stops there, a value kept from before comes within
 const N_MAX=8;
 let current=null;

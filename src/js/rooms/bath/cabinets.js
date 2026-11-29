@@ -8,13 +8,13 @@
    The ribs: a confirmat in the middle of each end into the sides; the bottom and the top into them on confirmats along their long edge
    (below). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam
    fittings PAIR_IN from its bottom and top (one centred on a shorter end than 2·PAIR_IN+40), the cams from behind it, a dowel in the middle
-   of a long end. A plinth: the tall cabinet's into the sides on a confirmat in the middle of each end (an end shorter than EDGE_TWO), the
-   section's on dowels PLINTH_IN from its top and bottom (a quarter of its height at most); a dowel and a cam fitting from its top into the
-   bottom in the middle, the cam behind it (unseen; a confirmat there would show its head inside the carcass; the plinth no lower than PL_MIN for it).
+   of a long end. A plinth: into the sides on a confirmat in the middle of each end (an end shorter than EDGE_TWO); the tall cabinet's with a
+   dowel and a cam fitting from its top into the bottom in the middle, the cam behind it (unseen; a confirmat there would show its head inside
+   the carcass; the plinth no lower than PL_MIN for it).
    A board's long edge into a board (a bottom's and a top's into a back or into the ribs): LONG_IN from the ends, evenly
    no nearer than LONG_STEP apart (a third from 2·LONG_IN+2·LONG_STEP on), one in the middle of a joint shorter than BACK_TWO — clear of
    the end's confirmats in the corners */
-const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,PAIR_IN=100,PLINTH_IN=20,LONG_IN=100,LONG_STEP=400;
+const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,PAIR_IN=100,LONG_IN=100,LONG_STEP=400;
 /* layout 1: the cladding's strip behind it, STRIP_D deep with it from the run's front, hangs on the tall cabinet's left side on three
    connector bolts a piece (through both), STRIP_IN from its bottom and top and one between, STRIP_Z in from the side's front edge: between
    the confirmats (50 and 70 in) and clear of the strip's cams. A bolt's head inside the carcass keeps FOOT_WALL (3 mm) off the bottom, the
@@ -42,7 +42,7 @@ function computeParts(p){
   // (the cabinets Gw off the side walls: the tall cabinet off the right one, the niche and the upper cabinet off the wall at the niche end;
   // the cladding starts behind the installation box, off the left wall; against the back wall and the left wall behind the upper cabinet they are fixed)
   const xb=W-p.Gw, xa=xb-Math.min(p.Wc,xb-p.Rx);     // carcass at the right; cladding over the riser box and the filler on the left
-  const pl=p.Pl, sp=p.Hi;   // the plinth (PL_MIN at least: fromModel); door split follows the installation height
+  const pl=p.Pl, sp=p.Hi;   // the plinth (PL_MIN…PL_MAX: fromModel); door split follows the installation height
   /* each cabinet has its own layout. The tall cabinet's (LayT) 2 and 3: a section between the riser box and it, the cladding only over the box;
      1: no section, the cladding over the box and the filler up to the tall cabinet's door, over a strip on the tall cabinet's left side
      (fs; no room for it when the tall cabinet stands at the box: nothing to go into).
@@ -80,18 +80,17 @@ function computeParts(p){
       confs(add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,z0,zs),ends,'x','z',edges(z0,zs));}
     return {sides,bottom};
   };
-  /* a plinth between two sides (ends as in body), from FL to y1, z0…z1 thick T: in its ends a confirmat in the middle (conf) or two dowels;
-     on (the bottom over it): a dowel and a cam fitting from its top into it, centred, the cam from its back */
-  const plinthFix=(q,ends,on,conf)=>{const zm=(q.z0+q.z1)/2,e=Math.min(PLINTH_IN,Math.round((q.y1-q.y0)/4));
-    const at=conf?[[mid(q.y0,q.y1),'confirmat']]:[[q.y0+e,'dowel'],[q.y1-e,'dowel']];
-    q.holes.push(...ends.flatMap(([x,s,into])=>at.flatMap(([y,id])=>fit(id,[x,y,zm],{n:['x',s],m:['y',1],f:['z',1]},into))));
+  /* a plinth between two sides (ends as in body), from FL to y1, z0…z1 thick T: a confirmat in the middle of each end; on (the bottom over
+     it): a dowel and a cam fitting from its top into it, centred, the cam from its back */
+  const plinthFix=(q,ends,on)=>{const zm=(q.z0+q.z1)/2;
+    q.holes.push(...ends.flatMap(([x,s,into])=>fit('confirmat',[x,mid(q.y0,q.y1),zm],{n:['x',s],m:['y',1],f:['z',1]},into)));
     if(on)q.holes.push(...fit('dowelCam',[mid(q.x0,q.x1)-16,q.y1,zm],{n:['y',-1],m:['x',1],f:['z',-1]},on));};
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
   u='tallB';const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);const tSides=[tb.sides[0]];
   const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf);
   const fp=plinth(xa,xb-G/2);   // the cladding goes down to the floor, no plinth under it
   // the tall cabinet's own plinth: across the front between its sides, under its bottom
-  plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom,true);
+  plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom);
   /* the fronts' plinth on the sides' front ends: two dowels in each, 32 apart, centred on its height (whole mm; the lower one clear of the
      front feet's inserts), blind in it — unseen */
   const yp=FL+Math.round(pl/2)-16;
@@ -105,8 +104,9 @@ function computeParts(p){
   if(os){
     const shut=p.LayT===3;
     u='secB';sec.push(body('нижнего корпуса секции у короба',xs,xa,FL,FL+pl,sp,zf,p.Nsb,{back:true,flush:true,lid:shut}));
-    // (its plinth 16 thick, flush in front; its top G/2 under the bottom, as the fronts' plinth: on its dowels only)
-    plinthFix(add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl-G/2,zf-T,zf),[[xs+T,1,sec[0].sides[0]],[xa-T,-1,sec[0].sides[1]]]);
+    // (its plinth 16 thick, flush in front, up to the bottom: on its confirmats into the sides and a dowel up into the bottom, in the middle)
+    const sp0=add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl,zf-T,zf);plinthFix(sp0,[[xs+T,1,sec[0].sides[0]],[xa-T,-1,sec[0].sides[1]]]);
+    sp0.holes.push(...fit('dowel',[mid(sp0.x0,sp0.x1),sp0.y1,zf-T/2],{n:['y',-1],m:['x',1],f:['z',1]},sec[0].bottom));
     u='secU';sec.push(body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut}));
     if(shut)add('Фасад секции у короба','front',xs+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L',holes:cups([xs+G/2,1],sp+G/2,H-G/2)});
   }
@@ -199,8 +199,8 @@ function clamp(w){
   P.Gap=Math.min(w.Gap,Math.max(0,P.H-P.Hi-200));
 }
 // sizes that belong to the walls come from the plan; the tall cabinet and the gap over the installation have to fit;
-// the plinth no lower than PL_MIN (its slider stops there, a value kept from before comes within)
-function fromModel(w){clampGaps(P);P.Pl=Math.max(PL_MIN,P.Pl);P.W=A.bNiche;P.L=A.bL;P.H=A.H-P.Gc;P.Rx=A.rX;P.Rz=A.rZ;clamp(w);TF=P.TF||16;return current=computeParts(P);}
+// the plinth from PL_MIN to PL_MAX (its slider stops there, a value kept from before comes within)
+function fromModel(w){clampGaps(P);P.Pl=Math.max(PL_MIN,Math.min(P.Pl,PL_MAX));P.W=A.bNiche;P.L=A.bL;P.H=A.H-P.Gc;P.Rx=A.rX;P.Rz=A.rZ;clamp(w);TF=P.TF||16;return current=computeParts(P);}
 
 /* ---------- finishes and materials ---------- */
 // finish per part group, as in the bath tab: wood decor or plain colour (no worktop here)

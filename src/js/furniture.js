@@ -241,6 +241,8 @@ const FITTINGS={
 /* a plinth fixed to the bottom over it by a cam fitting from its top is no lower than this: the cam, 34 from its top, Ø15, keeps 8.5 mm
    off its lower edge (a room's plinth slider stops there) */
 const PL_MIN=50;
+// and no higher than this (a cabinet's plinth isn't; a room's plinth slider stops there too)
+const PL_MAX=120;
 /* the holes (partMesh's p.holes) of fitting id at «at» (mm, room axes). Ways as [axis, ±1]: n — into the board, m — along the end
    toward its middle, f — across the board toward the face it is worked from; h — half the board's thickness */
 const holeGo=(p,[a,s],d)=>p.map((v,j)=>j==='xyz'.indexOf(a)?v+s*d:v);   // the point p moved d along [axis, ±1]

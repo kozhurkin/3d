@@ -30,7 +30,7 @@ check('прихожая: шкаф по стенам и проёму с «Пла�
   // its width is the hall's, the false panel and the column reach the opening's sides (54…946, the cladding 16 into it), the mezzanine
   // sits on the opening's top (2016 less the cladding: 2595 − 2000, the cabinet 5 under the ceiling)
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
-  assert.deepStrictEqual(p.run('(f=>[f.P.W,f.P.Lw,f.P.Rw,f.P.Ht,f.P.Rv,f.current.parts.length])(VIEWS.hall.furniture())'), [1200, 70, 270, 595, 100, 37]);
+  assert.deepStrictEqual(p.run('(f=>[f.P.W,f.P.Lw,f.P.Rw,f.P.Ht,f.P.Rv,f.current.parts.length])(VIEWS.hall.furniture())'), [1200, 70, 270, 595, 100, 38]);
   // the module's own starting sizes are these too
   assert.match(PAGES.app.slice(PAGES.app.indexOf('«Прихожая» view')), /^const P=\{W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,/m);
 });
@@ -41,7 +41,7 @@ check('прихожая: шкаф-портал собирается, «Сост�
   const nDoors = p.run('VIEWS.hall.furniture().current.parts.filter(x=>x.mat==="front"&&(x.hinge||x.pivot)).length');
   const h = () => p.run('(f=>({doors:f.doors.length, parts:f.current.parts.map(x=>x.name), feet:f.current.FL?f.current.feet.length:0, visible:f.model&&f.model.visible, P:f.P}))(VIEWS.hall.furniture())');
   let r = h();
-  assert.deepStrictEqual([r.doors, r.parts.length, r.visible], [nDoors, 37, true], 'built on screen, every door on a hinge');
+  assert.deepStrictEqual([r.doors, r.parts.length, r.visible], [nDoors, 38, true], 'built on screen, every door on a hinge');
   assert.strictEqual(nDoors, 3, 'three mezzanine doors');
   // the panel: what comes from the plan, the cabinet sizes, the space between the shelves
   assert.deepStrictEqual(['W', 'Hc', 'Rv', 'Ht', 'Lw', 'Rw'].map((k) => hq('#h-' + k).textContent), ['1200 мм', '2600 мм', '100 мм', '595 мм', '65 мм', '265 мм']);
@@ -86,9 +86,11 @@ check('прихожая: шкаф-портал собирается, «Сост�
   const jt = p.run('VIEWS.hall.furniture().current.parts.filter(x=>x.name==="Фасад антресоли правый").map(x=>x.x0)')[0] - 1;
   assert.strictEqual(jt, rx);
   assert.deepStrictEqual(m.filter((x) => x[0] === 'Перегородка антресоли').map((x) => [x[1], x[2]]), [[rx - t / 2, rx + t / 2]]);
-  assert.deepStrictEqual(m.filter((x) => x[0].startsWith('Полка')).map((x) => [x[1], x[2]]), [[x0 + t, rx - t / 2], [rx + t / 2, W - g - t]]);
-  assert.strictEqual(two.length, 14);
-  assert.strictEqual(m.length, 9);
+  // the left door's hinges on an upright by the false panel (70…86: the door from 71 over it), the left shelf from it
+  assert.deepStrictEqual(m.filter((x) => x[0] === 'Стойка под петли антресоли').map((x) => [x[1], x[2]]), [[70, 70 + t]]);
+  assert.deepStrictEqual(m.filter((x) => x[0].startsWith('Полка')).map((x) => [x[1], x[2]]), [[70 + t, rx - t / 2], [rx + t / 2, W - g - t]]);
+  assert.strictEqual(two.length, 15);
+  assert.strictEqual(m.length, 10);
   one.checked = false; one.dispatch('change');
   assert.deepStrictEqual(mz(), two);
 });
@@ -175,9 +177,9 @@ check('прихожая: отделка, фасады, «Стены и двер�
   walls.checked = true; walls.dispatch('change'); p.tick();
   assert.deepStrictEqual(p.run('[wallGroup.visible, doorGroup.visible]'), [true, true]);
   // cut list: every part; the same as CSV
-  assert.match(hq('#h-tot').innerHTML, /^<span>37 деталей<\/span>/);
+  assert.match(hq('#h-tot').innerHTML, /^<span>38 деталей<\/span>/);
   const csv = hq('#h-csv').value.split('\n');
-  assert.strictEqual(csv.slice(1).reduce((s, l) => s + +l.split(';')[5], 0), 37);
+  assert.strictEqual(csv.slice(1).reduce((s, l) => s + +l.split(';')[5], 0), 38);
   // a narrow opening on the plan: the chip warns
   p.run('setModel({eD0:150, eD1:900})'); p.tick();
   assert.match(hq('#h-chips').innerHTML, /<span class="chip warn">ширина 718 мм · мало для двери 800×2000<\/span>/);
@@ -263,12 +265,12 @@ check('прихожая: размер между полками — в прав�
   const at = () => p.run(() => tt.fur('hall').dims.children.slice(16).filter((o, i) => i % 2).map((s) => ['x', 'y', 'z'].map((k) => Math.round(s.position[k] / MM))));
   // the column; the mezzanine's central and right boxes, under their shelf
   assert.deepStrictEqual(gaps(), ['300', '274', '274']);
-  assert.deepStrictEqual(at(), [[1055, 887, 200], [468, 2153, 187], [1063, 2153, 187]]);
+  assert.deepStrictEqual(at(), [[1055, 887, 200], [500, 2153, 187], [1063, 2153, 187]]);
   assert.deepStrictEqual(p.run(() => tt.fur('hall').dims.children.map((o) => o.material.depthTest === true)), [...Array(16).fill(false), ...Array(6).fill(true)]);
   // the mezzanine in one box: its sections, on either side of the partition
   const one = hq('#h-tMezzOne'); one.checked = true; one.dispatch('change');
   assert.deepStrictEqual(gaps(), ['300', '274', '274']);
-  assert.deepStrictEqual(at().slice(1), [[472, 2153, 187], [1059, 2153, 187]]);
+  assert.deepStrictEqual(at().slice(1), [[504, 2153, 187], [1059, 2153, 187]]);
   const n = hq('[data-p="N"]'); n.value = '2'; n.dispatch('input');
   assert.deepStrictEqual(gaps(), ['616', '274', '274']);
 });
@@ -558,7 +560,7 @@ check('прихожая: антресоль — дно, крышка и полк
     return { H: f.P.H, Hb: f.current.Hb, bs: mz.filter((q) => /^(Ребро жёсткости|Дно|Крышка|Полка) антресоли/.test(q.name)).map((q) => {
       const on = mz.find((s) => /^(Дно|Крышка)/.test(s.name) && (s.y1 === q.y0 || s.y0 === q.y1) && s.x0 === q.x0 && s.x1 === q.x1);
       return { name: q.name, q: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], h: q.holes, on: on && on.holes,
-        ends: mz.filter((s) => /^(Бок|Перегородка) антресоли/.test(s.name) && meet(q, s)).sort((a, b) => a.x0 - b.x0).map((s) => ({ name: s.name, h: s.holes })) };
+        ends: mz.filter((s) => /^(Бок|Перегородка|Стойка под петли) антресоли/.test(s.name) && meet(q, s)).sort((a, b) => a.x0 - b.x0).map((s) => ({ name: s.name, h: s.holes })) };
     }) };
   });
   const c = (at, s) => ({ k: 'confirmat', at, ax: 'x', s, d: 5, depth: 40 }), cm = (at, s) => ({ k: 'confirmat', at, ax: 'x', s, d: 8, depth: 16, through: true });
@@ -595,13 +597,14 @@ check('прихожая: антресоль — дно, крышка и полк
   const one = p.document.querySelector('[data-panel="hall"]').querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
   r = boards(); assert.deepStrictEqual(kinds(r), [2, 1, 1, 2], 'one box');
   assert.deepStrictEqual(look(r, () => [...two[0], ...two[2]]).map((xs) => xs.length), [3, 3], 'three dowels, where the two boxes\' are');
-  /* the partition, 100 from its front and back: into the bottom on a dowel and a cam fitting (the screw up its end, the cam in its
-     left face 34 up, the dowel 32 toward the edge; their mates in the bottom); the top's confirmats down into it (right through the
-     top); each rail's through it into the partition's back end, in the rail's middle */
-  const pt = p.run(() => { const ps = tt.fur('hall').current.parts, f = (re) => ps.find((q) => re.test(q.name));
-    const q = f(/^Перегородка антресоли/), b = f(/^Дно антресоли/), t = f(/^Крышка антресоли/), on = (o) => o.at[0] === (q.x0 + q.x1) / 2;
+  /* the partition and the left door's upright, 100 from their front and back: into the bottom on a dowel and a cam fitting (the screw up
+     its end, the cam in its left face 34 up, the dowel 32 toward the edge; their mates in the bottom); the top's confirmats down into it
+     (right through the top); each rail's through it into its back end, in the rail's middle */
+  ['Перегородка антресоли', 'Стойка под петли антресоли'].forEach((nm) => {
+  const pt = p.run((nm) => { const ps = tt.fur('hall').current.parts, f = (re) => ps.find((q) => re.test(q.name));
+    const q = ps.find((o) => o.name === nm), b = f(/^Дно антресоли/), t = f(/^Крышка антресоли/), on = (o) => o.at[0] === (q.x0 + q.x1) / 2;
     return { q: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], h: q.holes.filter((o) => o.ax !== 'x' || o.k === 'cam'), b: b.holes.filter(on), t: t.holes.filter(on),
-      rails: ps.filter((r) => /^Ребро жёсткости антресоли/.test(r.name)).map((r) => [(r.y0 + r.y1) / 2, r.holes.filter((o) => o.ax === 'z')]) }; });
+      rails: ps.filter((r) => /^Ребро жёсткости антресоли/.test(r.name)).map((r) => [(r.y0 + r.y1) / 2, r.holes.filter((o) => o.ax === 'z' && on(o))]) }; }, nm);
   const [px0, px1, py0, py1, pz0, pz1] = pt.q, x = (px0 + px1) / 2, zs = [[pz0 + 100, 1], [pz1 - 100, -1]];
   const hole = (k, at, ax, s, d, depth, through) => Object.assign({ k, at, ax, s, d, depth }, through ? { through } : {});
   assert.deepStrictEqual(pt.h, [...zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', 1, 8, 30), hole('cam', [px0, py0 + 34, z], 'x', 1, 15, 13),
@@ -609,7 +612,8 @@ check('прихожая: антресоль — дно, крышка и полк
     ...zs.map(([z]) => hole('confirmat', [x, py1, z], 'y', -1, 5, 40)), ...pt.rails.map(([y]) => hole('confirmat', [x, y, pz0], 'z', 1, 5, 40))]);
   assert.deepStrictEqual(pt.b.filter((o) => o.ax === 'y'), zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', -1, 5, 13), hole('dowel', [x, py0, z - 32 * m], 'y', -1, 8, 13)]));
   assert.deepStrictEqual(pt.t.filter((o) => o.ax === 'y'), zs.map(([z]) => hole('confirmat', [x, py1, z], 'y', 1, 8, 16, true)));
-  assert.deepStrictEqual(pt.rails, pt.rails.map(([y]) => [y, [hole('confirmat', [x, y, pz0], 'z', -1, 8, 16, true)]]), 'right through each rail');
+  assert.deepStrictEqual(pt.rails, pt.rails.map(([y]) => [y, [hole('confirmat', [x, y, pz0], 'z', -1, 8, 16, true)]]), `${nm}: right through each rail`);
+  });
 });
 
 check('прихожая: левая стойка — три ребра на шкантах, задняя стойка на конфирматах и шкантах со стяжками, бок к лицевой панели на шкантах со стяжками', () => {
@@ -740,7 +744,7 @@ check('прихожая: крепёж правой стойки — шканты
   assert.deepStrictEqual(plinth().slice(0, 4).map((h) => h[1]), [13, 37, 13, 37].map((y) => FL + y));
 });
 
-check('прихожая: петли антресоли — монтажные планки на боку или перегородке, на которых висят створки', () => {
+check('прихожая: петли антресоли — монтажные планки на стойке, боку или перегородке, на которых висят створки', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   // each board with plates: its name, its plates' screws [y, z] — Ø3 × 8 into its face at x, 37 behind the doors (384 − 37), 32 apart about the hinges
   const plates = () => p.run(() => tt.fur('hall').current.parts.filter((q) => (q.holes || []).some((h) => h.k === 'plate'))
@@ -748,11 +752,13 @@ check('прихожая: петли антресоли — монтажные п
       q.holes.filter((h) => h.k === 'plate').map((h) => [h.at[1], h.at[2]])]));
   // the doors 594 high: two hinges, 100 from the ends (2101, 2495), the shelf (2290…2306) clear of them
   const ys = [2085, 2117, 2479, 2511].map((y) => [y, 347]);
-  // two boxes: the middle door on the central box's right side (914…930), the right one on the right box's (1179…1195), their left faces
-  assert.deepStrictEqual(plates(), [['Бок антресоли — центральный корпус', '3×8 x914+', ys], ['Бок антресоли — правый корпус', '3×8 x1179+', ys]]);
+  /* two boxes: the left door on the upright by the false panel (70…86), its right face; the middle one on the central box's right side
+     (914…930), the right one on the right box's (1179…1195), their left faces */
+  const st = ['Стойка под петли антресоли', '3×8 x86-', ys];
+  assert.deepStrictEqual(plates(), [['Бок антресоли — центральный корпус', '3×8 x914+', ys], st, ['Бок антресоли — правый корпус', '3×8 x1179+', ys]]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
   // one box: the middle door on the partition (922…938, half overlay), the right one on the box's right side
   const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
-  assert.deepStrictEqual(plates(), [['Бок антресоли — единый корпус', '3×8 x1179+', ys], ['Перегородка антресоли', '3×8 x922+', ys]]);
+  assert.deepStrictEqual(plates(), [['Бок антресоли — единый корпус', '3×8 x1179+', ys], ['Перегородка антресоли', '3×8 x922+', ys], st]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
 });

@@ -9,6 +9,9 @@
    of a long end. A plinth: dowels in its ends PLINTH_IN from its top and bottom (a quarter of its
    height at most), a dowel and a cam fitting from its top into the bottom in the middle, the cam behind it */
 const EDGE_IN=50,EDGE_TWO=140,BACK_LONG=500,RAIL_DOW=200,RAIL_LONG=600,PAIR_IN=100,PLINTH_IN=20;
+/* layout 1: the cladding's strip, STRIP_D deep from the run's front, hangs on the tall cabinet's left side on three connector bolts a piece
+   (through both), STRIP_IN from its bottom and top and one between, STRIP_Z in from the side's front edge: clear of the confirmats 50 in */
+const STRIP_D=100,STRIP_IN=100,STRIP_Z=25;
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
   const [parts,put]=partList(),W=p.W,H=p.H,RB=60,FL=FEET;   // FL: the floor-standing carcasses sit on the feet; RB: the ribs' height
@@ -33,9 +36,9 @@ function computeParts(p){
   const xb=W-p.Gw, xa=xb-Math.min(p.Wc,xb-p.Rx);     // carcass at the right; cladding over the riser box and the filler on the left
   const pl=p.Pl, sp=p.Hi;   // door split follows the installation height
   /* each cabinet has its own layout. The tall cabinet's (LayT) 2 and 3: a section between the riser box and it, the cladding only over the box;
-     1: no section, a side against the tall cabinet's left one (fs, as deep as the run), the cladding over the box and the filler up to it
-     (no room for the side when the tall cabinet stands at the box: the cladding up to its door, nothing to go into). The cladding ends at
-     xc, its end into the side there. It starts the same in every layout: Cw left of the riser box's face, behind the installation box, the
+     1: no section, a strip against the tall cabinet's left side (fs, STRIP_D deep, flush with the fronts), the cladding over the box and the
+     filler up to it (no room for the strip when the tall cabinet stands at the box: the cladding up to its door, nothing to go into). The
+     cladding ends at xc, its end into the side or the strip there. It starts the same in every layout: Cw left of the riser box's face, behind the installation box, the
      upper cabinet and the niche under it — or further out than the shallowest of them, they hide the rest */
   const xs=p.Rx, os=p.LayT>=2&&xa-xs>2*T+40, fs=!os&&xa-T>=xs, xc=os?xs:fs?xa-T:xa-G/2;
   const xc0=Math.max(p.Gw,Math.min(xs-p.Cw,p.Di,p.Du,p.LayU===2?p.Du:p.Dm));
@@ -71,12 +74,12 @@ function computeParts(p){
     q.holes.push(...ends.flatMap(([x,s,into])=>[q.y0+e,q.y1-e].flatMap(y=>fit('dowel',[x,y,zm],{n:['x',s],m:['y',1],f:['z',1]},into))));
     if(on)q.holes.push(...fit('dowelCam',[mid(q.x0,q.x1)-16,q.y1,zm],{n:['y',-1],m:['x',1],f:['z',-1]},on));};
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
-  u='tallB';const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);
+  u='tallB';const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);const tSides=[tb.sides[0]];
   const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf);
   if(pl>0)plinth(xa,xb-G/2);   // the cladding goes down to the floor, no plinth under it
   // the tall cabinet's own plinth: across the front between its sides, under its bottom, the fronts' plinth fixed onto it
   if(pl>0)plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom);
-  u='tallU';body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);
+  u='tallU';tSides.push(body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh).sides[0]);
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.
   // Layout 2: both open, as deep as the run (flush with the cladding and the doors); the lower one has no top, the upper one's bottom closes it.
   // Layout 3: the upper one behind a door as the tall cabinet's (hinged at the riser box, opening away from the tall cabinet),
@@ -92,12 +95,16 @@ function computeParts(p){
   }
   // fronts: riser cladding (fixed, two panels, the lower one down to the floor) + 4 doors, split at the same height
   const xm=Math.round((xa+xb)/2);   // (the doors' joint at whole mm)
-  // the side for the cladding in layout 1: two, as the carcasses (to the installation's top, from there to the ceiling), on the feet
-  u='clad';const fside=fs?[[FL,sp,'нижняя'],[sp,H,'верхняя']].map(([y0,y1,nm])=>add('Боковина облицовки короба, '+nm,'carcass',xa-T,xa,y0,y1,0,zf)):null;
+  /* the cladding's strip in layout 1: two, as the carcasses (to the installation's top, from there to the ceiling), each on the tall
+     cabinet's side of its level (no feet of its own) */
+  u='clad';const fside=fs?[[FL,sp,'нижняя'],[sp,H,'верхняя']].map(([y0,y1,nm],i)=>{
+    const q=add('Планка облицовки короба, '+nm,'carcass',xa-T,xa,y0,y1,zf-STRIP_D,zf);
+    q.holes.push(...spreadMm(y0+STRIP_IN,y1-STRIP_IN,3).flatMap(y=>fit('connector',[xa,y,zc-STRIP_Z],{n:['x',-1],m:['y',1],f:['z',1]},tSides[i])));
+    return q;}):null;
   // (the cladding with the section's carcass of its level, when there is the section; with its side when not)
   [[FL+pl+G/2,sp-G/2,'нижняя','tallB','secB',0],[sp+G/2,H-G/2,'верхняя','tallU','secU',1]].forEach(([y0,y1,nm,un,su,i])=>{
     u=os?su:'clad';const cl=add('Облицовка короба, '+nm+' (фасад, глухой)','front',xc0,xc,y0<sp?FL:y0,y1,zc,zf);
-    /* its end meets the section's left side (as deep as the run: not the upper one behind a door) or its own side — into it, the cams
+    /* its end meets the section's left side (as deep as the run: not the upper one behind a door) or its strip — into it, the cams
        from behind the cladding, a dowel between them */
     const sd=os?sec[i].sides[0]:fs&&fside[i];
     if(sd&&sd.z1>=zf){const [a,b]=[cl.y0,cl.y1],ps=pairs(a,b),z=zc+TF/2,o=(m)=>({n:['x',-1],m:['y',m],f:['z',-1],h:TF/2});
@@ -148,13 +155,13 @@ function computeParts(p){
   }
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
-  /* feet at the corners of each carcass on the floor (the tall cabinet's, the open section's; the cladding's side: two), as the hall's: in its sides' ends (8 from
+  /* feet at the corners of each carcass on the floor (the tall cabinet's, the open section's), as the hall's: in its sides' ends (8 from
      their outer faces), 8 in from its back and front, the pucks a flat toward the back wall and the front — but where its corner would go
      into a side wall or the riser box, a flat toward that. Each goes in along its side off the holes there, the pucks before it, the walls
      (furniture.js: placeFeet); the fronts' plinth and the riser cladding have none */
-  const Q=Math.PI/2,one=(x,zd)=>[[x,8,0,1,[Q,0]],[x,zd-8,0,-1,[Q,0]]],ft=(x0,x1,zd)=>[...one(x0+T/2,zd),...one(x1-T/2,zd)];
+  const Q=Math.PI/2,ft=(x0,x1,zd)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,8,0,1,[Q,0]],[x,zd-8,0,-1,[Q,0]]]);
   const clear=(x0,x1,z0,z1)=>x0>=0&&x1<=W&&z0>=0&&!(x0<p.Rx&&z0<p.Rz);   // the niche's walls, the riser box
-  const feet=placeFeet(parts,FL,[...ft(xa,xb,zc),...(os?ft(xs,xa,zf):fs?one(xa-T/2,zf):[])],clear);
+  const feet=placeFeet(parts,FL,[...ft(xa,xb,zc),...(os?ft(xs,xa,zf):[])],clear);
   return {parts,zf,yb,Hb:p.Hi,FL,feet};
 }
 

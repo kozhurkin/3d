@@ -199,20 +199,21 @@ function matches(e, sel) {
    has one mate in the board it meets; a cam reaches its screw; one insert under each foot; no two holes of a board nearer than 3 mm.
    Page code: it goes to the page as its text */
 function joints(v) {
-  const AX = 'xyz', ends = [], faces = [], solo = [], bad = [], eq = (a, b) => Math.abs(a - b) < 1e-6;
+  const AX = 'xyz', ends = [], faces = [], solo = [], thru = [], bad = [], eq = (a, b) => Math.abs(a - b) < 1e-6;
   Object.values(FITTINGS).filter((f) => f.holes).forEach((f) => f.holes.forEach((h) => {
     const m = (f.mate || []).find((x) => x.k === h.k);
-    (h.from != null ? faces : m ? ends : solo).push(h.from == null && m ? { h, m } : h);
+    (h.through ? thru : h.from != null ? faces : m ? ends : solo).push(h.from == null && m && !h.through ? { h, m } : h);
   }));
   const isEnd = (o) => ends.find((e) => e.h.k === o.k && e.h.d === o.d && e.h.depth === o.depth && !o.through);
   const isSolo = (o) => solo.find((h) => h.k === o.k && h.d === o.d && h.depth === o.depth && !o.through);
   const isMate = (o) => ends.find((e) => e.m.k === o.k && e.m.d === o.d && (e.m.through ? o.through : !o.through && e.m.depth === o.depth));
   const isFace = (o) => faces.find((h) => h.k === o.k && h.d === o.d && h.depth === o.depth);
+  const isThru = (o) => o.through && thru.find((h) => h.k === o.k && h.d === o.d);   // boards face to face: a bolt through both
   const hs = tt.fur(v).current.parts.flatMap((q) => (q.holes || []).map((o) => ({ q, o, i: AX.indexOf(o.ax) })));
   const lo = (q, i) => q[AX[i] + '0'], hi = (q, i) => q[AX[i] + '1'], name = ({ q, o }) => `${q.name}: ${o.k} Ø${o.d} в [${o.at}]`;
   hs.forEach((x) => {
     const { q, o, i } = x;
-    if (!isEnd(o) && !isMate(o) && !isFace(o) && !isSolo(o)) bad.push('не из FITTINGS — ' + name(x));
+    if (!isEnd(o) && !isMate(o) && !isFace(o) && !isSolo(o) && !isThru(o)) bad.push('не из FITTINGS — ' + name(x));
     // its mouth on the face it goes in from, the drill into the board, its whole width within it, no deeper than the board
     if (!eq(o.at[i], o.s > 0 ? lo(q, i) : hi(q, i))) bad.push('устье не на грани доски — ' + name(x));
     [0, 1, 2].filter((j) => j !== i).forEach((j) => { if (o.at[j] - o.d / 2 < lo(q, j) - 1e-6 || o.at[j] + o.d / 2 > hi(q, j) + 1e-6) bad.push('выходит за доску — ' + name(x)); });
@@ -227,6 +228,11 @@ function joints(v) {
     if (m.length !== 1) bad.push(`ответных ${m.length} — ` + name(x)); else pairs.add(m[0]);
   });
   hs.filter((x) => isMate(x.o) && !pairs.has(x)).forEach((x) => bad.push('ответное без отверстия в торце — ' + name(x)));
+  // a bolt through two boards face to face: in one and the other, the same point, the same line, toward each other (a pair, no more)
+  hs.filter((x) => isThru(x.o)).forEach((x) => {
+    const n = hs.filter((y) => y.q !== x.q && isThru(y.o) && y.o.k === x.o.k && y.o.ax === x.o.ax && y.o.s === -x.o.s && y.o.at.every((v, j) => eq(v, x.o.at[j]))).length;
+    if (n !== 1) bad.push(`сквозь вторую доску: ${n} — ` + name(x));
+  });
   // a foot's insert: up into the board standing on it, right over it; one under each foot
   const { feet, FL } = tt.fur(v).current, over = (o, [fx, fz]) => o.ax === 'y' && o.s === 1 && eq(o.at[0], fx) && eq(o.at[1], FL) && eq(o.at[2], fz);
   hs.filter((x) => isSolo(x.o) && !feet.some((ft) => over(x.o, ft))).forEach((x) => bad.push('не над ножкой — ' + name(x)));

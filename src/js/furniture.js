@@ -232,6 +232,8 @@ const FITTINGS={
   foot:{name:'Опора регулируемая',holes:[{k:'foot',d:10,depth:16}]},   // its insert, in the board's end over it (no mate)
   // a hinge's cup: in the door's inner face, its middle 22.5 in from the hinge-side edge (the hinge's own size: not whole mm); no mate
   hingeCup:{name:'Петля (чашка)',holes:[{k:'cup',d:35,depth:13,from:22.5}]},
+  // two boards face to face: a connector bolt through both (its point on the joint, n: into the board it is given for, h: half that board)
+  connector:{name:'Стяжка межсекционная',holes:[{k:'connector',d:5,through:true}],mate:[{k:'connector',d:5,through:true}]},
 };
 /* a plinth fixed to the bottom over it by a cam fitting from its top is no lower than this: the cam, 34 from its top, Ø15, keeps 8.5 mm
    off its lower edge (a room's plinth slider stops there) */
@@ -242,7 +244,8 @@ const holeGo=(p,[a,s],d)=>p.map((v,j)=>j==='xyz'.indexOf(a)?v+s*d:v);   // the p
 function fittingHoles(id,at,{n,m,f,h}){
   const F=FITTINGS[id];
   if(F.of)return F.of.flatMap(([q,u])=>fittingHoles(q,holeGo(at,m,u),{n,m,f,h}));
-  return F.holes.map(o=>o.from==null?{k:o.k,at,ax:n[0],s:n[1],d:o.d,depth:o.depth}:{k:o.k,at:holeGo(holeGo(at,n,o.from),f,h),ax:f[0],s:-f[1],d:o.d,depth:o.depth});
+  return F.holes.map(o=>o.through?{k:o.k,at,ax:n[0],s:n[1],d:o.d,depth:2*h,through:true}   // (through the board: 2h thick)
+    :o.from==null?{k:o.k,at,ax:n[0],s:n[1],d:o.d,depth:o.depth}:{k:o.k,at:holeGo(holeGo(at,n,o.from),f,h),ax:f[0],s:-f[1],d:o.d,depth:o.depth});
 }
 // the space a hole takes, as a box [[x0,x1],[y0,y1],[z0,z1]] (mm, d × d across); two holes meet when less than «wall» mm is left between them
 const holeBox=h=>{const i='xyz'.indexOf(h.ax);return [0,1,2].map(j=>j===i?[h.at[j],h.at[j]+h.s*h.depth].sort((a,b)=>a-b):[h.at[j]-h.d/2,h.at[j]+h.d/2]);};

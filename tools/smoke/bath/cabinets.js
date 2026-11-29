@@ -466,3 +466,27 @@ check('санузел: створки — по две петли, чашки Ø3
   bq('[data-thick="18"][data-for="TF"]').click();
   assert.deepStrictEqual(cups().map(([, h]) => h.every((o) => o[5] === 22.5 && o[8])), Array(7).fill(true));
 });
+
+check('санузел: соединения сходятся (tt.joints) — при любых компоновках, размерах и толщине фасадов', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s), set = (k, v) => { const e = bq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
+  const faults = () => p.run(() => tt.joints('bath'));
+  assert.deepStrictEqual(faults(), [], 'as it starts');
+  // each layout of both cabinets, the sliders at their ends (and between), the fronts 18; back to the defaults after each layout
+  const tries = [['Pl', 50], ['Pl', 55], ['Pl', 200], ['Gap', 60], ['Gap', 800], ['Du', 150], ['Du', 450], ['Dm', 100], ['Dm', 400], ['Dt', 200], ['Dt', 600],
+    ['Wc', 400], ['Wc', 1400], ['Nb', 8], ['Nh', 4], ['Nu', 4], ['Hi', 800], ['Hi', 1500], ['Di', 100], ['Di', 400], ['Gw', 10], ['Gc', 10]];
+  [[1, 1], [1, 2], [1, 3], [2, 1], [2, 2], [2, 3]].forEach(([u, t]) => {
+    bq(`[data-for="LayU"][data-lay="${u}"]`).click(); bq(`[data-for="LayT"][data-lay="${t}"]`).click();
+    assert.deepStrictEqual(faults(), [], `layouts ${u}, ${t}`);
+    tries.forEach(([k, v]) => { set(k, v); assert.deepStrictEqual(faults(), [], `layouts ${u}, ${t}: ${k} ${v}`); });
+    bq('[data-thick="18"][data-for="TF"]').click(); assert.deepStrictEqual(faults(), [], `layouts ${u}, ${t}: fronts 18`);
+    bq('#b-resetDef').click();
+  });
+  // and it finds what is wrong: a side without the mates of a shelf's confirmats, a foot's insert gone, a hole off whole mm
+  assert.deepStrictEqual(p.run(() => { const ps = tt.fur('bath').current.parts, one = (n) => ps.find((q) => q.name === n);
+    one('Бок нижнего корпуса пенала').holes = one('Бок нижнего корпуса пенала').holes.filter((h) => !(h.k === 'confirmat' && h.at[1] > 300 && h.at[1] < 600));
+    one('Бок верхнего корпуса пенала').holes = [];
+    const h = one('Дно верхнего шкафа').holes[0]; h.at = [h.at[0], h.at[1] + 0.5, h.at[2]];
+    return [...new Set(tt.joints('bath').map((s) => s.split(' — ')[0]))].sort(); }),
+  ['не в целых мм', 'ответное без отверстия в торце', 'ответных 0']);
+});

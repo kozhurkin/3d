@@ -193,11 +193,69 @@ function matches(e, sel) {
   });
 }
 
+/* tt.joints(v): the faults of the joints of view v's cabinets as they are now (texts; none — []), independent of how they are made: what each
+   hole is comes from FITTINGS — a hole in a board's end (and its mate, by kind), one from a face (the cam, a hinge's cup), or one with no mate
+   (a foot's insert). Every hole within its board, at whole mm (a cup aside: 22.5 off the door's edge is the hinge's own size); each in an end
+   has one mate in the board it meets; a cam reaches its screw; one insert under each foot; no two holes of a board nearer than 3 mm.
+   Page code: it goes to the page as its text */
+function joints(v) {
+  const AX = 'xyz', ends = [], faces = [], solo = [], bad = [], eq = (a, b) => Math.abs(a - b) < 1e-6;
+  Object.values(FITTINGS).filter((f) => f.holes).forEach((f) => f.holes.forEach((h) => {
+    const m = (f.mate || []).find((x) => x.k === h.k);
+    (h.from != null ? faces : m ? ends : solo).push(h.from == null && m ? { h, m } : h);
+  }));
+  const isEnd = (o) => ends.find((e) => e.h.k === o.k && e.h.d === o.d && e.h.depth === o.depth && !o.through);
+  const isSolo = (o) => solo.find((h) => h.k === o.k && h.d === o.d && h.depth === o.depth && !o.through);
+  const isMate = (o) => ends.find((e) => e.m.k === o.k && e.m.d === o.d && (e.m.through ? o.through : !o.through && e.m.depth === o.depth));
+  const isFace = (o) => faces.find((h) => h.k === o.k && h.d === o.d && h.depth === o.depth);
+  const hs = tt.fur(v).current.parts.flatMap((q) => (q.holes || []).map((o) => ({ q, o, i: AX.indexOf(o.ax) })));
+  const lo = (q, i) => q[AX[i] + '0'], hi = (q, i) => q[AX[i] + '1'], name = ({ q, o }) => `${q.name}: ${o.k} Ø${o.d} в [${o.at}]`;
+  hs.forEach((x) => {
+    const { q, o, i } = x;
+    if (!isEnd(o) && !isMate(o) && !isFace(o) && !isSolo(o)) bad.push('не из FITTINGS — ' + name(x));
+    // its mouth on the face it goes in from, the drill into the board, its whole width within it, no deeper than the board
+    if (!eq(o.at[i], o.s > 0 ? lo(q, i) : hi(q, i))) bad.push('устье не на грани доски — ' + name(x));
+    [0, 1, 2].filter((j) => j !== i).forEach((j) => { if (o.at[j] - o.d / 2 < lo(q, j) - 1e-6 || o.at[j] + o.d / 2 > hi(q, j) + 1e-6) bad.push('выходит за доску — ' + name(x)); });
+    const size = hi(q, i) - lo(q, i);
+    if (o.through ? !eq(o.depth, size) : o.depth >= size) bad.push(`глубина ${o.depth} при доске ${size} — ` + name(x));
+  });
+  // a hole in an end and its mate: one each, the same point, toward each other, in another board (touching it there: both mouths on faces)
+  const pairs = new Set();
+  hs.filter((x) => isEnd(x.o)).forEach((x) => {
+    const e = isEnd(x.o), m = hs.filter((y) => y.q !== x.q && y.o.ax === x.o.ax && y.o.s === -x.o.s && y.o.at.every((v, j) => eq(v, x.o.at[j]))
+      && y.o.k === e.m.k && y.o.d === e.m.d && (e.m.through ? y.o.through : y.o.depth === e.m.depth));
+    if (m.length !== 1) bad.push(`ответных ${m.length} — ` + name(x)); else pairs.add(m[0]);
+  });
+  hs.filter((x) => isMate(x.o) && !pairs.has(x)).forEach((x) => bad.push('ответное без отверстия в торце — ' + name(x)));
+  // a foot's insert: up into the board standing on it, right over it; one under each foot
+  const { feet, FL } = tt.fur(v).current, over = (o, [fx, fz]) => o.ax === 'y' && o.s === 1 && eq(o.at[0], fx) && eq(o.at[1], FL) && eq(o.at[2], fz);
+  hs.filter((x) => isSolo(x.o) && !feet.some((ft) => over(x.o, ft))).forEach((x) => bad.push('не над ножкой — ' + name(x)));
+  feet.forEach((ft) => { const n = hs.filter((x) => isSolo(x.o) && over(x.o, ft)).length; if (n !== 1) bad.push(`под ножкой [${ft}] отверстий: ${n}`); });
+  // a cam reaches its screw: across the board to the screw's axis, along it over the screw's end; one screw for each cam
+  hs.filter((x) => x.o.k === 'cam' && isFace(x.o)).forEach((c) => {
+    const sc = hs.filter((x) => x.q === c.q && x.o.k === 'screw' && isEnd(x.o) && x.i !== c.i).filter((x) => {
+      const k = 3 - x.i - c.i, t = (c.o.at[x.i] - x.o.at[x.i]) * x.o.s, dd = (x.o.at[c.i] - c.o.at[c.i]) * c.o.s;
+      return t - c.o.d / 2 < x.o.depth && t + c.o.d / 2 > 0 && dd >= 0 && dd <= c.o.depth && Math.abs(c.o.at[k] - x.o.at[k]) <= (c.o.d - x.o.d) / 2;
+    });
+    if (sc.length !== 1) bad.push(`эксцентрик достаёт стяжек: ${sc.length} — ` + name(c));
+  });
+  /* no two holes of a board run into each other or leave less than 3 mm between them (as boxes d × d × depth: touching is one hole),
+     but a cam and its screw. A cam's box goes past its round side, so it is left out against the others */
+  const box = ({ o, i }) => [0, 1, 2].map((j) => (j === i ? [o.at[j], o.at[j] + o.s * o.depth].sort((a, b) => a - b) : [o.at[j] - o.d / 2, o.at[j] + o.d / 2]));
+  hs.forEach((a, ia) => hs.forEach((b, ib) => {
+    if (ib <= ia || a.q !== b.q || isFace(a.o) || isFace(b.o)) return;
+    const A = box(a), B = box(b);
+    if (A.every(([a0, a1], j) => a0 < B[j][1] + 3 - 1e-6 && B[j][0] < a1 + 3 - 1e-6)) bad.push(`пересекаются или ближе 3 мм — ${name(a)} и ${b.o.k} Ø${b.o.d} в [${b.o.at}]`);
+  }));
+  hs.filter((x) => x.o.k !== 'cup' && !x.o.at.every(Number.isInteger)).forEach((x) => bad.push('не в целых мм — ' + name(x)));
+  return bad;
+}
+
 /* ---------- helpers in the page for checks' p.run code: tt ----------
    tt.fur(v): the furniture of view v (the kitchen by default); tt.item(k, v) / tt.items(k, v): its extra groups (kitchen appl, bath sani) with userData[k] true;
    tt.meshes(g, fn) / tt.parts(g, fn): the meshes in g's subtree that have a part q passing fn(q, o) / their parts;
    tt.find(g, fn): the first object in g's subtree that passes fn; tt.box(ps, 'xzy'): [min, max] of the parts on those axes in that order;
-   tt.mm(v): metres → whole mm; tt.doors(g or [g…]): the furniture's doors on those groups */
+   tt.mm(v): metres → whole mm; tt.doors(g or [g…]): the furniture's doors on those groups; tt.joints(v): below */
 const PAGE_KIT = `var tt={
   fur:(v='kitchen')=>VIEWS[v].furniture(),
   item:(k,v)=>tt.fur(v).extra.children.find(o=>o.userData[k]===true),
@@ -208,7 +266,7 @@ const PAGE_KIT = `var tt={
   box:(ps,axes='xyz')=>[...axes].flatMap(a=>[Math.min(...ps.map(q=>q[a+'0'])),Math.max(...ps.map(q=>q[a+'1']))]),
   mm:v=>Math.round(v*1000),
   doors:(gs,v)=>{gs=Array.isArray(gs)?gs:[gs];return tt.fur(v).doors.filter(x=>gs.includes(x.g.parent));},
-};`;
+};tt.joints=${joints};`;
 
 /* ---------- run a page's inline scripts in one context, like a browser does ---------- */
 function runPage(html, { hash = '', storage = new Map(), parentWin = {}, reduce = false } = {}) {

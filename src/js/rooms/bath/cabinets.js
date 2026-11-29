@@ -35,10 +35,10 @@ function computeParts(p){
   /* each cabinet has its own layout. The tall cabinet's (LayT) 2 and 3: a section between the riser box and it, the cladding only over the box;
      1: no section, a side against the tall cabinet's left one (fs, as deep as the run), the cladding over the box and the filler up to it
      (no room for the side when the tall cabinet stands at the box: the cladding up to its door, nothing to go into). The cladding ends at
-     xc, its end into the side there; at least Cw wide, it starts no further out than the shallowest of the installation box, the upper
-     cabinet and the niche under it: they hide the rest */
+     xc, its end into the side there. It starts the same in every layout: Cw left of the riser box's face, behind the installation box, the
+     upper cabinet and the niche under it — or further out than the shallowest of them, they hide the rest */
   const xs=p.Rx, os=p.LayT>=2&&xa-xs>2*T+40, fs=!os&&xa-T>=xs, xc=os?xs:fs?xa-T:xa-G/2;
-  const xc0=Math.max(p.Gw,Math.min(xc-p.Cw,p.Di,p.Du,p.LayU===2?p.Du:p.Dm));
+  const xc0=Math.max(p.Gw,Math.min(xs-p.Cw,p.Di,p.Du,p.LayU===2?p.Du:p.Dm));
   /* one carcass (no LDSP sheet is floor to ceiling high, so each run is two, one on the other, split at the installation's top):
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
      behind — two ribs or an LDSP back (back); the shelves 20 mm short of the front edge (behind a door) or flush with it (flush);

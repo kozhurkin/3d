@@ -292,7 +292,7 @@ check('санузел: зазоры до потолка и до боковых �
   const p = runPage(PAGES.app, { storage, parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s), set = (k, v) => { const e = bq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
   // the cabinets' top, the tall cabinet's right side, the cladding's left edge, the niche's and the upper cabinet's end; what is against the
-  // back wall and the left wall (their least z and x). The cladding starts behind the installation box (200 deep): the gap is not its
+  // back wall and the left wall (their least z and x). The cladding starts 50 behind the installation box (200 deep): the gap is not its
   const at = () => p.run(() => { const f = tt.fur('bath'), ps = f.current.parts;
     return { H: f.P.H, top: Math.max(...ps.map((q) => q.y1)), right: Math.max(...ps.filter((q) => /пенала/.test(q.name)).map((q) => q.x1)),
       clad: Math.min(...ps.filter((q) => /^Облицовка короба/.test(q.name)).map((q) => q.x0)),
@@ -300,9 +300,9 @@ check('санузел: зазоры до потолка и до боковых �
       left: Math.min(...ps.filter((q) => /верхнего шкафа/.test(q.name)).map((q) => q.x0)) }; });
   assert.deepStrictEqual(['Gc', 'Gw'].map((k) => ['min', 'max'].map((a) => bq(`[data-p="${k}"]`).getAttribute(a))), [['0', '10'], ['0', '10']]);
   // the ceiling 2600, the niche 1250 × 1100: no gaps to start with, then 5
-  assert.deepStrictEqual(at(), { H: 2600, top: 2600, right: 1250, clad: 200, end: 1100, back: 0, left: 0 });
+  assert.deepStrictEqual(at(), { H: 2600, top: 2600, right: 1250, clad: 150, end: 1100, back: 0, left: 0 });
   set('Gc', 5); set('Gw', 5);
-  assert.deepStrictEqual(at(), { H: 2595, top: 2595, right: 1245, clad: 200, end: 1095, back: 0, left: 0 });
+  assert.deepStrictEqual(at(), { H: 2595, top: 2595, right: 1245, clad: 150, end: 1095, back: 0, left: 0 });
   assert.deepStrictEqual(['#b-H', '#b-Hc'].map((s) => bq(s).textContent), ['2600 мм', '2595 мм']);
   /* the dimension chains over the cabinets (bath mm): along the back wall — the riser box, the filler (or the section), the tall cabinet; along
      the left wall — the riser box, to the run's front, the upper cabinet: the cabinets as they are, the gaps left out of the chain */
@@ -311,12 +311,12 @@ check('санузел: зазоры до потолка и до боковых �
     return [on('z'), on('x')]; });
   assert.deepStrictEqual(chains(), [['250', '195', '800'], ['250', '50', '795']]);
   set('Gc', 10); set('Gw', 0);
-  assert.deepStrictEqual(at(), { H: 2590, top: 2590, right: 1250, clad: 200, end: 1100, back: 0, left: 0 });
+  assert.deepStrictEqual(at(), { H: 2590, top: 2590, right: 1250, clad: 150, end: 1100, back: 0, left: 0 });
   assert.deepStrictEqual(chains(), [['250', '200', '800'], ['250', '50', '800']], 'the filler and the upper cabinet grow back');
   assert.strictEqual(bq('#b-Hc').textContent, '2590 мм');
   set('Gc', 30); set('Gw', -2);
   assert.deepStrictEqual(p.run(() => [tt.fur('bath').P.Gc, tt.fur('bath').P.Gw]), [10, 0], 'within 0…10');
-  // the section at the riser box: the cladding over the box only, at least 100 wide (it starts at 150 then)
+  // the section at the riser box: the cladding over the box only, starting where it did
   set('Gw', 8); bq('[data-for="LayT"][data-lay="2"]').click();
   assert.deepStrictEqual([at().right, at().clad], [1242, 150]);
   // saved: the gaps, not the height
@@ -502,12 +502,13 @@ check('санузел: пенал, вариант 1 — боковина у пе
   const r = () => p.run(() => { const ps = tt.fur('bath').current.parts, box = (re) => ps.filter((q) => re.test(q.name)).map((q) => [q.mat, q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.u]);
     return { side: box(/^Боковина облицовки/), clad: box(/^Облицовка короба/), plinth: box(/^Цоколь пенала и короба/) }; });
   /* the side against the tall cabinet's left one (450), as deep as the run (300), two pieces split at the installation's top, on the feet;
-     the cladding from behind the installation box (200 deep) up to it, the lower one down to the feet's height; both with the cladding */
+     the cladding up to it from where it starts in 2 and 3 (100 left of the riser box: 50 behind the installation box), the lower one down
+     to the feet's height; both with the cladding */
   assert.deepStrictEqual(r(), {
     side: [['carcass', 434, 450, 10, 1200, 0, 300, 'clad'], ['carcass', 434, 450, 1200, 2600, 0, 300, 'clad']],
-    clad: [['front', 200, 434, 10, 1199, 284, 300, 'clad'], ['front', 200, 434, 1201, 2599, 284, 300, 'clad']],
+    clad: [['front', 150, 434, 10, 1199, 284, 300, 'clad'], ['front', 150, 434, 1201, 2599, 284, 300, 'clad']],
     plinth: [['front', 450, 1249, 10, 89, 284, 300, 'tallB']] });
-  // the shallowest of the installation box, the upper cabinet, the niche sets where it starts; at least 100 wide
+  // or from the shallowest of the installation box, the upper cabinet, the niche, when it is shallower
   set('Di', 120); assert.deepStrictEqual(r().clad.map((q) => q[1]), [120, 120]);
   // a wider tall cabinet (960: from 290): the side 274…290, the cladding up to it
   set('Wc', 960); assert.deepStrictEqual([r().side.map((q) => q.slice(1, 3)), r().clad.map((q) => q.slice(1, 3))], [[[274, 290], [274, 290]], [[120, 274], [120, 274]]]);

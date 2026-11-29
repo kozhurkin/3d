@@ -20,6 +20,8 @@ const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,PAIR_IN=100,LONG_IN=100,LONG_STEP=400
    the confirmats (50 and 70 in) and clear of the strip's cams. A bolt's head inside the carcass keeps FOOT_WALL (3 mm) off the bottom, the
    shelves and the top against the side: one that would come nearer goes up or down to the nearest place clear of them (whole mm) */
 const STRIP_D=100,STRIP_IN=100,STRIP_Z=60;
+// layouts 2 and 3: the section by the riser box no narrower than SEC_MIN (clamp takes it off the tall cabinet's width)
+const SEC_MIN=150;
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
   const [parts,put]=partList(),W=p.W,H=p.H,RB=60,FL=FEET;   // FL: the floor-standing carcasses sit on the feet; RB: the ribs' height
@@ -48,7 +50,7 @@ function computeParts(p){
      (fs; no room for it when the tall cabinet stands at the box: nothing to go into).
      The cladding ends at xc. It starts the same in every layout: Cw left of the riser box's face, behind the installation box, the
      upper cabinet and the niche under it — or further out than the shallowest of them, they hide the rest */
-  const xs=p.Rx, os=p.LayT>=2&&xa-xs>2*T+40, fs=!os&&xa-T>=xs, xc=os?xs:xa-G/2;
+  const xs=p.Rx, os=p.LayT>=2&&xa-xs>=SEC_MIN, fs=!os&&xa-T>=xs, xc=os?xs:xa-G/2;
   const xc0=Math.max(p.Gw,Math.min(xs-p.Cw,p.Di,p.Du,p.LayU===2?p.Du:p.Dm));
   /* one carcass (no LDSP sheet is floor to ceiling high, so each run is two, one on the other, split at the installation's top):
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
@@ -193,7 +195,7 @@ function computeParts(p){
 
 const O=()=>ROOMS.find(r=>r.id==='bath').origin;   // the bathroom's (0,0) on the plan, mm
 function clamp(w){
-  P.Wc=Math.min(w.Wc,P.W-P.Gw-P.Rx);
+  P.Wc=Math.min(w.Wc,P.W-P.Gw-P.Rx-(P.LayT>=2?SEC_MIN:0));   // the section (2, 3) no narrower than SEC_MIN
   P.Gap=Math.min(w.Gap,Math.max(0,P.H-P.Hi-200));
 }
 // sizes that belong to the walls come from the plan; the tall cabinet and the gap over the installation have to fit;

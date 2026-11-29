@@ -151,6 +151,20 @@ check('санузел: компоновка 2 — ниши нет, верхни�
   assert.deepStrictEqual(p.run(() => (f => [f.current.yb, f.current.parts.length])(tt.fur('bath'))), [1500, 42]);
 });
 
+check('санузел: секция у короба не уже 150 мм — пенал сужается, в варианте 1 снова прежний', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s), wc = bq('[data-p="Wc"]');
+  const lay = (t) => bq(`[data-for="LayT"][data-lay="${t}"]`).click();
+  const r = () => p.run(() => (f => [f.P.Wc, tt.box(f.current.parts.filter((q) => /секции у короба/.test(q.name)), 'x')])(tt.fur('bath')));
+  // layout 1, the tall cabinet up to the riser box: the niche past it 1000 (1250 − 250)
+  wc.value = '1400'; wc.dispatch('input'); assert.strictEqual(p.run(() => tt.fur('bath').P.Wc), 1000);
+  // layouts 2 and 3: the section 150, the tall cabinet the rest (its slider follows); back in 1 it is as chosen
+  [2, 3].forEach((t) => { lay(t); assert.deepStrictEqual([...r(), wc.value], [850, [250, 400], 850], `layout ${t}`); });
+  lay(1); assert.deepStrictEqual([p.run(() => tt.fur('bath').P.Wc), wc.value], [1000, 1000]);
+  // a narrower tall cabinet leaves the section wider
+  lay(2); wc.value = '700'; wc.dispatch('input'); assert.deepStrictEqual(r(), [700, [250, 550]]);
+});
+
 check('санузел: пенал, вариант 3 — верхний корпус секции у короба за дверцей, у нижнего своя крышка', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const n0 = p.run(() => tt.fur('bath').doors.length);

@@ -58,7 +58,8 @@ const panel=document.querySelector('[data-panel="bath"]'),bq=s=>panel.querySelec
 // each cabinet's layout (data-for: its key in P): the upper one on the installation with inset doors, no niche (LayU);
 // a section between the riser box and the tall cabinet (LayT): open (2), its upper carcass behind a door (3)
 const lays=[...panel.querySelectorAll('[data-lay]')];
-lays.forEach(b=>b.addEventListener('click',()=>{P[b.dataset.for]=+b.dataset.lay;k.syncThick();k.build();k.keep();}));
+// (the tall cabinet's width may change with the section: its slider follows)
+lays.forEach(b=>b.addEventListener('click',()=>{P[b.dataset.for]=+b.dataset.lay;k.syncThick();k.build();k.syncIds();k.keep();}));
 // the niche, the ceiling and the riser box (from the plan), the space between the shelves
 function panelText(){
   [['W',P.W],['L',P.L],['H',A.H],['Hc',P.H]].forEach(([n,v])=>{bq('#b-'+n).textContent=v+' мм';});   // (H: the ceiling, Hc: the cabinets)

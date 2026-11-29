@@ -31,8 +31,6 @@ const FEET=10;
 const PL_MAX=120;
 // the right column's shelves: no more than N_MAX; its slider stops there, a value kept from before comes within
 const N_MAX=8;
-// the least wall left between two holes of a board; the step a foot goes in by off a hole
-const WALL=3,FOOT_STEP=8;
 let current=null;
 
 /* ---------- parts (mm) ---------- */
@@ -162,18 +160,11 @@ function computeParts(p){
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   /* feet 8 mm in from the outer faces: at the corners of the right column; under the left one's side by the opening, at its back (by
      the bearing wall) and 32 in from the front. Each in the end of the board standing on it; where its insert would come nearer than
-     WALL to a hole there (the plinth's dowels), it goes in along the board FOOT_STEP at a time ([x, z, the way in, the puck's turn]).
+     FOOT_WALL to a hole there (the plinth's dowels), it goes in along the board FOOT_STEP at a time ([x, z, the way in, the puck's turn]).
      The right column's pucks by the opening are turned a quarter: a flat, not a corner, toward the wall and toward the front;
      those by the right wall are not turned and stand 16 further in from it (24) */
   const Q=Math.PI/2,cnr=(x0,x1,z0,z1)=>[[x0+8,z0+8,1,0,Q],[x1-24,z0+8,-1,0,0],[x0+8,z1-8,1,0,Q],[x1-24,z1-8,-1,0,0]];
-  const feet=[[p.Lw-8,8,0,1,0],[p.Lw-8,Dc+TF-32,0,-1,0],...cnr(rx,xb,0,Dc+TF)].map(([x0,z0,dx,dz,turn])=>{
-    for(let k=0;k<20;k++){
-      const x=x0+dx*k*FOOT_STEP,z=z0+dz*k*FOOT_STEP,q=parts.find(q=>q.y0===FL&&q.x0<x&&x<q.x1&&q.z0<z&&z<q.z1);
-      const h=fittingHoles('foot',[x,FL,z],{n:['y',1]});
-      if(q&&!(q.holes||[]).some(o=>h.some(f=>holesMeet(o,f,WALL)))){(q.holes=q.holes||[]).push(...h);return [x,z,turn];}
-    }
-    return [x0,z0,turn];   // (nowhere: the joints' check finds it bare)
-  });
+  const feet=placeFeet(parts,FL,[[p.Lw-8,8,0,1,0],[p.Lw-8,Dc+TF-32,0,-1,0],...cnr(rx,xb,0,Dc+TF)]);   // (furniture.js)
   return {parts,Dc,Hb,FL,feet};
 }
 

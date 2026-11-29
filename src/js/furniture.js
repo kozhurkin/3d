@@ -259,6 +259,28 @@ const fitter=(T,tf)=>(id,at,o,into)=>{(into.holes=into.holes||[]).push(...fittin
   return fittingHoles(id,at,{h:T/2,...o});};
 // fittings stand at whole mm: n of them spread evenly from a to b, rounded
 const spreadMm=(a,b,n)=>n<2?[Math.round((a+b)/2)]:[...Array(n)].map((_,i)=>a+Math.round(i*(b-a)/(n-1)));
+/* adjustable feet under a cabinet's boards on the floor (FL: their height). Each starts at [x, z] and goes in along its board [dx, dz]
+   FOOT_STEP at a time until its insert (Ø10 × 16 up into the end of the board standing on it) is no nearer than FOOT_WALL to a hole there,
+   its puck keeps off the pucks placed before it (no nearer than across their corners) and, with clear(x0, x1, z0, z1), off the walls
+   (its box; a puck FOOT_FLAT from its middle to a flat). turns: its puck's turn about the vertical, or the turns it may take, the first
+   that fits (0: corners toward ±z, flats toward ±x; π/2: flats toward ±z). Each found gets its insert in that board → [x, z, turn];
+   one found nowhere stays where it started, bare (the joints' check finds it) */
+const FOOT_STEP=8,FOOT_WALL=3,FOOT_FLAT=8,FOOT_R=FOOT_FLAT/Math.cos(Math.PI/6);
+function placeFeet(parts,FL,list,clear){
+  const done=[];
+  return list.map(([x0,z0,dx,dz,turns])=>{
+    for(let k=0;k<20;k++){
+      const x=x0+dx*k*FOOT_STEP,z=z0+dz*k*FOOT_STEP,q=parts.find(q=>q.y0===FL&&q.x0<x&&x<q.x1&&q.z0<z&&z<q.z1);
+      if(!q||done.some(([a,b])=>Math.hypot(a-x,b-z)<2*FOOT_R))continue;
+      const h=fittingHoles('foot',[x,FL,z],{n:['y',1]});
+      if((q.holes||[]).some(o=>h.some(f=>holesMeet(o,f,FOOT_WALL))))continue;
+      const turn=[].concat(turns).find(t=>{const [ex,ez]=t?[FOOT_R,FOOT_FLAT]:[FOOT_FLAT,FOOT_R];return !clear||clear(x-ex,x+ex,z-ez,z+ez);});
+      if(turn===undefined)continue;
+      (q.holes=q.holes||[]).push(...h);done.push([x,z]);return [x,z,turn];
+    }
+    return [x0,z0,[].concat(turns)[0]];
+  });
+}
 // a hole drilled in a board: black, unlit — no light or reflection greys it
 const holeMat=new THREE.MeshBasicMaterial({color:0x000000});
 /* one board of a cabinet as a mesh, its middle at 0 (m): the finish on its faces, the end faces and their lines. seed: its grain
@@ -332,7 +354,7 @@ function buildParts(c,mats,{prev=[],open=false}={}){
   if(c.FL>0)(c.feet||[]).forEach(([x,z,turn])=>{
     /* black plastic hexagonal puck 16 mm across the flats (8 from its middle: a foot 8 in from a face, turned a flat to it, stays within;
        ≈18.5 across the corners), 5 high, on the floor + M6 steel pin screwed into the panel edge */
-    const r=8/Math.cos(Math.PI/6)*MM,puck=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.005,6),mats.feet);
+    const r=FOOT_R*MM,puck=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.005,6),mats.feet);
     puck.position.set(x*MM,.0025,z*MM);puck.rotation.y=turn||0;puck.castShadow=true;model.add(puck);
     const pin=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,c.FL*MM-.005,12),mats.pin);
     pin.position.set(x*MM,.005+(c.FL*MM-.005)/2,z*MM);model.add(pin);});

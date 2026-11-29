@@ -89,9 +89,13 @@ function computeParts(p){
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
   u='tallB';const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);const tSides=[tb.sides[0]];
   const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf);
-  plinth(xa,xb-G/2);   // the cladding goes down to the floor, no plinth under it
-  // the tall cabinet's own plinth: across the front between its sides, under its bottom, the fronts' plinth fixed onto it
+  const fp=plinth(xa,xb-G/2);   // the cladding goes down to the floor, no plinth under it
+  // the tall cabinet's own plinth: across the front between its sides, under its bottom
   plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom,true);
+  /* the fronts' plinth on the sides' front ends: two dowels in each, 32 apart, centred on its height (whole mm; the lower one clear of the
+     front feet's inserts), blind in it — unseen */
+  const yp=FL+Math.round(pl/2)-16;
+  tb.sides.forEach(sd=>sd.holes.push(...[yp,yp+32].flatMap(y=>fit('dowel',[sd.x0+T/2,y,zc],{n:['z',-1],m:['y',1],f:['x',1]},fp))));
   u='tallU';tSides.push(body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh).sides[0]);
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.
   // Layout 2: both open, as deep as the run (flush with the cladding and the doors); the lower one has no top, the upper one's bottom closes it.
@@ -179,10 +183,11 @@ function computeParts(p){
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   /* feet at the corners of each carcass on the floor (the tall cabinet's, the open section's), as the hall's: in its sides' ends (8 from
-     their outer faces), 8 in from its back and front, the pucks a flat toward the back wall and the front — but where its corner would go
+     their outer faces), 8 in from its back and 8 behind its plinth (across its front, T thick), the pucks a flat toward the back wall and the
+     front — but where its corner would go
      into a side wall or the riser box, a flat toward that. Each goes in along its side off the holes there, the pucks before it, the walls
      (furniture.js: placeFeet); the fronts' plinth and the riser cladding have none */
-  const Q=Math.PI/2,ft=(x0,x1,zd)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,8,0,1,[Q,0]],[x,zd-8,0,-1,[Q,0]]]);
+  const Q=Math.PI/2,ft=(x0,x1,zd)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,8,0,1,[Q,0]],[x,zd-T-8,0,-1,[Q,0]]]);
   const clear=(x0,x1,z0,z1)=>x0>=0&&x1<=W&&z0>=0&&!(x0<p.Rx&&z0<p.Rz);   // the niche's walls, the riser box
   const feet=placeFeet(parts,FL,[...ft(xa,xb,zc),...(os?ft(xs,xa,zf):[])],clear);
   return {parts,zf,yb,Hb:p.Hi,FL,feet};

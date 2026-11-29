@@ -234,6 +234,8 @@ const FITTINGS={
   foot:{name:'Опора регулируемая',holes:[{k:'foot',d:10,depth:16}]},   // its insert, in the board's end over it (no mate)
   // a hinge's cup: in the door's inner face, its middle 22.5 in from the hinge-side edge (the hinge's own size: not whole mm); no mate
   hingeCup:{name:'Петля (чашка)',holes:[{k:'cup',d:35,depth:13,from:22.5}]},
+  // a hinge's mounting plate: its screws in the carcass side's inner face (hingePlates); its place there (pad) takes nothing else
+  hingePlate:{name:'Петля (монтажная планка)',holes:[{k:'plate',d:3,depth:8,plate:true}]},
   /* two boards face to face: a connector bolt through both (its point on the joint, n: into the board it is given for, h: half that board);
      its head and its nut (head: across) lie on their far faces — no board may stand against them there */
   connector:{name:'Стяжка межсекционная',holes:[{k:'connector',d:5,through:true,head:10}],mate:[{k:'connector',d:5,through:true}]},
@@ -268,15 +270,32 @@ const fitter=(T,tf)=>(id,at,o,into)=>{(into.holes=into.holes||[]).push(...fittin
 // fittings stand at whole mm: n of them spread evenly from a to b, rounded
 const spreadMm=(a,b,n)=>n<2?[Math.round((a+b)/2)]:[...Array(n)].map((_,i)=>a+Math.round(i*(b-a)/(n-1)));
 /* a door's hinges: two, their cups in its inner face HINGE_IN from its top and bottom (y0, y1). edge: [x, z] — the middle of its thickness
-   on its hinge-side edge; n: into the door from that edge, f: toward its inner face, h: half its thickness */
+   on its hinge-side edge; n: into the door from that edge, f: toward its inner face, h: half its thickness; ys: the hinges' heights when
+   they are not those (hingeYs) */
 const HINGE_IN=100;
+/* a hinge's mounting plate on the carcass side the door hangs on: two screws (Ø3 × 8) PLATE_IN behind the door's inner face (an overlay door's:
+   the side's front edge; an inset one's: TF in from it), 32 apart about the hinge's height. The hinge's place there (pad: the plate and
+   the hinge's arm on it) — PLATE_H high, PLATE_D deep from the door's inner face — takes no board against the side and no bolt's head */
+const PLATE_IN=37,PLATE_H=50,PLATE_D=70;
+/* the hinges' heights on a door from y0 to y1: HINGE_IN from its ends (a quarter of its height on one lower than 4·HINGE_IN: two apart
+   still), each moved (whole mm, the nearest way, its place within the door) until that place keeps FOOT_WALL off the boards against the
+   side there (busy: their [y0, y1]); no such place — where it was */
+const hingeYs=(y0,y1,busy=[])=>{const e=Math.min(HINGE_IN,Math.round((y1-y0)/4));return [y0+e,y1-e].map(y=>{
+  const ok=v=>v-PLATE_H/2>=y0&&v+PLATE_H/2<=y1&&busy.every(([a,b])=>v+PLATE_H/2+FOOT_WALL<=a||v-PLATE_H/2-FOOT_WALL>=b);
+  for(let d=0;d<=y1-y0;d++){if(ok(y+d))return y+d;if(ok(y-d))return y-d;}return y;});};
+/* the plates' holes at the heights ys: at — a point on the side's inner face in the door's inner face's plane; n: into the side from
+   that face, d: from the door into the carcass. Each screw's hole carries its plate's place (pad: a box, flat on the face) */
+function hingePlates(at,ys,{n,d}){const i='xyz'.indexOf(d[0]);
+  return ys.flatMap(y=>{const p=[...at];p[1]=y;const q=holeGo(p,d,PLATE_IN);
+    const pad=[0,1,2].map(j=>j===1?[y-PLATE_H/2,y+PLATE_H/2]:j===i?[p[j],p[j]+d[1]*PLATE_D].sort((a,b)=>a-b):[p[j],p[j]]);
+    return [-16,16].map(u=>Object.assign(fittingHoles('hingePlate',holeGo(q,['y',1],u),{n,m:['y',1],f:d,h:0})[0],{pad}));});}
 /* a shelf behind a door ends SHELF_DOOR short of the door's inner face, so the door shuts clear of it: of an overlay door — the carcass's
    front edge, of an inset one — TF in from the boards' front edge (the door between them) */
 const SHELF_DOOR=10;
 /* a shelf of a carcass without a back panel (its ribs at the wall) goes back to the wall; where its height meets a rib (ribs: their y0, y1),
    it stops in front of it (t: the rib's thickness) → how far off the wall it starts */
 const shelfBack=(y0,y1,ribs,t)=>ribs.some(r=>y0<r.y1&&r.y0<y1)?t:0;
-const hingeCups=([x,z],y0,y1,{n,f,h})=>[y0+HINGE_IN,y1-HINGE_IN].flatMap(y=>fittingHoles('hingeCup',[x,y,z],{n,m:['y',1],f,h}));
+const hingeCups=([x,z],y0,y1,{n,f,h,ys=hingeYs(y0,y1)})=>ys.flatMap(y=>fittingHoles('hingeCup',[x,y,z],{n,m:['y',1],f,h}));
 /* adjustable feet under a cabinet's boards on the floor (FL: their height). Each starts at [x, z] and goes in along its board [dx, dz]
    FOOT_STEP at a time until its insert (Ø10 × 16 up into the end of the board standing on it) is no nearer than FOOT_WALL to a hole there,
    its puck keeps off the pucks placed before it (a puck FOOT_FLAT from its middle to a flat, FOOT_R to a corner). turns: its puck's turn

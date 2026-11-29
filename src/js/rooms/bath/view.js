@@ -85,7 +85,7 @@ const k=roomKit('bath',{
   keepFin:true,keepP:['LayU','LayT'],   // the finish and the layouts stay through a reload
   fromPlan:['W','L','H','Rx','Rz','Lt'],
   ids:['Gc','Gw','Hi','Di','Gap','Du','Nu','Dm','Dt','Wc','Pl','Nh','Nb'],
-  wish:['Wc','Gap'],
+  wish:['Wc','Gap','Nu'],
   slider:{sel:'#bFrameL',key:'L',max:()=>hLen,min:()=>A.bL+A.wt},   // how far from the back wall the left wall shows: from the niche end's far face up to the kitchen wall
   dims:buildDims,
   // the installation and the toilet, the washing machine with the sink, the shower tray, its rack and curtain: with the walls in the bathroom's view

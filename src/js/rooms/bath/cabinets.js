@@ -91,8 +91,7 @@ function computeParts(p){
   const fp=plinth(xa,xb-G/2);   // the cladding goes down to the floor, no plinth under it
   // the tall cabinet's own plinth: across the front between its sides, under its bottom
   plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom);
-  /* the fronts' plinth on the sides' front ends: two dowels in each, 32 apart, centred on its height (whole mm; the lower one clear of the
-     front feet's inserts), blind in it — unseen */
+  // the fronts' plinth on the sides' front ends: two dowels in each, 32 apart, centred on its height (whole mm), blind in it — unseen
   const yp=FL+Math.round(pl/2)-16;
   tb.sides.forEach(sd=>sd.holes.push(...[yp,yp+32].flatMap(y=>fit('dowel',[sd.x0+T/2,y,zc],{n:['z',-1],m:['y',1],f:['x',1]},fp))));
   u='tallU';tSides.push(body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh).sides[0]);
@@ -105,8 +104,8 @@ function computeParts(p){
     const shut=p.LayT===3;
     u='secB';sec.push(body('нижнего корпуса секции у короба',xs,xa,FL,FL+pl,sp,zf,p.Nsb,{back:true,flush:true,lid:shut}));
     // (its plinth 16 thick, flush in front, up to the bottom: on its confirmats into the sides and a dowel up into the bottom, in the middle)
-    const sp0=add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl,zf-T,zf);plinthFix(sp0,[[xs+T,1,sec[0].sides[0]],[xa-T,-1,sec[0].sides[1]]]);
-    sp0.holes.push(...fit('dowel',[mid(sp0.x0,sp0.x1),sp0.y1,zf-T/2],{n:['y',-1],m:['x',1],f:['z',1]},sec[0].bottom));
+    const spl=add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl,zf-T,zf);plinthFix(spl,[[xs+T,1,sec[0].sides[0]],[xa-T,-1,sec[0].sides[1]]]);
+    spl.holes.push(...fit('dowel',[mid(xs,xa),FL+pl,zf-T/2],{n:['y',-1],m:['x',1],f:['z',1]},sec[0].bottom));
     u='secU';sec.push(body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut}));
     if(shut)add('Фасад секции у короба','front',xs+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L',holes:cups([xs+G/2,1],sp+G/2,H-G/2)});
   }
@@ -184,12 +183,11 @@ function computeParts(p){
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   /* feet at the corners of each carcass on the floor (the tall cabinet's, the open section's): in the middle of its sides' ends, FOOT_IN from
      their back and front edges — the tall cabinet's front ones FOOT_FRONT (by its front ends the fronts' plinth's dowels and the plinth's
-     confirmats), the pucks turned along the board (flats to its faces: 16 across them, as the board — under it whole, clear
-     of the walls and the riser box, flat to flat with the neighbouring carcass's). Each goes in along its side off the holes there and the
-     pucks before it (furniture.js: placeFeet); the fronts' plinth and the riser cladding have none */
+     confirmats); the pucks turned along the board: flats to its faces, 16 across them as the board — under it whole (so clear of the walls
+     and the riser box), flat to flat with the neighbouring carcass's. Each goes in along its side off the holes there and the pucks before
+     it (furniture.js: placeFeet); the fronts' plinth and the riser cladding have none */
   const FOOT_IN=24,FOOT_FRONT=32,ft=(x0,x1,zd,fi=FOOT_IN)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,FOOT_IN,0,1,0],[x,zd-fi,0,-1,0]]);
-  const clear=(x0,x1,z0,z1)=>x0>=0&&x1<=W&&z0>=0&&!(x0<p.Rx&&z0<p.Rz);   // the niche's walls, the riser box
-  const feet=placeFeet(parts,FL,[...ft(xa,xb,zc,FOOT_FRONT),...(os?ft(xs,xa,zf):[])],clear);
+  const feet=placeFeet(parts,FL,[...ft(xa,xb,zc,FOOT_FRONT),...(os?ft(xs,xa,zf):[])]);
   return {parts,zf,yb,Hb:p.Hi,FL,feet};
 }
 

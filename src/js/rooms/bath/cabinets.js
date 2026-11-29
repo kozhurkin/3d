@@ -145,9 +145,9 @@ function computeParts(p){
     const on=[...parts.filter(b=>faces.some(([x,k])=>b[k]===x)),...pads].filter(b=>b.y0<y1&&b.y1>y0&&b.z0<z+r&&z-r<b.z1),clear=y=>on.every(b=>y+r<=b.y0||y-r>=b.y1);
     return y=>{for(let d=0;d<=y1-y0;d++){if(clear(y+d))return y+d;if(clear(y-d))return y-d;}return y;};};
   /* the section's carcasses on the tall cabinet's (layouts 2 and 3; layout 2's lower one has no top: it holds on this alone): two connector
-     bolts each, through its right side and the tall cabinet's left one, STRIP_IN from the carcass's bottom and top, STACK_IN in front of
-     the section's back (the hinges' plates are at the front of the tall cabinet's side; in the open section only the heads, at its back) */
-  if(os)sec.forEach((c,i)=>{const sd=c.sides[1],ts=tSides[i],z=T+STACK_IN,near=boltY([[sd.x0,'x1'],[ts.x1,'x0']],z,sd.y0,sd.y1);
+     bolts each, through its right side and the tall cabinet's left one, STRIP_IN from the carcass's bottom and top, in the middle of the
+     depth both sides have (clear of the ends' confirmats, 50 in, and of the hinges' places at the front) */
+  if(os)sec.forEach((c,i)=>{const sd=c.sides[1],ts=tSides[i],z=mid(0,Math.min(sd.z1,ts.z1)),near=boltY([[sd.x0,'x1'],[ts.x1,'x0']],z,sd.y0,sd.y1);
     sd.holes.push(...[sd.y0+STRIP_IN,sd.y1-STRIP_IN].map(near).flatMap(y=>fit('connector',[xa,y,z],{n:['x',-1],m:['y',1],f:['z',1]},ts)));});
   /* the cladding's strip in layout 1, behind it: two, as the carcasses (to the installation's top, from there to the ceiling), each on
      the tall cabinet's side of its level (no feet of its own) */

@@ -432,14 +432,14 @@ check('санузел: верхний корпус на нижнем — меж�
   assert.deepStrictEqual([across(), p.run(() => tt.joints('bath'))], [[], []]);
 });
 
-check('санузел: секция у короба на пенале — по две межсекционные стяжки на корпус сквозь бока, у задней стенки', () => {
+check('санузел: секция у короба на пенале — по две межсекционные стяжки на корпус сквозь бока, посередине глубины', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
   const bolts = () => p.run(() => tt.fur('bath').current.parts.filter((q) => q.holes.some((h) => h.k === 'connector' && h.ax === 'x'))
     .map((q) => [q.name, q.holes.filter((h) => h.k === 'connector' && h.ax === 'x').map((h) => [...h.at, h.s])]));
-  /* the joint at x 450 (the section's right side 434…450, the tall cabinet's left one 450…466), 26 from the wall (10 in front of the
-     section's back, 16); 100 from each carcass's bottom and top, the lowest one up off the bottoms (90…106): its head 3 mm off — 114 */
-  const b = (ys, s) => ys.map((y) => [450, y, 26, s]);
+  /* the joint at x 450 (the section's right side 434…450, the tall cabinet's left one 450…466), in the middle of the depth both have
+     (284: 142); 100 from each carcass's bottom and top, the lowest one up off the bottoms (90…106): its head 3 mm off — 114 */
+  const b = (ys, s) => ys.map((y) => [450, y, 142, s]);
   const both = [['Бок нижнего корпуса пенала', b([114, 1100], 1)], ['Бок верхнего корпуса пенала', b([1300, 2500], 1)],
     ['Бок нижнего корпуса секции у короба', b([114, 1100], -1)], ['Бок верхнего корпуса секции у короба', b([1300, 2500], -1)]];
   [2, 3].forEach((t) => { bq(`[data-for="LayT"][data-lay="${t}"]`).click(); assert.deepStrictEqual(bolts(), both, `layout ${t}`); });

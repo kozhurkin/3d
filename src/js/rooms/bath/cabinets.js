@@ -2,12 +2,13 @@
 /* the fittings (furniture.js: FITTINGS), mm. Every carcass's boards hide their outer faces (the walls, the riser box, the cladding, the
    neighbouring carcass), so the bottom, the top and the shelves go into its sides on confirmats: two in each end, EDGE_IN in from the
    board's front and back edges (one in the middle of an end shorter than EDGE_TWO); so do the bottom and the top into an LDSP back.
+   An LDSP back into the sides the same way, by its ends: EDGE_IN from its bottom and top, a third in the middle of an end BACK_LONG or longer.
    The ribs: a confirmat in the middle of each end and dowels into the bottom or the top RAIL_DOW from their ends (one in the middle of a rib
-   shorter than RAIL_LONG). A back into the sides and the cladding into the section's side by their ends: dowels with cam fittings
-   PAIR_IN from their bottom and top (one centred on a shorter end than 2·PAIR_IN+40), the cams from the side that does not show; the
-   cladding's long ends also a dowel in the middle. A plinth: dowels in its ends PLINTH_IN from its top and bottom (a quarter of its
+   shorter than RAIL_LONG). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam
+   fittings PAIR_IN from its bottom and top (one centred on a shorter end than 2·PAIR_IN+40), the cams from behind it, a dowel in the middle
+   of a long end. A plinth: dowels in its ends PLINTH_IN from its top and bottom (a quarter of its
    height at most), a dowel and a cam fitting from its top into the bottom in the middle, the cam behind it */
-const EDGE_IN=50,EDGE_TWO=140,RAIL_DOW=200,RAIL_LONG=600,PAIR_IN=100,PLINTH_IN=20;
+const EDGE_IN=50,EDGE_TWO=140,BACK_LONG=500,RAIL_DOW=200,RAIL_LONG=600,PAIR_IN=100,PLINTH_IN=20;
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
   const [parts,put]=partList(),W=p.W,H=p.H,RB=60,FL=FEET;   // FL: the floor-standing carcasses sit on the feet; RB: the ribs' height
@@ -16,6 +17,7 @@ function computeParts(p){
   // a fitting of a board's end (its holes in it come back, its mates go into «into»); where along an end the fittings stand (whole mm)
   const fit=fitter(T,()=>TF),mid=(a,b)=>Math.round((a+b)/2);
   const edges=(a,b)=>b-a>=EDGE_TWO?[a+EDGE_IN,b-EDGE_IN]:[mid(a,b)];
+  const backs=(a,b)=>b-a>=BACK_LONG?spreadMm(a+EDGE_IN,b-EDGE_IN,3):edges(a,b);   // along a back's end
   const rails=(a,b)=>b-a>=RAIL_LONG?[a+RAIL_DOW,b-RAIL_DOW]:[mid(a,b)];
   // the pairs (dowel + cam) along an end from a to b: [where the cam is, the way to its dowel]
   const pairs=(a,b)=>b-a>=2*PAIR_IN+40?[[a+PAIR_IN,1],[b-PAIR_IN,-1]]:[[mid(a,b)-16,1]];
@@ -44,10 +46,9 @@ function computeParts(p){
     const bottom=add('Дно '+nm,'carcass',x0+T,x1-T,yd,yd+T,zb,zd);confs(bottom,ends,'x','z',edges(zb,zd));
     const top=lid&&add('Крышка '+nm,'carcass',x0+T,x1-T,y1-T,y1,zb,zd);if(top)confs(top,ends,'x','z',edges(zb,zd));
     if(back){
-      // the back between the sides, the bottom and the top in front of it: it into the sides by its ends, the cams from the wall;
-      // they into it by their back ends
+      // the back between the sides, the bottom and the top in front of it: it into the sides by its ends, they into it by their back ends
       const bk=add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T);
-      bk.holes.push(...ends.flatMap(([x,s,into])=>pairs(yd,y1).flatMap(([y,m])=>fit('dowelCam',[x,y,T/2],{n:['x',s],m:['y',m],f:['z',-1]},into))));
+      bk.holes.push(...ends.flatMap(([x,s,into])=>backs(yd,y1).flatMap(y=>fit('confirmat',[x,y,T/2],{n:['x',s],m:['y',1],f:['z',1]},into))));
       [bottom,top].filter(Boolean).forEach(q=>q.holes.push(...bx.flatMap(x=>fit('confirmat',[x,q.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},bk))));
     }else [[bottom,yd+T,1],[top,y1-T,-1]].forEach(([on,y,s])=>{
       // each rib on the bottom or under the top: into the sides by its ends, into that board on dowels
@@ -112,9 +113,9 @@ function computeParts(p){
     const ends=zEnds(s0,s1);
     const bt=[add('Дно ниши над инсталляцией','carcass',T,dm,p.Hi,p.Hi+T,z0+T,z1-T),add('Крышка ниши над инсталляцией','carcass',T,dm,yb-T,yb,z0+T,z1-T)];
     bt.forEach(q=>confs(q,ends,'z','x',edges(T,dm)));
-    // the back against the wall, between the sides, the bottom and the top in front of it (as a carcass's back, the cams from the wall)
+    // the back against the wall, between the sides, the bottom and the top in front of it (as a carcass's back)
     const bk=add('Задняя стенка ниши над инсталляцией','carcass',0,T,p.Hi,yb,z0+T,z1-T);
-    bk.holes.push(...ends.flatMap(([z,s,into])=>pairs(p.Hi,yb).flatMap(([y,m])=>fit('dowelCam',[T/2,y,z],{n:['z',s],m:['y',m],f:['x',-1]},into))));
+    bk.holes.push(...ends.flatMap(([z,s,into])=>backs(p.Hi,yb).flatMap(y=>fit('confirmat',[T/2,y,z],{n:['z',s],m:['y',1],f:['x',1]},into))));
     bt.forEach(q=>q.holes.push(...edges(z0+T,z1-T).flatMap(z=>fit('confirmat',[T,q.y0+T/2,z],{n:['x',1],m:['z',1],f:['y',1]},bk))));
   }
   u='upper';

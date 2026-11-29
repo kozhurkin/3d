@@ -353,7 +353,7 @@ const joins = (p) => p.run(() => {
   return Object.entries(n).map(([k, o]) => k + ': ' + Object.entries(o).map(([a, b]) => a + ' ' + b).join(', ')).sort();
 });
 
-check('санузел: крепёж корпусов — дно, крышка, полки и рёбра на конфирматах, задние стенки и облицовка на шкантах со стяжками', () => {
+check('санузел: крепёж корпусов — дно, крышка, полки, рёбра и задние стенки на конфирматах, облицовка на шкантах со стяжками', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
   // a carcass with ribs (the tall cabinet's two, the upper cabinet): the bottom, the top, the shelves and the ribs into the sides on
@@ -361,14 +361,15 @@ check('санузел: крепёж корпусов — дно, крышка, �
   const ribbed = (nm, shelves, plinth) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Бок ${nm}: конфирмат 4`,
     `Ребро жёсткости ${nm} → Бок ${nm}: конфирмат 4`, `Ребро жёсткости ${nm} → Дно ${nm}: шкант 2`, `Ребро жёсткости ${nm} → Крышка ${nm}: шкант 2`,
     `Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`, ...(plinth ? [`Цоколь пенала → Бок ${nm}: шкант 4`, `Цоколь пенала → Дно ${nm}: стяжка 1, шкант 1`] : [])];
-  // one with an LDSP back: the back into the sides on two pairs an end, the bottom and the top into it and into the sides on confirmats
+  // one with an LDSP back: the back into the sides on confirmats (three an end: 1110 and 1400 high), the bottom and the top into it and
+  // into the sides on confirmats
   const backed = (nm, top, shelves) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Дно ${nm} → Задняя стенка ${nm}: конфирмат 2`,
     ...(top ? [`Крышка ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Задняя стенка ${nm}: конфирмат 2`] : []),
-    `Задняя стенка ${nm} → Бок ${nm}: стяжка 4, шкант 4`, ...(shelves ? [`Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`] : [])];
+    `Задняя стенка ${nm} → Бок ${nm}: конфирмат 6`, ...(shelves ? [`Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`] : [])];
   const tall = [...ribbed('нижнего корпуса пенала', 2, true), ...ribbed('верхнего корпуса пенала', 3)], upper = ribbed('верхнего шкафа', 2);
-  // the niche: its bottom and top across the left wall, its back against it (two pairs an end: it is 300 high)
+  // the niche: its bottom and top across the left wall, its back against it (two confirmats an end: it is 300 high)
   const niche = ['Дно', 'Крышка'].flatMap((w) => [`${w} ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4`,
-    `${w} ниши над инсталляцией → Задняя стенка ниши над инсталляцией: конфирмат 2`]).concat('Задняя стенка ниши над инсталляцией → Бок ниши над инсталляцией: стяжка 4, шкант 4');
+    `${w} ниши над инсталляцией → Задняя стенка ниши над инсталляцией: конфирмат 2`]).concat('Задняя стенка ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4');
   assert.deepStrictEqual(joins(p), [...tall, ...niche, ...upper].sort());
   // layout 2: the open section — its lower carcass without a top, its plinth on dowels only (1 mm under the bottom); the cladding into
   // the section's left side, on two pairs and a dowel, each piece into the carcass of its level

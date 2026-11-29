@@ -63,10 +63,9 @@ function computeParts(p){
     const bottom=add('Дно '+nm,'carcass',x0+T,x1-T,yd,yd+T,zb,zd);confs(bottom,ends,'x','z',edges(zb,zd));
     const top=lid&&add('Крышка '+nm,'carcass',x0+T,x1-T,y1-T,y1,zb,zd);if(top)confs(top,ends,'x','z',edges(zb,zd));
     const ribs=[];   // (the shelves keep in front of them)
-    let bk=null;
     if(back){
       // the back between the sides, the bottom and the top in front of it: it into the sides by its ends, they into it by their back ends
-      bk=add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T);
+      const bk=add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T);
       bk.holes.push(...ends.flatMap(([x,s,into])=>backs(yd,y1,x1-x0-2*T).flatMap(y=>fit('confirmat',[x,y,T/2],{n:['x',s],m:['y',1],f:['z',1]},into))));
       [bottom,top].filter(Boolean).forEach(q=>q.holes.push(...bx.flatMap(x=>fit('confirmat',[x,q.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},bk))));
     }else [[bottom,yd+T,1],[top,y1-T,-1]].forEach(([on,y,s])=>{
@@ -81,7 +80,7 @@ function computeParts(p){
     const st=(yt-yd)/(n+1),zs=flush?zd:zd-SHELF_DOOR;
     for(let i=1;i<=n;i++){const y=yd+Math.round(i*st),z0=back?T:shelfBack(y,y+T,ribs,T);
       confs(add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,z0,zs),ends,'x','z',edges(z0,zs));}
-    return {sides,bottom,back:bk};
+    return {sides,bottom,top};
   };
   /* a plinth between two sides (ends as in body), from FL to y1, z0…z1 thick T: a confirmat in the middle of each end; on (the bottom over
      it): a dowel and a cam fitting from its top into it, centred, the cam from its back */
@@ -97,14 +96,12 @@ function computeParts(p){
   // the fronts' plinth on the sides' front ends: two dowels in each, 32 apart, centred on its height (whole mm), blind in it — unseen
   const yp=FL+Math.round(pl/2)-16;
   tb.sides.forEach(sd=>sd.holes.push(...[yp,yp+32].flatMap(y=>fit('dowel',[sd.x0+T/2,y,zc],{n:['z',-1],m:['y',1],f:['x',1]},fp))));
-  /* a carcass on another (at the installation's top): each side on a dowel with a cam fitting centred on its end (the confirmats are
-     50 in from the edges; as the plinth's), the screw into the lower side's end, the cam in the upper one 34 over the joint, from its
-     outer face (unseen: the wall, the neighbouring carcass, the cladding); an LDSP back on two dowels, from the lower one's end up,
-     EDGE_IN in from its edges (a quarter of its width when narrower than EDGE_TWO: clear of the bottom's confirmat in its middle) */
-  const stack=(lo,up)=>{const zm=mid(0,Math.min(lo.sides[0].z1,up.sides[0].z1));
-    up.sides.forEach((sd,i)=>sd.holes.push(...fit('dowelCam',[sd.x0+T/2,sp,zm-16],{n:['y',1],m:['z',1],f:['x',i?1:-1],h:T/2},lo.sides[i])));
-    const b=lo.back;if(!b)return;const w=b.x1-b.x0,e=w>=EDGE_TWO?EDGE_IN:Math.round(w/4);
-    b.holes.push(...[b.x0+e,b.x1-e].flatMap(x=>fit('dowel',[x,sp,T/2],{n:['y',-1],m:['x',1],f:['z',1]},up.back)));};
+  /* a carcass on another (at the installation's top): the upper one goes in from the front over the lower one (up to the ceiling: it
+     can't be let down onto anything standing out of the joint), then the lower one's top and its bottom are drawn together on connector
+     bolts through both, from inside: along the width as a long edge's confirmats, across the depth both have as an end's (clear of the
+     ends' confirmats and the ribs; the heads behind the doors). No top under it (the open section): nothing to draw — it holds on the tall cabinet */
+  const stack=(lo,up)=>{const t=lo.top,b=up.bottom;if(!t)return;
+    b.holes.push(...along(b.x0,b.x1).flatMap(x=>edges(b.z0,Math.min(t.z1,b.z1)).flatMap(z=>fit('connector',[x,sp,z],{n:['y',1],m:['x',1],f:['z',1]},t))));};
   u='tallU';const tu=body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);tSides.push(tu.sides[0]);stack(tb,tu);
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.
   // Layout 2: both open, as deep as the run (flush with the cladding and the doors); the lower one has no top, the upper one's bottom closes it.

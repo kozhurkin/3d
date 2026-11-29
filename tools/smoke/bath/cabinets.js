@@ -398,7 +398,7 @@ check('санузел: ниша над инсталляцией — дно и к
   assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
 });
 
-check('санузел: задние стенки в бока — по длинной стороне в 100 мм от концов не чаще 400, по короткой — в 50 от кромок', () => {
+check('санузел: задние стенки — в бока и дно с крышкой в них по длинной стороне в 100 мм от концов не чаще 400, по короткой — в 50', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="2"]').click();
   // each back: its height, its confirmats into one side (the first end) from its bottom
@@ -408,6 +408,10 @@ check('санузел: задние стенки в бока — по длинн
   // the section's (170 wide): their ends are their long sides — 1110 high: three, 1400: four 400 apart; the niche's (768 wide): its short sides
   assert.deepStrictEqual(r, [['нижнего корпуса секции у короба', 1110, [100, 555, 1010]], ['верхнего корпуса секции у короба', 1400, [100, 500, 900, 1300]],
     ['ниши над инсталляцией', 300, [50, 250]]]);
+  // the section wider (the tall cabinet 600: the section 400, 368 inside): its bottom and top into the back on two, 100 from their ends
+  const wc = p.document.querySelector('[data-panel="bath"] [data-p="Wc"]'); wc.value = '600'; wc.dispatch('input');
+  assert.deepStrictEqual(p.run(() => tt.fur('bath').current.parts.filter((q) => /^(Дно|Крышка) .*секции у короба$/.test(q.name)).map((q) =>
+    q.holes.filter((h) => h.k === 'confirmat' && h.ax === 'z').map((h) => Math.round(h.at[0] - q.x0)))), [[100, 268], [100, 268], [100, 268]]);
   assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
 });
 

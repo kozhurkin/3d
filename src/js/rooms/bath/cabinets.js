@@ -1,8 +1,8 @@
 /* ---------- parts (mm) ---------- */
 /* the fittings (furniture.js: FITTINGS), mm. Every carcass's boards hide their outer faces (the walls, the riser box, the cladding, the
    neighbouring carcass), so the bottom, the top and the shelves go into its sides on confirmats: two in each end, EDGE_IN in from the
-   board's front and back edges (one in the middle of an end shorter than EDGE_TWO); so do the bottom and the top into an LDSP back, but
-   one in the middle of a joint shorter than BACK_TWO (the section is narrow).
+   board's front and back edges (one in the middle of an end shorter than EDGE_TWO); the bottom and the top into an LDSP back as a long edge
+   (below; the section is narrow: one in the middle).
    An LDSP back into the sides by its ends: as a board's end (EDGE_IN from its bottom and top) when they are its short sides, as a long edge
    (below) when they are its long ones (the section's backs, 1110 and 1400 high: three and four).
    The ribs: a confirmat in the middle of each end into the sides; the bottom and the top into them on confirmats along their long edge
@@ -10,7 +10,7 @@
    fittings PAIR_IN from its bottom and top (one centred on a shorter end than 2·PAIR_IN+40), the cams from behind it, a dowel in the middle
    of a long end. A plinth: dowels in its ends PLINTH_IN from its top and bottom (a quarter of its height at most), a dowel and a cam
    fitting from its top into the bottom in the middle, the cam behind it (the plinth no lower than PL_MIN for it).
-   A board's long edge into a board (the niche's bottom and top into its back, a carcass's into its ribs): LONG_IN from the ends, evenly
+   A board's long edge into a board (a bottom's and a top's into a back or into the ribs): LONG_IN from the ends, evenly
    no nearer than LONG_STEP apart (a third from 2·LONG_IN+2·LONG_STEP on), one in the middle of a joint shorter than BACK_TWO — clear of
    the end's confirmats in the corners */
 const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,PAIR_IN=100,PLINTH_IN=20,LONG_IN=100,LONG_STEP=400;
@@ -27,7 +27,6 @@ function computeParts(p){
   // a fitting of a board's end (its holes in it come back, its mates go into «into»); where along an end the fittings stand (whole mm)
   const fit=fitter(T,()=>TF),mid=(a,b)=>Math.round((a+b)/2);
   const edges=(a,b)=>b-a>=EDGE_TWO?[a+EDGE_IN,b-EDGE_IN]:[mid(a,b)];
-  const intoBack=(a,b)=>b-a>=BACK_TWO?edges(a,b):[mid(a,b)];   // along the bottom's or the top's joint with a back
   const along=(a,b)=>b-a<BACK_TWO?[mid(a,b)]:spreadMm(a+LONG_IN,b-LONG_IN,Math.max(2,Math.floor((b-a-2*LONG_IN)/LONG_STEP)+1));   // along a long edge
   const backs=(a,b,w)=>b-a>w?along(a,b):edges(a,b);   // along a back's end from a to b (w: the back's width)
   // the pairs (dowel + cam) along an end from a to b: [where the cam is, the way to its dowel]
@@ -57,7 +56,7 @@ function computeParts(p){
   const body=(nm,x0,x1,y0,yd,y1,zd,n,{back=false,flush=false,lid=true}={})=>{
     const zb=back?T:0,yt=lid?y1-T:y1;   // yt: the underside of what closes it from above
     const sides=[add('Бок '+nm,'carcass',x0,x0+T,y0,y1,0,zd),add('Бок '+nm,'carcass',x1-T,x1,y0,y1,0,zd)];
-    const ends=[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]],bx=intoBack(x0+T,x1-T);
+    const ends=[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]],bx=along(x0+T,x1-T);
     const bottom=add('Дно '+nm,'carcass',x0+T,x1-T,yd,yd+T,zb,zd);confs(bottom,ends,'x','z',edges(zb,zd));
     const top=lid&&add('Крышка '+nm,'carcass',x0+T,x1-T,y1-T,y1,zb,zd);if(top)confs(top,ends,'x','z',edges(zb,zd));
     const ribs=[];   // (the shelves keep in front of them)

@@ -700,3 +700,13 @@ check('общие блоки «Цвет стен» и «Свет» сворач�
   // the walls' colour hides in «Раскладка», folded or not
   assert.ok(matches(box('wcBox'), '.lay-off'));
 });
+
+check('санузел и прихожая: отверстия видны и после другой вкладки — материал отверстий свой у комнаты, с её плоскостями отсечения', () => {
+  /* the holes' material was one for every room, and clipToFloor gives a room's materials that room's planes (its rise from the floor):
+     after the hall was built its planes cut the bathroom's holes away (and the other way round). Each room has its own now */
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick(); p.run('showView("bath")'); p.fly();
+  const r = p.run(() => { const hm = (v) => [...new Set(tt.meshes(tt.fur(v).model, (q) => q.holes && q.holes.length)
+    .flatMap((m) => m.children.filter((o) => o.userData.hole).map((o) => o.material)))];
+  const b = hm('bath'), h = hm('hall'); return [b.length, h.length, b[0] === h[0], b[0].clippingPlanes === h[0].clippingPlanes]; });
+  assert.deepStrictEqual(r, [1, 1, false, false]);
+});

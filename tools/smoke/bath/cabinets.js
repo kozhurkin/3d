@@ -93,8 +93,8 @@ check('санузел: размер между полками — один на 
   assert.deepStrictEqual(p.run('(d=>d.children.map(o=>o.material.depthTest===true))(tt.fur("bath").dims)'), [...Array(26).fill(false), ...Array(6).fill(true)]);
   const set = (k, v) => { const s = bq(`[data-p="${k}"]`); s.value = String(v); s.dispatch('input'); };
   // each in the middle of the width and depth its boards share (bath mm): the tall cabinet across x, the upper one (along the left wall) across z
-  const at = p.run('tt.fur("bath").dims.children.slice(26).filter((o,i)=>i%2).map(s=>[s.position.x,s.position.y,s.position.z].map(v=>Math.round(v/MM)))');
-  assert.deepStrictEqual(at, [[850, 645, 140], [850, 1727, 140], [95, 2050, 700]]);
+  const at = p.run(() => tt.fur('bath').dims.children.slice(26).filter((o, i) => i % 2).map((s) => ['x', 'y', 'z'].map((k) => Math.round(s.position[k] / MM))));
+  assert.deepStrictEqual(at, [[850, 645, 145], [850, 1727, 145], [95, 2050, 700]]);
   set('Nb', 0); set('Nu', 0);
   assert.deepStrictEqual(gaps(), ['330'], 'only the section that has shelves');
   set('Nh', 0);
@@ -159,9 +159,9 @@ check('санузел: пенал, вариант 3 — верхний корп�
       loTop: os('Крышка', 'нижнего').map((q) => [q.y0, q.y1, q.z1]), loShelf: os('Полка', 'нижнего').map((q) => q.z1),
       doors: f.doors.length, gaps: f.dims.userData.gaps, clad: of('Облицовка короба, нижняя (фасад, глухой)').map((q) => [q.x0, q.y0]) };
   });
-  // the door flush with the tall cabinet's, 2 mm off its neighbours, hinged at the riser box; the upper carcass behind it, its shelves 20 short
+  // the door flush with the tall cabinet's, 2 mm off its neighbours, hinged at the riser box; the upper carcass behind it, its shelves 10 short
   assert.deepStrictEqual(r.door, [[251, 449, 1201, 2599, 284, 300, 'L']]);
-  assert.deepStrictEqual([r.hiSide, r.hiShelf, r.hiBack], [[284, 284], [264, 264, 264], 1]);
+  assert.deepStrictEqual([r.hiSide, r.hiShelf, r.hiBack], [[284, 284], [274, 274, 274], 1]);
   assert.strictEqual(r.doors, n0 + 1, 'it opens');
   // the lower carcass open as in layout 2, flush in front, with its own top now
   assert.deepStrictEqual([r.loTop, r.loShelf], [[[1184, 1200, 300]], [300, 300]]);
@@ -404,8 +404,8 @@ check('санузел: крепёж пенала — конфирматы в 50 
   assert.deepStrictEqual(holes('Цоколь пенала'), [['dowel', 8, 22, 466, 30, 276, 'x', 1], ['dowel', 8, 22, 466, 70, 276, 'x', 1],
     ['dowel', 8, 22, 1234, 30, 276, 'x', -1], ['dowel', 8, 22, 1234, 70, 276, 'x', -1],
     ['screw', 8, 30, 834, 90, 276, 'y', -1], ['cam', 15, 13, 834, 56, 268, 'z', 1], ['dowel', 8, 22, 866, 90, 276, 'y', -1]]);
-  // the shelves 20 short of the front (16…264): 50 in from both edges
-  assert.deepStrictEqual(holes('Полка нижнего корпуса пенала').map((h) => h[5]), [66, 214, 66, 214]);
+  // the shelves 10 short of the doors (16…274): 50 in from both edges
+  assert.deepStrictEqual(holes('Полка нижнего корпуса пенала').map((h) => h[5]), [66, 224, 66, 224]);
   // the plinth no lower than 50 (the cam): its slider stops there, a value kept from before comes within
   const pl = p.document.querySelector('[data-panel="bath"] [data-p="Pl"]');
   assert.strictEqual(pl.getAttribute('min'), '50');

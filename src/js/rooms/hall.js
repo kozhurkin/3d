@@ -115,9 +115,10 @@ function computeParts(p){
         ...xs.flatMap(x=>fit('dowel',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on))]});});
     return {ends,bottom,top,rails};
   };
-  // a shelf between two boards (ends as confs has them, a fourth: its confirmats this far from its front and back)
-  const shelf=(nm,ends)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,Dc-20,
-    {holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,Dc-20-i].map(z=>[ym+T/2,z])]))});
+  /* a shelf between two boards (ends as confs has them, a fourth: its confirmats this far from its front and back), SHELF_DOOR behind
+     the overlay doors (their inner face at Dc) */
+  const ze=Dc-SHELF_DOOR,shelf=(nm,ends)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,ze,
+    {holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]))});
   if(p.mezzOne){
     add=unit('mezz');
     // the one box as wide as the cabinet: W-2*Gw goes past the bathroom door's casing (CT over the hall's left wall) with nothing to spare at Gw 5

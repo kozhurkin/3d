@@ -48,7 +48,7 @@ function computeParts(p){
   const xc0=Math.max(p.Gw,Math.min(xs-p.Cw,p.Di,p.Du,p.LayU===2?p.Du:p.Dm));
   /* one carcass (no LDSP sheet is floor to ceiling high, so each run is two, one on the other, split at the installation's top):
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
-     behind — two ribs or an LDSP back (back); the shelves 20 mm short of the front edge (behind a door) or flush with it (flush);
+     behind — two ribs or an LDSP back (back); the shelves SHELF_DOOR short of its front edge (an overlay door's inner face) or flush with it (flush);
      lid false: no top, the carcass above closes it (no two boards at the joint where it shows). Its fittings as above; → its sides, its bottom */
   const body=(nm,x0,x1,y0,yd,y1,zd,n,{back=false,flush=false,lid=true}={})=>{
     const zb=back?T:0,yt=lid?y1-T:y1;   // yt: the underside of what closes it from above
@@ -68,7 +68,7 @@ function computeParts(p){
       r.holes.push(...rails(x0+T,x1-T).flatMap(x=>fit('dowel',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on)));
     });
     // the bottom, the shelves and what closes it from above with an even step, the shelves at whole mm (the gaps 1 mm apart at most)
-    const st=(yt-yd)/(n+1),zs=flush?zd:zd-20;
+    const st=(yt-yd)/(n+1),zs=flush?zd:zd-SHELF_DOOR;
     for(let i=1;i<=n;i++){const y=yd+Math.round(i*st);confs(add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,T,zs),ends,'x','z',edges(T,zs));}
     return {sides,bottom};
   };
@@ -155,8 +155,9 @@ function computeParts(p){
       add('Ребро жёсткости верхнего шкафа','carcass',0,T,y0,y0+rb,z0+T,z1-T,{holes:[
         ...ends.flatMap(([z,s2,into])=>fit('confirmat',[T/2,ym,z],{n:['z',s2],m:['y',1],f:['x',1]},into)),
         ...rails(z0+T,z1-T).flatMap(z=>fit('dowel',[T/2,y,z],{n:['y',s],m:['z',1],f:['x',1]},on))]});});
-    const su=(H-yb-T)/(p.Nu+1);   // (as in the carcasses: an even step, whole mm)
-    for(let i=1;i<=p.Nu;i++){const y=yb+Math.round(i*su);confs(add('Полка верхнего шкафа','carcass',T,dc-10,y,y+T,z0+T,z1-T),ends,'z','x',edges(T,dc-10));}
+    // (as in the carcasses: an even step, whole mm); the shelves SHELF_DOOR behind the doors' inner face at dc, overlay or inset
+    const su=(H-yb-T)/(p.Nu+1),ze=dc-SHELF_DOOR;
+    for(let i=1;i<=p.Nu;i++){const y=yb+Math.round(i*su);confs(add('Полка верхнего шкафа','carcass',T,ze,y,y+T,z0+T,z1-T),ends,'z','x',edges(T,ze));}
     const zm=Math.round((z0+z1)/2),[fy0,fy1,za,zb]=L2?[yb+T+G,H-T-G,z0+T+G,z1-T-G]:[yb,H-G/2,z0+G/2,z1-G/2];
     /* its doors face the room across the left wall: each turns on its edge at the side (pivot), on two hinges as the others — their cups
        in its inner face (toward the wall) by that edge */

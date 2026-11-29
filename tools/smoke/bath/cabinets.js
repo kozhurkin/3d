@@ -357,17 +357,16 @@ check('санузел: крепёж корпусов — дно, крышка, �
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
   // a carcass with ribs (the tall cabinet's two, the upper cabinet): the bottom, the top, the shelves and the ribs into the sides on
-  // confirmats, the ribs into the bottom or the top on dowels (the upper cabinet's: on confirmats, rib); the tall cabinet's plinth on dowels
-  // into the sides, on a pair into the bottom
-  const ribbed = (nm, shelves, plinth, rib = 'шкант 2') => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Бок ${nm}: конфирмат 4`,
-    `Ребро жёсткости ${nm} → Бок ${nm}: конфирмат 4`, `Ребро жёсткости ${nm} → Дно ${nm}: ${rib}`, `Ребро жёсткости ${nm} → Крышка ${nm}: ${rib}`,
+  // confirmats, the bottom and the top into the ribs on confirmats too; the tall cabinet's plinth on dowels into the sides, on a pair into the bottom
+  const ribbed = (nm, shelves, plinth) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Бок ${nm}: конфирмат 4`,
+    ...['Бок', 'Дно', 'Крышка'].map((w, i) => `Ребро жёсткости ${nm} → ${w} ${nm}: конфирмат ${i ? 2 : 4}`),
     `Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`, ...(plinth ? [`Цоколь пенала → Бок ${nm}: шкант 4`, `Цоколь пенала → Дно ${nm}: стяжка 1, шкант 1`] : [])];
   // one with an LDSP back: the back into the sides on confirmats (three an end: 1110 and 1400 high), the bottom and the top into the sides
   // on confirmats and into it on one, in the middle (the section is 168 inside: narrow)
   const backed = (nm, top, shelves) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Дно ${nm} → Задняя стенка ${nm}: конфирмат 1`,
     ...(top ? [`Крышка ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Задняя стенка ${nm}: конфирмат 1`] : []),
     `Задняя стенка ${nm} → Бок ${nm}: конфирмат 6`, ...(shelves ? [`Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`] : [])];
-  const tall = [...ribbed('нижнего корпуса пенала', 2, true), ...ribbed('верхнего корпуса пенала', 3)], upper = ribbed('верхнего шкафа', 2, false, 'конфирмат 2');
+  const tall = [...ribbed('нижнего корпуса пенала', 2, true), ...ribbed('верхнего корпуса пенала', 3)], upper = ribbed('верхнего шкафа', 2);
   // the niche: its bottom and top across the left wall, into its back on two (768 long), its back against the wall (two an end: it is 300 high)
   const niche = ['Дно', 'Крышка'].flatMap((w) => [`${w} ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4`,
     `${w} ниши над инсталляцией → Задняя стенка ниши над инсталляцией: конфирмат 2`]).concat('Задняя стенка ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4');
@@ -414,18 +413,18 @@ check('санузел: верхний шкаф — дно и крышка в р�
   assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
 });
 
-check('санузел: крепёж пенала — конфирматы в 50 мм от краёв, шканты рёбер в 200 мм от концов, цоколь на шкантах в 20 мм и на стяжке по центру', () => {
+check('санузел: крепёж пенала — конфирматы в 50 мм от краёв, в рёбра — в 100 от концов, цоколь на шкантах в 20 и на стяжке', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   // the lower carcass: 466…1234 between its sides, 284 deep; the bottom at 90, the rib on it, the plinth under its front edge
   const holes = (n) => p.run((n) => tt.fur('bath').current.parts.find((q) => q.name === n).holes.map((h) => [h.k, h.d, h.depth, ...h.at, h.ax, h.s]), n);
   const c = (x, y, z, s) => ['confirmat', 5, 40, x, y, z, 'x', s];
-  // the bottom: two confirmats in each end, 50 from its back and front edges; then the mates (Ø8 × 13, Ø5 × 13) of the rib's dowels
-  // from above and of the plinth's pair from below
+  // the bottom: two confirmats in each end, 50 from its back and front edges; then its own into the rib (through it, Ø8, from below)
+  // and the mates (Ø5 × 13, Ø8 × 13) of the plinth's pair from below
   assert.deepStrictEqual(holes('Дно нижнего корпуса пенала'), [c(466, 98, 50, 1), c(466, 98, 234, 1), c(1234, 98, 50, -1), c(1234, 98, 234, -1),
-    ['dowel', 8, 13, 666, 106, 8, 'y', -1], ['dowel', 8, 13, 1034, 106, 8, 'y', -1], ['screw', 5, 13, 834, 90, 276, 'y', 1], ['dowel', 8, 13, 866, 90, 276, 'y', 1]]);
-  // the rib on it (60 high, at the back): a confirmat in the middle of each end, dowels into the bottom 200 from its ends (it is 768 long)
+    ['confirmat', 8, 16, 566, 106, 8, 'y', -1], ['confirmat', 8, 16, 1134, 106, 8, 'y', -1], ['screw', 5, 13, 834, 90, 276, 'y', 1], ['dowel', 8, 13, 866, 90, 276, 'y', 1]]);
+  // the rib on it (60 high, at the back): a confirmat in the middle of each end; the bottom's two in its lower edge, 100 from its ends (768 long)
   assert.deepStrictEqual(holes('Ребро жёсткости нижнего корпуса пенала').slice(0, 4), [c(466, 136, 8, 1), c(1234, 136, 8, -1),
-    ['dowel', 8, 22, 666, 106, 8, 'y', 1], ['dowel', 8, 22, 1034, 106, 8, 'y', 1]]);
+    ['confirmat', 5, 40, 566, 106, 8, 'y', 1], ['confirmat', 5, 40, 1134, 106, 8, 'y', 1]]);
   // the plinth (80 high): two dowels in each end, 20 from its top and bottom; from its top a cam fitting and a dowel 32 apart, centred,
   // the cam (Ø15 × 13, 34 down) from behind it
   assert.deepStrictEqual(holes('Цоколь пенала'), [['dowel', 8, 22, 466, 30, 276, 'x', 1], ['dowel', 8, 22, 466, 70, 276, 'x', 1],

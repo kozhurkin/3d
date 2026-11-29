@@ -4,14 +4,15 @@
    board's front and back edges (one in the middle of an end shorter than EDGE_TWO); so do the bottom and the top into an LDSP back, but
    one in the middle of a joint shorter than BACK_TWO (the section is narrow).
    An LDSP back into the sides the same way, by its ends: EDGE_IN from its bottom and top, a third in the middle of an end BACK_LONG or longer.
-   The ribs: a confirmat in the middle of each end and dowels into the bottom or the top RAIL_DOW from their ends (one in the middle of a rib
-   shorter than RAIL_LONG). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam
+   The ribs: a confirmat in the middle of each end into the sides; the bottom and the top into them on confirmats along their long edge
+   (below). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam
    fittings PAIR_IN from its bottom and top (one centred on a shorter end than 2·PAIR_IN+40), the cams from behind it, a dowel in the middle
    of a long end. A plinth: dowels in its ends PLINTH_IN from its top and bottom (a quarter of its height at most), a dowel and a cam
    fitting from its top into the bottom in the middle, the cam behind it (the plinth no lower than PL_MIN for it).
-   A board's long edge into a board (the niche's bottom and top into its back, the upper cabinet's into its ribs): LONG_IN from the ends, evenly no nearer than LONG_STEP
-   apart (a third from 2·LONG_IN+2·LONG_STEP on), one in the middle of a joint shorter than BACK_TWO — clear of the end's confirmats in the corners */
-const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,BACK_LONG=500,RAIL_DOW=200,RAIL_LONG=600,PAIR_IN=100,PLINTH_IN=20,LONG_IN=100,LONG_STEP=400;
+   A board's long edge into a board (the niche's bottom and top into its back, a carcass's into its ribs): LONG_IN from the ends, evenly
+   no nearer than LONG_STEP apart (a third from 2·LONG_IN+2·LONG_STEP on), one in the middle of a joint shorter than BACK_TWO — clear of
+   the end's confirmats in the corners */
+const EDGE_IN=50,EDGE_TWO=140,BACK_TWO=300,BACK_LONG=500,PAIR_IN=100,PLINTH_IN=20,LONG_IN=100,LONG_STEP=400;
 /* layout 1: the cladding's strip behind it, STRIP_D deep with it from the run's front, hangs on the tall cabinet's left side on three
    connector bolts a piece (through both), STRIP_IN from its bottom and top and one between, STRIP_Z in from the side's front edge: between
    the confirmats (50 and 70 in) and clear of the strip's cams. A bolt's head inside the carcass keeps FOOT_WALL (3 mm) off the bottom, the
@@ -28,7 +29,6 @@ function computeParts(p){
   const backs=(a,b)=>b-a>=BACK_LONG?spreadMm(a+EDGE_IN,b-EDGE_IN,3):edges(a,b);   // along a back's end
   const intoBack=(a,b)=>b-a>=BACK_TWO?edges(a,b):[mid(a,b)];   // along the bottom's or the top's joint with a back
   const along=(a,b)=>b-a<BACK_TWO?[mid(a,b)]:spreadMm(a+LONG_IN,b-LONG_IN,Math.max(2,Math.floor((b-a-2*LONG_IN)/LONG_STEP)+1));   // along a long edge
-  const rails=(a,b)=>b-a>=RAIL_LONG?[a+RAIL_DOW,b-RAIL_DOW]:[mid(a,b)];
   // the pairs (dowel + cam) along an end from a to b: [where the cam is, the way to its dowel]
   const pairs=(a,b)=>b-a>=2*PAIR_IN+40?[[a+PAIR_IN,1],[b-PAIR_IN,-1]]:[[mid(a,b)-16,1]];
   /* confirmats in the ends of a board q lying flat between two boards: ends [[where along n, the way into q, the board it goes into]],
@@ -66,10 +66,11 @@ function computeParts(p){
       bk.holes.push(...ends.flatMap(([x,s,into])=>backs(yd,y1).flatMap(y=>fit('confirmat',[x,y,T/2],{n:['x',s],m:['y',1],f:['z',1]},into))));
       [bottom,top].filter(Boolean).forEach(q=>q.holes.push(...bx.flatMap(x=>fit('confirmat',[x,q.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},bk))));
     }else [[bottom,yd+T,1],[top,y1-T,-1]].forEach(([on,y,s])=>{
-      // each rib on the bottom or under the top: into the sides by its ends, into that board on dowels
+      // each rib on the bottom or under the top: into the sides by its ends; that board into it on confirmats along its long edge (the heads
+      // unseen: under the lower bottom the plinth's void, at the split the carcass over or under it, over the upper top the ceiling)
       const y0=s>0?y:y-RB,r=add('Ребро жёсткости '+nm,'carcass',x0+T,x1-T,y0,y0+RB,0,T);ribs.push(r);
       r.holes.push(...ends.flatMap(([x,s2,into])=>fit('confirmat',[x,y0+RB/2,T/2],{n:['x',s2],m:['y',1],f:['z',1]},into)));
-      r.holes.push(...rails(x0+T,x1-T).flatMap(x=>fit('dowel',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on)));
+      r.holes.push(...along(x0+T,x1-T).flatMap(x=>fit('confirmat',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on)));
     });
     /* the bottom, the shelves and what closes it from above with an even step, the shelves at whole mm (the gaps 1 mm apart at most);
        a shelf from the back panel, or from the wall (in front of a rib at its height: shelfBack) */

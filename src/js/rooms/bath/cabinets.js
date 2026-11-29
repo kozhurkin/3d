@@ -97,11 +97,12 @@ function computeParts(p){
   // the fronts' plinth on the sides' front ends: two dowels in each, 32 apart, centred on its height (whole mm), blind in it — unseen
   const yp=FL+Math.round(pl/2)-16;
   tb.sides.forEach(sd=>sd.holes.push(...[yp,yp+32].flatMap(y=>fit('dowel',[sd.x0+T/2,y,zc],{n:['z',-1],m:['y',1],f:['x',1]},fp))));
-  /* a carcass on another (at the installation's top): each side on a dowel in the middle of its end (the confirmats are 50 in from the
-     edges), an LDSP back on two, EDGE_IN in from its edges (a quarter of its width when narrower than EDGE_TWO: clear of the bottom's
-     confirmat in its middle); from the lower one's ends up into the upper one's */
+  /* a carcass on another (at the installation's top): each side on a dowel with a cam fitting centred on its end (the confirmats are
+     50 in from the edges; as the plinth's), the screw into the lower side's end, the cam in the upper one 34 over the joint, from its
+     outer face (unseen: the wall, the neighbouring carcass, the cladding); an LDSP back on two dowels, from the lower one's end up,
+     EDGE_IN in from its edges (a quarter of its width when narrower than EDGE_TWO: clear of the bottom's confirmat in its middle) */
   const stack=(lo,up)=>{const zm=mid(0,Math.min(lo.sides[0].z1,up.sides[0].z1));
-    lo.sides.forEach((sd,i)=>sd.holes.push(...fit('dowel',[sd.x0+T/2,sp,zm],{n:['y',-1],m:['z',1],f:['x',1]},up.sides[i])));
+    up.sides.forEach((sd,i)=>sd.holes.push(...fit('dowelCam',[sd.x0+T/2,sp,zm-16],{n:['y',1],m:['z',1],f:['x',i?1:-1],h:T/2},lo.sides[i])));
     const b=lo.back;if(!b)return;const w=b.x1-b.x0,e=w>=EDGE_TWO?EDGE_IN:Math.round(w/4);
     b.holes.push(...[b.x0+e,b.x1-e].flatMap(x=>fit('dowel',[x,sp,T/2],{n:['y',-1],m:['x',1],f:['z',1]},up.back)));};
   u='tallU';const tu=body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh);tSides.push(tu.sides[0]);stack(tb,tu);

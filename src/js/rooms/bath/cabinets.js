@@ -122,14 +122,22 @@ function computeParts(p){
   }
   // fronts: riser cladding (fixed, two panels, the lower one down to the floor) + 4 doors, split at the same height
   const xm=Math.round((xa+xb)/2);   // (the doors' joint at whole mm)
+  /* connector bolts across the tall cabinet's left side at z, y0…y1: their heads (and nuts) lie on the faces at x (the boards against
+     each from the side k there: 'x0' — right of it, 'x1' — left), FOOT_WALL off those boards. y → the nearest place clear of them (whole mm) */
+  const boltY=(faces,z,y0,y1)=>{const r=FITTINGS.connector.holes[0].head/2+FOOT_WALL;
+    const on=parts.filter(b=>faces.some(([x,k])=>b[k]===x)&&b.y0<y1&&b.y1>y0&&b.z0<z+r&&z-r<b.z1),clear=y=>on.every(b=>y+r<=b.y0||y-r>=b.y1);
+    return y=>{for(let d=0;d<=y1-y0;d++){if(clear(y+d))return y+d;if(clear(y-d))return y-d;}return y;};};
+  /* the section's carcasses on the tall cabinet's (layouts 2 and 3; layout 2's lower one has no top: it holds on this alone): two connector
+     bolts each, through its right side and the tall cabinet's left one, STRIP_IN from the carcass's bottom and top, STACK_IN in front of
+     the section's back (the hinges' plates are at the front of the tall cabinet's side; in the open section only the heads, at its back) */
+  if(os)sec.forEach((c,i)=>{const sd=c.sides[1],ts=tSides[i],z=T+STACK_IN,near=boltY([[sd.x0,'x1'],[ts.x1,'x0']],z,sd.y0,sd.y1);
+    sd.holes.push(...[sd.y0+STRIP_IN,sd.y1-STRIP_IN].map(near).flatMap(y=>fit('connector',[xa,y,z],{n:['x',-1],m:['y',1],f:['z',1]},ts)));});
   /* the cladding's strip in layout 1, behind it: two, as the carcasses (to the installation's top, from there to the ceiling), each on
      the tall cabinet's side of its level (no feet of its own) */
   u='clad';const fside=fs?[[FL,sp,'нижняя'],[sp,H,'верхняя']].map(([y0,y1,nm],i)=>{
     const q=add('Планка облицовки короба, '+nm,'carcass',xa-T,xa,y0,y1,zf-STRIP_D,zc);
-    // (the boards against the tall cabinet's side from inside where the bolts' heads lie, and where a head keeps clear of them)
-    const z=zc-STRIP_Z,r=FITTINGS.connector.holes[0].head/2+FOOT_WALL,ts=tSides[i];
-    const on=parts.filter(b=>b.x0===ts.x1&&b.y0<ts.y1&&b.y1>ts.y0&&b.z0<z+r&&z-r<b.z1),clear=y=>on.every(b=>y+r<=b.y0||y-r>=b.y1);
-    const near=y=>{for(let d=0;d<=y1-y0;d++){if(clear(y+d))return y+d;if(clear(y-d))return y-d;}return y;};
+    // (the heads inside the tall cabinet keep clear of the boards against its side)
+    const z=zc-STRIP_Z,ts=tSides[i],near=boltY([[ts.x1,'x0']],z,y0,y1);
     q.holes.push(...spreadMm(y0+STRIP_IN,y1-STRIP_IN,3).map(near).flatMap(y=>fit('connector',[xa,y,z],{n:['x',-1],m:['y',1],f:['z',1]},ts)));
     return q;}):null;
   // (the cladding with the section's carcass of its level, when there is the section; with its strip when not)

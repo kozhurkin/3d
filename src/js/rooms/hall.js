@@ -134,9 +134,9 @@ function computeParts(p){
        under the false panel's strip (on the left column's side) to the right face: the sides, the partition and the strip stand on it */
     const {ends:[l,r],bottom,top,rails}=topBox('единый корпус',p.Lw,xb,[...railXs(p.Lw,rx),...railXs(rx,xb)],[p.Lw-T,xb]);
     /* the partition, in front of the rails, PART_IN from its front and back: into the bottom on a dowel and a cam fitting (the cams from
-       the left, the bigger section; the dowels 32 toward the edges — turned, as may be: toward the middle the two pairs meet in a shallow
+       the right, the smaller section; the dowels 32 toward the edges — turned, as may be: toward the middle the two pairs meet in a shallow
        cabinet); the top's confirmats into it from above; each rail's through it into its back end, in the rail's middle */
-    const ins=[[T+PART_IN,1],[Dc-PART_IN,-1]],f=['x',-1];
+    const ins=[[T+PART_IN,1],[Dc-PART_IN,-1]],f=['x',1];
     const part=add('Перегородка антресоли','carcass',rx-T/2,rx+T/2,Hb+T,p.H-T,T,Dc,{holes:[
       ...ins.flatMap(([z,m])=>fit('dowelCam',[rx,Hb+T,z],{n:['y',1],m:['z',-m],f},bottom)),
       ...ins.flatMap(([z])=>fit('confirmat',[rx,p.H-T,z],{n:['y',-1],m:['z',1],f},top)),

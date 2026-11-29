@@ -611,7 +611,7 @@ check('прихожая: антресоль — дно, крышка и полк
   const pr = (x, f, cx) => [100, 284].flatMap((z, i) => [['screw', x, 2016, z, 'y1'], ['cam', cx, 2050, z, f], ['dowel', x, 2016, z + (i ? -32 : 32), 'y1']]);
   assert.deepStrictEqual(sides, [pr(78, 'x1', 70), pr(1187, 'x-1', 1195)]);
   /* the partition, 100 from its front and back: into the bottom on a dowel and a cam fitting (the screw up its end, the cam in its
-     left face 34 up, the dowel 32 toward the edge; their mates in the bottom); the top's confirmats down into it (right through the
+     right face 34 up — the smaller section —, the dowel 32 toward the edge; their mates in the bottom); the top's confirmats down into it (right through the
      top); each rail's through it into the partition's back end, in the rail's middle */
   const pt = p.run(() => { const ps = tt.fur('hall').current.parts, f = (re) => ps.find((q) => re.test(q.name));
     const q = f(/^Перегородка антресоли/), b = f(/^Дно антресоли/), t = f(/^Крышка антресоли/), on = (o) => o.at[0] === (q.x0 + q.x1) / 2;
@@ -619,7 +619,7 @@ check('прихожая: антресоль — дно, крышка и полк
       rails: ps.filter((r) => /^Ребро жёсткости антресоли/.test(r.name)).map((r) => [(r.y0 + r.y1) / 2, r.holes.filter((o) => o.ax === 'z')]) }; });
   const [px0, px1, py0, py1, pz0, pz1] = pt.q, x = (px0 + px1) / 2, zs = [[pz0 + 100, 1], [pz1 - 100, -1]];
   const hole = (k, at, ax, s, d, depth, through) => Object.assign({ k, at, ax, s, d, depth }, through ? { through } : {});
-  assert.deepStrictEqual(pt.h, [...zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', 1, 8, 30), hole('cam', [px0, py0 + 34, z], 'x', 1, 15, 13),
+  assert.deepStrictEqual(pt.h, [...zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', 1, 8, 30), hole('cam', [px1, py0 + 34, z], 'x', -1, 15, 13),
     hole('dowel', [x, py0, z - 32 * m], 'y', 1, 8, 22)]),
     ...zs.map(([z]) => hole('confirmat', [x, py1, z], 'y', -1, 5, 40)), ...pt.rails.map(([y]) => hole('confirmat', [x, y, pz0], 'z', 1, 5, 40))]);
   assert.deepStrictEqual(pt.b.filter((o) => o.ax === 'y'), zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', -1, 5, 13), hole('dowel', [x, py0, z - 32 * m], 'y', -1, 8, 13)]));

@@ -26,9 +26,9 @@ const HINGE_IN=100;
 const P={W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
 const FEET=10;
-/* the plinth: no higher than PL_MAX (a cabinet's plinth isn't), no lower than PL_MIN (the cam fixing it to the bottom, 34 from its top,
-   Ø15, keeps 8.5 mm off its lower edge); its slider stops there, a value kept from before comes within */
-const PL_MIN=50,PL_MAX=120;
+/* the plinth: no higher than PL_MAX (a cabinet's plinth isn't), no lower than PL_MIN (furniture.js: the cam fixing it to the bottom);
+   its slider stops there, a value kept from before comes within */
+const PL_MAX=120;
 // the right column's shelves: no more than N_MAX; its slider stops there, a value kept from before comes within
 const N_MAX=8;
 // the least wall left between two holes of a board; the step a foot goes in by off a hole
@@ -41,10 +41,8 @@ function computeParts(p){
   const xa=p.Gw, xb=W-p.Gw;   // the cabinet's outer faces, Gw in from the walls (x is from the left wall)
   // each board belongs to what is made and put up as one piece (u): the columns, the mezzanine boxes («Раскладка»)
   const unit=u=>(...a)=>{const o=put(...a);o.u=u;return o;};
-  // a fitting of a board's end: its holes in the board (returned), its mates in the board «into» (FITTINGS)
-  // (fittings stand at whole mm: n of them spread evenly from a to b, rounded)
-  const spread=(a,b,n)=>[...Array(n)].map((_,i)=>a+Math.round(i*(b-a)/(n-1)));
-  const fit=(id,at,o,into)=>{into.holes.push(...fittingMates(id,at,{...o,thick:into.mat==='front'?TF:T}));return fittingHoles(id,at,{h:T/2,...o});};
+  // a fitting of a board's end: its holes in the board (returned), its mates in the board «into» (furniture.js: fitter, spreadMm)
+  const fit=fitter(T,()=>TF),spread=spreadMm;
   let add=unit('left');
   // left column is a false panel: inner side + fixed front, no outer side, no back. Its side lines the opening's left reveal too:
   // it goes on past the bearing wall's face, Rv into the opening, up to the door frame

@@ -233,6 +233,9 @@ const FITTINGS={
   // a hinge's cup: in the door's inner face, its middle 22.5 in from the hinge-side edge (the hinge's own size: not whole mm); no mate
   hingeCup:{name:'Петля (чашка)',holes:[{k:'cup',d:35,depth:13,from:22.5}]},
 };
+/* a plinth fixed to the bottom over it by a cam fitting from its top is no lower than this: the cam, 34 from its top, Ø15, keeps 8.5 mm
+   off its lower edge (a room's plinth slider stops there) */
+const PL_MIN=50;
 /* the holes (partMesh's p.holes) of fitting id at «at» (mm, room axes). Ways as [axis, ±1]: n — into the board, m — along the end
    toward its middle, f — across the board toward the face it is worked from; h — half the board's thickness */
 const holeGo=(p,[a,s],d)=>p.map((v,j)=>j==='xyz'.indexOf(a)?v+s*d:v);   // the point p moved d along [axis, ±1]
@@ -250,6 +253,12 @@ function fittingMates(id,at,{n,m,thick}){
   if(F.of)return F.of.flatMap(([q,u])=>fittingMates(q,holeGo(at,m,u),{n,m,thick}));
   return (F.mate||[]).map(o=>Object.assign({k:o.k,at,ax:n[0],s:-n[1],d:o.d,depth:o.through?thick:o.depth},o.through?{through:true}:{}));
 }
+/* a fitting of a board's end in a cabinet whose carcass boards are T thick and fronts tf(): its mates go into the board «into» (its thickness
+   by its finish), its holes in the board with the end come back (h: half that board's thickness, T/2 unless given) */
+const fitter=(T,tf)=>(id,at,o,into)=>{(into.holes=into.holes||[]).push(...fittingMates(id,at,{...o,thick:into.mat==='front'?tf():T}));
+  return fittingHoles(id,at,{h:T/2,...o});};
+// fittings stand at whole mm: n of them spread evenly from a to b, rounded
+const spreadMm=(a,b,n)=>n<2?[Math.round((a+b)/2)]:[...Array(n)].map((_,i)=>a+Math.round(i*(b-a)/(n-1)));
 // a hole drilled in a board: black, unlit — no light or reflection greys it
 const holeMat=new THREE.MeshBasicMaterial({color:0x000000});
 /* one board of a cabinet as a mesh, its middle at 0 (m): the finish on its faces, the end faces and their lines. seed: its grain

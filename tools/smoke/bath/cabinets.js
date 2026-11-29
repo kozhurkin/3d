@@ -341,3 +341,80 @@ check('санузел: детали — в целых мм при любых р�
   [['LayT', 2], ['LayT', 3], ['LayU', 2]].forEach(([k, v]) => { bq(`[data-for="${k}"][data-lay="${v}"]`).click();
     assert.deepStrictEqual([odd(), uneven()], [[], []], `${k} ${v}`); });
 });
+
+// what goes into what and on what: «board → the board its fittings go into: fittings» (a dowel with a cam fitting: «стяжка» and «шкант»)
+const joins = (p) => p.run(() => {
+  const ps = tt.fur('bath').current.parts, W = { confirmat: 'конфирмат', screw: 'стяжка', dowel: 'шкант' }, n = {};
+  ps.forEach((q) => q.holes.filter((h) => W[h.k] && h.depth > 13 && !h.through).forEach((h) => {
+    const to = ps.find((r) => r !== q && r.holes.some((o) => o.k === h.k && o.ax === h.ax && o.s === -h.s && o.at.every((v, j) => v === h.at[j])));
+    const key = `${q.name} → ${to ? to.name : '?'}`; n[key] = n[key] || {}; n[key][W[h.k]] = (n[key][W[h.k]] || 0) + 1;
+  }));
+  return Object.entries(n).map(([k, o]) => k + ': ' + Object.entries(o).map(([a, b]) => a + ' ' + b).join(', ')).sort();
+});
+
+check('санузел: крепёж корпусов — дно, крышка, полки и рёбра на конфирматах, задние стенки и облицовка на шкантах со стяжками', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
+  // a carcass with ribs (the tall cabinet's two, the upper cabinet): the bottom, the top, the shelves and the ribs into the sides on
+  // confirmats, the ribs into the bottom or the top on dowels; the tall cabinet's plinth on dowels into the sides, on a pair into the bottom
+  const ribbed = (nm, shelves, plinth) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Бок ${nm}: конфирмат 4`,
+    `Ребро жёсткости ${nm} → Бок ${nm}: конфирмат 4`, `Ребро жёсткости ${nm} → Дно ${nm}: шкант 2`, `Ребро жёсткости ${nm} → Крышка ${nm}: шкант 2`,
+    `Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`, ...(plinth ? [`Цоколь пенала → Бок ${nm}: шкант 4`, `Цоколь пенала → Дно ${nm}: стяжка 1, шкант 1`] : [])];
+  // one with an LDSP back: the back into the sides on two pairs an end, the bottom and the top into it and into the sides on confirmats
+  const backed = (nm, top, shelves) => [`Дно ${nm} → Бок ${nm}: конфирмат 4`, `Дно ${nm} → Задняя стенка ${nm}: конфирмат 2`,
+    ...(top ? [`Крышка ${nm} → Бок ${nm}: конфирмат 4`, `Крышка ${nm} → Задняя стенка ${nm}: конфирмат 2`] : []),
+    `Задняя стенка ${nm} → Бок ${nm}: стяжка 4, шкант 4`, ...(shelves ? [`Полка ${nm} → Бок ${nm}: конфирмат ${4 * shelves}`] : [])];
+  const tall = [...ribbed('нижнего корпуса пенала', 2, true), ...ribbed('верхнего корпуса пенала', 3)], upper = ribbed('верхнего шкафа', 2);
+  // the niche: its bottom and top across the left wall, its back against it (two pairs an end: it is 300 high)
+  const niche = ['Дно', 'Крышка'].flatMap((w) => [`${w} ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4`,
+    `${w} ниши над инсталляцией → Задняя стенка ниши над инсталляцией: конфирмат 2`]).concat('Задняя стенка ниши над инсталляцией → Бок ниши над инсталляцией: стяжка 4, шкант 4');
+  assert.deepStrictEqual(joins(p), [...tall, ...niche, ...upper].sort());
+  // layout 2: the open section — its lower carcass without a top, its plinth on dowels only (1 mm under the bottom); the cladding into
+  // the section's left side, on two pairs and a dowel, each piece into the carcass of its level
+  bq('[data-lay="2"][data-for="LayU"]').click(); bq('[data-lay="2"][data-for="LayT"]').click();
+  const lo = 'нижнего корпуса секции у короба', hi = 'верхнего корпуса секции у короба';
+  const sec = [...backed(lo, false, 2), `Цоколь секции у короба → Бок ${lo}: шкант 4`, ...backed(hi, true, 3)];
+  const clad = [`Облицовка короба, нижняя (фасад, глухой) → Бок ${lo}: стяжка 2, шкант 3`, `Облицовка короба, верхняя (фасад, глухой) → Бок ${hi}: стяжка 2, шкант 3`];
+  assert.deepStrictEqual(joins(p), [...tall, ...sec, ...clad, ...upper].sort());
+  // layout 3: the upper carcass behind its door is no deeper than it — the upper cladding has nothing to go into; the lower one has its top
+  bq('[data-lay="3"][data-for="LayT"]').click();
+  const j = joins(p);
+  assert.deepStrictEqual(j.filter((s) => /^Облицовка/.test(s)), clad.slice(0, 1));
+  assert.ok(j.includes(`Крышка ${lo} → Задняя стенка ${lo}: конфирмат 2`));
+});
+
+check('санузел: крепёж пенала — конфирматы в 50 мм от краёв, шканты рёбер в 200 мм от концов, цоколь на шкантах в 20 мм и на стяжке по центру', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  // the lower carcass: 466…1234 between its sides, 284 deep; the bottom at 90, the rib on it, the plinth under its front edge
+  const holes = (n) => p.run((n) => tt.fur('bath').current.parts.find((q) => q.name === n).holes.map((h) => [h.k, h.d, h.depth, ...h.at, h.ax, h.s]), n);
+  const c = (x, y, z, s) => ['confirmat', 5, 40, x, y, z, 'x', s];
+  // the bottom: two confirmats in each end, 50 from its back and front edges; then the mates (Ø8 × 13, Ø5 × 13) of the rib's dowels
+  // from above and of the plinth's pair from below
+  assert.deepStrictEqual(holes('Дно нижнего корпуса пенала'), [c(466, 98, 50, 1), c(466, 98, 234, 1), c(1234, 98, 50, -1), c(1234, 98, 234, -1),
+    ['dowel', 8, 13, 666, 106, 8, 'y', -1], ['dowel', 8, 13, 1034, 106, 8, 'y', -1], ['screw', 5, 13, 834, 90, 276, 'y', 1], ['dowel', 8, 13, 866, 90, 276, 'y', 1]]);
+  // the rib on it (100 high, at the back): a confirmat in the middle of each end, dowels into the bottom 200 from its ends (it is 768 long)
+  assert.deepStrictEqual(holes('Ребро жёсткости нижнего корпуса пенала').slice(0, 4), [c(466, 156, 8, 1), c(1234, 156, 8, -1),
+    ['dowel', 8, 22, 666, 106, 8, 'y', 1], ['dowel', 8, 22, 1034, 106, 8, 'y', 1]]);
+  // the plinth (80 high): two dowels in each end, 20 from its top and bottom; from its top a cam fitting and a dowel 32 apart, centred,
+  // the cam (Ø15 × 13, 34 down) from behind it
+  assert.deepStrictEqual(holes('Цоколь пенала'), [['dowel', 8, 22, 466, 30, 276, 'x', 1], ['dowel', 8, 22, 466, 70, 276, 'x', 1],
+    ['dowel', 8, 22, 1234, 30, 276, 'x', -1], ['dowel', 8, 22, 1234, 70, 276, 'x', -1],
+    ['screw', 8, 30, 834, 90, 276, 'y', -1], ['cam', 15, 13, 834, 56, 268, 'z', 1], ['dowel', 8, 22, 866, 90, 276, 'y', -1]]);
+  // the shelves 20 short of the front (16…264): 50 in from both edges
+  assert.deepStrictEqual(holes('Полка нижнего корпуса пенала').map((h) => h[5]), [66, 214, 66, 214]);
+  // the plinth no lower than 50 (the cam): its slider stops there, a value kept from before comes within
+  const pl = p.document.querySelector('[data-panel="bath"] [data-p="Pl"]');
+  assert.strictEqual(pl.getAttribute('min'), '50');
+  pl.value = '20'; pl.dispatch('input'); assert.strictEqual(p.run(() => tt.fur('bath').P.Pl), 50);
+});
+
+check('санузел: без крепежа — только фасадный цоколь и облицовка, которой не к чему крепиться (её крепёж не показан)', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
+  // the boards with no holes of their own nor mates (the doors aside: their hinges' cups)
+  const bare = () => p.run(() => [...new Set(tt.fur('bath').current.parts.filter((q) => !q.hinge && !q.pivot && !q.holes.length).map((q) => q.name))]);
+  const plinth = 'Цоколь пенала и короба (заподлицо с фасадами)', clad = (w) => `Облицовка короба, ${w} (фасад, глухой)`;
+  assert.deepStrictEqual(bare(), [plinth, clad('нижняя'), clad('верхняя')]);
+  bq('[data-lay="2"][data-for="LayT"]').click(); assert.deepStrictEqual(bare(), [plinth]);
+  bq('[data-lay="3"][data-for="LayT"]').click(); assert.deepStrictEqual(bare(), [plinth, clad('верхняя')]);
+});

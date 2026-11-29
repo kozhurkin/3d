@@ -584,13 +584,20 @@ check('прихожая: антресоль — дно, крышка и полк
     assert.strictEqual(ends.length, 2, name);
     ends.forEach((e, j) => at(j).forEach((a) => assert.ok(e.h.some((m) => same(m, mx(a, j ? 1 : -1))), `${name} → ${e.name}: [${a}]`)));
     if (kind !== 'Ребро') return null;
-    // a rail: 60 high at the back, on the bottom or under the top; dowels into it from there, their mates in it: two 200 from the ends
-    // of a rail 600 or longer, one in the middle of a shorter one (the one box's: where the two boxes' are)
+    /* a rail: 60 high at the back, on the bottom or under the top; dowels into it from there, their mates in it: two 200 from the ends
+       of a rail 600 or longer, one in the middle of a shorter one (the one box's: where the two boxes' are). The lower rail's with cam
+       fittings: the screw there, the cam in its back face (to the wall) 34 up, the dowel 32 toward its middle */
     const low = y0 === Hb + 16, y = low ? y0 : y1, s = low ? 1 : -1;
     assert.deepStrictEqual([y1 - y0, low || y1 === H - 16], [60, true]);
     const xs = xsOf ? xsOf() : x1 - x0 >= 600 ? [x0 + 200, x1 - 200] : [Math.round((x0 + x1) / 2)];
-    assert.deepStrictEqual(h.filter((o) => o.k === 'dowel'), xs.map((x) => dw([x, y, 8], s, 22)), name);
-    xs.forEach((x) => assert.ok(on.some((m) => same(m, dw([x, y, 8], -s, 13))), `${name}: the dowel's mate at ${x}`));
+    const xd = (x) => (low ? x + (x < (x0 + x1) / 2 ? 32 : -32) : x);
+    assert.deepStrictEqual(h.filter((o) => o.k === 'dowel'), xs.map((x) => dw([xd(x), y, 8], s, 22)), name);
+    xs.forEach((x) => assert.ok(on.some((m) => same(m, dw([xd(x), y, 8], -s, 13))), `${name}: the dowel's mate at ${x}`));
+    if (low) {
+      assert.deepStrictEqual(h.filter((o) => o.k === 'screw' || o.k === 'cam'), xs.flatMap((x) => [{ k: 'screw', at: [x, y, 8], ax: 'y', s: 1, d: 8, depth: 30 },
+        { k: 'cam', at: [x, y + 34, 0], ax: 'z', s: 1, d: 15, depth: 13 }]), name);
+      xs.forEach((x) => assert.ok(on.some((m) => same(m, { k: 'screw', at: [x, y, 8], ax: 'y', s: -1, d: 5, depth: 13 })), `${name}: the screw's mate at ${x}`));
+    } else assert.deepStrictEqual(h.filter((o) => o.k === 'screw' || o.k === 'cam'), [], name);
     return xs;
   }).filter((xs) => xs != null);
   const kinds = (r) => ['Ребро', 'Дно', 'Крышка', 'Полка'].map((k) => r.bs.filter((b) => b.name.startsWith(k)).length);
@@ -616,7 +623,7 @@ check('прихожая: антресоль — дно, крышка и полк
   const pt = p.run(() => { const ps = tt.fur('hall').current.parts, f = (re) => ps.find((q) => re.test(q.name));
     const q = f(/^Перегородка антресоли/), b = f(/^Дно антресоли/), t = f(/^Крышка антресоли/), on = (o) => o.at[0] === (q.x0 + q.x1) / 2;
     return { q: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], h: q.holes.filter((o) => o.ax !== 'x' || o.k === 'cam'), b: b.holes.filter(on), t: t.holes.filter(on),
-      rails: ps.filter((r) => /^Ребро жёсткости антресоли/.test(r.name)).map((r) => [(r.y0 + r.y1) / 2, r.holes.filter((o) => o.ax === 'z')]) }; });
+      rails: ps.filter((r) => /^Ребро жёсткости антресоли/.test(r.name)).map((r) => [(r.y0 + r.y1) / 2, r.holes.filter((o) => o.ax === 'z' && o.k === 'confirmat')]) }; });
   const [px0, px1, py0, py1, pz0, pz1] = pt.q, x = (px0 + px1) / 2, zs = [[pz0 + 100, 1], [pz1 - 100, -1]];
   const hole = (k, at, ax, s, d, depth, through) => Object.assign({ k, at, ax, s, d, depth }, through ? { through } : {});
   assert.deepStrictEqual(pt.h, [...zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', 1, 8, 30), hole('cam', [px1, py0 + 34, z], 'x', -1, 15, 13),

@@ -16,7 +16,8 @@ const T=16, HDF=4, G=2; let TF=16;
    into it, the side's into its front (LEFT_IN) */
 const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
 /* the mezzanine: its back rails how high (RB), their dowels into the bottom or the top RAIL_DOW from their ends when the rail is
-   RAIL_LONG or longer (one in the middle when shorter); the confirmats of its bottom and top into the sides MZ_IN from their front and
+   RAIL_LONG or longer (one in the middle when shorter) — the lower rail's into the bottom with cam fittings: the screw there, the cam
+   in its back face (to the wall), the dowel 32 toward its middle; the confirmats of its bottom and top into the sides MZ_IN from their front and
    back, of its shelves SHELF_IN; one box: the right section's shelf on dowels MZ_PART from its front and back at both ends — the left
    one's confirmats go in through the partition from the right (the right shelf's own would have to go in from behind the left one), these
    keep off them; it goes in before the right side, which closes over its dowels. The partition's fittings into the bottom and the top
@@ -118,7 +119,8 @@ function computeParts(p){
     // each rail: its end on the board under or over it (y), the way into the rail from there
     const rails=[[Hb+T,1,bottom],[p.H-T,-1,top]].map(([y,s,on])=>{const y0=s>0?y:y-RB;
       return add('Ребро жёсткости антресоли — '+nm,'carcass',x0+T,x1-T,y0,y0+RB,0,T,{holes:[...confs(ends,[[y0+RB/2,T/2]]),
-        ...xs.flatMap(x=>fit('dowel',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on))]});});
+        ...xs.flatMap(x=>s>0?fit('dowelCam',[x,y,T/2],{n:['y',1],m:['x',x<(x0+x1)/2?1:-1],f:['z',-1],h:T/2},on)
+          :fit('dowel',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on))]});});
     return {ends,bottom,top,rails};
   };
   /* a shelf between two boards (ends as confs has them, a fourth: its fittings this far from its front and back; id: confirmats or

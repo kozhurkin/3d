@@ -625,24 +625,20 @@ check('прихожая: левая стойка — три ребра на шк
   // the side lines the opening's reveal too: from the door frame (Rv into the opening) to the front, on the feet; no board of its own
   assert.deepStrictEqual(p.run(() => tt.box(tt.fur('hall').current.parts.filter((q) => /^Бок левой/.test(q.name)), 'xzy')), [xs, Lw, -100, Dc, FL, Hb]);
   assert.ok(!p.run(() => tt.fur('hall').current.parts.some((q) => q.name === 'Обрамление откоса левое')));
-  /* between the wall (5 mm off it) and the side, the whole depth: at the bottom (on the feet), in the middle, at the top; the middle one
-     in front of the back post (by the bearing wall, from the bottom rib to the top one, as wide as they are) */
-  const z0 = [0, T, 0];
+  /* between the wall (5 mm off it) and the side: at the bottom (on the feet), in the middle, at the top — all one length, in front of the
+     back post (by the bearing wall, the side's height, as wide as they are) */
   assert.deepStrictEqual(r.ribs.map((q) => [q.name, q.box]),
-    ['нижнее', 'среднее', 'верхнее'].map((n, i) => ['Ребро левой фальш-панели — ' + n, [5, xs, ys[i], ys[i] + T, z0[i], Dc]]));
-  assert.deepStrictEqual(r.post.box, [5, xs, FL + T, Hb - T, 0, T]);
+    ['нижнее', 'среднее', 'верхнее'].map((n, i) => ['Ребро левой фальш-панели — ' + n, [5, xs, ys[i], ys[i] + T, T, Dc]]));
+  assert.deepStrictEqual(r.post.box, [5, xs, FL, Hb, 0, T]);
   // Ø8 × 22 in the rib, 100 from its ends; Ø8 × 13 in the side (from its inner face) and in the front (from its back)
   const d = (at, ax, s, depth) => ({ k: 'dowel', at, ax, s, d: 8, depth });
   const cf = (at, ax, s) => ({ k: 'confirmat', at, ax, s, d: 5, depth: 40 }), thru = (at, ax, s) => ({ k: 'confirmat', at, ax, s, d: 8, depth: T, through: true });
-  const y0 = FL + T, y1 = Hb - T, ym = ys[1] + T / 2;
-  r.ribs.forEach((q, i) => assert.deepStrictEqual(q.holes, [d([xs, ys[i] + T / 2, z0[i] + 100], 'x', -1, 22), d([xs, ys[i] + T / 2, Dc - 100], 'x', -1, 22),
-    d([xm, ys[i] + T / 2, Dc], 'z', -1, 22),
-    // the confirmats: through the bottom rib from below and the top one from above into the post's ends; through the post into the middle one's end
-    ...[[thru([xm, y0, T / 2], 'y', -1)], [cf([xm, ym, T], 'z', 1)], [thru([xm, y1, T / 2], 'y', 1)]][i]], q.name));
-  // the post: four dowels into the side, 100 from its ends and two evenly between; the confirmats (Ø5 × 40) in its ends, through it (Ø8) the middle rib's
-  const py = [0, 1, 2, 3].map((i) => y0 + 100 + Math.round(i * (y1 - y0 - 200) / 3));
-  assert.deepStrictEqual(r.post.holes, [...py.map((y, i) => d([xs, y, T / 2], 'x', -1, 22)), cf([xm, y0, T / 2], 'y', 1), cf([xm, y1, T / 2], 'y', -1),
-    thru([xm, ym, T], 'z', -1)]);
+  r.ribs.forEach((q, i) => assert.deepStrictEqual(q.holes, [d([xs, ys[i] + T / 2, T + 100], 'x', -1, 22), d([xs, ys[i] + T / 2, Dc - 100], 'x', -1, 22),
+    // and the confirmat through the post into its back end (Ø5 × 40)
+    d([xm, ys[i] + T / 2, Dc], 'z', -1, 22), cf([xm, ys[i] + T / 2, T], 'z', 1)], q.name));
+  // the post: four dowels into the side, 100 from its ends and two evenly between; through it (Ø8) the ribs' confirmats
+  const py = [0, 1, 2, 3].map((i) => FL + 100 + Math.round(i * (Hb - FL - 200) / 3));
+  assert.deepStrictEqual(r.post.holes, [...py.map((y, i) => d([xs, y, T / 2], 'x', -1, 22)), ...ys.map((y) => thru([xm, y + T / 2, T], 'z', -1))]);
   /* the side into the front by its front end: four dowels with cam fittings, 100 from its bottom and top and two evenly between —
      the screw (Ø8 × 30) in the end, 34 from it the cam (Ø15 × 13) from inside the panel, 32 toward the side's middle the dowel;
      their mates in the front: Ø5 × 13 and Ø8 × 13 */
@@ -653,7 +649,7 @@ check('прихожая: левая стойка — три ребра на шк
     d([xc, y + mi(i), Dc], 'z', 1, 13)]));
   // the ribs' mates, the post's; then the feet's inserts (Ø10 × 16 from below): 24 in from the bearing wall and from the side's front end
   assert.deepStrictEqual(r.side.slice(-2), [[Lw - 8, FL, 24], [Lw - 8, FL, Dc - 24]].map((at) => ({ k: 'foot', at, ax: 'y', s: 1, d: 10, depth: 16 })));
-  assert.deepStrictEqual(r.side.slice(12, -2), [...ys.flatMap((y, i) => [z0[i] + 100, Dc - 100].map((z) => d([xs, y + T / 2, z], 'x', 1, 13))),
+  assert.deepStrictEqual(r.side.slice(12, -2), [...ys.flatMap((y) => [T + 100, Dc - 100].map((z) => d([xs, y + T / 2, z], 'x', 1, 13))),
     ...py.map((y) => d([xs, y, T / 2], 'x', 1, 13))]);
   assert.deepStrictEqual(r.front.slice(8), ys.map((y) => d([xm, y + T / 2, Dc], 'z', 1, 13)));
   assert.deepStrictEqual(r.meshes, [24, 11, 4, 4, 4, 7]);

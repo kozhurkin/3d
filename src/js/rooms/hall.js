@@ -47,19 +47,18 @@ function computeParts(p){
   /* the side into the front by its front end: four dowels with cam fittings, LEFT_IN from its bottom and top and two evenly between,
      the cams from inside the panel (unseen), the dowels 32 toward the middle of the side */
   sideL.holes.push(...spread(FL+LEFT_IN,Hb-LEFT_IN,4).flatMap((y,i)=>fit('dowelCam',[p.Lw-T/2,y,Dc],{n:['z',-1],m:['y',i<2?1:-1],f:['x',-1]},frontL)));
-  /* three ribs between the wall and the side: at the bottom, in the middle (in front of the back post: shorter by it) and at the top, on
-     dowels — two in the long edge into the side, LEFT_IN from its ends, one in the middle of the short one into the front */
+  /* three ribs between the back post and the side, one length (the post goes the side's height behind them): at the bottom, in the middle
+     and at the top, on dowels — two in the long edge into the side, LEFT_IN from its ends, one in the middle of the short one into the front */
   const xm=Math.round((xa+p.Lw-T)/2),yr=Math.round((FL+Hb-T)/2);
-  const ribs=[['нижнее',FL,0],['среднее',yr,T],['верхнее',Hb-T,0]].map(([nm,y,z0])=>add('Ребро левой фальш-панели — '+nm,'carcass',
-    xa,p.Lw-T,y,y+T,z0,Dc,{holes:[...[[z0+LEFT_IN,1],[Dc-LEFT_IN,-1]].flatMap(([z,i])=>fit('dowel',[p.Lw-T,y+T/2,z],{n:['x',-1],m:['z',i],f:['y',1]},sideL)),
+  const ribs=[['нижнее',FL],['среднее',yr],['верхнее',Hb-T]].map(([nm,y])=>add('Ребро левой фальш-панели — '+nm,'carcass',
+    xa,p.Lw-T,y,y+T,T,Dc,{holes:[...[[T+LEFT_IN,1],[Dc-LEFT_IN,-1]].flatMap(([z,i])=>fit('dowel',[p.Lw-T,y+T/2,z],{n:['x',-1],m:['z',i],f:['y',1]},sideL)),
       ...fit('dowel',[xm,y+T/2,Dc],{n:['z',-1],m:['x',1],f:['y',1]},frontL)]}));
-  /* the back post by the bearing wall, between the bottom and the top rib, as wide as they are: into the side on four dowels, LEFT_IN
-     from its ends and two evenly between; a confirmat in the middle of each joint with the ribs — through the bottom and the top one
-     into its ends, through it into the middle one's end */
-  const y0=FL+T,y1=Hb-T,post=add('Задняя стойка левой фальш-панели','carcass',xa,p.Lw-T,y0,y1,0,T,{holes:[]});
-  post.holes.push(...spread(y0+LEFT_IN,y1-LEFT_IN,4).flatMap((y,i)=>fit('dowel',[p.Lw-T,y,T/2],{n:['x',-1],m:['y',i<2?1:-1],f:['z',1]},sideL)),
-    ...[[y0,1,ribs[0]],[y1,-1,ribs[2]]].flatMap(([y,s,r])=>fit('confirmat',[xm,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},r)));
-  ribs[1].holes.push(...fit('confirmat',[xm,yr+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},post));
+  /* the back post by the bearing wall, the side's height (on the feet up to the column's top), as wide as the ribs: into the side on four
+     dowels, LEFT_IN from its ends and two evenly between; through it into each rib's back end a confirmat in the middle (its head on the
+     post's back, against the wall) */
+  const post=add('Задняя стойка левой фальш-панели','carcass',xa,p.Lw-T,FL,Hb,0,T,{holes:[]});
+  post.holes.push(...spread(FL+LEFT_IN,Hb-LEFT_IN,4).flatMap((y,i)=>fit('dowel',[p.Lw-T,y,T/2],{n:['x',-1],m:['y',i<2?1:-1],f:['z',1]},sideL)));
+  ribs.forEach(r=>r.holes.push(...fit('confirmat',[xm,r.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},post)));
   /* right column: open toward the opening, its back to the right wall. Its two sides — by the bearing wall and the front one (in
      the fronts' finish, blind) — lap over the ends of the back panel alike, the back panel stands between them; so do the bottom,
      the shelves, the top and the plinth (ends: where those boards meet the sides, and the way into the board from there) */

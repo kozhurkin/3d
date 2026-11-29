@@ -37,11 +37,9 @@ check('санузел: шкафы, инсталляция и унитаз соб
   assert.strictEqual(b().P.Wc, 1000); assert.strictEqual(wc.value, 1000);
   // the niche over the installation has no switch of its own: only the upper cabinet's layout 2 takes it away; feet under the tall cabinet
   assert.ok(r.parts.includes('Бок ниши над инсталляцией')); assert.strictEqual(bq('#b-tMid'), null);
-  // the feet are on from the start: four, in the tall cabinet's sides (1000 wide now), 32 in from its front and back edges (none under the cladding); off — none
-  const feet = bq('#b-tFeet'); assert.strictEqual(feet.checked, true);
+  // the feet, always (no switch): four, in the tall cabinet's sides (1000 wide now), 32 in from its front and back edges (none under the cladding)
+  assert.strictEqual(bq('#b-tFeet'), null);
   assert.deepStrictEqual(p.run(() => tt.fur('bath').current.feet), [[258, 32], [258, 252], [1242, 32], [1242, 252]]);
-  feet.checked = false; feet.dispatch('change');
-  r = b(); assert.deepStrictEqual([r.P.Feet, r.feet], [false, 0]);
   // the carcass 16, always: no switch for it (the fronts' thickness has one)
   assert.deepStrictEqual([bq('[data-for="T"]'), !!bq('[data-for="TF"]'), 'T' in b().P], [null, true, false]);
 });
@@ -193,21 +191,13 @@ check('санузел: у каждого шкафа своя компоновк�
   assert.deepStrictEqual(lay(open()), [1, 1, 1500, true, false]);
 });
 
-check('санузел: ножки под пеналом — включены с самого начала, выбор остаётся после перезагрузки', () => {
-  const storage = new Map();
-  const open = () => { const p = runPage(PAGES.app, { storage, parentWin: { appView: 'bath' } }); p.tick(); return p; };
-  const feet = (p) => p.document.querySelector('#b-tFeet');
-  const got = (p) => [feet(p).checked, ...p.run(() => (f => [f.P.Feet, f.current.FL, f.current.feet.length])(tt.fur('bath')))];
-  let p = open();
-  assert.deepStrictEqual(got(p), [true, true, 10, 4]);
+check('санузел: ножки под пеналом — всегда, 10 мм', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  assert.deepStrictEqual(p.run(() => (f => ['Feet' in f.P, f.current.FL, f.current.feet.length])(tt.fur('bath'))), [false, 10, 4]);
   // each one a black hexagonal puck 16 across the flats, 5 high, on the floor, and its pin up to the side
   assert.deepStrictEqual(p.run(() => tt.fur('bath').model.children.filter((o) => o.geometry && o.geometry.kind === 'THREE.CylinderGeometry')
     .map((o) => (([r, , h, n]) => [tt.mm(2 * r * (n === 6 ? Math.cos(Math.PI / 6) : 1)), tt.mm(h), n])(o.geometry.args))), Array(4).fill([[16, 5, 6], [6, 5, 12]]).flat(),
     'the puck: 16 across the flats, 5 high, six sides; the pin: Ø6, round');
-  feet(p).checked = false; feet(p).dispatch('change');
-  assert.deepStrictEqual(got(open()), [false, false, 0, 4], 'kept off, without «Сохранить»');
-  p = open(); feet(p).checked = true; feet(p).dispatch('change');
-  assert.deepStrictEqual(got(open()), [true, true, 10, 4], 'and on again');
 });
 
 check('санузел: выбранный цвет остаётся после перезагрузки, «Вернуть исходные» возвращает исходный', () => {
@@ -350,6 +340,4 @@ check('санузел: детали — в целых мм при любых р�
   tries.forEach(([k, v]) => { set(k, v); assert.deepStrictEqual([odd(), uneven()], [[], []], `${k} ${v}`); });
   [['LayT', 2], ['LayT', 3], ['LayU', 2]].forEach(([k, v]) => { bq(`[data-for="${k}"][data-lay="${v}"]`).click();
     assert.deepStrictEqual([odd(), uneven()], [[], []], `${k} ${v}`); });
-  const feet = bq('#b-tFeet'); feet.checked = false; feet.dispatch('change');
-  assert.deepStrictEqual([odd(), uneven()], [[], []], 'no feet');
 });

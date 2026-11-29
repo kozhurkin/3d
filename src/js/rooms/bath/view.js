@@ -53,9 +53,8 @@ function setCam(v){
   shortWay();
 }
 
-/* ---------- panel: what the bathroom has (each cabinet's layout, feet under the tall cabinet) and its texts ---------- */
+/* ---------- panel: what the bathroom has (each cabinet's layout) and its texts ---------- */
 const panel=document.querySelector('[data-panel="bath"]'),bq=s=>panel.querySelector(s);
-bq('#b-tFeet').addEventListener('change',e=>{P.Feet=e.target.checked;k.build();k.keep();});
 // each cabinet's layout (data-for: its key in P): the upper one on the installation with inset doors, no niche (LayU);
 // a section between the riser box and the tall cabinet (LayT): open (2), its upper carcass behind a door (3)
 const lays=[...panel.querySelectorAll('[data-lay]')];
@@ -65,7 +64,7 @@ function panelText(){
   [['W',P.W],['L',P.L],['H',A.H],['Hc',P.H]].forEach(([n,v])=>{bq('#b-'+n).textContent=v+' мм';});   // (H: the ceiling, Hc: the cabinets)
   bq('#b-R').textContent=`${P.Rx} × ${P.Rz} мм`;
   bq('#bSub').textContent=`ниша ${P.W} × ${P.L} мм · потолок ${A.H} мм · `+k.finDesc();
-  const fl=P.Feet?10:0,L2=P.LayU===2,yb=L2?P.Hi:P.Hi+P.Gap;
+  const fl=FEET,L2=P.LayU===2,yb=L2?P.Hi:P.Hi+P.Gap;
   /* the free height between neighbouring boards of a carcass (its bottom, shelves and top: from the top of one to the underside of the
      next) as they stand: whole mm, 1 apart at most */
   const gap=(n,nm)=>{const bs=current.parts.filter(q=>['Дно','Полка','Крышка'].some(w=>q.name===w+' '+nm)).sort((a,b)=>a.y0-b.y0);
@@ -82,7 +81,7 @@ function panelText(){
 
 const k=roomKit('bath',{
   P,FIN,mats,px:'b',panel,origin:O,fromModel,setCam,panelText,
-  keepFin:true,keepP:['LayU','LayT','Feet'],   // the finish, the layouts and the feet stay through a reload
+  keepFin:true,keepP:['LayU','LayT'],   // the finish and the layouts stay through a reload
   fromPlan:['W','L','H','Rx','Rz','Lt'],
   ids:['Gc','Gw','Hi','Di','Gap','Du','Nu','Dm','Dt','Wc','Pl','Nh','Nb'],
   wish:['Wc','Gap'],
@@ -92,8 +91,7 @@ const k=roomKit('bath',{
   extra:{name:'sani',items:[buildInstallation,buildWash,buildTray,buildShowerRack,buildCurtain]},
   // its footprint: the installation box, the toilet (as buildInstallation has them) and the washing machine besides the tall cabinet
   foot:()=>{const zf=current.zf,cz=zf+P.Lt/2;return [[0,P.Di,zf,zf+P.Lt],[P.Di,P.Di+WC.L,cz-WC.W/2,cz+WC.W/2,true],washRect()];},
-  syncFlags:()=>{bq('#b-tFeet').checked=!!P.Feet;
-    lays.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lay===(P[b.dataset.for]||1)));},
+  syncFlags:()=>{lays.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lay===(P[b.dataset.for]||1)));},
   view:{
     // the niche: the back wall up to the outer face of the partition next to the tall cabinet, the left wall up to L from the back wall
     frame:L=>{const [ox,oz]=O();return [ox-A.bear,ox+A.bNiche+A.wt,oz-A.bear,oz+L];},

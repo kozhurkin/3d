@@ -1,7 +1,7 @@
 /* ---------- parts (mm) ---------- */
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
-  const [parts,put]=partList(),W=p.W,H=p.H,RB=100,FL=p.Feet?10:0;   // FL: the tall cabinet sits on 10 mm feet
+  const [parts,put]=partList(),W=p.W,H=p.H,RB=100,FL=FEET;   // FL: the floor-standing carcasses sit on the feet
   // each board belongs to what is made and put up as one piece (u: «Раскладка»), the one set last
   let u='';const add=(...a)=>{const o=put(...a);o.u=u;return o;};
   const zf=Math.max(p.Dt,p.Rz+TF), zc=zf-TF;   // front plane of the back run (tall cabinet + riser cladding)
@@ -85,7 +85,7 @@ function computeParts(p){
     add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,zm+G/2,zb,{pivot:{x:p.Du,z:zb,s:-1}});
   }
   // every board that reaches the floor is lifted onto the feet
-  if(FL)parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
+  parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   // feet in the sides of each carcass on the floor (the tall cabinet's, the open section's), 32 in from the carcass's front and back edges;
   // the fronts' plinth and the riser cladding have none
   const ft=(x0,x1,zd)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,32],[x,zd-32]]);

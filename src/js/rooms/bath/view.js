@@ -75,7 +75,7 @@ function panelText(){
   bq('#b-gapH').textContent=`Высота дверей ${P.H-P.Hi} мм · `+gap(P.Nh,'верхнего корпуса пенала');
   // the upper cabinet on the installation: no niche, its depth and the gap over the installation are off
   ['Dm','Gap'].forEach(j=>{bq('#b-'+j).disabled=L2;bq('#b-f'+j).style.opacity=L2?.45:1;});
-  bq('#b-gapM').textContent=L2?'Ниши нет: шкаф стоит на инсталляции':`Высота ниши ${P.Gap} мм · внутри ${Math.max(0,P.Gap-2*T)} мм`;
+  bq('#b-gapM').textContent=L2?'Ниши нет: шкаф стоит на инсталляции':`Высота внутри ${Math.max(0,P.Gap-2*T)} мм`;
   bq('#b-gapM').style.opacity=L2?.45:1;
   bq('#b-gapU').textContent=`Высота шкафа ${P.H-yb} мм · `+gap(P.Nu,'верхнего шкафа');
 }

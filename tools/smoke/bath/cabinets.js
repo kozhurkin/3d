@@ -28,7 +28,7 @@ check('санузел: шкафы, инсталляция и унитаз соб
   assert.strictEqual(bq('[data-p-out="Hi"]').textContent, '1200 мм');
   assert.deepStrictEqual(['#b-W', '#b-L', '#b-H', '#b-R'].map((s) => bq(s).textContent), ['1250 мм', '1100 мм', '2600 мм', '250 × 250 мм']);
   assert.strictEqual(bq('#b-gapB').textContent, 'Высота дверей 1110 мм · между полками 348–349 мм');
-  assert.strictEqual(bq('#b-gapM').textContent, 'Высота ниши 300 мм · внутри 268 мм');
+  assert.strictEqual(bq('#b-gapM').textContent, 'Высота внутри 268 мм');
   // a higher installation: the box and the bowl's flush plate go up with it
   const hi = bq('[data-p="Hi"]'); hi.value = '1300'; hi.dispatch('input');
   r = b(); assert.deepStrictEqual([r.P.Hi, round(r.sani[0], 3)], [1300, 0.65]);

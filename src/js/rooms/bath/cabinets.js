@@ -65,10 +65,11 @@ function computeParts(p){
   /* one carcass (no LDSP sheet is floor to ceiling high, so each run is two, one on the other, split at the installation's top):
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
      behind — two ribs or an LDSP back (back); the shelves SHELF_DOOR short of its front edge (an overlay door's inner face) or flush with it (flush);
-     lid false: no top, the carcass above closes it (no two boards at the joint where it shows). Its fittings as above; → its sides, its bottom */
-  const body=(nm,x0,x1,y0,yd,y1,zd,n,{back=false,flush=false,lid=true}={})=>{
+     lid false: no top, the carcass above closes it (no two boards at the joint where it shows); zl: its left side that deep (the rest zd).
+     Its fittings as above; → its sides, its bottom, its top, its back */
+  const body=(nm,x0,x1,y0,yd,y1,zd,n,{back=false,flush=false,lid=true,zl=zd}={})=>{
     const zb=back?T:0,yt=lid?y1-T:y1;   // yt: the underside of what closes it from above
-    const sides=[add('Бок '+nm,'carcass',x0,x0+T,y0,y1,0,zd),add('Бок '+nm,'carcass',x1-T,x1,y0,y1,0,zd)];
+    const sides=[add('Бок '+nm,'carcass',x0,x0+T,y0,y1,0,zl),add('Бок '+nm,'carcass',x1-T,x1,y0,y1,0,zd)];
     const ends=[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]],bx=along(x0+T,x1-T);
     const bottom=add('Дно '+nm,'carcass',x0+T,x1-T,yd,yd+T,zb,zd);confs(bottom,ends,'x','z',edges(zb,zd));
     const top=lid&&add('Крышка '+nm,'carcass',x0+T,x1-T,y1-T,y1,zb,zd);if(top)confs(top,ends,'x','z',edges(zb,zd));
@@ -117,7 +118,8 @@ function computeParts(p){
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.
   // Layout 2: both open, as deep as the run (flush with the cladding and the doors); the lower one has no top, the upper one's bottom closes it.
   // Layout 3: the upper one behind a door as the tall cabinet's (hinged at the riser box, opening away from the tall cabinet),
-  // so the lower one has its own top (the upper one's bottom is behind the door)
+  // so the lower one has its own top (the upper one's bottom is behind the door); its left side as deep as the run (the upper cladding goes
+  // into it as the lower one into the lower carcass's), the door inset by it (its hinges' plates on that side, PLATE_IN behind the door)
   const sec=[];   // the section's carcasses (their sides take the cladding)
   if(os){
     const shut=p.LayT===3;
@@ -125,9 +127,9 @@ function computeParts(p){
     // (its plinth 16 thick, flush in front, up to the bottom: on its confirmats into the sides and a dowel up into the bottom, in the middle)
     const spl=add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl,zf-T,zf);plinthFix(spl,[[xs+T,1,sec[0].sides[0]],[xa-T,-1,sec[0].sides[1]]]);
     spl.holes.push(...fit('dowel',[mid(xs,xa),FL+pl,zf-T/2],{n:['y',-1],m:['x',1],f:['z',1]},sec[0].bottom));
-    u='secU';sec.push(body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut}));stack(...sec);
+    u='secU';sec.push(body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut,zl:zf}));stack(...sec);
     if(shut){const sd=sec[1].sides[0],ys=hang(sd,[sd.x1,'x0'],['x',-1],['z',zc],['z',-1],sp+G/2,H-G/2);
-      add('Фасад секции у короба','front',xs+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L',holes:cups([xs+G/2,1],sp+G/2,H-G/2,ys)});}
+      add('Фасад секции у короба','front',xs+T+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L',holes:cups([xs+T+G/2,1],sp+G/2,H-G/2,ys)});}
   }
   // fronts: riser cladding (fixed, two panels, the lower one down to the floor) + 4 doors, split at the same height
   const xm=Math.round((xa+xb)/2);   // (the doors' joint at whole mm)

@@ -52,9 +52,9 @@ check('санузел: пенал из двух корпусов — нижни�
     const one = (c) => ['Бок', 'Дно', 'Крышка', 'Ребро жёсткости', 'Полка'].map((w) => of(`${w} ${c} корпуса пенала`).map((q) => [q.y0, q.y1]));
     return { lo: one('нижнего'), hi: one('верхнего'), divider: f.current.parts.some((q) => /разделитель/.test(q.name)) };
   });
-  // the lower one on the feet (10) and the plinth (80) up to 1200, the upper one from there to the ceiling; each with its own bottom, top and ribs, no divider
-  assert.deepStrictEqual(r.lo.slice(0, 4), [[[10, 1200], [10, 1200]], [[90, 106]], [[1184, 1200]], [[106, 206], [1084, 1184]]]);
-  assert.deepStrictEqual(r.hi.slice(0, 4), [[[1200, 2600], [1200, 2600]], [[1200, 1216]], [[2584, 2600]], [[1216, 1316], [2484, 2584]]]);
+  // the lower one on the feet (10) and the plinth (80) up to 1200, the upper one from there to the ceiling; each with its own bottom, top and ribs (60), no divider
+  assert.deepStrictEqual(r.lo.slice(0, 4), [[[10, 1200], [10, 1200]], [[90, 106]], [[1184, 1200]], [[106, 166], [1124, 1184]]]);
+  assert.deepStrictEqual(r.hi.slice(0, 4), [[[1200, 2600], [1200, 2600]], [[1200, 1216]], [[2584, 2600]], [[1216, 1276], [2524, 2584]]]);
   assert.deepStrictEqual([r.lo[4].length, r.hi[4].length, r.divider], [2, 3, false], 'the shelves below and above, as the panel has them');
 });
 
@@ -393,8 +393,8 @@ check('санузел: крепёж пенала — конфирматы в 50 
   // from above and of the plinth's pair from below
   assert.deepStrictEqual(holes('Дно нижнего корпуса пенала'), [c(466, 98, 50, 1), c(466, 98, 234, 1), c(1234, 98, 50, -1), c(1234, 98, 234, -1),
     ['dowel', 8, 13, 666, 106, 8, 'y', -1], ['dowel', 8, 13, 1034, 106, 8, 'y', -1], ['screw', 5, 13, 834, 90, 276, 'y', 1], ['dowel', 8, 13, 866, 90, 276, 'y', 1]]);
-  // the rib on it (100 high, at the back): a confirmat in the middle of each end, dowels into the bottom 200 from its ends (it is 768 long)
-  assert.deepStrictEqual(holes('Ребро жёсткости нижнего корпуса пенала').slice(0, 4), [c(466, 156, 8, 1), c(1234, 156, 8, -1),
+  // the rib on it (60 high, at the back): a confirmat in the middle of each end, dowels into the bottom 200 from its ends (it is 768 long)
+  assert.deepStrictEqual(holes('Ребро жёсткости нижнего корпуса пенала').slice(0, 4), [c(466, 136, 8, 1), c(1234, 136, 8, -1),
     ['dowel', 8, 22, 666, 106, 8, 'y', 1], ['dowel', 8, 22, 1034, 106, 8, 'y', 1]]);
   // the plinth (80 high): two dowels in each end, 20 from its top and bottom; from its top a cam fitting and a dowel 32 apart, centred,
   // the cam (Ø15 × 13, 34 down) from behind it

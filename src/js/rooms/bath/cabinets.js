@@ -10,7 +10,7 @@
 const EDGE_IN=50,EDGE_TWO=140,RAIL_DOW=200,RAIL_LONG=600,PAIR_IN=100,PLINTH_IN=20;
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
-  const [parts,put]=partList(),W=p.W,H=p.H,RB=100,FL=FEET;   // FL: the floor-standing carcasses sit on the feet
+  const [parts,put]=partList(),W=p.W,H=p.H,RB=60,FL=FEET;   // FL: the floor-standing carcasses sit on the feet; RB: the ribs' height
   // each board belongs to what is made and put up as one piece (u: «Раскладка»), the one set last; each has its holes
   let u='';const add=(...a)=>{const o=put(...a);o.u=u;o.holes=o.holes||[];return o;};
   // a fitting of a board's end (its holes in it come back, its mates go into «into»); where along an end the fittings stand (whole mm)

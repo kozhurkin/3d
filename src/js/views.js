@@ -16,10 +16,15 @@ function saveView(id=view){writeJSON(viewKey(id),VS[id]);}
 
 /* shared settings: light and wall colour */
 const SKEY='apt-shared-v1';
-const S={wc:'white',light:{...LIGHT0},edge:true,fly:true};   // edge: the walls' and doors' outlines; fly: the animated flight between tabs
-{ const s=readJSON(SKEY);if(s){if(WALLC[s.wc])S.wc=s.wc;S.light={...LIGHT0,...(s.light||{})};if(s.edge===false)S.edge=false;if(s.fly===false)S.fly=false;} }
+// edge: the walls' and doors' outlines; fly: the animated flight between tabs; open: the blocks «Цвет стен» (wc) and «Свет» (light) unfolded
+const S={wc:'white',light:{...LIGHT0},edge:true,fly:true,open:{wc:true,light:true}};
+{ const s=readJSON(SKEY);if(s){if(WALLC[s.wc])S.wc=s.wc;S.light={...LIGHT0,...(s.light||{})};if(s.edge===false)S.edge=false;if(s.fly===false)S.fly=false;
+  S.open={...S.open,...(s.open||{})};} }
 const saveShared=()=>writeJSON(SKEY,S);
 const sharedEl=document.getElementById('shared');
+// «Цвет стен» and «Свет» fold as the rooms' «Размеры и секции», the same in every tab
+[['wcBox','wc'],['lightBox','light']].forEach(([id,k])=>{const el=document.getElementById(id);el.open=S.open[k]!==false;
+  el.addEventListener('toggle',()=>{if(S.open[k]!==el.open){S.open[k]=el.open;saveShared();}});});
 // wall colour swatches
 const wcs=document.getElementById('wcs');
 wcs.innerHTML=Object.entries(WALLC).map(([k,w])=>`<button class="wc" data-wc="${k}" aria-pressed="false"><i style="background:${w.p||w.c}"></i>${w.n}</button>`).join('');

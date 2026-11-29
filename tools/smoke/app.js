@@ -59,7 +59,7 @@ check('приложение: настройки вида и общие наст�
   const az = p.document.getElementById('Laz'); az.value = '12'; az.dispatch('input');
   p.tick();
   assert.deepStrictEqual(JSON.parse(storage.get('apt-view-plan-v1')), { Wm: 'row', Wh: 100, dm: 'open', furn: false, fcut: false, dims: true, names: true, floors: true });
-  assert.deepStrictEqual(JSON.parse(storage.get('apt-shared-v1')), { wc: 'greige', light: { az: 12, el: 45, i: 100, a: 100 }, edge: true, fly: true });
+  assert.deepStrictEqual(JSON.parse(storage.get('apt-shared-v1')), { wc: 'greige', light: { az: 12, el: 45, i: 100, a: 100 }, edge: true, fly: true, open: { wc: true, light: true } });
   assert.ok(![...storage.keys()].some((k) => k.startsWith('apt-plan-view')), 'no old plan keys written');
   // reopened: everything comes back
   p = runPage(PAGES.app, { hash: '#plan', storage }); p.tick();
@@ -683,4 +683,20 @@ check('комнаты: «Размеры и секции» и «Цвет и де�
     p = open(v);
     assert.deepStrictEqual([box('sizes').open, box('decor').open], [true, false], v + ': folded after a reload');
   });
+});
+
+check('общие блоки «Цвет стен» и «Свет» сворачиваются, одинаково во всех вкладках, и это остаётся после перезагрузки', () => {
+  const storage = new Map();
+  const open = (v) => { const p = runPage(PAGES.app, { storage, parentWin: { appView: v } }); p.tick(); return p; };
+  let p = open('plan');
+  const box = (id) => p.document.getElementById(id);
+  assert.deepStrictEqual([box('wcBox').open, box('lightBox').open], [true, true], 'open at first');
+  box('lightBox').open = false; box('lightBox').dispatch('toggle');
+  assert.deepStrictEqual(JSON.parse(storage.get('apt-shared-v1')).open, { wc: true, light: false });
+  p.run(() => showView('bath')); p.tick();
+  assert.strictEqual(box('lightBox').open, false, 'the same block in the bathroom');
+  p = open('hall');
+  assert.deepStrictEqual([box('wcBox').open, box('lightBox').open], [true, false], 'after a reload');
+  // the walls' colour hides in «Раскладка», folded or not
+  assert.ok(matches(box('wcBox'), '.lay-off'));
 });

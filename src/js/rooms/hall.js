@@ -155,13 +155,13 @@ function computeParts(p){
   door('Фасад антресоли правый',rx+G/2,xb,'R');
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
-  /* feet: under the left column's side by the opening, 8 in from its outer face, at its back (by the bearing wall) and 32 in from the
-     front; under the right column's two sides (along x: by the bearing wall and the front one), in the middle of their ends, FOOT_IN from
-     their ends (by the opening and by the right wall). The pucks along the board (flats to its faces: 16 across them — under a carcass side
+  /* feet: in the middle of the boards' ends, FOOT_IN in — under the left column's side by the opening (along z), from the bearing wall's
+     face (the side goes on into the opening, lining its reveal: no foot there) and from its front end; under the right column's two sides
+     (along x: by the bearing wall and the front one), from their ends (by the opening and by the right wall). The pucks along the board (flats to its faces: 16 across them — under a carcass side
      whole, clear of the walls and the front's face). Each in the end of the board standing on it; where its insert would come nearer
      than FOOT_WALL to a hole there, it goes in along the board FOOT_STEP at a time ([x, z, the way in, the puck's turn]) */
   const Q=Math.PI/2,FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,Q],[xb-FOOT_IN,z,-1,0,Q]];
-  const feet=placeFeet(parts,FL,[[p.Lw-8,8,0,1,0],[p.Lw-8,Dc+TF-32,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
+  const feet=placeFeet(parts,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
   return {parts,Dc,Hb,FL,feet};
 }
 

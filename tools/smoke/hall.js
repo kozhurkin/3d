@@ -111,7 +111,7 @@ check('прихожая: шкаф целиком — корпуса и фаса�
   const up = p.run(() => { const q = tt.fur('hall').current.parts.filter((x) => x.mat === 'carcass' && x.y0 >= 2000);
     return [Math.min(...q.map((x) => x.x0)), Math.max(...q.map((x) => x.x1)), Math.max(...q.map((x) => x.y1))]; });
   assert.deepStrictEqual(up, [5, 1195, 2595]);
-  // the feet too: the left column's 8 in from its side's outer face, the right column's 24 from its sides' ends (the right wall's one too)
+  // the feet too, in the middle of the boards' ends: the left column's under its side by the opening, the right column's 24 from its sides' ends
   const fx = p.run(() => tt.fur('hall').current.feet.map((f) => f[0]));
   assert.deepStrictEqual([Math.min(...fx), Math.max(...fx)], [62, 1171]);
   /* the right column's pucks (hexagons 16 across the flats, mm, the six corners): all along its sides (a flat to the bearing wall and to
@@ -651,8 +651,8 @@ check('прихожая: левая стойка — три ребра на шк
     { k: 'cam', at: [xs, y, Dc - 34], ax: 'x', s: 1, d: 15, depth: 13 }, d([xc, y + mi(i), Dc], 'z', -1, 22)]));
   assert.deepStrictEqual(r.front.slice(0, 8), cy.flatMap((y, i) => [{ k: 'screw', at: [xc, y, Dc], ax: 'z', s: 1, d: 5, depth: 13 },
     d([xc, y + mi(i), Dc], 'z', 1, 13)]));
-  // the ribs' mates, the post's; then the feet's inserts (Ø10 × 16 from below): at the back 8 in from the bearing wall, 32 in from the front
-  assert.deepStrictEqual(r.side.slice(-2), [[Lw - 8, FL, 8], [Lw - 8, FL, Dc + 16 - 32]].map((at) => ({ k: 'foot', at, ax: 'y', s: 1, d: 10, depth: 16 })));
+  // the ribs' mates, the post's; then the feet's inserts (Ø10 × 16 from below): 24 in from the bearing wall and from the side's front end
+  assert.deepStrictEqual(r.side.slice(-2), [[Lw - 8, FL, 24], [Lw - 8, FL, Dc - 24]].map((at) => ({ k: 'foot', at, ax: 'y', s: 1, d: 10, depth: 16 })));
   assert.deepStrictEqual(r.side.slice(12, -2), [...ys.flatMap((y, i) => [z0[i] + 100, Dc - 100].map((z) => d([xs, y + T / 2, z], 'x', 1, 13))),
     ...py.map((y) => d([xs, y, T / 2], 'x', 1, 13))]);
   assert.deepStrictEqual(r.front.slice(8), ys.map((y) => d([xm, y + T / 2, Dc], 'z', 1, 13)));

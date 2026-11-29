@@ -157,15 +157,15 @@ function computeParts(p){
   /* a door on two hinges: their cups in its inner face by its hinge-side edge, their plates on the board sd it hangs on, PLATE_IN behind
      it, off the shelf (furniture.js: hingeHang, hingeCups) */
   const door=(nm,x0,x1,hinge,sd)=>{const [x,s]=hinge==='L'?[x0,1]:[x1,-1],y0=Hb+G/2;
-    const ys=sd&&hingeHang(parts,sd,s>0?[sd.x1,'x0']:[sd.x0,'x1'],['x',-s],['z',Dc],['z',-1],y0,p.H);
-    add(nm,'front',x0,x1,y0,p.H,Dc,Dc+TF,{hinge,holes:hingeCups([x,Dc+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2,ys:ys||undefined})});};
+    const ys=hingeHang(parts,sd,s>0?[sd.x1,'x0']:[sd.x0,'x1'],['x',-s],['z',Dc],['z',-1],y0,p.H);
+    add(nm,'front',x0,x1,y0,p.H,Dc,Dc+TF,{hinge,holes:hingeCups([x,Dc+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2,ys})});};
   add=unit('mezz');
   const fp=add('Фальш-панель антресоли (глухая)','front',xa,p.Lw-G/2,Hb+G/2,p.H,Dc,Dc+TF);
   door('Фасад антресоли',p.Lw+G/2,mid-G/2,'L',hangs[0]);
   door('Фасад антресоли',mid+G/2,rx-G/2,'R',hangs[1]);
-  /* the false panel on its strip, as the bathroom's cladding: on the left box's left side, the side's height, over the left column's side
-     (furniture.js: stripHang; its bolts' heads inside the box off its bottom, shelf, top and the left door's hinges) */
-  const sd=hangs[0];stripHang(parts,fit,add('Планка фальш-панели антресоли','carcass',p.Lw-T,p.Lw,sd.y0,sd.y1,Dc+TF-STRIP_D,Dc),sd,fp,Dc);   // (the side's height: on the bottom in one box)
+  /* the false panel on its strip, as the bathroom's cladding: on the left box's left side, the side's height (on the left column's side,
+     or on the bottom in one box) (furniture.js: stripHang; its bolts' heads inside the box off its bottom, shelf, top and the left door's hinges) */
+  const sl=hangs[0];stripHang(parts,fit,add('Планка фальш-панели антресоли','carcass',p.Lw-T,p.Lw,sl.y0,sl.y1,Dc+TF-STRIP_D,Dc),sl,fp,Dc);
   if(!p.mezzOne)add=unit('mezzR');
   door('Фасад антресоли правый',rx+G/2,xb,'R',hangs[2]);
   // every board that reaches the floor is lifted onto the feet

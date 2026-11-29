@@ -6,10 +6,10 @@
    An LDSP back into the sides by its ends: as a board's end (EDGE_IN from its bottom and top) when they are its short sides, as a long edge
    (below) when they are its long ones (the section's backs, 1110 and 1400 high: three and four).
    The ribs: a confirmat in the middle of each end into the sides; the bottom and the top into them on confirmats along their long edge
-   (below). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam
-   fittings and a dowel between (furniture.js: endPairs), the cams from behind it. A plinth: into the sides on a confirmat in the middle of each end (an end shorter than EDGE_TWO); the tall cabinet's with a
-   dowel and a cam fitting from its top into the bottom in the middle, the cam behind it (unseen; a confirmat there would show its head inside
-   the carcass; the plinth no lower than PL_MIN for it).
+   (below). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam fittings and a
+   dowel between (furniture.js: endPairs), the cams from behind it. A plinth: into the sides on a confirmat in the middle of each end (an
+   end shorter than EDGE_TWO); the tall cabinet's with a dowel and a cam fitting from its top into the bottom in the middle, the cam
+   behind it (unseen; a confirmat there would show its head inside the carcass; the plinth no lower than PL_MIN for it).
    A board's long edge into a board (a bottom's and a top's into a back or into the ribs): LONG_IN from the ends, evenly
    no nearer than LONG_STEP apart (a third from 2·LONG_IN+2·LONG_STEP on), one in the middle of a joint shorter than BACK_TWO — clear of
    the end's confirmats in the corners */

@@ -774,7 +774,8 @@ check('прихожая: петли антресоли — монтажные п
      3 mm off: 2068, 2528; the strip's front end into the false panel on a dowel with a cam fitting centred (the screw 16 under
      the middle, the dowel 16 over it) and a dowel 100 from each end */
   const strip = () => p.run(() => tt.fur('hall').current.parts.filter((q) => q.name === 'Планка фальш-панели антресоли').map((q) =>
-    [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.holes.filter((h) => h.k === 'connector').map((h) => [h.at[1], h.at[2]]), q.holes.filter((h) => h.k === 'screw').map((h) => h.at[1]), q.holes.filter((h) => h.k === 'dowel').map((h) => h.at[1])]));
+    [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.holes.filter((h) => h.k === 'connector').map((h) => [h.at[1], h.at[2]]),
+      ...['screw', 'dowel'].map((k) => q.holes.filter((h) => h.k === k).map((h) => h.at[1]))]));
   assert.deepStrictEqual(strip(), [[54, 70, 2000, 2595, 300, 384, [[2068, 324], [2528, 324]], [2282], [2314, 2100, 2495]]]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
   // one box: the middle door on the partition (922…938, half overlay), the right one on the box's right side

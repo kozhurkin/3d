@@ -8,8 +8,9 @@
    The ribs: a confirmat in the middle of each end into the sides; the bottom and the top into them on confirmats along their long edge
    (below). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam
    fittings PAIR_IN from its bottom and top (one centred on a shorter end than 2·PAIR_IN+40), the cams from behind it, a dowel in the middle
-   of a long end. A plinth: dowels in its ends PLINTH_IN from its top and bottom (a quarter of its height at most), a dowel and a cam
-   fitting from its top into the bottom in the middle, the cam behind it (the plinth no lower than PL_MIN for it).
+   of a long end. A plinth: the tall cabinet's into the sides on a confirmat in the middle of each end (an end shorter than EDGE_TWO), the
+   section's on dowels PLINTH_IN from its top and bottom (a quarter of its height at most); a dowel and a cam fitting from its top into the
+   bottom in the middle, the cam behind it (unseen; a confirmat there would show its head inside the carcass; the plinth no lower than PL_MIN for it).
    A board's long edge into a board (a bottom's and a top's into a back or into the ribs): LONG_IN from the ends, evenly
    no nearer than LONG_STEP apart (a third from 2·LONG_IN+2·LONG_STEP on), one in the middle of a joint shorter than BACK_TWO — clear of
    the end's confirmats in the corners */
@@ -79,17 +80,18 @@ function computeParts(p){
       confs(add('Полка '+nm,'carcass',x0+T,x1-T,y,y+T,z0,zs),ends,'x','z',edges(z0,zs));}
     return {sides,bottom};
   };
-  /* a plinth between two sides (ends as in body), from FL to y1, z0…z1 thick T: dowels in its ends; on (the bottom over it): a dowel and
-     a cam fitting from its top into it, centred, the cam from its back */
-  const plinthFix=(q,ends,on)=>{const zm=(q.z0+q.z1)/2,e=Math.min(PLINTH_IN,Math.round((q.y1-q.y0)/4));
-    q.holes.push(...ends.flatMap(([x,s,into])=>[q.y0+e,q.y1-e].flatMap(y=>fit('dowel',[x,y,zm],{n:['x',s],m:['y',1],f:['z',1]},into))));
+  /* a plinth between two sides (ends as in body), from FL to y1, z0…z1 thick T: in its ends a confirmat in the middle (conf) or two dowels;
+     on (the bottom over it): a dowel and a cam fitting from its top into it, centred, the cam from its back */
+  const plinthFix=(q,ends,on,conf)=>{const zm=(q.z0+q.z1)/2,e=Math.min(PLINTH_IN,Math.round((q.y1-q.y0)/4));
+    const at=conf?[[mid(q.y0,q.y1),'confirmat']]:[[q.y0+e,'dowel'],[q.y1-e,'dowel']];
+    q.holes.push(...ends.flatMap(([x,s,into])=>at.flatMap(([y,id])=>fit(id,[x,y,zm],{n:['x',s],m:['y',1],f:['z',1]},into))));
     if(on)q.holes.push(...fit('dowelCam',[mid(q.x0,q.x1)-16,q.y1,zm],{n:['y',-1],m:['x',1],f:['z',-1]},on));};
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
   u='tallB';const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);const tSides=[tb.sides[0]];
   const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf);
   plinth(xa,xb-G/2);   // the cladding goes down to the floor, no plinth under it
   // the tall cabinet's own plinth: across the front between its sides, under its bottom, the fronts' plinth fixed onto it
-  plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom);
+  plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom,true);
   u='tallU';tSides.push(body('верхнего корпуса пенала',xa,xb,sp,sp,H,zc,p.Nh).sides[0]);
   // the section at the riser box: two carcasses as the tall cabinet's, each with its LDSP back; its plinth between its sides, in its colour.
   // Layout 2: both open, as deep as the run (flush with the cladding and the doors); the lower one has no top, the upper one's bottom closes it.

@@ -226,6 +226,6 @@ const mats=makeMats();
 applyMaterials(mats,FIN,P.Ec);
 const tileMat=new THREE.MeshStandardMaterial({color:0x6b6e70,roughness:.6});
 const whiteMat=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.25,metalness:.05});
-const chromeMat=new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.2,metalness:.9});
+const chromeMat=mats.chrome;   // (furniture.js: makeMats — the room's own, cut by its planes)
 const darkMat=new THREE.MeshStandardMaterial({color:0x2b2d2f,roughness:.35,metalness:.2});
 

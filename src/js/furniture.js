@@ -158,6 +158,7 @@ function makeMats(){
   mats.dishPanel=new THREE.MeshStandardMaterial({color:0x6d7276,roughness:.5,metalness:.5});
   mats.feet=new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:.45});   // black plastic, as a flush button
   mats.pin=new THREE.MeshStandardMaterial({color:0xc8c8c4,metalness:.9,roughness:.3});
+  mats.chrome=new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.2,metalness:.9});   // the taps, the shower, the drains, the appliances' knobs and handles
   return mats;
 }
 // finish of a part group: wood decor or plain colour; the apron follows the worktop unless set separately

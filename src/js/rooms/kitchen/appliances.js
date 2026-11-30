@@ -3,7 +3,7 @@
 const SK={z:300,rw:400,rd:440,w:340,d:380,r:20,wall:1,deep:170,drain:35};
 
 // appliances
-const chromeMat=new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.2,metalness:.9});
+const chromeMat=mats.chrome;   // (furniture.js: makeMats — the room's own, cut by its planes)
 const blackMat=new THREE.MeshStandardMaterial({color:0x1d1e20,roughness:.35});
 const burnerMat=new THREE.MeshStandardMaterial({color:0x7a2a24,roughness:.4,emissive:0x2a0705});
 const ovenMat=new THREE.MeshStandardMaterial({color:0xb9bcbf,roughness:.3,metalness:.6});

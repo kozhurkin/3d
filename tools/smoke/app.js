@@ -108,7 +108,7 @@ check('камера: вращение, как в SketchUp, — вокруг то
   xyz(p.run(() => goalT), t0, 'the target stays');
 });
 
-check('камера: нажатие ставит точку камеры на ось взгляда на глубину предмета под курсором; колесо подходит к нему до 0,3 м', () => {
+check('камера: нажатие ставит точку камеры на ось взгляда на глубину предмета под курсором; колесо подходит к нему до 0,1 м', () => {
   const p = runPage(PAGES.app, { hash: '#plan' }); p.tick();
   const state = () => p.run(() => ({ r: goal.r, cr: cam.r, T: goalT.clone(), cT: cam.target.clone() }));
   // a press (the right button: the pan): the camera stays, r is P's depth, the camera's target with its goal's
@@ -124,8 +124,12 @@ check('камера: нажатие ставит точку камеры на о
   const d0 = dist(P);
   wheel(p);
   assert.ok(dist(P) < d0 - 0.3, 'nearer to the far thing: ' + d0 + ' → ' + dist(P));
-  // a thing nearer than 0.3 m: the wheel in does not push the camera back
-  P = under(p, 0.02, 0, 0.2, 5);
+  // a thing 0.25 m off: the wheel comes up to it, to 0.1 m and no nearer
+  P = under(p, 0.02, 0, 0.25, 5);
+  for (let i = 0; i < 30; i++) wheel(p);
+  near(dist(P), 0.1, 'up to 0.1 m');
+  // a thing nearer than 0.1 m: the wheel in does not push the camera back
+  P = under(p, 0.02, 0, 0.06, 5);
   const e0 = dist(P);
   wheel(p);
   assert.ok(dist(P) <= e0 + 1e-9, 'not pushed back: ' + e0 + ' → ' + dist(P));

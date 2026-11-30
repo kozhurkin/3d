@@ -63,7 +63,7 @@ const ptrs=new Map();let pinch0=0;
 const _r=new THREE.Vector3(),_u=new THREE.Vector3(),_ad=new THREE.Vector3();
 /* the target onto the view's axis at the depth of P (the camera stays where it is and looks the same way), for the camera and
    for its goal: r is then how far the camera is from P along its view. So the pan carries P with the cursor, the wheel and a pinch
-   stop 0.3 m before it. P behind or at the camera: nothing. */
+   stop R_MIN before it. P behind or at the camera: nothing. */
 function anchorAt(P){
   [[cam,cam.target],[goal,goalT]].forEach(([c,t])=>{
     const sp=Math.sin(c.phi);_ad.set(sp*Math.sin(c.theta),Math.cos(c.phi),sp*Math.cos(c.theta));   // from the target to the camera
@@ -71,8 +71,8 @@ function anchorAt(P){
     if(D>.05){t.addScaledVector(_ad,c.r-D);c.r=D;}
   });
 }
-// the distance kept in 0.3–30 m; one already past a limit (the target anchored on something nearer) only goes back toward it
-const clampR=(r,r0)=>Math.min(Math.max(30,r0),Math.max(Math.min(.3,r0),r));
+// the distance kept in R_MIN–30 m; one already past a limit (the target anchored on something nearer) only goes back toward it
+const R_MIN=.1,clampR=(r,r0)=>Math.min(Math.max(30,r0),Math.max(Math.min(R_MIN,r0),r));
 function pan(dx,dy){
   const k=2*cam.r*Math.tan(camera.fov*Math.PI/360)/viewer.clientHeight;
   _r.setFromMatrixColumn(camera.matrixWorld,0);_u.setFromMatrixColumn(camera.matrixWorld,1);

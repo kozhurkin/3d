@@ -1,14 +1,15 @@
-// every frame (before the room turns its doors): the bath view hides the niche, the shower tray, its rack and curtain unless its frame shows it whole
-frameHooks.push(()=>{
-  const v=VIEWS.bath,sani=v&&v.furniture?v.furniture().extra:null;if(!sani)return;   // the items by their keys (extra.items below)
+/* every frame, in the kit's (roomKit: cfg.frame; on — in its own view; before the room turns its doors): the bath view hides the
+   washing machine with the sink, the shower tray, its rack and curtain unless its frame shows the tray whole */
+function frameItems(on,{extra:sani}){
+  if(!sani)return;   // the items by their keys (extra.items below)
   const one=k=>sani.children.find(o=>o.userData[k]===true),wash=one('wash'),tray=one('tray'),curtain=one('curtain');
-  if(wash)wash.visible=view!=='bath';
-  if(tray)tray.visible=view!=='bath'||VS.bath.L>=trayRect()[3];   // the bath view: only when its frame takes the whole tray in
+  if(wash)wash.visible=!on;
+  if(tray)tray.visible=!on||VS.bath.L>=trayRect()[3];   // the bath view: only when its frame takes the whole tray in
   sani.children.forEach(o=>{if(o.userData.rack)o.visible=!tray||tray.visible;});   // the rack (its two groups) with it
   // and the curtain; in the bath view's cut mode it hides with the wall at the niche end, along which it runs
   if(curtain){const w=WALLS.find(v=>v.id==='nicheEnd'),vw=VIEWS.bath;
-    curtain.visible=(!tray||tray.visible)&&(view!=='bath'||VS.bath.Wm!=='auto'||sideVisible(fadeSide(w,vw),fadeWall(w,vw).r.map(v=>v*MM),camera.position));}
-});
+    curtain.visible=(!tray||tray.visible)&&(!on||VS.bath.Wm!=='auto'||sideVisible(fadeSide(w,vw),fadeWall(w,vw).r.map(v=>v*MM),camera.position));}
+}
 
 /* ---------- dimension lines of the bathroom (bath axes; they belong to the bathroom and move with it) ---------- */
 function buildDims(dim,gaps){
@@ -90,6 +91,7 @@ const k=roomKit('bath',{
   dims:buildDims,
   // the installation and the toilet, the washing machine with the sink, the shower tray, its rack and curtain: with the walls in the bathroom's view
   extra:{name:'sani',items:[buildInstallation,buildWash,buildTray,buildShowerRack,buildCurtain]},
+  frame:frameItems,   // what of them shows in its own view (above)
   // its footprint: the installation box, the toilet (as buildInstallation has them) and the washing machine besides the tall cabinet
   foot:()=>{const zf=current.zf,cz=zf+P.Lt/2;return [[0,P.Di,zf,zf+P.Lt],[P.Di,P.Di+WC.L,cz-WC.W/2,cz+WC.W/2,true],washRect()];},
   syncFlags:()=>{lays.forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lay===(P[b.dataset.for]||1)));},

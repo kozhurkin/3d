@@ -137,7 +137,8 @@ function boxGeo(sx,sy,sz,seed,axis,hole,tile){
 }
 
 /* materials of one cabinet set: panels by group, their end faces (торцы, set off to read the construction) and joint lines: applyContrast */
-function makeMats(){
+/* band: its LDSP boards (carcass, front) edge-banded that thick, mm (partMesh); none — plain end faces */
+function makeMats({band=0}={}){
   const mats={
     carcass:new THREE.MeshStandardMaterial({roughness:.72,metalness:0}),
     front:new THREE.MeshStandardMaterial({roughness:.66,metalness:0}),
@@ -159,6 +160,7 @@ function makeMats(){
   mats.feet=new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:.45});   // black plastic, as a flush button
   mats.pin=new THREE.MeshStandardMaterial({color:0xc8c8c4,metalness:.9,roughness:.3});
   mats.chrome=new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.2,metalness:.9});   // the taps, the shower, the drains, the appliances' knobs and handles
+  if(band)mats.band=band;
   return mats;
 }
 // finish of a part group: wood decor or plain colour; the apron follows the worktop unless set separately
@@ -363,18 +365,95 @@ function placeFeet(parts,FL,list){
     return [x0,z0,[].concat(turns)[0]];
   });
 }
+/* ---------- edge banding (кромка) of LDSP boards: BAND mm thick, within the board's size (makeMats({band})) ----------
+   Along each banded edge a strip as thick as the board: at a corner with the next banded edge mitred at 45° (in the board's plane),
+   at an edge left bare cut square, flush with it; its two long edges bevelled BAND_BEVEL off the faces toward the board (the trimmer's
+   cut: flush with the face where it meets the board, BAND·tan BAND_BEVEL short of it outside) */
+const BAND=.8,BAND_BEVEL=15;
+// which edges a board has banded: [lo, hi] (1 or 0) along x, y, z, none across its face (thin); p.band: the edges named ('x0', 'z1'…), else all
+const bandSides=(p,thin)=>[0,1,2].map(k=>k===thin?[0,0]:[0,1].map(j=>!p.band||p.band.includes('xyz'[k]+j)?1:0));
+/* the room's solids, room mm [x0, x1, y0, y1, z0, z1]: the floor, the ceiling (H), the walls (WALLS) without their door openings
+   (above a door its lintel; a window is no opening here), as the walk has them (walk.js: walkWalls) */
+function roomSolids(id){
+  const [ox,oz]=ROOMS.find(r=>r.id===id).origin,F=1e6,out=[[-F,F,-F,0,-F,F],[-F,F,H,F,-F,F]];
+  WALLS.forEach(w0=>{
+    const w=clipWall(w0,null),[x0,x1,z0,z1]=w.r;
+    const box=(a,b,y0,y1)=>{const [p0,p1,q0,q1]=w.along?[a,b,z0,z1]:[x0,x1,a,b];out.push([p0-ox,p1-ox,y0,y1,q0-oz,q1-oz]);};
+    let cur=w.along?x0:z0;const end=w.along?x1:z1;
+    w.holes.forEach(([a,b,h,sill=0])=>{if(a>cur)box(cur,a,0,H);box(a,b,sill>0?0:h,H);cur=b;});
+    if(end>cur)box(cur,end,0,w.h||H);
+  });
+  return out;
+}
+// does the union of rectangles rs [u0, u1, v0, v1] cover R all over (what is left out narrower than half a mm: covered)?
+function rectsCover(R,rs){
+  rs=rs.map(r=>[Math.max(r[0],R[0]),Math.min(r[1],R[1]),Math.max(r[2],R[2]),Math.min(r[3],R[3])]).filter(r=>r[1]>r[0]&&r[3]>r[2]);
+  const cuts=i=>[...new Set([R[i],R[i+1],...rs.flatMap(r=>[r[i],r[i+1]])])].filter(v=>v>=R[i]&&v<=R[i+1]).sort((a,b)=>a-b);
+  const us=cuts(0),vs=cuts(2),mids=a=>a.slice(1).map((v,i)=>[v-a[i],(v+a[i])/2]).filter(([d])=>d>=.5).map(([,m])=>m);
+  return mids(us).every(u=>mids(vs).every(v=>rs.some(r=>r[0]<=u&&u<=r[1]&&r[2]<=v&&v<=r[3])));
+}
+/* the edges of a room's LDSP boards (carcass, front) that are seen — those banded: p.band, the edges named ('x0', 'z1'…, bandSides).
+   A door (it opens: hinge, pivot) has all four. Another board's edge is left bare when it is hidden all over: by the boards against it
+   (touching it; not a door) and by the solids (roomSolids and the room's own, mm [x0, x1, y0, y1, z0, z1]) no farther than BAND_GAP off */
+const BAND_GAP=10;
+function bandEdges(parts,solids){
+  const K='xyz',door=q=>q.mat==='front'&&!!(q.hinge||q.pivot),span=(q,k)=>[q[K[k]+'0'],q[K[k]+'1']];
+  const sb=solids.map(s=>({x0:s[0],x1:s[1],y0:s[2],y1:s[3],z0:s[4],z1:s[5]}));
+  parts.forEach(q=>{
+    if(q.mat!=='carcass'&&q.mat!=='front')return;
+    const s=[0,1,2].map(k=>q[K[k]+'1']-q[K[k]+'0']),t=s.indexOf(Math.min(...s)),ax=[0,1,2].filter(k=>k!==t);
+    q.band=[];
+    ax.forEach((k,i)=>{const o=ax[1-i],a=K[k];[0,1].forEach(j=>{
+      // what stands out from its edge j along a, from c up to gap off it
+      const c=q[a+j],by=(r,gap)=>j?r[a+'0']>=c-.5&&r[a+'0']<=c+gap&&r[a+'1']>c:r[a+'1']<=c+.5&&r[a+'1']>=c-gap&&r[a+'0']<c;
+      const hid=parts.filter(r=>r!==q&&!door(r)&&by(r,.5)).concat(sb.filter(r=>by(r,BAND_GAP))).map(r=>[...span(r,o),...span(r,t)]);
+      if(door(q)||!rectsCover([...span(q,o),...span(q,t)],hid))q.band.push(a+j);});});
+  });
+}
+/* the strips of a board of sizes s (m, its middle at 0; t: the axis across its face; sides: bandSides; e: the band's thickness, m):
+   each face of a strip flat (its own vertices), the inner one (against the board) left out; u, v as boxGeo's (RU × RV a unit), the
+   grain along the strip, at a place on the picture by seed */
+function bandGeo(s,t,sides,e,seed){
+  const h=s.map(v=>v/2),d=e*Math.tan(BAND_BEVEL*Math.PI/180),r=rng(seed),ou=r(),ov=r(),P=[],N=[],U=[];
+  const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  // a flat face of four corners in order round it, turned away from mid (the strip's middle); u along axis ua, v along va
+  const quad=(q,mid,ua,va)=>{
+    let n=cross(sub(q[1],q[0]),sub(q[2],q[0]));const c=q.reduce((m,v)=>m.map((x,i)=>x+v[i]/4),[0,0,0]);
+    if(dot(n,sub(c,mid))<0){q=[q[0],q[3],q[2],q[1]];n=n.map(v=>-v);}
+    const l=Math.hypot(...n);n=n.map(v=>v/l);
+    [0,1,2,0,2,3].forEach(i=>{P.push(...q[i]);N.push(...n);U.push(q[i][ua]/RU+ou,q[i][va]/RV+ov);});
+  };
+  const ax=[0,1,2].filter(k=>k!==t);
+  ax.forEach((k,i)=>{const o=ax[1-i];[0,1].forEach(j=>{if(!sides[k][j])return;const sg=j?1:-1,mid=[0,0,0];mid[k]=sg*(h[k]-e/2);
+    // its corner w out (0: on the board, 1: outside), on face ts (±1), at end le (±1)
+    const pt=(w,ts,le)=>{const v=[0,0,0];v[k]=sg*(h[k]-e+w*e);v[t]=ts*(h[t]-w*d);v[o]=le*(sides[o][le>0?1:0]?h[o]-e+w*e:h[o]);return v;};
+    quad([pt(1,-1,-1),pt(1,1,-1),pt(1,1,1),pt(1,-1,1)],mid,t,o);   // outside
+    [-1,1].forEach(ts=>quad([pt(0,ts,-1),pt(1,ts,-1),pt(1,ts,1),pt(0,ts,1)],mid,k,o));   // the bevels
+    [-1,1].forEach(le=>quad([pt(0,-1,le),pt(1,-1,le),pt(1,1,le),pt(0,1,le)],mid,k,t));});});   // the ends: mitred or square
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.addGroup(0,P.length/3,0);
+  return g;
+}
 /* one board of a cabinet as a mesh, its middle at 0 (m): the finish on its faces, the end faces and their lines. seed: its grain
    (partSeeder). Its holes (p.holes: {at: the mouth's middle on a face, mm, room axes; ax: 'x'/'y'/'z' and s: ±1 — the way into the board;
    d, depth, mm; through}) — dark cylinders as deep as they go, a hair out of the face (a through one: of both) so the mouth shows. buildParts places it; a room's
    «Раскладка» (roomLayout) lays it on the floor */
 function partMesh(p,mats,seed){
-  const sx=(p.x1-p.x0)*MM,sy=(p.y1-p.y0)*MM,sz=(p.z1-p.z0)*MM;
-  const thin=[sx,sy,sz].indexOf(Math.min(sx,sy,sz)),cx=(p.x0+p.x1)/2*MM,cz=(p.z0+p.z1)/2*MM;
+  const sx=(p.x1-p.x0)*MM,sy=(p.y1-p.y0)*MM,sz=(p.z1-p.z0)*MM,s=[sx,sy,sz];
+  const thin=s.indexOf(Math.min(sx,sy,sz)),cx=(p.x0+p.x1)/2*MM,cz=(p.z0+p.z1)/2*MM;
   const hole=p.hole&&[p.hole[0]*MM-cx,p.hole[1]*MM-cx,p.hole[2]*MM-cz,p.hole[3]*MM-cz];   // a cut-out through its top (mm, room axes)
-  const geo=boxGeo(sx,sy,sz,seed,p.mat==='front'&&!/Цоколь/.test(p.name)?1:undefined,hole,decorTile(mats[p.mat]));
+  // edge banding (mats.band): the board under it smaller by its thickness on each banded edge, its size with the band as the part's
+  const sides=mats.band&&!hole&&(p.mat==='carcass'||p.mat==='front')&&bandSides(p,thin),band=sides&&sides.flat().some(v=>v)?sides:null,e=band&&mats.band*MM;
+  const cs=band?s.map((v,k)=>v-e*(band[k][0]+band[k][1])):s,off=band?band.map(([lo,hi])=>e*(lo-hi)/2):null;
+  const geo=boxGeo(...cs,seed,p.mat==='front'&&!/Цоколь/.test(p.name)?1:undefined,hole,decorTile(mats[p.mat]));
+  if(off&&off.some(v=>v))geo.translate(...off);
   const mesh=new THREE.Mesh(geo,[0,0,1,1,2,2].map(a=>a===thin?mats[p.mat]:mats[p.mat+'End']));
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.part=p;
-  const e=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),mats[p.mat+'Line']);e.raycast=()=>{};mesh.add(e);
+  // its outline: the part's whole box (with the band)
+  const l=new THREE.LineSegments(new THREE.EdgesGeometry(band?new THREE.BoxGeometry(sx,sy,sz):mesh.geometry),mats[p.mat+'Line']);l.raycast=()=>{};mesh.add(l);
+  if(band){const b=new THREE.Mesh(bandGeo(s,thin,band,e,seed),[mats[p.mat+'End']]);b.castShadow=b.receiveShadow=true;b.userData.band=true;b.raycast=()=>{};mesh.add(b);}
   const c=[cx,(p.y0+p.y1)/2*MM,cz],AX=['x','y','z'];
   (p.holes||[]).forEach(h=>{
     const k=AX.indexOf(h.ax),o=new THREE.Mesh(new THREE.CylinderGeometry(h.d/2*MM,h.d/2*MM,(h.depth+(h.through?1:.5))*MM,16),mats.hole);

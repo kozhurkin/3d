@@ -79,6 +79,7 @@ function panelText(){
 
 const k=roomKit('bath',{
   P,FIN,mats,px:'b',panel,origin:O,fromModel,cam,panelText,
+  solids:c=>[[0,P.Di,0,P.Hi,c.zf,c.zf+P.Lt]],   // the installation's box (toilet.js: buildInstallation)
   keepFin:true,keepP:['LayU','LayT'],   // the finish and the layouts stay through a reload
   fromPlan:['W','L','H','Rx','Rz','Lt'],
   ids:['Gc','Gw','Hi','Di','Gap','Du','Nu','Dm','Dt','Wc','Pl','Nh','Nb'],

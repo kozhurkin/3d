@@ -31,6 +31,9 @@ function stub(name = 'stub') {
       // objects of the scene have a real place and real children, so checks can see where things stand
       // a geometry keeps its sizes, so a box of a mesh can be found (Box3.setFromObject)
       if (/Geometry$/.test(name)) o.args = args, o.kind = name;
+      // one built of its vertices keeps them (a board's edge banding: furniture.js bandGeo), so its box can be found
+      if (name === 'THREE.BufferGeometry') o.setAttribute = (k, a) => { o.attributes[k] = a; return o; };
+      if (name === 'THREE.Float32BufferAttribute') Object.assign(o, { array: args[0], itemSize: args[1] });
       // an extruded one has its vertices (none here), so code walking them runs (the wardrobe's faceted panels shade theirs)
       if (name === 'THREE.ExtrudeGeometry') o.attributes = { position: { count: 0, getY: () => 0 } };
       if (['THREE.Mesh', 'THREE.LineSegments', 'THREE.Line', 'THREE.Sprite', 'THREE.Group', 'THREE.Scene'].includes(name)) {
@@ -95,16 +98,21 @@ class Box3 {
     this.min.set(Infinity, Infinity, Infinity); this.max.set(-Infinity, -Infinity, -Infinity);
     const walk = (o) => {
       const g = o.geometry;
+      // its own box: [lo, hi] along x, y, z — a box's, a cylinder's, or a board's edge banding's by its vertices
+      let lh = null;
       if (g && Array.isArray(g.args)) {
         const a = g.args, h = g.kind === 'THREE.BoxGeometry' ? [a[0] / 2, a[1] / 2, a[2] / 2]
           : g.kind === 'THREE.CylinderGeometry' ? [Math.max(a[0], a[1]), a[2] / 2, Math.max(a[0], a[1])] : null;
         if (h && o.rotation && Math.abs(Math.sin(+o.rotation.x || 0)) > 0.5) [h[1], h[2]] = [h[2], h[1]];
-        if (h) {
-          const c = [0, 0, 0], s = [1, 1, 1];
-          // up the real parents only (the scene's: none)
-          for (let p = o; p && p.position instanceof Vec3; p = p.parent) { ['x', 'y', 'z'].forEach((k, i) => { c[i] = c[i] * p.scale[k] + p.position[k]; s[i] *= p.scale[k]; }); }
-          ['x', 'y', 'z'].forEach((k, i) => { this.min[k] = Math.min(this.min[k], c[i] - h[i] * s[i]); this.max[k] = Math.max(this.max[k], c[i] + h[i] * s[i]); });
-        }
+        if (h) lh = h.map((v) => [-v, v]);
+      }
+      const band = o.userData && o.userData.band === true && g && g.attributes.position.array;
+      if (Array.isArray(band) && band.length) lh = [0, 1, 2].map((i) => { const v = band.filter((_, j) => j % 3 === i); return [Math.min(...v), Math.max(...v)]; });
+      if (lh) {
+        const c = [0, 0, 0], s = [1, 1, 1];
+        // up the real parents only (the scene's: none)
+        for (let p = o; p && p.position instanceof Vec3; p = p.parent) { ['x', 'y', 'z'].forEach((k, i) => { c[i] = c[i] * p.scale[k] + p.position[k]; s[i] *= p.scale[k]; }); }
+        ['x', 'y', 'z'].forEach((k, i) => { this.min[k] = Math.min(this.min[k], c[i] + lh[i][0] * s[i]); this.max[k] = Math.max(this.max[k], c[i] + lh[i][1] * s[i]); });
       }
       if (Array.isArray(o.children)) o.children.forEach(walk);
     };
@@ -307,7 +315,10 @@ function joints(v) {
    tt.fur(v): the furniture of view v (the kitchen by default); tt.item(k, v) / tt.items(k, v): its extra groups (kitchen appl, bath sani) with userData[k] true;
    tt.meshes(g, fn) / tt.parts(g, fn): the meshes in g's subtree that have a part q passing fn(q, o) / their parts;
    tt.find(g, fn): the first object in g's subtree that passes fn; tt.box(ps, 'xzy'): [min, max] of the parts on those axes in that order;
-   tt.mm(v): metres → whole mm; tt.doors(g or [g…]): the furniture's doors on those groups; tt.joints(v): below */
+   tt.mm(v): metres → whole mm; tt.doors(g or [g…]): the furniture's doors on those groups; tt.joints(v): below;
+   tt.bands(g): what is wrong with the edge banding of g's LDSP boards (furniture.js: bandGeo), [] — nothing: each has its strips, one an
+   edge of its p.band (none — none), within the board and out to each banded edge,
+   the board under them BAND smaller across each banded edge, the strips' outsides BAND·tan BAND_BEVEL short of its faces */
 const PAGE_KIT = `var tt={
   fur:(v='kitchen')=>VIEWS[v].furniture(),
   item:(k,v)=>tt.fur(v).extra.children.find(o=>o.userData[k]===true),
@@ -318,6 +329,20 @@ const PAGE_KIT = `var tt={
   box:(ps,axes='xyz')=>[...axes].flatMap(a=>[Math.min(...ps.map(q=>q[a+'0'])),Math.max(...ps.map(q=>q[a+'1']))]),
   mm:v=>Math.round(v*1000),
   doors:(gs,v)=>{gs=Array.isArray(gs)?gs:[gs];return tt.fur(v).doors.filter(x=>gs.includes(x.g.parent));},
+  bands:(g)=>{const bad=[],r=v=>Math.round(v*1e4)/1e4;
+    tt.meshes(g,q=>q.mat==='carcass'||q.mat==='front').forEach(o=>{
+      const q=o.userData.part,b=o.children.find(c=>c.userData.band===true),s=[q.x1-q.x0,q.y1-q.y0,q.z1-q.z0],t=s.indexOf(Math.min(...s));
+      if(q.band&&!q.band.length){if(b)bad.push('кромка на детали без кромочных торцов — '+q.name);return;}
+      if(!b){bad.push('без кромки — '+q.name);return;}
+      const sd=bandSides(q,t),a=b.geometry.attributes.position.array.map(v=>v*1000),ax=i=>a.filter((_,j)=>j%3===i);
+      if(a.length/3!==30*(q.band||[0,0,0,0]).length)bad.push('полос кромки не столько, сколько кромочных торцов — '+q.name);
+      const lo=[0,1,2].map(i=>Math.min(...ax(i))),hi=[0,1,2].map(i=>Math.max(...ax(i))),h=s.map(v=>v/2);
+      if([0,1,2].some(i=>r(lo[i])<-r(h[i])||r(hi[i])>r(h[i])))bad.push('кромка за пределами детали — '+q.name);
+      if([0,1,2].some(i=>i!==t&&((sd[i][0]&&r(lo[i])!==-r(h[i]))||(sd[i][1]&&r(hi[i])!==r(h[i])))))bad.push('кромка не до торца детали — '+q.name);
+      if(o.geometry.args.some((v,i)=>r(v*1000)!==r(s[i]-BAND*(sd[i][0]+sd[i][1]))))bad.push('плита под кромкой не того размера — '+q.name);
+      const out=[];for(let j=0;j<a.length;j+=3)if([0,1,2].some(i=>i!==t&&sd[i][a[j+i]>0?1:0]&&r(Math.abs(a[j+i]))===r(h[i])))out.push(Math.abs(a[j+t]));
+      if(r(Math.max(...out))!==r(h[t]-BAND*Math.tan(BAND_BEVEL*Math.PI/180)))bad.push('скос кромки не тот — '+q.name);});
+    return bad;},
 };tt.joints=${joints};`;
 
 /* ---------- run a page's inline scripts in one context, like a browser does ---------- */

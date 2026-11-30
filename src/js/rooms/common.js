@@ -54,7 +54,10 @@ function roomKit(id,cfg){
   // the sizes as chosen: P has them as they fit the walls now
   const wish=cfg.wish||[],want={},takeWant=()=>wish.forEach(k=>{want[k]=P[k];});
   takeWant();
-  let cur=cfg.fromModel(want);
+  /* the parts as the sizes make them; with edge banding (mats.band) each LDSP board knows its edges that are seen (furniture.js: bandEdges;
+     cfg.solids(c): the room's own solids besides its walls, floor and ceiling) */
+  const fromModel=w=>{const c=cfg.fromModel(w);if(mats.band)bandEdges(c.parts,roomSolids(id).concat(cfg.solids?cfg.solids(c):[]));return c;};
+  let cur=fromModel(want);
 
   /* ---------- the room in the scene: built when it is on screen and something changed ---------- */
   let model=null,doors=[],extra=null,dimsGroup=null,foot=null,dirty=true;
@@ -71,7 +74,7 @@ function roomKit(id,cfg){
     roomDim(dimsGroup,V(x,lo.y1,z),V(x,hi.y0,z),t,wide?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,1),true);dimsGroup.userData.gaps.push(t);
   }
   function build(){
-    cur=cfg.fromModel(want);
+    cur=fromModel(want);
     const prev=doors;disposeGroup(model);
     ({model,doors}=buildParts(cur,mats,{prev,open:VS[id].fronts==='open'}));
     if(cfg.extra){const x=cfg.extra,o=x.loose?{prev}:{prev,open:VS[id].fronts==='open'};extra=new THREE.Group();
@@ -234,7 +237,7 @@ function roomKit(id,cfg){
   function applyState(s){
     if(s.P)Object.assign(P,s.P);takeWant();
     takeFinish(s.FIN);
-    cur=cfg.fromModel(want);applyMaterials(mats,FIN,P.Ec);dirty=true;
+    cur=fromModel(want);applyMaterials(mats,FIN,P.Ec);dirty=true;
   }
   { const s=readJSON(KEY);if(s)applyState(s); }
   const defMsg=pq('defMsg');
@@ -278,10 +281,10 @@ function roomKit(id,cfg){
     if(cfg.keepFin||cfg.keepP)saveView(id);
   }
   if(cfg.keepFin&&VS[id].fin){takeFinish(VS[id].fin);applyMaterials(mats,FIN,P.Ec);dirty=true;}
-  if(cfg.keepP&&VS[id].p){cfg.keepP.forEach(j=>{if(j in VS[id].p)P[j]=VS[id].p[j];});cur=cfg.fromModel(want);dirty=true;}
+  if(cfg.keepP&&VS[id].p){cfg.keepP.forEach(j=>{if(j in VS[id].p)P[j]=VS[id].p[j];});cur=fromModel(want);dirty=true;}
   // the plan changed the sizes: they come along. The room is rebuilt (when next in the scene) only if its own sizes changed;
   // otherwise it only moves — on the plan a slider moves every room at once
-  modelHooks.push(()=>{const was=JSON.stringify(P);cur=cfg.fromModel(want);if(JSON.stringify(P)!==was)dirty=true;else place();sync();});
+  modelHooks.push(()=>{const was=JSON.stringify(P);cur=fromModel(want);if(JSON.stringify(P)!==was)dirty=true;else place();sync();});
 
   const finDesc=()=>{const fc=finName(FIN.carcass),ff=finName(FIN.front);return fc===ff?fc:`корпус — ${fc}; фасады — ${ff}`;};
   if(cfg.layout)roomLayout(id,cfg);   // (its frame hook after the kit's: it hides what the kit shows)
@@ -342,6 +345,7 @@ function showThrough(m,on){
   if(on){const cs=new Map();m.userData.solid=m.material;m.material=m.material.map(x=>{if(!cs.has(x)){const c=x.clone();
     Object.assign(c,{clippingPlanes:x.clippingPlanes,transparent:true,opacity:LAY.see,depthWrite:false});cs.set(x,c);}return cs.get(x);});}
   else if(m.userData.solid){new Set(m.material).forEach(c=>c.dispose());m.material=m.userData.solid;delete m.userData.solid;}
+  m.children.forEach(c=>{if(c.userData.band)showThrough(c,on);});   // its edge banding with it (furniture.js: partMesh)
 }
 // a group's boards, however deep (not in skip: the room's extras — the sanitary ware, the sink's cabinet — are no boards of its cabinets)
 const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(o);o.children.forEach(c=>boardsIn(c,f,skip));};

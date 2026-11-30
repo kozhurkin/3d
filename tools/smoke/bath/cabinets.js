@@ -392,8 +392,10 @@ check('санузел: крепёж корпусов — дно, крышка, �
   // the niche: its bottom and top across the left wall, into its back on two (768 long), its back against the wall (two an end: it is 300 high)
   const niche = ['Дно', 'Крышка'].flatMap((w) => [`${w} ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4`,
     `${w} ниши над инсталляцией → Задняя стенка ниши над инсталляцией: конфирмат 2`]).concat('Задняя стенка ниши над инсталляцией → Бок ниши над инсталляцией: конфирмат 4');
+  // the upper cabinet's sides on the niche's: a dowel each
+  niche.push('Бок верхнего шкафа → Бок ниши над инсталляцией: шкант 2');
   // layout 1: the strip on the tall cabinet behind the cladding, by its front end into it: a pair centred, dowels by its ends
-  const side = ['нижняя', 'верхняя'].map((w) => `Планка облицовки короба, ${w} → Облицовка короба, ${w} (фасад, глухой): стяжка 1, шкант 3`);
+  const side =['нижняя', 'верхняя'].map((w) => `Планка облицовки короба, ${w} → Облицовка короба, ${w} (фасад, глухой): стяжка 1, шкант 3`);
   assert.deepStrictEqual(joins(p), [...tall, ...niche, ...upper, ...side].sort());
   // layout 2: the open section — its lower carcass without a top, its plinth on dowels only (1 mm under the bottom); the cladding into
   // the section's left side, on two pairs and a dowel, each piece into the carcass of its level
@@ -518,6 +520,35 @@ check('санузел: ниша над инсталляцией — дно и к
   // 768 long: two (a third from 1000 on), the corners' confirmats 100 and 66 from the corner, not 66 and 66
   r.forEach((q) => assert.deepStrictEqual(q, { len: 768, back: [100, 668], sides: [66, 150, 66, 150] }));
   assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
+});
+
+check('санузел: верхний шкаф на нише — боковины торцами на шканте, посередине общей глубины, мимо конфирматов', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
+  const set = (k, v) => { const e = bq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
+  // each upper side's dowels from its bottom end (1500, up) and their mates in the niche side under it (down): [x, the way]
+  const dowels = () => p.run(() => tt.fur('bath').current.parts.filter((q) => /^Бок (верхнего шкафа|ниши над инсталляцией)$/.test(q.name))
+    .map((q) => [q.name, q.holes.filter((h) => h.k === 'dowel').map((h) => [h.at[0], h.at[1], h.ax + h.s, h.depth])]));
+  const want = (xs) => [['ниши над инсталляцией', 'y-1', 13], ['верхнего шкафа', 'y1', 22]].flatMap(([nm, w, d]) =>
+    [0, 1].map(() => ['Бок ' + nm, xs.map((x) => [x, 1500, w, d])])).sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  const got = () => dowels().sort((a, b) => (a[0] < b[0] ? 1 : -1));
+  // the depth both have 184 (the niche 200, the upper cabinet 184 with its doors 200): in its middle, 92 — clear of the confirmats (50, 134; 66, 150)
+  assert.deepStrictEqual(got(), want([92]));
+  assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
+  // deeper (the niche 300, the cabinet 250: 234 in common): 117
+  set('Dm', 300); set('Du', 250);
+  assert.deepStrictEqual(got(), want([117]));
+  assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
+  /* the shallowest cabinet (150: 134 deep, its bottom's confirmat in the middle of the end, 67): the dowel off it to the nearest place 3 mm
+     clear, 78 — and of the niche's (66) */
+  set('Dm', 200); set('Du', 150);
+  assert.deepStrictEqual(got(), want([78]));
+  assert.deepStrictEqual(p.run(() => tt.joints('bath')), []);
+  // no niche (the cabinet on the installation, layout 2; or the gap over it too low): none
+  bq('[data-for="LayU"][data-lay="2"]').click();
+  assert.deepStrictEqual(dowels(), [['Бок верхнего шкафа', []], ['Бок верхнего шкафа', []]]);
+  bq('[data-for="LayU"][data-lay="1"]').click(); set('Gap', 0);
+  assert.deepStrictEqual(dowels(), [['Бок верхнего шкафа', []], ['Бок верхнего шкафа', []]]);
 });
 
 check('санузел: задние стенки — в бока и дно с крышкой в них по длинной стороне в 100 мм от концов не чаще 400, по короткой — в 50', () => {

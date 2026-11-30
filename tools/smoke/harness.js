@@ -223,10 +223,12 @@ function joints(v) {
     const size = hi(q, i) - lo(q, i);
     if (o.through ? !eq(o.depth, size) : o.depth >= size) bad.push(`глубина ${o.depth} при доске ${size} — ` + name(x));
   });
-  // a hole in an end and its mate: one each, the same point, toward each other, in another board (touching it there: both mouths on faces)
+  /* a hole in an end and its mate: one each, the same point, toward each other, in another board (touching it there: both mouths on faces;
+     a mate with gap: that board that far off the end, the mate as far along) */
   const pairs = new Set();
   hs.filter((x) => isEnd(x.o)).forEach((x) => {
-    const e = isEnd(x.o), m = hs.filter((y) => y.q !== x.q && y.o.ax === x.o.ax && y.o.s === -x.o.s && y.o.at.every((v, j) => eq(v, x.o.at[j]))
+    const e = isEnd(x.o), m = hs.filter((y) => y.q !== x.q && y.o.ax === x.o.ax && y.o.s === -x.o.s
+      && y.o.at.every((v, j) => eq(v, x.o.at[j] - (j === x.i ? x.o.s * (y.o.gap || 0) : 0)))
       && y.o.k === e.m.k && y.o.d === e.m.d && (e.m.through ? y.o.through : y.o.depth === e.m.depth));
     if (m.length !== 1) bad.push(`ответных ${m.length} — ` + name(x)); else pairs.add(m[0]);
   });

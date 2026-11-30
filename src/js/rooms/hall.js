@@ -22,8 +22,8 @@ const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
    back, of its shelves SHELF_IN; one box: the right section's shelf on dowels MZ_PART from its front and back at both ends — the left
    one's confirmats go in through the partition from the right (the right shelf's own would have to go in from behind the left one), these
    keep off them; it goes in before the right side, which closes over its dowels. The partition's fittings into the bottom and the top
-   PART_IN from its front and back */
-const RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=70,PART_IN=100;
+   PART_IN from its front and back. Its fronts (the doors and the false panel) stand DOOR_OUT proud of the carcass and of the columns' fronts */
+const DOOR_OUT=2,RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=70,PART_IN=100;
 // cabinet sizes; W, Lw, Rw, Ht, Rv come from the plan's hall and entrance opening, L (the hall's length: where the tool box stands) too
 const P={W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
@@ -47,7 +47,7 @@ function computeParts(p){
   // it goes on past the bearing wall's face, Rv into the opening, up to the door frame
   const sideL=add('Бок левой фальш-панели (со стороны проёма)','carcass',p.Lw-T,p.Lw,FL,Hb,-p.Rv,Dc,{holes:[]});
   // (the columns' fronts reach the opening's edge, flush with their carcasses)
-  const frontL=add('Левая фальш-панель (лицевая, глухая)','front',xa,p.Lw,FL,Hb-G/2,Dc,Dc+TF,{holes:[]});
+  const frontL=add('Левая фальш-панель (лицевая, глухая)','front',xa,p.Lw,FL,Hb,Dc,Dc+TF,{holes:[]});   // (up to Hb: G under the mezzanine's fronts, from Hb+G)
   /* the side into the front by its front end: four dowels with cam fittings, LEFT_IN from its bottom and top and two evenly between,
      the cams from inside the panel (unseen), the dowels 32 toward the middle of the side */
   sideL.holes.push(...spread(FL+LEFT_IN,Hb-LEFT_IN,4).flatMap((y,i)=>fit('dowelCam',[p.Lw-T/2,y,Dc],{n:['z',-1],m:['y',i<2?1:-1],f:['x',-1]},frontL)));
@@ -71,7 +71,7 @@ function computeParts(p){
   const backP=add('Задняя стенка правой колонны','carcass',xb-T,xb,FL,Hb,T,Dc,{holes:[]});
   const sideB=add('Боковина правой колонны у несущей стены','carcass',rx,xb,FL,Hb,0,T,{holes:[]});
   const pl=p.Pl;
-  const sideF=add('Фасадная боковина правой колонны','front',rx,xb,FL,Hb-G/2,Dc,Dc+TF,{holes:[]});
+  const sideF=add('Фасадная боковина правой колонны','front',rx,xb,FL,Hb,Dc,Dc+TF,{holes:[]});
   // its fittings go into a side (the one at the end's z) or the back panel
   const join=(id,at,o,into=at[2]===T?sideB:sideF)=>fit(id,at,o,into);
   // the back panel into them: a dowel and a cam fitting in each end, SIDE_IN from its bottom and top, the cams from the wall's side (unseen)
@@ -97,7 +97,8 @@ function computeParts(p){
   // the plinth's top into the bottom: a dowel and a cam fitting in the middle of its length (the pair centred), the cam behind it (unseen)
   plinth.holes.push(...join('dowelCam',[rx+T/2,FL+pl,(T+Dc)/2-FITTINGS.dowelCam.of[1][1]/2],{n:['y',-1],m:['z',1],f:['x',1],h:T/2},bottom));
   /* top: two separate carcasses for easier installation, or one (mezzOne) — its bottom, top and rails across the whole width,
-     a partition centred on the joint of the fronts (each section half a board wider than its box was), the fronts the same.
+     a partition centred on the right column's left face (rx: the right door's left edge, 1 mm right of the middle of the gap
+     between the fronts; each section half a board wider than its box was), the fronts the same.
      No back panel: two RB rails at the back (on the bottom and under the top) keep the box square and take the wall fixings.
      The bottom, the top and the shelves hold to the sides on confirmats, two in each end; the rails on one in each end, in its middle,
      and on dowels into the board they are on — the lower one's with cam fittings (the constants above) */
@@ -125,7 +126,7 @@ function computeParts(p){
     return {ends,bottom,top,rails};
   };
   /* a shelf between two boards (ends as confs has them, a fourth: its fittings this far from its front and back; id: confirmats or
-     dowels), SHELF_DOOR behind the overlay doors (their inner face at Dc) */
+     dowels), SHELF_DOOR behind the carcass's front edge (Dc; the overlay doors DOOR_OUT before it) */
   const ze=Dc-SHELF_DOOR,shelf=(nm,ends,id)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,ze,
     {holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]),[],id)});
   /* the boards the doors hang on: the left one's, the middle one's, the right one's. The left box starts at the false panel's inner edge
@@ -140,11 +141,13 @@ function computeParts(p){
        and FIX_IN from its front (clear of the top rib's dowels; their heads flush, the front one under the strip — in before it) */
     sideL.holes.push(...[Math.round(Dc/2),Dc-FIX_IN].flatMap(z=>fit('confirmat',[p.Lw-T/2,Hb,z],{n:['y',-1],m:['z',1],f:['x',1]},bottom)));
     /* the partition, in front of the rails, PART_IN from its front and back: into the bottom on a dowel and a cam fitting (the cams from
-       the right, the smaller section; the dowels 32 toward the edges — turned, as may be: toward the middle the two pairs meet in a shallow
-       cabinet); the top's confirmats into it from above; each rail's through it into its back end, in the rail's middle */
-    const ins=[[T+PART_IN,1],[Dc-PART_IN,-1]],f=['x',1];
+       the right, the smaller section; the dowels 32 toward the middle, as the sides'; where the two dowels would then come nearer than 3 mm
+       (Ø8: the carcass shallower than 291, D 307 with 16 fronts) — toward the edges); the top's confirmats into it from above; each rail's
+       through it into its back end, in the rail's middle */
+    const ins=[[T+PART_IN,1],[Dc-PART_IN,-1]],f=['x',1],
+      tw=Dc-T-2*PART_IN-2*FITTINGS.dowelCam.of[1][1]>=FITTINGS.dowel.holes[0].d+FOOT_WALL?1:-1;   // toward the middle (1) or the edges
     const part=add('Перегородка антресоли','carcass',rx-T/2,rx+T/2,Hb+T,p.H-T,T,Dc,{holes:[
-      ...ins.flatMap(([z,m])=>fit('dowelCam',[rx,Hb+T,z],{n:['y',1],m:['z',-m],f},bottom)),
+      ...ins.flatMap(([z,m])=>fit('dowelCam',[rx,Hb+T,z],{n:['y',1],m:['z',m*tw],f},bottom)),
       ...ins.flatMap(([z])=>fit('confirmat',[rx,p.H-T,z],{n:['y',-1],m:['z',1],f},top)),
       ...rails.flatMap(q=>fit('confirmat',[rx,(q.y0+q.y1)/2,T],{n:['z',1],m:['y',1],f},q))]});
     shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],[...r,MZ_PART]],'dowel');hangs=[l[2],part,r[2]];
@@ -162,18 +165,21 @@ function computeParts(p){
   const mid=(p.Lw+rx)/2;
   /* a door on two hinges: their cups in its inner face by its hinge-side edge, their plates on the board sd it hangs on, PLATE_IN behind
      it, off the shelf (furniture.js: hingeHang, hingeCups) */
-  const door=(nm,x0,x1,hinge,sd)=>{const [x,s]=hinge==='L'?[x0,1]:[x1,-1],y0=Hb+G/2;
-    const ys=hingeHang(parts,sd,s>0?[sd.x1,'x0']:[sd.x0,'x1'],['x',-s],['z',Dc],['z',-1],y0,p.H);
-    add(nm,'front',x0,x1,y0,p.H,Dc,Dc+TF,{hinge,holes:hingeCups([x,Dc+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2,ys})});};
+  const door=(nm,x0,x1,hinge,sd)=>{const [x,s]=hinge==='L'?[x0,1]:[x1,-1],y0=Hb+G,z=Dc+DOOR_OUT;
+    const ys=hingeHang(parts,sd,s>0?[sd.x1,'x0']:[sd.x0,'x1'],['x',-s],['z',z],['z',-1],y0,p.H);
+    add(nm,'front',x0,x1,y0,p.H,z,z+TF,{hinge,holes:hingeCups([x,z+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2,ys})});};
   add=unit('mezz');
-  const fp=add('Фальш-панель антресоли (глухая)','front',xa,p.Lw-G/2,Hb+G/2,p.H,Dc,Dc+TF);
-  door('Фасад антресоли',p.Lw+G/2,mid-G/2,'L',hangs[0]);
-  door('Фасад антресоли',mid+G/2,rx-G/2,'R',hangs[1]);
+  const fp=add('Фальш-панель антресоли (глухая)','front',xa,p.Lw,Hb+G,p.H,Dc+DOOR_OUT,Dc+DOOR_OUT+TF);   // flush with the doors
+  door('Фасад антресоли',p.Lw+G,mid-G/2,'L',hangs[0]);
+  door('Фасад антресоли',mid+G/2,rx-G,'R',hangs[1]);
   /* the false panel on its strip, as the bathroom's cladding: on the left box's left side, the side's height (on the left column's side,
      or on the bottom in one box) (furniture.js: stripHang; its bolts' heads inside the box off its bottom, shelf, top and the left door's hinges) */
-  const sl=hangs[0];stripHang(parts,fit,add('Планка фальш-панели антресоли','carcass',p.Lw-T,p.Lw,sl.y0,sl.y1,Dc+TF-STRIP_D,Dc),sl,fp,Dc);
+  /* the panel on three plain dowels (no cam fitting in the middle); the strip up to the carcass's front edge, as without DOOR_OUT:
+     the dowels across the DOOR_OUT gap to the panel */
+  const sl=hangs[0];
+  stripHang(parts,fit,add('Планка фальш-панели антресоли','carcass',p.Lw-T,p.Lw,sl.y0,sl.y1,Dc+TF-STRIP_D,Dc),sl,fp,Dc,'dowel',DOOR_OUT);
   if(!p.mezzOne)add=unit('mezzR');
-  door('Фасад антресоли правый',rx+G/2,xb,'R',hangs[2]);
+  door('Фасад антресоли правый',rx,xb,'R',hangs[2]);
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   /* feet: in the middle of the boards' ends, FOOT_IN in — under the left column's side by the opening (along z), from the bearing wall's
@@ -250,7 +256,7 @@ function buildDims(dim,gaps){
   dim(V(P.Lw,260,z),V(P.W-P.Rw,260,z),`проём ${ow}`,Y);
   dim(V(P.W-P.Rw,260,z),V(P.W-P.Gw,260,z),`${P.Rw-P.Gw}`,Y);
   dim(V((P.Lw+P.W-P.Rw)/2,0,z),V((P.Lw+P.W-P.Rw)/2,Hb,z),`${Hb}`,X);
-  dim(V(xr,P.H+140,0),V(xr,P.H+140,P.D),`${P.D}`,Y);
+  dim(V(xr,P.H+140,0),V(xr,P.H+140,P.D+DOOR_OUT),`${P.D+DOOR_OUT}`,Y);   // the mezzanine's: its fronts DOOR_OUT proud
   // between the shelves of the right column; in the mezzanine, each shelf with the bottom and the top over it (two boxes,
   // or the sections of one)
   if(P.N)gaps(current.parts.filter(q=>/^(Дно|Полка|Крышка) правой колонны$/.test(q.name)));

@@ -98,7 +98,7 @@ check('прихожая: шкаф-портал собирается, «Сост�
   assert.deepStrictEqual(mz(), two);
 });
 
-check('прихожая: ЛДСП-детали шкафа в кромке 0,8 по видимым торцам — в размер детали, на углах на ус, края скошены на 15°; у кухни кромки нет', () => {
+check('прихожая: ЛДСП-детали шкафа в кромке 0,8 по видимым торцам — в размер детали, на углах на ус, края скошены на 15°, без кромки — ДСП; у кухни кромки нет', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   assert.deepStrictEqual(p.run(() => tt.bands(tt.fur('hall').model)), []);
   assert.ok(p.run(() => tt.meshes(tt.fur('hall').model, (q) => q.mat === 'carcass' || q.mat === 'front').length) > 20);
@@ -117,6 +117,13 @@ check('прихожая: ЛДСП-детали шкафа в кромке 0,8 п
     return [a.length / 3, ['300 7.7856 200', '300 -7.7856 -200', '299.2 8 199.2', '-299.2 -8 199.2', '300 8 200'].map((k) => s.has(k))];
   });
   assert.deepStrictEqual(v, [120, [true, true, true, true, false]]);
+  /* the board under the band: its end faces the chipboard (bare where there is no band) — one material for every board, its own picture, not the
+     band's (the finish's end faces) nor the face's */
+  assert.deepStrictEqual(p.run(() => { const ms = tt.meshes(tt.fur('hall').model, (q) => q.mat === 'carcass' || q.mat === 'front'), ends = new Set(), bands = new Set();
+    ms.forEach((o) => { const q = o.userData.part, s = [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0], t = s.indexOf(Math.min(...s));
+      o.material.forEach((m, i) => { if (i >> 1 !== t) ends.add(m); }); o.children.filter((c) => c.userData.band === true).forEach((c) => bands.add(c.material[0])); });
+    const [c] = ends, faces = ms.map((o) => { const q = o.userData.part, s = [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0]; return o.material[2 * s.indexOf(Math.min(...s))]; });
+    return [ends.size, !!c.map, bands.has(c), faces.includes(c)]; }), [1, true, false, false]);
   const k = runPage(PAGES.app, { parentWin: { appView: 'kitchen' } }); k.tick();
   assert.strictEqual(k.run(() => tt.find(tt.fur('kitchen').model, (o) => o.userData.band === true)), null);
   assert.strictEqual(k.run(() => tt.fur('kitchen').current.parts.some((q) => 'band' in q)), false);

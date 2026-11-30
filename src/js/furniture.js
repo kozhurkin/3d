@@ -69,6 +69,20 @@ function drawnTex(n,draw,rx,ry=rx,srgb=false){
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(t.repeat)t.repeat.set(rx,ry);t.anisotropy=8;if(srgb)t.encoding=THREE.sRGBEncoding;return t;
 }
 
+/* a chipboard's cut edge, CHIP_MM a side of the picture: a light beige mass, its chips lying along the faces — on an edge streaks along
+   it (boxGeo: v along the edge of a thin board), light and a few dark, and small pores between them; each drawn again across the
+   picture's sides, so it repeats without seams. One for every room (made when first asked) */
+const CHIP_MM=80;let chipCache=null;
+function chipTex(){
+  return chipCache||(chipCache=drawnTex(256,g=>{
+    const S=256,r=rng(29);g.fillStyle='hsl(36,30%,64%)';g.fillRect(0,0,S,S);
+    const blob=(x,y,rx,ry,a,fill)=>{g.fillStyle=fill;for(const dx of [-S,0,S])for(const dy of [-S,0,S]){g.beginPath();g.ellipse(x+dx,y+dy,rx,ry,a,0,6.2832);g.fill();}};
+    for(let i=0;i<1400;i++){const l=r()<.12;   // the chips: ~0.5 × 1…8 mm (3.2 px a mm), a few dark
+      blob(r()*S,r()*S,.6+r()*1.6,3+r()*22,(r()-.5)*.25,l?`hsla(30,38%,${34+r()*14}%,${.35+r()*.4})`:`hsla(${34+r()*8},${28+r()*14}%,${60+r()*22}%,${.4+r()*.5})`);}
+    for(let i=0;i<500;i++)blob(r()*S,r()*S,.4+r()*.8,.4+r()*1.2,0,`rgba(60,42,24,${.25+r()*.35})`);   // the pores
+  },RU*1000/CHIP_MM,RV*1000/CHIP_MM,true));
+}
+
 /* texture offset depends on the part itself, not on its index, so adding or removing parts never reshuffles the grain;
    seed = part name + its order among parts with that name: sizes, heights and feet never change the grain pattern.
    One seeder per build */
@@ -160,7 +174,8 @@ function makeMats({band=0}={}){
   mats.feet=new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:.45});   // black plastic, as a flush button
   mats.pin=new THREE.MeshStandardMaterial({color:0xc8c8c4,metalness:.9,roughness:.3});
   mats.chrome=new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.2,metalness:.9});   // the taps, the shower, the drains, the appliances' knobs and handles
-  if(band)mats.band=band;
+  // its bare edges (not banded): the chipboard itself, whatever the finish
+  if(band){mats.band=band;mats.chip=new THREE.MeshStandardMaterial({map:chipTex(),roughness:.92,metalness:0});}
   return mats;
 }
 // finish of a part group: wood decor or plain colour; the apron follows the worktop unless set separately
@@ -449,7 +464,8 @@ function partMesh(p,mats,seed){
   const cs=band?s.map((v,k)=>v-e*(band[k][0]+band[k][1])):s,off=band?band.map(([lo,hi])=>e*(lo-hi)/2):null;
   const geo=boxGeo(...cs,seed,p.mat==='front'&&!/Цоколь/.test(p.name)?1:undefined,hole,decorTile(mats[p.mat]));
   if(off&&off.some(v=>v))geo.translate(...off);
-  const mesh=new THREE.Mesh(geo,[0,0,1,1,2,2].map(a=>a===thin?mats[p.mat]:mats[p.mat+'End']));
+  // its end faces: the finish's (set off by applyContrast); a banded board's the chipboard's (mats.chip: under the band, or bare)
+  const end=sides?mats.chip:mats[p.mat+'End'],mesh=new THREE.Mesh(geo,[0,0,1,1,2,2].map(a=>a===thin?mats[p.mat]:end));
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.part=p;
   // its outline: the part's whole box (with the band)
   const l=new THREE.LineSegments(new THREE.EdgesGeometry(band?new THREE.BoxGeometry(sx,sy,sz):mesh.geometry),mats[p.mat+'Line']);l.raycast=()=>{};mesh.add(l);

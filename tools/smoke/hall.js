@@ -98,7 +98,7 @@ check('прихожая: шкаф-портал собирается, «Сост�
   assert.deepStrictEqual(mz(), two);
 });
 
-check('прихожая: ЛДСП-детали шкафа в кромке 0,8 по видимым торцам — в размер детали, на углах на ус, края скошены на 15°, без кромки — ДСП; у кухни кромки нет', () => {
+check('прихожая: ЛДСП-детали шкафа в кромке 0,8 по видимым торцам — в размер детали, на углах на ус, края скошены на 15°, без кромки — ДСП, линии стыков кромки; у кухни кромки нет', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   assert.deepStrictEqual(p.run(() => tt.bands(tt.fur('hall').model)), []);
   assert.ok(p.run(() => tt.meshes(tt.fur('hall').model, (q) => q.mat === 'carcass' || q.mat === 'front').length) > 20);
@@ -124,6 +124,10 @@ check('прихожая: ЛДСП-детали шкафа в кромке 0,8 п
       o.material.forEach((m, i) => { if (i >> 1 !== t) ends.add(m); }); o.children.filter((c) => c.userData.band === true).forEach((c) => bands.add(c.material[0])); });
     const [c] = ends, faces = ms.map((o) => { const q = o.userData.part, s = [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0]; return o.material[2 * s.indexOf(Math.min(...s))]; });
     return [ends.size, !!c.map, bands.has(c), faces.includes(c)]; }), [1, true, false, false]);
+  // the band's lines (its strips' edges: its joints with the board, its mitres, its bevels) on every banded board, always, as the board's joint lines
+  assert.deepStrictEqual(p.run(() => { const ls = [], f = tt.fur('hall'); tt.find(f.model, (o) => { if (o.userData.bandLine === true) ls.push(o); return false; });
+    const ms = tt.meshes(f.model, (q, o) => o.children.some((c) => c.userData.band === true));
+    return [ls.length === ms.length, ls.every((l) => l.material === l.parent.parent.children[0].material)]; }), [true, true]);
   const k = runPage(PAGES.app, { parentWin: { appView: 'kitchen' } }); k.tick();
   assert.strictEqual(k.run(() => tt.find(tt.fur('kitchen').model, (o) => o.userData.band === true)), null);
   assert.strictEqual(k.run(() => tt.fur('kitchen').current.parts.some((q) => 'band' in q)), false);

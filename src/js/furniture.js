@@ -469,7 +469,9 @@ function partMesh(p,mats,seed){
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.part=p;
   // its outline: the part's whole box (with the band)
   const l=new THREE.LineSegments(new THREE.EdgesGeometry(band?new THREE.BoxGeometry(sx,sy,sz):mesh.geometry),mats[p.mat+'Line']);l.raycast=()=>{};mesh.add(l);
-  if(band){const b=new THREE.Mesh(bandGeo(s,thin,band,e,seed),[mats[p.mat+'End']]);b.castShadow=b.receiveShadow=true;b.userData.band=true;b.raycast=()=>{};mesh.add(b);}
+  if(band){const b=new THREE.Mesh(bandGeo(s,thin,band,e,seed),[mats[p.mat+'End']]);b.castShadow=b.receiveShadow=true;b.userData.band=true;b.raycast=()=>{};mesh.add(b);
+    // its lines: every edge of its strips (its joints with the board, its mitres, its bevels), as the board's joint lines
+    const bl=new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry),mats[p.mat+'Line']);bl.userData.bandLine=true;bl.raycast=()=>{};b.add(bl);}
   const c=[cx,(p.y0+p.y1)/2*MM,cz],AX=['x','y','z'];
   (p.holes||[]).forEach(h=>{
     const k=AX.indexOf(h.ax),o=new THREE.Mesh(new THREE.CylinderGeometry(h.d/2*MM,h.d/2*MM,(h.depth+(h.through?1:.5))*MM,16),mats.hole);

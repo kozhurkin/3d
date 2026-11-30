@@ -11,7 +11,10 @@
      fromPlan  — keys of P that belong to the plan (left out of the saved settings),
      ids       — the sliders [data-p], onSyncIds() before their values are set (a range that moves),
      slider    {sel, key, max(), min()?} — how far the side wall shows (the view's frame),
-     setCam(v), dims(dim,gaps,group) — dimension lines through dim(a,b,txt,tick) into group, the free heights of a shelf stack through
+     cam       {size(), views(base), at(v)} — the camera presets (the panel's [data-cam] buttons, «persp» the view's home): size — how far
+               to pull back, m (base: it, more on tall, narrow screens), views — {name: [theta, phi, r]}, at — where it looks, [x, y, z] m in
+               room axes (the kit moves it to where the room lies on the plan),
+     dims(dim,gaps,group) — dimension lines through dim(a,b,txt,tick) into group, the free heights of a shelf stack through
                gaps(boards), extra {name, items, loose} — appliances or sanitary ware: items — the builders, each build(g, {prev, open}) makes its item
                in g and returns its doors; loose — none of them is a cabinet front (built as they were, never opened with the fronts); a cabinet of its own among
                them (buildParts) returns its doors: they open and close with the room's (clicks, «Открыты/Закрыты», the walk;
@@ -104,8 +107,15 @@ function roomKit(id,cfg){
       turnDoor(d);});
   });
 
+  /* ---------- camera presets: as the room has them (cfg.cam), moved to where it lies on the plan; pulled back on tall, narrow screens ---------- */
+  function setCam(v){
+    const c=cfg.cam,base=c.size()*Math.max(1,Math.pow(1/(camera.aspect||1),.95)),s=c.views(base)[v],[x,y,z]=c.at(v),[ox,oz]=cfg.origin().map(u=>u*MM);
+    goal.theta=s[0];goal.phi=s[1];goal.r=s[2];goalT.set(ox+x,y,oz+z);
+    shortWay();
+  }
+
   /* ---------- panel ---------- */
-  q('[data-cams]').querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>cfg.setCam(b.dataset.cam)));
+  q('[data-cams]').querySelectorAll('[data-cam]').forEach(b=>b.addEventListener('click',()=>setCam(b.dataset.cam)));
   // how far the side wall shows: the view's frame
   const sl=cfg.slider,frameEl=q(sl.sel),show=()=>Math.max(Math.min(VS[id][sl.key],sl.max()),sl.min?sl.min():0);
   frameEl.addEventListener('input',e=>{VS[id][sl.key]=+e.target.value;saveView(id);sync();
@@ -249,7 +259,7 @@ function roomKit(id,cfg){
     // the built room: for clicks on its fronts, the walk (what is in the way) and the checks
     furniture:()=>Object.assign({model,doors,P,current:cur,dims:dimsGroup,clip,foot,extra},cfg.extra?{[cfg.extra.name]:extra}:{}),
     panel,
-    home:()=>cfg.setCam('persp'),
+    home:()=>setCam('persp'),
     sync,
     onDoors:syncDoorMode
   },viewDef));

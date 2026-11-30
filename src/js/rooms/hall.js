@@ -274,20 +274,18 @@ function buildDims(dim,gaps){
   mz.filter(sh).forEach(s=>gaps(mz.filter(q=>q===s||!sh(q)&&q.x0<s.x1&&q.x1>s.x0)));
 }
 
-/* camera presets of the hall tab, moved to where the hall lies on the plan */
-function setCam(v){
-  const base=Math.max(P.H,P.W*1.6)*MM*2.15*Math.max(1,Math.pow(1/(camera.aspect||1),.95));   // pull back on tall, narrow screens
-  const views={persp:[-.6,1.32,base*.9],front:[0,1.52,base],side:[-1.35,1.56,base*.75],back:[Math.PI+.35,1.12,base*.8],low:[-.85,1.47,base*.42],shelves:[-.75,1.42,base*.65],fake:[.75,1.38,base*.8],mezz:[.35,1.38,base*.55]};
-  const s=views[v];goal.theta=s[0];goal.phi=s[1];goal.r=s[2];
-  const [ox,oz]=O().map(u=>u*MM),at=(x,y,z)=>goalT.set(ox+x,y,oz+z);
-  if(v==='mezz')at(P.W/2*MM,(current.Hb+P.Ht/2)*MM,P.D*MM*.5);
-  else if(v==='fake')at(P.Lw*MM,current.Hb*MM*.5,P.D*MM*.5);
-  else if(v==='low')at(P.W*.45*MM,.3,P.D*MM*.5);   // bottom of the cabinet and its floor junction
-  else if(v==='side')at(P.W/2*MM,P.H*MM*.32,P.D*MM*.4);   // low, so the floor junction is in view
-  else if(v==='shelves')at((P.W-P.Rw)*MM,current.Hb*MM*.5,P.D*MM*.5);
-  else at(P.W/2*MM,P.H/2*MM,P.D*MM*.4);
-  shortWay();
-}
+/* camera presets of the hall tab (roomKit: cfg.cam), hall axes */
+const cam={
+  size:()=>Math.max(P.H,P.W*1.6)*MM*2.15,
+  views:b=>({persp:[-.6,1.32,b*.9],front:[0,1.52,b],side:[-1.35,1.56,b*.75],back:[Math.PI+.35,1.12,b*.8],low:[-.85,1.47,b*.42],
+    shelves:[-.75,1.42,b*.65],fake:[.75,1.38,b*.8],mezz:[.35,1.38,b*.55]}),
+  at:v=>v==='mezz'?[P.W/2*MM,(current.Hb+P.Ht/2)*MM,P.D*MM*.5]
+    :v==='fake'?[P.Lw*MM,current.Hb*MM*.5,P.D*MM*.5]
+    :v==='low'?[P.W*.45*MM,.3,P.D*MM*.5]   // bottom of the cabinet and its floor junction
+    :v==='side'?[P.W/2*MM,P.H*MM*.32,P.D*MM*.4]   // low, so the floor junction is in view
+    :v==='shelves'?[(P.W-P.Rw)*MM,current.Hb*MM*.5,P.D*MM*.5]
+    :[P.W/2*MM,P.H/2*MM,P.D*MM*.4]
+};
 
 /* ---------- panel: what the cabinet has and its texts ---------- */
 const panel=document.querySelector('[data-panel="hall"]'),hq=s=>panel.querySelector(s);
@@ -308,7 +306,7 @@ function panelText(){
 }
 
 const k=roomKit('hall',{
-  P,FIN,mats,px:'h',panel,origin:O,fromModel,setCam,panelText,
+  P,FIN,mats,px:'h',panel,origin:O,fromModel,cam,panelText,
   fromPlan:['W','L','H','Lw','Rw','Ht','Rv'],   // (the height: the ceiling's less Gc)
   ids:['Gc','Gw','D','N','Pl'],
   keepFin:true,keepP:['mezzOne'],   // the finish and the mezzanine in one box stay through a reload

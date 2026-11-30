@@ -40,19 +40,17 @@ function buildDims(dim,gaps){
   gaps(lo.some(q=>q.name.startsWith('Крышка'))?lo:[...lo,...by(['Дно верхнего корпуса секции у короба'])]);gaps(box('верхнего корпуса секции у короба'));
 }
 
-/* camera presets of the bath tab, moved to where the bathroom lies on the plan */
-function setCam(v){
-  const base=Math.max(P.H,P.W*1.6)*MM*1.9*Math.max(1,Math.pow(1/(camera.aspect||1),.95));   // pull back on tall, narrow screens
-  const views={persp:[.75,1.25,base],front:[Math.PI/2,1.5,base*.9],top:[.6,.42,base*1.2],tall:[.25,1.4,base*.95],upper:[1.35,1.3,base*.8],riser:[.45,1.2,base*.85]};
-  const s=views[v];goal.theta=s[0];goal.phi=s[1];goal.r=s[2];
-  const zf=current.zf*MM,[ox,oz]=O().map(u=>u*MM),at=(x,y,z)=>goalT.set(ox+x,y,oz+z);
-  if(v==='tall')at((P.Rx+P.W)/2*MM,P.H*MM*.5,zf*.5);
-  else if(v==='upper')at(P.Du*MM*.5,(current.yb+(P.H-current.yb)/2)*MM,zf+P.Lt*MM/2);
-  else if(v==='riser')at(P.Rx*MM*.5,P.H*MM*.55,zf);
-  else if(v==='front')at(P.W/2*MM,P.H*MM*.45,zf+P.Lt*MM/2);
-  else at(P.W/2*MM,P.H/2*MM,.55);
-  shortWay();
-}
+/* camera presets of the bath tab (roomKit: cfg.cam), bath axes */
+const cam={
+  size:()=>Math.max(P.H,P.W*1.6)*MM*1.9,
+  views:b=>({persp:[.75,1.25,b],front:[Math.PI/2,1.5,b*.9],top:[.6,.42,b*1.2],tall:[.25,1.4,b*.95],upper:[1.35,1.3,b*.8],riser:[.45,1.2,b*.85]}),
+  at:v=>{const zf=current.zf*MM;
+    return v==='tall'?[(P.Rx+P.W)/2*MM,P.H*MM*.5,zf*.5]
+      :v==='upper'?[P.Du*MM*.5,(current.yb+(P.H-current.yb)/2)*MM,zf+P.Lt*MM/2]
+      :v==='riser'?[P.Rx*MM*.5,P.H*MM*.55,zf]
+      :v==='front'?[P.W/2*MM,P.H*MM*.45,zf+P.Lt*MM/2]
+      :[P.W/2*MM,P.H/2*MM,.55];}
+};
 
 /* ---------- panel: what the bathroom has (each cabinet's layout) and its texts ---------- */
 const panel=document.querySelector('[data-panel="bath"]'),bq=s=>panel.querySelector(s);
@@ -82,7 +80,7 @@ function panelText(){
 }
 
 const k=roomKit('bath',{
-  P,FIN,mats,px:'b',panel,origin:O,fromModel,setCam,panelText,
+  P,FIN,mats,px:'b',panel,origin:O,fromModel,cam,panelText,
   keepFin:true,keepP:['LayU','LayT'],   // the finish and the layouts stay through a reload
   fromPlan:['W','L','H','Rx','Rz','Lt'],
   ids:['Gc','Gw','Hi','Di','Gap','Du','Nu','Dm','Dt','Wc','Pl','Nh','Nb'],

@@ -21,20 +21,18 @@ function buildDims(dim,gaps,group){
     [...new Set(b.map(q=>q.x0))].forEach(x=>gaps(b.filter(q=>q.x0===x)));}
 }
 
-/* camera presets of the kitchen (as in the kitchen tab), moved to where the kitchen lies on the plan */
-function setCam(v){
-  const base=Math.max(P.H,P.W*1.15)*MM*1.75*Math.max(1,Math.pow(1/(camera.aspect||1),.95));
-  const c=current,b1=P.B1*MM,b2=P.B2*MM,b3=P.B3*MM,[ox,oz]=O().map(u=>u*MM);
-  const views={persp:[-.55,1.3,base*1.1],front:[0,1.5,base],side:[-1.25,1.45,base*.85],perspR:[.55,1.3,base*1.2],sink:[.25,1.05,base*.4],hob:[-.25,1.15,base*.55],back:[Math.PI+.4,1.3,base*1.18],upper:[.5,1.2,3.5]};
-  const s=views[v];goal.theta=s[0];goal.phi=s[1];goal.r=s[2];
-  const at=(x,y,z)=>goalT.set(ox+x,y,oz+z);
-  if(v==='sink')at(b1/2,P.Ct*MM,.3);
-  else if(v==='hob')at(b1+b2+b3/2+(P.HobAlong?0:P.Hx*MM),(P.Ct+Math.max(c.yW,P.Ct+P.Gh))/2*MM,.3);   // between the hob and the cooker hood
-  else if(v==='upper')at(P.W/2*MM,c.yAnt*MM-.15,.3);
-  else if(v==='persp')at(P.W/2*MM-.25,P.H/2*MM,.45);   // a little left of the wall centre, so the kitchen sits in the middle of the frame
-  else at(P.W/2*MM,P.H/2*MM,.45);
-  shortWay();
-}
+/* camera presets of the kitchen (roomKit: cfg.cam), kitchen axes */
+const cam={
+  size:()=>Math.max(P.H,P.W*1.15)*MM*1.75,
+  views:b=>({persp:[-.55,1.3,b*1.1],front:[0,1.5,b],side:[-1.25,1.45,b*.85],perspR:[.55,1.3,b*1.2],sink:[.25,1.05,b*.4],hob:[-.25,1.15,b*.55],
+    back:[Math.PI+.4,1.3,b*1.18],upper:[.5,1.2,3.5]}),
+  at:v=>{const c=current,b1=P.B1*MM,b2=P.B2*MM,b3=P.B3*MM;
+    return v==='sink'?[b1/2,P.Ct*MM,.3]
+      :v==='hob'?[b1+b2+b3/2+(P.HobAlong?0:P.Hx*MM),(P.Ct+Math.max(c.yW,P.Ct+P.Gh))/2*MM,.3]   // between the hob and the cooker hood
+      :v==='upper'?[P.W/2*MM,c.yAnt*MM-.15,.3]
+      :v==='persp'?[P.W/2*MM-.25,P.H/2*MM,.45]   // a little left of the wall centre, so the kitchen sits in the middle of the frame
+      :[P.W/2*MM,P.H/2*MM,.45];}
+};
 
 /* ---------- panel: what the kitchen has, the apron's finish and its texts ---------- */
 const panel=document.querySelector('[data-panel="kitchen"]'),kq=s=>panel.querySelector(s);
@@ -62,7 +60,7 @@ function panelText(){
 // the rest of the room (rooms/living/) is built with the kitchen: what it needs of it
 living.attach({P,applDoor,handleMat,rebuild:()=>k.build()});
 const k=roomKit('kitchen',{
-  P,FIN,mats,px:'k',panel,origin:O,fromModel,setCam,panelText,
+  P,FIN,mats,px:'k',panel,origin:O,fromModel,cam,panelText,
   fromPlan:['W','H','L','Rx','WinS','DeskWall'],
   ids:['B1','B2','B3','Hx','Ct','Db','Pl','Fr','Fh','Fd','Dw','Gw','Gh','Ha','Da','Nw'],
   wish:['Hx'],

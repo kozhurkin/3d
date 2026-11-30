@@ -167,7 +167,7 @@ function computeParts(p){
      below nothing shows; the dowels 32 toward the middle), a dowel in the middle — moved along to the nearest place clear of the lower
      rail's fittings in the bottom (a short box has one, in its middle) */
   const z0=-p.Rv;
-  // its band: every edge but the top one (under the top cladding)
+  // its band (bandSet): every edge but the top one, under the top cladding — the back one too, which by the rule (bandEdges) the side would leave bare
   unit('right');add('Обрамление откоса правое','carcass',rx,rx+T,0,Hb,z0,0,
     {bandSet:['y0','z0','z1'],holes:spread(FL+REV_IN,Hb-REV_IN,5).flatMap((y,i)=>fit(i%4?'dowel':'dowelCam',[rx+T/2,y,0],{n:['z',-1],m:['y',i?-1:1],f:['x',1]},sideB))});
   const ox=spread(p.Lw-T+REV_IN,rx+T-REV_IN,3),on={n:['z',-1],f:['y',1]},at=x=>[x,Hb+T/2,0];

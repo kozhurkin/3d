@@ -117,13 +117,20 @@ check('прихожая: ЛДСП-детали шкафа в кромке 0,8 п
     return [a.length / 3, ['300 7.7856 200', '300 -7.7856 -200', '299.2 8 199.2', '-299.2 -8 199.2', '300 8 200'].map((k) => s.has(k))];
   });
   assert.deepStrictEqual(v, [120, [true, true, true, true, false]]);
-  /* the board under the band: its end faces the chipboard (bare where there is no band) — one material for every board, its own picture, not the
-     band's (the finish's end faces) nor the face's */
-  assert.deepStrictEqual(p.run(() => { const ms = tt.meshes(tt.fur('hall').model, (q) => q.mat === 'carcass' || q.mat === 'front'), ends = new Set(), bands = new Set();
+  /* the board's end faces (px, nx, py…): bare ones the chipboard — one material for every board, its own picture, not the band's nor the face's;
+     those under the band the band's (far off the depth buffer mixes them with the band: of one colour, no chips flicker through) */
+  assert.deepStrictEqual(p.run(() => { const ms = tt.meshes(tt.fur('hall').model, (q) => q.mat === 'carcass' || q.mat === 'front'), chip = new Set(), faces = new Set();
+    let under = 0, wrong = 0;
     ms.forEach((o) => { const q = o.userData.part, s = [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0], t = s.indexOf(Math.min(...s));
-      o.material.forEach((m, i) => { if (i >> 1 !== t) ends.add(m); }); o.children.filter((c) => c.userData.band === true).forEach((c) => bands.add(c.material[0])); });
-    const [c] = ends, faces = ms.map((o) => { const q = o.userData.part, s = [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0]; return o.material[2 * s.indexOf(Math.min(...s))]; });
-    return [ends.size, !!c.map, bands.has(c), faces.includes(c)]; }), [1, true, false, false]);
+      const b = o.children.find((c) => c.userData.band === true);
+      o.material.forEach((m, i) => { if (i >> 1 === t) { faces.add(m); return; }
+        const on = q.band.includes('xyz'[i >> 1] + (1 - i % 2));
+        if (on) { under++; if (!b || m !== b.material[0]) wrong++; } else chip.add(m); }); });
+    const [c] = chip; return [chip.size, !!c.map, faces.has(c), under > 20, wrong]; }), [1, true, false, true, 0]);
+  /* its outline: the board's own edges (a banded one's under the band) — not the part's whole box, whose edges along the band hang 0.214 off
+     its bevels; along the band its edges are the band's lines */
+  assert.deepStrictEqual(p.run(() => tt.meshes(tt.fur('hall').model, (q) => q.mat === 'carcass' || q.mat === 'front')
+    .filter((o) => !o.children.find((c) => c.geometry.kind === 'THREE.EdgesGeometry' && c.geometry.args[0] === o.geometry)).map((o) => o.userData.part.name)), []);
   // the band's lines (its strips' edges: its joints with the board, its mitres, its bevels) on every banded board, always, as the board's joint lines
   assert.deepStrictEqual(p.run(() => { const ls = [], f = tt.fur('hall'); tt.find(f.model, (o) => { if (o.userData.bandLine === true) ls.push(o); return false; });
     const ms = tt.meshes(f.model, (q, o) => o.children.some((c) => c.userData.band === true));

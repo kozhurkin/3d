@@ -464,11 +464,13 @@ function partMesh(p,mats,seed){
   const cs=band?s.map((v,k)=>v-e*(band[k][0]+band[k][1])):s,off=band?band.map(([lo,hi])=>e*(lo-hi)/2):null;
   const geo=boxGeo(...cs,seed,p.mat==='front'&&!/Цоколь/.test(p.name)?1:undefined,hole,decorTile(mats[p.mat]));
   if(off&&off.some(v=>v))geo.translate(...off);
-  // its end faces: the finish's (set off by applyContrast); a banded board's the chipboard's (mats.chip: under the band, or bare)
-  const end=sides?mats.chip:mats[p.mat+'End'],mesh=new THREE.Mesh(geo,[0,0,1,1,2,2].map(a=>a===thin?mats[p.mat]:end));
+  /* its end faces: the finish's (set off by applyContrast); a banded board's bare ones the chipboard's (mats.chip), those under the band
+     the band's (far off the depth buffer cannot tell them from the band 0.8 mm out: of one colour, nothing shows through). Faces px, nx, py… */
+  const end=i=>!sides?mats[p.mat+'End']:band&&band[i>>1][1-i%2]?mats[p.mat+'End']:mats.chip;
+  const mesh=new THREE.Mesh(geo,[0,1,2,3,4,5].map(i=>i>>1===thin?mats[p.mat]:end(i)));
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.part=p;
-  // its outline: the part's whole box (with the band)
-  const l=new THREE.LineSegments(new THREE.EdgesGeometry(band?new THREE.BoxGeometry(sx,sy,sz):mesh.geometry),mats[p.mat+'Line']);l.raycast=()=>{};mesh.add(l);
+  // its outline: the board's own (a banded one's: under the band; along the band its edges are the band's lines, on the bevels, not off them)
+  const l=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),mats[p.mat+'Line']);l.raycast=()=>{};mesh.add(l);
   if(band){const b=new THREE.Mesh(bandGeo(s,thin,band,e,seed),[mats[p.mat+'End']]);b.castShadow=b.receiveShadow=true;b.userData.band=true;b.raycast=()=>{};mesh.add(b);
     // its lines: every edge of its strips (its joints with the board, its mitres, its bevels), as the board's joint lines
     const bl=new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry),mats[p.mat+'Line']);bl.userData.bandLine=true;bl.raycast=()=>{};b.add(bl);}

@@ -667,6 +667,27 @@ check('прихожая: верхнее обрамление откоса — в
   assert.deepStrictEqual(got(), want([204, 364, 504]), 'two boxes, opening 600');
 });
 
+check('прихожая: два корпуса антресоли стянуты двумя межсекционными стяжками сквозь соседние бока — над полкой, в 100 от их краёв', () => {
+  /* the big box's right side (914…930) and the small one's left side (930…946): two bolts through both at the joint (930), over the shelf
+     in the middle of its compartment — between the shelf's top (2306) and the top's underside (2579): 2443 —, 100 from the sides' back and
+     front (100, 284); none in one box (its partition) */
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
+  // (the big box's left side, 70…86, has the false panel strip's bolts: not these)
+  const bolts = () => p.run(() => tt.fur('hall').current.parts.filter((q) => q.name.startsWith('Бок антресоли') && q.x0 > 86 && q.holes.some((h) => h.k === 'connector'))
+    .map((q) => [q.name, q.x0, q.x1, q.holes.filter((h) => h.k === 'connector').map((h) => [...h.at, h.ax + h.s, h.d, h.depth])]));
+  const want = (zs) => [['Бок антресоли — центральный корпус', 914, 930, zs.map((z) => [930, 2443, z, 'x-1', 5, 16])],
+    ['Бок антресоли — правый корпус', 930, 946, zs.map((z) => [930, 2443, z, 'x1', 5, 16])]];
+  assert.deepStrictEqual(bolts(), want([100, 284]));
+  assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
+  // a shallower cabinet: 100 from its sides' edges still (D 300: the carcass 284 deep)
+  const d = hq('[data-p="D"]'); d.value = '300'; d.dispatch('input');
+  assert.deepStrictEqual(bolts(), want([100, 184]));
+  assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
+  const one = hq('#h-tMezzOne'); one.checked = true; one.dispatch('change');
+  assert.deepStrictEqual(bolts(), []);
+});
+
 check('прихожая: левая стойка — три ребра на шкантах, задняя стойка на конфирматах и шкантах со стяжками, бок к лицевой панели на шкантах со стяжками', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const r = p.run(() => {

@@ -154,6 +154,10 @@ function computeParts(p){
   }else{
     add=unit('mezz');const cb=topBox('центральный корпус',p.Lw,rx),c=cb.ends;shelf('центральный корпус',c);mb=cb.bottom;
     add=unit('mezzR');const r=topBox('правый корпус',rx,xb).ends;shelf('правый корпус',r);hangs=[c[0][2],c[1][2],r[1][2]];
+    /* the two boxes drawn together through their sides at rx: two connector bolts over the shelf, in the middle of its compartment (whole
+       mm), MZ_IN from the sides' back and front — their heads inside the boxes, clear of the top rail and of the hinges' places at the front */
+    const yc=Math.round((ym+p.H)/2);   // between the shelf's top (ym+T) and the top's underside (p.H-T)
+    c[1][2].holes.push(...[MZ_IN,Dc-MZ_IN].flatMap(z=>fit('connector',[rx,yc,z],{n:['x',-1],m:['y',1],f:['z',1]},r[0][2])));
   }
   /* the reveals' cladding (the left one is the left column's side) goes up with what it lines: the right board with the right column — into
      its side by the bearing wall by its end: a dowel and a cam fitting REV_IN from its bottom and top (the cams from the opening's wall,

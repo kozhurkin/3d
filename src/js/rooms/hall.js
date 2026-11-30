@@ -167,8 +167,9 @@ function computeParts(p){
      below nothing shows; the dowels 32 toward the middle), a dowel in the middle — moved along to the nearest place clear of the lower
      rail's fittings in the bottom (a short box has one, in its middle) */
   const z0=-p.Rv;
+  // its band: every edge but the top one (under the top cladding)
   unit('right');add('Обрамление откоса правое','carcass',rx,rx+T,0,Hb,z0,0,
-    {holes:spread(FL+REV_IN,Hb-REV_IN,5).flatMap((y,i)=>fit(i%4?'dowel':'dowelCam',[rx+T/2,y,0],{n:['z',-1],m:['y',i?-1:1],f:['x',1]},sideB))});
+    {bandSet:['y0','z0','z1'],holes:spread(FL+REV_IN,Hb-REV_IN,5).flatMap((y,i)=>fit(i%4?'dowel':'dowelCam',[rx+T/2,y,0],{n:['z',-1],m:['y',i?-1:1],f:['x',1]},sideB))});
   const ox=spread(p.Lw-T+REV_IN,rx+T-REV_IN,3),on={n:['z',-1],f:['y',1]},at=x=>[x,Hb+T/2,0];
   ox[1]=nearMm(ox[1],x=>fittingMates('dowel',at(x),{...on,m:['x',1],thick:T}).every(a=>mb.holes.every(b=>!holesMeet(a,b,FOOT_WALL))),ox[2]-ox[1]);
   unit('mezz');add('Обрамление откоса верхнее','carcass',p.Lw-T,rx+T,Hb,Hb+T,z0,0,

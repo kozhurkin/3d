@@ -409,7 +409,8 @@ function rectsCover(R,rs){
 }
 /* the edges of a room's LDSP boards (carcass, front) that are seen — those banded: p.band, the edges named ('x0', 'z1'…, bandSides).
    A door (it opens: hinge, pivot) has all four. Another board's edge is left bare when it is hidden all over: by the boards against it
-   (touching it; not a door) and by the solids (roomSolids and the room's own, mm [x0, x1, y0, y1, z0, z1]) no farther than BAND_GAP off */
+   (touching it; not a door) and by the solids (roomSolids and the room's own, mm [x0, x1, y0, y1, z0, z1]) no farther than BAND_GAP off.
+   A board with q.bandSet (the edges named) has those, seen or not */
 const BAND_GAP=10;
 function bandEdges(parts,solids){
   const K='xyz',door=q=>q.mat==='front'&&!!(q.hinge||q.pivot),span=(q,k)=>[q[K[k]+'0'],q[K[k]+'1']];
@@ -417,7 +418,7 @@ function bandEdges(parts,solids){
   parts.forEach(q=>{
     if(q.mat!=='carcass'&&q.mat!=='front')return;
     const s=[0,1,2].map(k=>q[K[k]+'1']-q[K[k]+'0']),t=s.indexOf(Math.min(...s)),ax=[0,1,2].filter(k=>k!==t);
-    q.band=[];
+    q.band=[];if(q.bandSet){q.band=q.bandSet.slice();return;}
     ax.forEach((k,i)=>{const o=ax[1-i],a=K[k];[0,1].forEach(j=>{
       // what stands out from its edge j along a, from c up to gap off it
       const c=q[a+j],by=(r,gap)=>j?r[a+'0']>=c-.5&&r[a+'0']<=c+gap&&r[a+'1']>c:r[a+'1']<=c+.5&&r[a+'1']>=c-gap&&r[a+'0']<c;

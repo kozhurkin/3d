@@ -642,6 +642,31 @@ check('прихожая: антресоль — дно, крышка и полк
   assert.deepStrictEqual(pt.rails, pt.rails.map(([y]) => [y, [hole('confirmat', [x, y, pz0], 'z', -1, 8, 16, true)]]), 'right through each rail');
 });
 
+check('прихожая: верхнее обрамление откоса — в заднюю кромку дна антресоли на шкантах со стяжками, снизу крепежа не видно', () => {
+  /* the cladding (54…946) by its end into the bottom's back edge: a dowel and a cam fitting 150 from its ends (the screw Ø8 × 30 in its end,
+     the cam Ø15 × 13 in its top face 34 in — against the lintel —, the dowel 32 toward the middle), a dowel in the middle; their mates
+     in the bottom (Ø5 / Ø8 × 13); nothing in its underside */
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const got = () => p.run(() => { const ps = tt.fur('hall').current.parts, c = ps.find((q) => q.name === 'Обрамление откоса верхнее');
+    const b = ps.find((q) => q.name.startsWith('Дно антресоли'));
+    return [c.holes.map((h) => [h.k, ...h.at, h.ax + h.s]), b.holes.filter((h) => h.ax === 'z').map((h) => [h.k, ...h.at, h.d, h.depth]), tt.joints('hall')]; });
+  const want = (xs) => {
+    const pair = (x, m) => [['screw', x, 2008, 0, 'z-1'], ['cam', x, 2016, -34, 'y-1'], ['dowel', x + m * 32, 2008, 0, 'z-1']];
+    return [[...pair(xs[0], 1), ['dowel', xs[1], 2008, 0, 'z-1'], ...pair(xs[2], -1)],
+      [['screw', xs[0], 2008, 0, 5, 13], ['dowel', xs[0] + 32, 2008, 0, 8, 13], ['dowel', xs[1], 2008, 0, 8, 13],
+        ['screw', xs[2], 2008, 0, 5, 13], ['dowel', xs[2] - 32, 2008, 0, 8, 13]], []];
+  };
+  assert.deepStrictEqual(got(), want([204, 500, 796]), 'two boxes: into the bigger one\'s bottom');
+  const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
+  assert.deepStrictEqual(got(), want([204, 500, 796]), 'one box');
+  /* the narrowest opening (600): the box's lower rail has one fitting, in its middle (354, the screw's mate in the bottom), so the
+     cladding's middle dowel moves along off it, 3 mm clear: 364 */
+  p.run(() => { setModel({ eD0: 54, eD1: 654 }); }); p.tick();
+  assert.deepStrictEqual(got(), want([204, 364, 504]), 'one box, opening 600');
+  one.checked = false; one.dispatch('change');
+  assert.deepStrictEqual(got(), want([204, 364, 504]), 'two boxes, opening 600');
+});
+
 check('прихожая: левая стойка — три ребра на шкантах, задняя стойка на конфирматах и шкантах со стяжками, бок к лицевой панели на шкантах со стяжками', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const r = p.run(() => {
@@ -798,6 +823,15 @@ check('прихожая: петли антресоли — монтажные п
     .map((h) => [h.k, h.at[1], h.at[2], h.s, h.gap]));
   assert.deepStrictEqual(mates(), [2298, 2100, 2495].map((y) => ['dowel', y, 386, 1, 2]));
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
+  // across a gap a dowel alone (FITTINGS: gap): another fitting there won't build (fittingMates), and tt.joints finds one made so
+  assert.deepStrictEqual(p.run(() => ['dowel', 'confirmat', 'cam', 'dowelCam'].map((id) => {
+    try { return fittingMates(id, [0, 0, 0], { n: ['x', 1], m: ['y', 1], thick: 16, gap: 2 }).length; } catch (e) { return e.message; } })),
+  [1, ...['Конфирмат', 'Эксцентриковая стяжка', 'Шкант + эксцентриковая стяжка'].map((n) => n + ': через зазор 2 мм нельзя — только шкант (FITTINGS: gap)')]);
+  // the middle dowel made a cam fitting's screw (its mate too, across the gap as it was)
+  assert.deepStrictEqual(p.run(() => { const ps = tt.fur('hall').current.parts, at = (h) => h.at[1] === 2298;
+    Object.assign(ps.find((q) => q.name === 'Планка фальш-панели антресоли').holes.find((h) => h.k === 'dowel' && at(h)), { k: 'screw', depth: 30 });
+    Object.assign(ps.find((q) => q.name === 'Фальш-панель антресоли (глухая)').holes.find(at), { k: 'screw', d: 5 });
+    return tt.joints('hall').map((s) => s.split(' — ')[0]); }), ['через зазор 2 мм']);
   // one box: the middle door on the partition (922…938, half overlay), the right one on the box's right side
   const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
   assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — единый корпус', '3×8 x86-'], ['Бок антресоли — единый корпус', '3×8 x1179+'],

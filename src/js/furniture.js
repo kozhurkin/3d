@@ -225,12 +225,14 @@ function turnDoor(d){if(d.axis==='x')d.g.rotation.x=d.s*d.a;else if(d.axis==='z'
 /* ---------- fittings: what joins two boards, and the holes it needs in the board that meets the other by its end ----------
    Each: its name and its holes from the fitting's point (the middle of the board's thickness on its end), d × depth, mm: in the end,
    along the board; or (from) in its face, «from» in from the end — from the face the fitting is worked from. mate: its holes in the
-   other board, the one the end meets, from the joint into it (through: right through it). A set (of): fittings side by side, each its mm along the end toward the middle */
+   other board, the one the end meets, from the joint into it (through: right through it). A set (of): fittings side by side, each its mm along the end toward the middle.
+   gap: it may cross a gap between the end and the other board (a dowel alone: the others pull the boards together) */
 const FITTINGS={
-  dowel:{name:'Шкант',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}]},
+  dowel:{name:'Шкант',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true},
   cam:{name:'Эксцентриковая стяжка',holes:[{k:'screw',d:8,depth:30},{k:'cam',d:15,depth:13,from:34}],mate:[{k:'screw',d:5,depth:13}]},
   dowelCam:{name:'Шкант + эксцентриковая стяжка',of:[['cam',0],['dowel',32]]},
-  confirmat:{name:'Конфирмат',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true}]},
+  // its head (head: across) sunk flush into the other board's far face (sink: its depth there)
+  confirmat:{name:'Конфирмат',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}]},
   foot:{name:'Опора регулируемая',holes:[{k:'foot',d:10,depth:16}]},   // its insert, in the board's end over it (no mate)
   // a hinge's cup: in the door's inner face, its middle 22.5 in from the hinge-side edge (the hinge's own size: not whole mm); no mate
   hingeCup:{name:'Петля (чашка)',holes:[{k:'cup',d:35,depth:13,from:22.5}]},
@@ -258,9 +260,11 @@ function fittingHoles(id,at,{n,m,f,h}){
 const holeBox=h=>{const i='xyz'.indexOf(h.ax);return [0,1,2].map(j=>j===i?[h.at[j],h.at[j]+h.s*h.depth].sort((a,b)=>a-b):[h.at[j]-h.d/2,h.at[j]+h.d/2]);};
 const holesMeet=(a,b,wall)=>{const A=holeBox(a),B=holeBox(b);return A.every(([a0,a1],j)=>a0<B[j][1]+wall&&B[j][0]<a1+wall);};
 /* its holes in the other board (mate), the same point and ways: from the joint, the other way from n; thick: that board's thickness;
-   gap: the other board stands that far off the end (the fitting across it, the mates gap further along: their «gap» says so) */
+   gap: the other board stands that far off the end (the fitting across it, the mates gap further along: their «gap» says so) — only
+   a fitting that may (FITTINGS: gap) */
 function fittingMates(id,at,{n,m,thick,gap=0}){
   const F=FITTINGS[id],p=gap?holeGo(at,n,-gap):at;
+  if(gap&&!F.gap)throw new Error(`${F.name}: через зазор ${gap} мм нельзя — только шкант (FITTINGS: gap)`);
   if(F.of)return F.of.flatMap(([q,u])=>fittingMates(q,holeGo(at,m,u),{n,m,thick,gap}));
   return (F.mate||[]).map(o=>Object.assign({k:o.k,at:p,ax:n[0],s:-n[1],d:o.d,depth:o.through?thick:o.depth},o.through?{through:true}:{},gap?{gap}:{}));
 }

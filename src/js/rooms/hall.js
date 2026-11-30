@@ -13,7 +13,7 @@ const T=16, HDF=4, G=2; let TF=16;
    mezzanine's bottom's front confirmat into the left column's side too), the
    confirmats of the bottom and the top into its back panel (CONF_IN), the plinth's dowels from its top and bottom (PLINTH_IN, a quarter
    of its height at most), the back panel's into the sides from its top and bottom (SIDE_IN), the right reveal's cladding's cam fittings into the
-   side by the bearing wall from its bottom and top (REV_IN); the left column's: the ribs' dowels into its side, the back post's fittings
+   side by the bearing wall from its bottom and top, the top one's into the mezzanine's bottom from its ends (REV_IN); the left column's: the ribs' dowels into its side, the back post's fittings
    into it, the side's into its front (LEFT_IN) */
 const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
 /* the mezzanine: its back rails how high (RB), their dowels into the bottom or the top RAIL_DOW from their ends when the rail is
@@ -131,7 +131,7 @@ function computeParts(p){
     {holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]),[],id)});
   /* the boards the doors hang on: the left one's, the middle one's, the right one's. The left box starts at the false panel's inner edge
      (Lw): its left side under the left door's edge, as the others'; the false panel left of it on its strip (below) */
-  let hangs;
+  let hangs,mb;   // mb: the mezzanine's bottom the top reveal's cladding goes into (the one box's, or the bigger box's)
   if(p.mezzOne){
     add=unit('mezz');
     /* the one box from the false panel to the cabinet's right face (its rails' dowels where the two boxes' are); its bottom under it, from
@@ -150,18 +150,24 @@ function computeParts(p){
       ...ins.flatMap(([z,m])=>fit('dowelCam',[rx,Hb+T,z],{n:['y',1],m:['z',m*tw],f},bottom)),
       ...ins.flatMap(([z])=>fit('confirmat',[rx,p.H-T,z],{n:['y',-1],m:['z',1],f},top)),
       ...rails.flatMap(q=>fit('confirmat',[rx,(q.y0+q.y1)/2,T],{n:['z',1],m:['y',1],f},q))]});
-    shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],[...r,MZ_PART]],'dowel');hangs=[l[2],part,r[2]];
+    shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],[...r,MZ_PART]],'dowel');hangs=[l[2],part,r[2]];mb=bottom;
   }else{
-    add=unit('mezz');const c=topBox('центральный корпус',p.Lw,rx).ends;shelf('центральный корпус',c);
+    add=unit('mezz');const cb=topBox('центральный корпус',p.Lw,rx),c=cb.ends;shelf('центральный корпус',c);mb=cb.bottom;
     add=unit('mezzR');const r=topBox('правый корпус',rx,xb).ends;shelf('правый корпус',r);hangs=[c[0][2],c[1][2],r[1][2]];
   }
   /* the reveals' cladding (the left one is the left column's side) goes up with what it lines: the right board with the right column — into
      its side by the bearing wall by its end: a dowel and a cam fitting REV_IN from its bottom and top (the cams from the opening's wall,
-     the dowels 32 toward the middle), three dowels evenly between — the top one with the mezzanine (its bigger box, or the one) */
+     the dowels 32 toward the middle), three dowels evenly between — the top one with the mezzanine (its bigger box, or the one): into its
+     bottom's back edge by its end, a dowel and a cam fitting REV_IN from its ends (the cams from its top face, against the lintel: from
+     below nothing shows; the dowels 32 toward the middle), a dowel in the middle — moved along to the nearest place clear of the lower
+     rail's fittings in the bottom (a short box has one, in its middle) */
   const z0=-p.Rv;
   add=unit('right');add('Обрамление откоса правое','carcass',rx,rx+T,0,Hb,z0,0,
     {holes:spread(FL+REV_IN,Hb-REV_IN,5).flatMap((y,i)=>fit(i%4?'dowel':'dowelCam',[rx+T/2,y,0],{n:['z',-1],m:['y',i?-1:1],f:['x',1]},sideB))});
-  add=unit('mezz');add('Обрамление откоса верхнее','carcass',p.Lw-T,rx+T,Hb,Hb+T,z0,0);
+  const ox=spread(p.Lw-T+REV_IN,rx+T-REV_IN,3),on={n:['z',-1],f:['y',1]},at=x=>[x,Hb+T/2,0];
+  ox[1]=nearMm(ox[1],x=>fittingMates('dowel',at(x),{...on,m:['x',1],thick:T}).every(a=>mb.holes.every(b=>!holesMeet(a,b,FOOT_WALL))),ox[2]-ox[1]);
+  add=unit('mezz');add('Обрамление откоса верхнее','carcass',p.Lw-T,rx+T,Hb,Hb+T,z0,0,
+    {holes:ox.flatMap((x,i)=>fit(i%2?'dowel':'dowelCam',at(x),{...on,m:['x',i?-1:1]},mb))});
   const mid=(p.Lw+rx)/2;
   /* a door on two hinges: their cups in its inner face by its hinge-side edge, their plates on the board sd it hangs on, PLATE_IN behind
      it, off the shelf (furniture.js: hingeHang, hingeCups) */

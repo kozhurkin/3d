@@ -478,6 +478,35 @@ check('санузел: петли — монтажные планки на бо�
   assert.deepStrictEqual(p.run(() => { tt.fur('bath').current.parts.forEach((q) => q.holes.filter((h) => h.k === 'connector' && h.at[1] === 1132)
     .forEach((h) => { h.at = [h.at[0], 1099, h.at[2]]; }));
     return tt.joints('bath').map((s) => s.split(' — ')[0]); }), ['шляпка на месте петли']);
+  // a cup with no plate and a plate with no cup: the left tall door's middle plate (645) left at 700, its cup without the plate; a cup gone
+  bq('#b-resetDef').click();
+  const lost = () => p.run(() => tt.joints('bath').map((s) => s.split(' — ')[0]));
+  p.run(() => tt.fur('bath').current.parts.find((q) => q.name === 'Бок нижнего корпуса пенала').holes.filter((h) => h.k === 'plate' && Math.abs(h.at[1] - 645) === 16)
+    .forEach((h) => { h.at = [h.at[0], h.at[1] + 55, h.at[2]]; h.pad = [h.pad[0], [675, 725], h.pad[2]]; }));
+  assert.deepStrictEqual(lost(), ['монтажных планок у чашки: 0', 'чашек у монтажной планки: 0']);
+  bq('#b-resetDef').click();
+  p.run(() => { const d = tt.fur('bath').current.parts.find((q) => q.name === 'Фасад пенала'); d.holes = d.holes.filter((h) => h.at[1] !== 645); });
+  assert.deepStrictEqual(lost(), ['чашек у монтажной планки: 0']);
+  /* a confirmat's head on a hinge's place: flush, under the plate all the same — one through the left side of the tall cabinet's lower box
+     (450…466) from its outer face, its head on the inner one (466) at the middle hinge (645, 247); its end's hole aside */
+  bq('#b-resetDef').click();
+  assert.deepStrictEqual(p.run(() => { tt.fur('bath').current.parts.find((q) => q.name === 'Бок нижнего корпуса пенала').holes
+    .push({ k: 'confirmat', at: [450, 645, 247], ax: 'x', s: 1, d: 8, depth: 16, through: true });
+    return tt.joints('bath').map((s) => s.split(' — ')[0]); }), ['ответное без отверстия в торце', 'шляпка на месте петли']);
+  /* a hole by a cam, a cup by a cup (round: by its circle): a confirmat's (Ø5 × 40, down to 50) 12 off the plinth's cam (834, 56: Ø15 —
+     2 mm left between them), 5.5 off the cam's own screw (838 vs 843.5: that pair is fine); a dowel there (22 deep: down to 68) would
+     stay 4.5 off the cam. The door's middle cup moved 37 off its lower one (Ø35: 2 mm left) */
+  bq('#b-resetDef').click();
+  const clash = () => p.run(() => tt.joints('bath').filter((s) => s.startsWith('пересекаются')).map((s) => s.split(' — ')[1]));
+  const add = (k, d, depth) => p.run((k, d, depth) => tt.fur('bath').current.parts.find((q) => q.name === 'Цоколь пенала').holes
+    .push({ k, at: [846, 90, 276], ax: 'y', s: -1, d, depth }), k, d, depth);
+  add('confirmat', 5, 40);
+  assert.deepStrictEqual(clash(), ['Цоколь пенала: cam Ø15 в [834,56,268] и confirmat Ø5 в [846,90,276]']);
+  bq('#b-resetDef').click(); add('dowel', 8, 22);
+  assert.deepStrictEqual(clash(), []);
+  bq('#b-resetDef').click();
+  p.run(() => { const c = tt.fur('bath').current.parts.find((q) => q.name === 'Фасад пенала').holes.find((h) => h.at[1] === 645); c.at = [c.at[0], 228, c.at[2]]; });
+  assert.deepStrictEqual(clash().map((s) => s.replace(/ в \[[^\]]*\]/g, '')), ['Фасад пенала: cup Ø35 и cup Ø35']);
 });
 
 check('санузел: ниша над инсталляцией — дно и крышка в заднюю стенку по длинной кромке в 100 мм от концов, в боковины — в 50 от кромок', () => {
@@ -662,20 +691,22 @@ check('санузел: соединения сходятся (tt.joints) — п�
     bq('[data-thick="18"][data-for="TF"]').click(); assert.deepStrictEqual(faults(), [], `layouts ${u}, ${t}: fronts 18`);
     bq('#b-resetDef').click();
   });
-  // a bolt's head on a board (the strip's bolt moved onto the bottom) — found too
+  /* a bolt's head on a board (the strip's bolt moved onto the bottom) — found too; and the bolt 2.5 mm off the head (Ø10) of the bottom's
+     confirmat (98, 234) */
   bq('[data-for="LayT"][data-lay="1"]').click();
   assert.deepStrictEqual(p.run(() => { const ps = tt.fur('bath').current.parts, at = (q) => q.holes.find((h) => h.k === 'connector').at;
     [ps.find((q) => q.name === 'Бок нижнего корпуса пенала' && q.holes.some((h) => h.k === 'connector')), ps.find((q) => q.name === 'Планка облицовки короба, нижняя')]
       .forEach((q) => { at(q)[1] = 100; });
-    return tt.joints('bath').map((s) => s.split(' — ')[0]); }), ['шляпка ложится на «Дно нижнего корпуса пенала»']);
+    return tt.joints('bath').map((s) => s.split(' — ')[0]); }), ['шляпка ложится на «Дно нижнего корпуса пенала»', 'пересекаются или ближе 3 мм']);
   bq('#b-resetDef').click();
-  // and it finds what is wrong: a side without the mates of a shelf's confirmats, a side with no holes (the strip's bolts alone then), a hole off whole mm
+  /* and it finds what is wrong: a side without the mates of a shelf's confirmats, a side with no holes (the strip's bolts alone then, its
+     door's cups without plates), a hole off whole mm */
   assert.deepStrictEqual(p.run(() => { const ps = tt.fur('bath').current.parts, one = (n) => ps.find((q) => q.name === n);
     one('Бок нижнего корпуса пенала').holes = one('Бок нижнего корпуса пенала').holes.filter((h) => !(h.k === 'confirmat' && h.at[1] > 300 && h.at[1] < 600));
     one('Бок верхнего корпуса пенала').holes = [];
     const h = one('Дно верхнего шкафа').holes[0]; h.at = [h.at[0], h.at[1] + 0.5, h.at[2]];
     return [...new Set(tt.joints('bath').map((s) => s.split(' — ')[0]))].sort(); }),
-  ['не в целых мм', 'ответное без отверстия в торце', 'ответных 0', 'сквозь вторую доску: 0']);
+  ['монтажных планок у чашки: 0', 'не в целых мм', 'ответное без отверстия в торце', 'ответных 0', 'сквозь вторую доску: 0']);
 });
 
 check('санузел: пенал, вариант 1 — облицовка от короба инсталляции до дверцы пенала, до пола, за ней планка на пенале на межсекционных стяжках', () => {

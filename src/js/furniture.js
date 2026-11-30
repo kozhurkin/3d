@@ -387,19 +387,6 @@ function placeFeet(parts,FL,list){
 const BAND=.8,BAND_BEVEL=15;
 // which edges a board has banded: [lo, hi] (1 or 0) along x, y, z, none across its face (thin); p.band: the edges named ('x0', 'z1'…), else all
 const bandSides=(p,thin)=>[0,1,2].map(k=>k===thin?[0,0]:[0,1].map(j=>!p.band||p.band.includes('xyz'[k]+j)?1:0));
-/* the room's solids, room mm [x0, x1, y0, y1, z0, z1]: the floor, the ceiling (H), the walls (WALLS) without their door openings
-   (above a door its lintel; a window is no opening here), as the walk has them (walk.js: walkWalls) */
-function roomSolids(id){
-  const [ox,oz]=ROOMS.find(r=>r.id===id).origin,F=1e6,out=[[-F,F,-F,0,-F,F],[-F,F,H,F,-F,F]];
-  WALLS.forEach(w0=>{
-    const w=clipWall(w0,null),[x0,x1,z0,z1]=w.r;
-    const box=(a,b,y0,y1)=>{const [p0,p1,q0,q1]=w.along?[a,b,z0,z1]:[x0,x1,a,b];out.push([p0-ox,p1-ox,y0,y1,q0-oz,q1-oz]);};
-    let cur=w.along?x0:z0;const end=w.along?x1:z1;
-    w.holes.forEach(([a,b,h,sill=0])=>{if(a>cur)box(cur,a,0,H);box(a,b,sill>0?0:h,H);cur=b;});
-    if(end>cur)box(cur,end,0,w.h||H);
-  });
-  return out;
-}
 // does the union of rectangles rs [u0, u1, v0, v1] cover R all over (what is left out narrower than half a mm: covered)?
 function rectsCover(R,rs){
   rs=rs.map(r=>[Math.max(r[0],R[0]),Math.min(r[1],R[1]),Math.max(r[2],R[2]),Math.min(r[3],R[3])]).filter(r=>r[1]>r[0]&&r[3]>r[2]);
@@ -407,22 +394,19 @@ function rectsCover(R,rs){
   const us=cuts(0),vs=cuts(2),mids=a=>a.slice(1).map((v,i)=>[v-a[i],(v+a[i])/2]).filter(([d])=>d>=.5).map(([,m])=>m);
   return mids(us).every(u=>mids(vs).every(v=>rs.some(r=>r[0]<=u&&u<=r[1]&&r[2]<=v&&v<=r[3])));
 }
-/* the edges of a room's LDSP boards (carcass, front) that are seen — those banded: p.band, the edges named ('x0', 'z1'…, bandSides).
-   A door (it opens: hinge, pivot) has all four. Another board's edge is left bare when it is hidden all over: by the boards against it
-   (touching it; not a door) and by the solids (roomSolids and the room's own, mm [x0, x1, y0, y1, z0, z1]) no farther than BAND_GAP off.
-   A board with q.bandSet (the edges named) has those, seen or not */
-const BAND_GAP=10;
-function bandEdges(parts,solids){
-  const K='xyz',door=q=>q.mat==='front'&&!!(q.hinge||q.pivot),span=(q,k)=>[q[K[k]+'0'],q[K[k]+'1']];
-  const sb=solids.map(s=>({x0:s[0],x1:s[1],y0:s[2],y1:s[3],z0:s[4],z1:s[5]}));
+/* the edges of a room's LDSP boards (carcass, front) that are banded: p.band, the edges named ('x0', 'z1'…, bandSides). An edge is left bare
+   only when other LDSP boards against it (touching it; not a door: it opens) hide it all over — one to a wall, the floor, the ceiling, a door's
+   frame is banded. A door (hinge, pivot) has all four. A board with q.bandSet (the edges named) has those */
+function bandEdges(parts){
+  const K='xyz',ldsp=q=>q.mat==='carcass'||q.mat==='front',door=q=>q.mat==='front'&&!!(q.hinge||q.pivot),span=(q,k)=>[q[K[k]+'0'],q[K[k]+'1']];
   parts.forEach(q=>{
-    if(q.mat!=='carcass'&&q.mat!=='front')return;
+    if(!ldsp(q))return;
     const s=[0,1,2].map(k=>q[K[k]+'1']-q[K[k]+'0']),t=s.indexOf(Math.min(...s)),ax=[0,1,2].filter(k=>k!==t);
     q.band=[];if(q.bandSet){q.band=q.bandSet.slice();return;}
     ax.forEach((k,i)=>{const o=ax[1-i],a=K[k];[0,1].forEach(j=>{
-      // what stands out from its edge j along a, from c up to gap off it
-      const c=q[a+j],by=(r,gap)=>j?r[a+'0']>=c-.5&&r[a+'0']<=c+gap&&r[a+'1']>c:r[a+'1']<=c+.5&&r[a+'1']>=c-gap&&r[a+'0']<c;
-      const hid=parts.filter(r=>r!==q&&!door(r)&&by(r,.5)).concat(sb.filter(r=>by(r,BAND_GAP))).map(r=>[...span(r,o),...span(r,t)]);
+      // the boards against its edge j along a: from it out, starting within half a mm of it
+      const c=q[a+j],by=r=>j?r[a+'0']>=c-.5&&r[a+'0']<=c+.5&&r[a+'1']>c:r[a+'1']<=c+.5&&r[a+'1']>=c-.5&&r[a+'0']<c;
+      const hid=parts.filter(r=>r!==q&&ldsp(r)&&!door(r)&&by(r)).map(r=>[...span(r,o),...span(r,t)]);
       if(door(q)||!rectsCover([...span(q,o),...span(q,t)],hid))q.band.push(a+j);});});
   });
 }

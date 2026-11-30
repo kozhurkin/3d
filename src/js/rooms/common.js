@@ -54,9 +54,8 @@ function roomKit(id,cfg){
   // the sizes as chosen: P has them as they fit the walls now
   const wish=cfg.wish||[],want={},takeWant=()=>wish.forEach(k=>{want[k]=P[k];});
   takeWant();
-  /* the parts as the sizes make them; with edge banding (mats.band) each LDSP board knows its edges that are seen (furniture.js: bandEdges;
-     cfg.solids(c): the room's own solids besides its walls, floor and ceiling) */
-  const fromModel=w=>{const c=cfg.fromModel(w);if(mats.band)bandEdges(c.parts,roomSolids(id).concat(cfg.solids?cfg.solids(c):[]));return c;};
+  // the parts as the sizes make them; with edge banding (mats.band) each LDSP board knows its banded edges (furniture.js: bandEdges)
+  const fromModel=w=>{const c=cfg.fromModel(w);if(mats.band)bandEdges(c.parts);return c;};
   let cur=fromModel(want);
 
   /* ---------- the room in the scene: built when it is on screen and something changed ---------- */

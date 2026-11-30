@@ -776,16 +776,17 @@ check('санузел: пенал, вариант 1 — облицовка от 
     [[], [[120, 249], [120, 249]], [0, 0]]);
 });
 
-check('санузел: ЛДСП-детали шкафов и шкафчика над раковиной в кромке 0,8 по видимым торцам — в размер детали; «Рентген» просвечивает и её', () => {
+check('санузел: ЛДСП-детали шкафов и шкафчика над раковиной в кромке 0,8 по торцам, не закрытым другой ЛДСП-деталью — в размер детали; «Рентген» просвечивает и её', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   assert.deepStrictEqual(p.run(() => tt.bands(tt.fur('bath').model)), []);
   assert.ok(p.run(() => tt.meshes(tt.item('wash', 'bath'), (q) => q.mat === 'carcass' || q.mat === 'front').length) > 0, 'the sink cabinet\'s boards among them');
-  /* only the edges seen (furniture.js: bandEdges): the tall cabinet's side in front; the niche's side over the installation in front and on top
-     (the upper cabinet's side on it 16 shallower); its back: none; the upper cabinet's door: all four; the sink cabinet's side: in front,
-     underneath and on top (the wall behind) */
+  /* the edges banded (furniture.js: bandEdges): all but those hidden all over by other LDSP boards — the walls, the floor, the installation's
+     box hide none. The tall cabinet's lower side: underneath, in front and behind; the niche's side over the installation: all four (the upper
+     cabinet's side on it 16 shallower); its back: underneath (on the box); the upper cabinet's door: all four; the sink cabinet's side: all four */
   const band = (n, g) => p.run((n, g) => tt.parts(g ? tt.item(g, 'bath') : tt.fur('bath').model, (q) => q.name === n)[0].band, n, g);
   assert.deepStrictEqual([band('Бок нижнего корпуса пенала'), band('Бок ниши над инсталляцией'), band('Задняя стенка ниши над инсталляцией'),
-    band('Фасад верхнего шкафа'), band('Бок шкафчика над раковиной', 'wash')], [['z1'], ['x1', 'y1'], [], ['y0', 'y1', 'z0', 'z1'], ['y0', 'y1', 'z1']]);
+    band('Фасад верхнего шкафа'), band('Бок шкафчика над раковиной', 'wash')], [['y0', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1'], ['y0'],
+    ['y0', 'y1', 'z0', 'z1'], ['y0', 'y1', 'z0', 'z1']]);
   // the cabinets' own boards' strips (not the sink cabinet's: «Рентген» leaves the room's items as they are)
   const see = () => p.run(() => (f => tt.meshes(f.model, (q, o) => q.mat === 'carcass' && !tt.find(f.extra, (x) => x === o))
     .map((o) => o.children.find((c) => c.userData.band === true)).filter(Boolean).every((b) => b.material[0].transparent === true))(tt.fur('bath')));

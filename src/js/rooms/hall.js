@@ -307,7 +307,6 @@ function panelText(){
 
 const k=roomKit('hall',{
   P,FIN,mats,px:'h',panel,origin:O,fromModel,cam,panelText,
-  solids:()=>[[A.eD0,A.eD1,0,A.eDH,-A.bear,-A.eRv]],   // the entrance door's frame: the reveal's cladding up to it (walls.js: EF, ED)
   fromPlan:['W','L','H','Lw','Rw','Ht','Rv'],   // (the height: the ceiling's less Gc)
   ids:['Gc','Gw','D','N','Pl'],
   keepFin:true,keepP:['mezzOne'],   // the finish and the mezzanine in one box stay through a reload

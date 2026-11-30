@@ -98,17 +98,19 @@ check('прихожая: шкаф-портал собирается, «Сост�
   assert.deepStrictEqual(mz(), two);
 });
 
-check('прихожая: ЛДСП-детали шкафа в кромке 0,8 по видимым торцам — в размер детали, на углах на ус, края скошены на 15°, без кромки — ДСП, линии стыков кромки; у кухни кромки нет', () => {
+check('прихожая: ЛДСП-детали шкафа в кромке 0,8 по торцам, не закрытым другой ЛДСП-деталью — в размер детали, на ус, края скошены на 15°, без кромки — ДСП, линии стыков кромки; у кухни кромки нет', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   assert.deepStrictEqual(p.run(() => tt.bands(tt.fur('hall').model)), []);
   assert.ok(p.run(() => tt.meshes(tt.fur('hall').model, (q) => q.mat === 'carcass' || q.mat === 'front').length) > 20);
-  /* only the edges seen (furniture.js: bandEdges): not those against another board, nor those 10 mm or nearer to a wall, the floor, the ceiling,
-     the entrance door's frame; a door all four. The right column's shelf: to the opening (x0); the reveal's right cladding: set (bandSet),
-     all but the top (by itself none: the floor, the top cladding, the side by the bearing wall, the door frame); the mezzanine's side: underneath
-     over the opening, in front behind the doors; the left false panel: to the opening and on top (2 under the mezzanine's) */
+  /* the edges banded (furniture.js: bandEdges): all but those hidden all over by other LDSP boards against them (not a door) — those to a wall,
+     the floor, the ceiling, the entrance door's frame too; a door all four. The right column's shelf: to the opening (x0); the reveal's right
+     cladding: set (bandSet), all but the top (by itself the side by the bearing wall would hide its back edge); the left false panel's middle
+     rib: to the opening; the mezzanine's side: all four (the ceiling over it, the walls behind); the left false panel: all four (the mezzanine
+     2 over it); the right column's back panel: underneath (the feet) */
   const band = (n) => p.run((n) => tt.fur('hall').current.parts.find((q) => q.name === n).band, n);
   assert.deepStrictEqual(['Полка правой колонны', 'Обрамление откоса правое', 'Ребро левой фальш-панели — среднее', 'Бок антресоли — центральный корпус',
-    'Левая фальш-панель (лицевая, глухая)', 'Фасад антресоли', 'Задняя стенка правой колонны'].map(band), [['x0'], ['y0', 'z0', 'z1'], [], ['y0', 'z1'], ['x1', 'y1'], ['x0', 'x1', 'y0', 'y1'], []]);
+    'Левая фальш-панель (лицевая, глухая)', 'Фасад антресоли', 'Задняя стенка правой колонны'].map(band), [['x0'], ['y0', 'z0', 'z1'], ['x0'], ['y0', 'y1', 'z0', 'z1'],
+    ['x0', 'x1', 'y0', 'y1'], ['x0', 'x1', 'y0', 'y1'], ['y0']]);
   /* a board 600 × 16 × 400 lying, every edge banded: 4 strips of 5 faces (outside, two bevels, two ends), 6 vertices a face; at a corner
      outside to the board's corner 0.214 short of its faces (0.8·tan 15°), against the board 0.8 short of the corner both ways — the mitre */
   const v = p.run(() => {

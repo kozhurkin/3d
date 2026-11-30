@@ -216,8 +216,11 @@ function applyContrast(mats,FIN,ec){
 }
 
 /* ---------- parts → meshes ---------- */
-// a cabinet's parts (mm) and the way to add one to them: add(name, mat, x0, x1, y0, y1, z0, z1, extra) → the part
-function partList(){const parts=[];return [parts,(name,mat,x0,x1,y0,y1,z0,z1,extra)=>{const o=Object.assign({name,mat,x0,x1,y0,y1,z0,z1},extra||{});parts.push(o);return o;}];}
+/* a cabinet's parts (mm) and the way to add one to them: add(name, mat, x0, x1, y0, y1, z0, z1, extra) → the part; unit(u): what is
+   made and put up as one piece (the part's u: «Раскладка», common.js) — every part added after it, till the next (none before: no u) */
+function partList(){const parts=[];let unit;
+  return [parts,(name,mat,x0,x1,y0,y1,z0,z1,extra)=>{const o=Object.assign({name,mat,x0,x1,y0,y1,z0,z1},extra||{});if(unit!==undefined)o.u=unit;parts.push(o);return o;},
+    u=>{unit=u;}];}
 // cabinet fronts open to DMAX; a door turns on its holder (pivot, side hinge), tilts (hinge B/F/U: axis x, s: its way) or slides (S: axis z);
 // follow(a), if it has one, moves what goes with it (axis 'none': only that)
 const DMAX=1.45;

@@ -669,6 +669,25 @@ check('декор: деталь вырезается из одной плиты 
   assert.deepStrictEqual([w0, w1], [0, 2.5]);
   // a plain colour (no picture): as before — anywhere within one unit
   const n1 = cut([16, 2000, 368], null)[1] - 368 / 600; assert.ok(n1 > 0.5 && n1 <= 1, 'no picture: ' + n1);
+  /* the edge banding's strips (bandGeo) alike, each its own: a side 16 × dims[1] × dims[2] banded all round → for each strip over the seeds
+     [the least u, the most u, the least v, the most v, the most of its u's from its own least (its place: at random, not always at the corner)] */
+  const strips = (dims, tile) => p.run((dims, tile) => {
+    const rs = [];
+    for (let k = 1; k < 60; k++) {
+      const uv = bandGeo(dims.map((v) => v * MM), 0, [[0, 0], [1, 1], [1, 1]], BAND * MM, 13 + k * 1693, tile).attributes.uv.array;
+      for (let i = 0; i < uv.length; i += 60) {
+        const c = (j) => uv.slice(i, i + 60).filter((_, n) => n % 2 === j); rs.push([Math.min(...c(0)), Math.max(...c(0)), Math.min(...c(1)), Math.max(...c(1))]);
+      }
+    }
+    const r = (v) => Math.round(v * 1000) / 1000;
+    return [r(Math.min(...rs.map((q) => q[0]))), r(Math.max(...rs.map((q) => q[1]))), r(Math.min(...rs.map((q) => q[2]))), r(Math.max(...rs.map((q) => q[3]))),
+      r(Math.max(...rs.map((q) => q[0])))];
+  }, dims, tile);
+  const [b0, b1, c0, c1, bu] = strips([16, 2000, 368], tile);
+  assert.ok(b0 >= 0 && b1 <= tile[0] + 1e-3 && c0 >= 0 && c1 <= tile[1] + 1e-3, 'the band inside one picture: ' + [b0, b1, c0, c1]);
+  assert.ok(bu > 1 && c1 - 2000 / 1200 > 0.5, 'the band placed at random within it: ' + [bu, c1]);
+  assert.deepStrictEqual(strips([16, 3000, 368], tile).slice(2, 4), [0, 2.5], 'a strip longer than the picture: from its edge');
+  const nb = strips([16, 2000, 368], null)[4]; assert.ok(nb > 0.5 && nb <= 1, 'the band, no picture: ' + nb);
   // a new decor: the cabinet is cut anew from its picture
   const m0 = p.run(() => { window._m0 = VIEWS.hall.furniture().model; return true; });
   p.document.querySelector('[data-panel="hall"]').querySelector('[data-decor]').click(); p.tick();

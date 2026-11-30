@@ -412,9 +412,10 @@ function bandEdges(parts){
 }
 /* the strips of a board of sizes s (m, its middle at 0; t: the axis across its face; sides: bandSides; e: the band's thickness, m):
    each face of a strip flat (its own vertices), the inner one (against the board) left out; u, v as boxGeo's (RU × RV a unit), the
-   grain along the strip, at a place on the picture by seed */
-function bandGeo(s,t,sides,e,seed){
-  const h=s.map(v=>v/2),d=e*Math.tan(BAND_BEVEL*Math.PI/180),r=rng(seed),ou=r(),ov=r(),P=[],N=[],U=[];
+   grain along the strip. tile: decorTile of its finish — each strip cut from inside one picture, as a board (boxGeo): its place on it at
+   random (by seed) within what is left over, one longer than the picture from its edge; none — anywhere within a unit */
+function bandGeo(s,t,sides,e,seed,tile){
+  const h=s.map(v=>v/2),d=e*Math.tan(BAND_BEVEL*Math.PI/180),r=rng(seed),P=[],N=[],U=[];
   const sub=(a,b)=>a.map((v,i)=>v-b[i]),dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   // a flat face of four corners in order round it, turned away from mid (the strip's middle); u along axis ua, v along va
@@ -422,15 +423,22 @@ function bandGeo(s,t,sides,e,seed){
     let n=cross(sub(q[1],q[0]),sub(q[2],q[0]));const c=q.reduce((m,v)=>m.map((x,i)=>x+v[i]/4),[0,0,0]);
     if(dot(n,sub(c,mid))<0){q=[q[0],q[3],q[2],q[1]];n=n.map(v=>-v);}
     const l=Math.hypot(...n);n=n.map(v=>v/l);
-    [0,1,2,0,2,3].forEach(i=>{P.push(...q[i]);N.push(...n);U.push(q[i][ua]/RU+ou,q[i][va]/RV+ov);});
+    [0,1,2,0,2,3].forEach(i=>{P.push(...q[i]);N.push(...n);U.push(q[i][ua]/RU,q[i][va]/RV);});
+  };
+  // the strip whose u, v start at U[i0]: moved to its place on the picture
+  const place=i0=>{
+    const c=j=>U.filter((_,i)=>i>=i0&&i%2===j),lo=[0,1].map(j=>Math.min(...c(j))),w=[0,1].map(j=>Math.max(...c(j))-lo[j]);
+    const of=[0,1].map(j=>r()*(tile?Math.max(0,tile[j]-w[j]):1)-lo[j]);
+    for(let i=i0;i<U.length;i++)U[i]+=of[i%2];
   };
   const ax=[0,1,2].filter(k=>k!==t);
-  ax.forEach((k,i)=>{const o=ax[1-i];[0,1].forEach(j=>{if(!sides[k][j])return;const sg=j?1:-1,mid=[0,0,0];mid[k]=sg*(h[k]-e/2);
+  ax.forEach((k,i)=>{const o=ax[1-i];[0,1].forEach(j=>{if(!sides[k][j])return;const sg=j?1:-1,mid=[0,0,0],i0=U.length;mid[k]=sg*(h[k]-e/2);
     // its corner w out (0: on the board, 1: outside), on face ts (±1), at end le (±1)
     const pt=(w,ts,le)=>{const v=[0,0,0];v[k]=sg*(h[k]-e+w*e);v[t]=ts*(h[t]-w*d);v[o]=le*(sides[o][le>0?1:0]?h[o]-e+w*e:h[o]);return v;};
     quad([pt(1,-1,-1),pt(1,1,-1),pt(1,1,1),pt(1,-1,1)],mid,t,o);   // outside
     [-1,1].forEach(ts=>quad([pt(0,ts,-1),pt(1,ts,-1),pt(1,ts,1),pt(0,ts,1)],mid,k,o));   // the bevels
-    [-1,1].forEach(le=>quad([pt(0,-1,le),pt(1,-1,le),pt(1,1,le),pt(0,1,le)],mid,k,t));});});   // the ends: mitred or square
+    [-1,1].forEach(le=>quad([pt(0,-1,le),pt(1,-1,le),pt(1,1,le),pt(0,1,le)],mid,k,t));   // the ends: mitred or square
+    place(i0);});});
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.addGroup(0,P.length/3,0);
@@ -456,7 +464,7 @@ function partMesh(p,mats,seed){
   mesh.castShadow=mesh.receiveShadow=true;mesh.userData.part=p;
   // its outline: the board's own (a banded one's: under the band; along the band its edges are the band's lines, on the bevels, not off them)
   const l=new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry),mats[p.mat+'Line']);l.raycast=()=>{};mesh.add(l);
-  if(band){const b=new THREE.Mesh(bandGeo(s,thin,band,e,seed),[mats[p.mat+'End']]);b.castShadow=b.receiveShadow=true;b.userData.band=true;b.raycast=()=>{};mesh.add(b);
+  if(band){const b=new THREE.Mesh(bandGeo(s,thin,band,e,seed,decorTile(mats[p.mat])),[mats[p.mat+'End']]);b.castShadow=b.receiveShadow=true;b.userData.band=true;b.raycast=()=>{};mesh.add(b);
     // its lines: every edge of its strips (its joints with the board, its mitres, its bevels), as the board's joint lines
     const bl=new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry),mats[p.mat+'Line']);bl.userData.bandLine=true;bl.raycast=()=>{};b.add(bl);}
   const c=[cx,(p.y0+p.y1)/2*MM,cz],AX=['x','y','z'];

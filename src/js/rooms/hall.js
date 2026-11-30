@@ -296,10 +296,8 @@ function panelText(){
   // the hall from the plan; the cabinet's height under the ceiling; the false panel and the column as they are, Gw off the walls
   [['W',P.W],['Hc',A.H],['Rv',P.Rv],['H',P.H],['Ht',P.Ht],['Lw',P.Lw-P.Gw],['Rw',P.Rw-P.Gw]].forEach(([n,v])=>{hq('#h-'+n).textContent=v+' мм';});
   hq('#hSub').textContent=`${P.W-2*P.Gw} × ${P.H} × ${P.D} мм · `+k.finDesc();
-  // between the column's shelves as they stand (whole mm: one apart at most)
-  const ys=current.parts.filter(q=>/^(Дно|Полка|Крышка) правой колонны$/.test(q.name)).map(q=>q.y0).sort((a,b)=>a-b);
-  const gs=ys.slice(1).map((y,i)=>y-ys[i]-T),lo=Math.min(...gs),hi=Math.max(...gs);
-  hq('#h-shelfGap').textContent=`Между полками ${lo===hi?lo:lo+'–'+hi} мм · секций ${P.N+1}`;
+  // between the column's shelves as they stand (common.js: shelfGaps)
+  hq('#h-shelfGap').textContent=`Между полками ${shelfGaps(current.parts.filter(q=>/^(Дно|Полка|Крышка) правой колонны$/.test(q.name)))} мм · секций ${P.N+1}`;
   // the opening as it is left between the claddings
   const ow=P.W-P.Lw-P.Rw,oh=P.H-P.Ht;
   hq('#h-chips').innerHTML=[[`ширина ${ow} мм`,ow<800],[`высота ${oh} мм`,oh<2000]].map(([t,w])=>`<span class="chip${w?' warn':''}">${t}${w?' · мало для двери 800×2000':''}</span>`).join('');

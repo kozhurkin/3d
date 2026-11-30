@@ -37,6 +37,13 @@ const clampGaps=P=>['Gc','Gw'].forEach(k=>{P[k]=Math.max(0,Math.min(P[k],GAP_MAX
 // a box mesh in group g, from its corner coordinates (m)
 const boxIn=g=>(x0,x1,y0,y1,z0,z1,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=m.receiveShadow=true;g.add(m);return m;};
 
+/* the free heights in a shelf stack (its bottom, shelves, top — the parts, any order) as they stand, from the top of one board to the
+   underside of the next, for the panel: «348», or «348–349» when they differ (whole mm: 1 apart at most); none — '' */
+function shelfGaps(boards){
+  const b=[...boards].sort((p,q)=>p.y0-q.y0),gs=b.slice(1).map((q,i)=>q.y0-b[i].y1);if(!gs.length)return '';
+  const lo=Math.min(...gs),hi=Math.max(...gs);return lo===hi?String(lo):lo+'–'+hi;
+}
+
 const FIN_TAG={carcass:'К',front:'Ф',top:'С',apron:'А'};
 const FIN_LABEL={carcass:'Корпус',front:'Фасады',top:'Столешница'};
 const FIN_WORD={carcass:'корпус',front:'фасады',top:'столешница',apron:'фартук'};

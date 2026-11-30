@@ -65,11 +65,9 @@ function panelText(){
   bq('#b-R').textContent=`${P.Rx} × ${P.Rz} мм`;
   bq('#bSub').textContent=`ниша ${P.W} × ${P.L} мм · потолок ${A.H} мм · `+k.finDesc();
   const fl=FEET,L2=P.LayU===2,yb=L2?P.Hi:P.Hi+P.Gap;
-  /* the free height between neighbouring boards of a carcass (its bottom, shelves and top: from the top of one to the underside of the
-     next) as they stand: whole mm, 1 apart at most */
-  const gap=(n,nm)=>{const bs=current.parts.filter(q=>['Дно','Полка','Крышка'].some(w=>q.name===w+' '+nm)).sort((a,b)=>a.y0-b.y0);
-    const gs=bs.slice(1).map((q,i)=>q.y0-bs[i].y1),lo=Math.min(...gs),hi=Math.max(...gs),v=lo===hi?lo:lo+'–'+hi;
-    return !gs.length?'':n?`между полками ${v} мм`:`без полок: высота отделения ${v} мм`;};
+  // the free height between neighbouring boards of a carcass (its bottom, shelves and top) as they stand (common.js: shelfGaps)
+  const gap=(n,nm)=>{const v=shelfGaps(current.parts.filter(q=>['Дно','Полка','Крышка'].some(w=>q.name===w+' '+nm)));
+    return !v?'':n?`между полками ${v} мм`:`без полок: высота отделения ${v} мм`;};
   bq('#b-gapB').textContent=`Высота дверей ${P.Hi-P.Pl-fl} мм · `+gap(P.Nb,'нижнего корпуса пенала');
   bq('#b-gapH').textContent=`Высота дверей ${P.H-P.Hi} мм · `+gap(P.Nh,'верхнего корпуса пенала');
   // the upper cabinet on the installation: no niche, its depth and the gap over the installation are off

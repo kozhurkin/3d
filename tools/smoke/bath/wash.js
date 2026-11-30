@@ -125,6 +125,23 @@ check('санузел: шкафчик над раковиной — отдель
   assert.strictEqual(parts.filter((q) => q[0] === 'Полка шкафчика над раковиной').length, 2);
   assert.deepStrictEqual(parts.filter((q) => q[0] === 'Фасад шкафчика над раковиной').map((q) => q.slice(1)), [[1351, 1649, 1301, 1999, 184, 200], [1651, 1949, 1301, 1999, 184, 200]]);
   assert.ok(!p.run(`${W}.current.parts.some(q=>/раковин/.test(q.name))`), 'not in the bathroom cut list');
+  /* a bought item: its boards at whole mm all the same — the rails 80 at the wall, the shelves an even step from the bottom to the top
+     (684 / 3: 1528, 1756), the doors' joint; so with an odd niche (599: the joint at 1651) and a ceiling under its top (1950: the step
+     634 / 3 — 1511, 1723); no fittings, no hinges' holes */
+  const boards = () => p.run(() => tt.parts(tt.item('wash', 'bath'), (q) => /шкафчика/.test(q.name)));
+  const rows = (k) => boards().filter((q) => q.name.startsWith(k)).map((q) => [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1]);
+  const whole = () => boards().every((q) => [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1].every(Number.isInteger) && !(q.holes || []).length);
+  assert.deepStrictEqual(rows('Ребро'), [[1366, 1934, 1316, 1396, 0, 16], [1366, 1934, 1904, 1984, 0, 16]]);
+  assert.deepStrictEqual(rows('Полка'), [[1366, 1934, 1528, 1544, 0, 174], [1366, 1934, 1756, 1772, 0, 174]]);
+  assert.ok(whole());
+  p.run(() => setModel({ bNiche: 1251 })); p.tick();
+  assert.deepStrictEqual(rows('Фасад').map((q) => q.slice(0, 2)), [[1352, 1650], [1652, 1949]]);
+  assert.ok(whole(), 'an odd niche');
+  p.run(() => setModel({ bNiche: 1250, H: 1950 })); p.tick();
+  assert.deepStrictEqual(rows('Полка').map((q) => q[2]), [1511, 1723]);
+  assert.deepStrictEqual(rows('Ребро').map((q) => q.slice(2, 4)), [[1316, 1396], [1854, 1934]]);
+  assert.ok(whole(), 'a ceiling under its top');
+  p.run(() => setModel({ H: 2600 })); p.tick();
   assert.ok(!/раковин/.test(p.document.querySelector('[data-panel="bath"]').querySelector('#b-csv').value));
   // a mirror on each door, in front of its face, edge to edge; the doors are the room's: a click opens them
   // (its doors: the room's on its group, the last of the wash's)

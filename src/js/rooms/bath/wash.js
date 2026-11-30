@@ -10,7 +10,8 @@
    the lid 28 thick overhangs the back panel by 27, the hoses lie in that room */
 const WASH={W:595,H:850,D:505,feet:15,panel:115,slope:22,hood:68,lid:28,rear:27,sinkD:550,sinkY:880,sinkT:1000};
 WASH.back=WASH.sinkD-WASH.D;   // off the back wall: the body's front is the sink's
-const SINK_CAB={D:200,Gap:300,H:700,N:2};   // the cabinet over the sink: depth with its doors, from the sink's top up to its bottom, height, shelves
+// the cabinet over the sink: depth with its doors, from the sink's top up to its bottom, height, shelves, its rails' height
+const SINK_CAB={D:200,Gap:300,H:700,N:2,RB:80};
 const washNiche=()=>{const x0=A.bNiche+A.wt,x1=xB1-xL;return {x0,x1,cx:(x0+x1)/2,w:x1-x0};};
 const washRect=()=>{const n=washNiche(),w=Math.min(WASH.W,n.w-4)/2;return [n.cx-w,n.cx+w,WASH.back,WASH.back+WASH.D];};
 const portMat=new THREE.MeshStandardMaterial({color:0x4a9be0,roughness:.05,metalness:.1,transparent:true,opacity:.4,depthWrite:false});   // translucent blue glass
@@ -22,18 +23,20 @@ const labelMat=new THREE.MeshStandardMaterial({color:0xdcdcd8,roughness:.8});   
 const lampBodyMat=new THREE.MeshStandardMaterial({color:0x4a4c50,roughness:.3,metalness:.8});
 const lampMat=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xfff3dc,emissiveIntensity:1,roughness:.4});
 const mirrorMat=new THREE.MeshStandardMaterial({color:0xdfe7ec,roughness:.06,metalness:.55});
-// the cabinet over the sink: the width of the niche, up to the ceiling at most, back rails at the wall, the doors overlay
+/* the cabinet over the sink: the width of the niche, up to the ceiling at most, back rails at the wall, the doors overlay. A bought
+   item, not made to order: no fittings, no hinges' cups or plates, not in the cut list — only its boards at whole mm (the doors' joint,
+   the shelves' even step) */
 function sinkCabParts(){
-  const n=washNiche(),S=SINK_CAB,x0=n.x0,x1=n.x1,y0=WASH.sinkT+S.Gap,y1=Math.min(y0+S.H,A.H),dc=S.D-TF,xm=(x0+x1)/2,[parts,add]=partList();
+  const n=washNiche(),S=SINK_CAB,x0=n.x0,x1=n.x1,y0=WASH.sinkT+S.Gap,y1=Math.min(y0+S.H,A.H),dc=S.D-TF,xm=Math.round((x0+x1)/2),[parts,add]=partList();
   add('Бок шкафчика над раковиной','carcass',x0,x0+T,y0,y1,0,dc);
   add('Бок шкафчика над раковиной','carcass',x1-T,x1,y0,y1,0,dc);
   add('Дно шкафчика над раковиной','carcass',x0+T,x1-T,y0,y0+T,0,dc);
   add('Крышка шкафчика над раковиной','carcass',x0+T,x1-T,y1-T,y1,0,dc);
-  const rb=Math.min(100,(y1-y0-2*T)/3);
+  const rb=Math.min(S.RB,Math.floor((y1-y0-2*T)/3));
   const ribs=[y0+T,y1-T-rb].map(y=>add('Ребро жёсткости шкафчика над раковиной','carcass',x0+T,x1-T,y,y+rb,0,T));
-  // the shelves from the wall (in front of a rib at their height)
+  // the shelves from the wall (in front of a rib at their height), an even step from the bottom to the top at whole mm (1 apart at most)
   const su=(y1-y0-T)/(S.N+1);
-  for(let i=1;i<=S.N;i++){const y=y0+i*su;add('Полка шкафчика над раковиной','carcass',x0+T,x1-T,y,y+T,shelfBack(y,y+T,ribs,T),dc-SHELF_DOOR);}
+  for(let i=1;i<=S.N;i++){const y=y0+Math.round(i*su);add('Полка шкафчика над раковиной','carcass',x0+T,x1-T,y,y+T,shelfBack(y,y+T,ribs,T),dc-SHELF_DOOR);}
   add('Фасад шкафчика над раковиной','front',x0+G/2,xm-G/2,y0+G/2,y1-G/2,dc,S.D,{hinge:'L'});
   add('Фасад шкафчика над раковиной','front',xm+G/2,x1-G/2,y0+G/2,y1-G/2,dc,S.D,{hinge:'R'});
   return parts;

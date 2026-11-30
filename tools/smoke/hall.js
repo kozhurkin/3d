@@ -810,11 +810,14 @@ check('прихожая: крепёж правой стойки — шканты
      cam screws (Ø5 × 13) and dowels (Ø8 × 13), then bottom up the plinth's dowels, the bottom's and the top's, the shelves' */
   const panels = p.run(() => ['Боковина правой колонны у несущей стены', 'Фасадная боковина правой колонны'].map((n) => tt.fur('hall').current.parts.find((q) => q.name === n).holes));
   const h = (k, d, at, s) => ({ k, at, ax: 'z', s, d, depth: 13 }), pq = r.parts.find((q) => /^Цоколь/.test(q.name));
+  // the plinth 1 mm in from the sides' front edges (by the opening; hall.js: PLINTH_SET), its fittings with it
+  const px = rx + 1;
+  assert.deepStrictEqual(p.run(() => tt.box([tt.fur('hall').current.parts.find((q) => /^Цоколь/.test(q.name))], 'xz')), [px, px + T, T, Dc]);
   // (on the feet: from FL up)
   const Hb = p.run(() => tt.fur('hall').current.Hb), FL = p.run(() => tt.fur('hall').current.FL), sy = [[FL + 500, 1], [Hb - 500, -1]];
   const mates = (z, s) => [
     ...sy.flatMap(([y, i]) => [h('screw', 5, [xb - T / 2, y, z], s), h('dowel', 8, [xb - T / 2, y + i * 32, z], s)]),
-    ...[20, 60].map((y) => h('dowel', 8, [rx + T / 2, pq.y + y, z], s)),
+    ...[20, 60].map((y) => h('dowel', 8, [px + T / 2, pq.y + y, z], s)),
     ...[bottom, ...shelves, top].flatMap((q) => [[x0, 1], [x1, -1]].flatMap(([x, i]) => q === bottom || q === top
       ? [h('screw', 5, [x, q.y + T / 2, z], s), h('dowel', 8, [x + i * 32, q.y + T / 2, z], s)] : [h('dowel', 8, [x, q.y + T / 2, z], s)]))];
   /* and in the side by the bearing wall, from its outer face, the right reveal's cladding's: it meets the side by its end — 150 from its
@@ -848,12 +851,12 @@ check('прихожая: крепёж правой стойки — шканты
   // its top into the bottom: a dowel and a cam fitting, the pair in the middle of its length, the cam behind it (from inside the column)
   const zc = (T + Dc) / 2, pTop = p.run(() => tt.fur('hall').current.parts.find((q) => /^Цоколь/.test(q.name)).holes.slice(4));
   assert.deepStrictEqual(pTop, [
-    { k: 'screw', at: [rx + T / 2, FL + 80, zc - 16], ax: 'y', s: -1, d: 8, depth: 30 },
-    { k: 'cam', at: [rx + T, FL + 46, zc - 16], ax: 'x', s: -1, d: 15, depth: 13 },
-    { k: 'dowel', at: [rx + T / 2, FL + 80, zc + 16], ax: 'y', s: -1, d: 8, depth: 22 }]);
+    { k: 'screw', at: [px + T / 2, FL + 80, zc - 16], ax: 'y', s: -1, d: 8, depth: 30 },
+    { k: 'cam', at: [px + T, FL + 46, zc - 16], ax: 'x', s: -1, d: 15, depth: 13 },
+    { k: 'dowel', at: [px + T / 2, FL + 80, zc + 16], ax: 'y', s: -1, d: 8, depth: 22 }]);
   const under = p.run(() => tt.fur('hall').current.parts.find((q) => q.name === 'Дно правой колонны').holes.slice(-2));
   assert.deepStrictEqual(under.map((h) => [h.k, h.d, h.depth, h.at, h.ax, h.s]),
-    [['screw', 5, 13, [rx + T / 2, FL + 80, zc - 16], 'y', 1], ['dowel', 8, 13, [rx + T / 2, FL + 80, zc + 16], 'y', 1]], 'its mates in the bottom, from below');
+    [['screw', 5, 13, [px + T / 2, FL + 80, zc - 16], 'y', 1], ['dowel', 8, 13, [px + T / 2, FL + 80, zc + 16], 'y', 1]], 'its mates in the bottom, from below');
   const pls = p.document.querySelector('[data-panel="hall"]').querySelector('[data-p="Pl"]'); pls.value = '50'; pls.dispatch('input');
   assert.deepStrictEqual(plinth().slice(0, 4).map((h) => h[1]), [13, 37, 13, 37].map((y) => FL + y));
 });

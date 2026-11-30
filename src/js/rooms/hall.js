@@ -28,6 +28,8 @@ const DOOR_OUT=2,RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=
 const P={W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
 const FEET=10;
+// the right column's plinth set back from the sides' front edges (the opening's side) this far in, mm
+const PLINTH_SET=1;
 /* the plinth: no higher than PL_MAX, no lower than PL_MIN (furniture.js: the cam fixing it to the bottom); its slider stops there, a value
    kept from before comes within */
 // the right column's shelves: no more than N_MAX; its slider stops there, a value kept from before comes within
@@ -76,9 +78,9 @@ function computeParts(p){
   // the back panel into them: a dowel and a cam fitting in each end, SIDE_IN from its bottom and top, the cams from the wall's side (unseen)
   backP.holes.push(...ends.flatMap(([z,s])=>[[FL+SIDE_IN,1],[Hb-SIDE_IN,-1]].flatMap(([y,i])=>
     join('dowelCam',[xb-T/2,y,z],{n:['z',s],m:['y',i],f:['x',1],h:T/2}))));
-  // the plinth, on dowels into the sides: two in each end, PLINTH_IN from its top and bottom
-  const u=Math.min(PLINTH_IN,Math.round(pl/4)),plinth=add('Цоколь правой колонны (со стороны проёма)','carcass',rx,rx+T,FL,FL+pl,T,Dc,
-    {holes:ends.flatMap(([z,s])=>[FL+u,FL+pl-u].flatMap(y=>join('dowel',[rx+T/2,y,z],{n:['z',s],m:['y',1],f:['x',1],h:T/2})))});
+  // the plinth, PLINTH_SET in from the sides' front edges, on dowels into the sides: two in each end, PLINTH_IN from its top and bottom
+  const u=Math.min(PLINTH_IN,Math.round(pl/4)),px=rx+PLINTH_SET,plinth=add('Цоколь правой колонны (со стороны проёма)','carcass',px,px+T,FL,FL+pl,T,Dc,
+    {holes:ends.flatMap(([z,s])=>[FL+u,FL+pl-u].flatMap(y=>join('dowel',[px+T/2,y,z],{n:['z',s],m:['y',1],f:['x',1],h:T/2})))});
   let bottom=null;
   const step=(Hb-T-pl-FL)/(p.N+1);
   /* the boards between the column's sides hold to them by their ends, two fittings an end, FIX_IN from its left and right edges:
@@ -94,7 +96,7 @@ function computeParts(p){
     if(!i)bottom=q;
   }
   // the plinth's top into the bottom: a dowel and a cam fitting in the middle of its length (the pair centred), the cam behind it (unseen)
-  plinth.holes.push(...join('dowelCam',[rx+T/2,FL+pl,(T+Dc)/2-FITTINGS.dowelCam.of[1][1]/2],{n:['y',-1],m:['z',1],f:['x',1],h:T/2},bottom));
+  plinth.holes.push(...join('dowelCam',[px+T/2,FL+pl,(T+Dc)/2-FITTINGS.dowelCam.of[1][1]/2],{n:['y',-1],m:['z',1],f:['x',1],h:T/2},bottom));
   /* top: two separate carcasses for easier installation, or one (mezzOne) — its bottom, top and rails across the whole width,
      a partition centred on the right column's left face (rx: the right door's left edge, 1 mm right of the middle of the gap
      between the fronts; each section half a board wider than its box was), the fronts the same.

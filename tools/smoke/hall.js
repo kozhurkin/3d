@@ -824,7 +824,8 @@ check('прихожая: крепёж правой стойки — шканты
   const px = rx + 1;
   assert.deepStrictEqual(p.run(() => tt.box([tt.fur('hall').current.parts.find((q) => /^Цоколь/.test(q.name))], 'xz')), [px, px + T, T, Dc]);
   // (on the feet: from FL up)
-  const Hb = p.run(() => tt.fur('hall').current.Hb), FL = p.run(() => tt.fur('hall').current.FL), sy = [[FL + 500, 1], [Hb - 500, -1]];
+  const Hb = p.run(() => tt.fur('hall').current.Hb), FL = p.run(() => tt.fur('hall').current.FL), ym = FL + 500 + Math.round((Hb - FL - 1000) / 2),
+    sy = [[FL + 500, 1], [ym - 16, 1], [Hb - 500, -1]];   // (the middle pair centred)
   const mates = (z, s) => [
     ...sy.flatMap(([y, i]) => [h('screw', 5, [xb - T / 2, y, z], s), h('dowel', 8, [xb - T / 2, y + i * 32, z], s)]),
     ...[20, 60].map((y) => h('dowel', 8, [px + T / 2, pq.y + y, z], s)),
@@ -844,8 +845,8 @@ check('прихожая: крепёж правой стойки — шканты
     rv.flatMap((y, i) => (i % 4 ? [{ k: 'dowel', at: at0(y), ax: 'z', s: -1, d: 8, depth: 22 }] : [
       { k: 'screw', at: at0(y), ax: 'z', s: -1, d: 8, depth: 30 }, { k: 'cam', at: [rx + T, y, -34], ax: 'x', s: -1, d: 15, depth: 13 },
       { k: 'dowel', at: at0(y + mi(i)), ax: 'z', s: -1, d: 8, depth: 22 }])));
-  /* the back panel: into the sides a dowel and a cam fitting in each end, 500 from its bottom and top (the dowel
-     32 toward the middle), the cams from the wall's side; the confirmats go through it: Ø8, its whole thickness */
+  /* the back panel: into the sides three dowels with cam fittings in each end, 500 from its bottom and top (the dowel
+     32 toward the middle) and one between (the pair centred), the cams from the wall's side; the confirmats go through it: Ø8, its whole thickness */
   const side = p.run(() => tt.fur('hall').current.parts.find((q) => q.name === 'Задняя стенка правой колонны').holes);
   assert.deepStrictEqual(side, [
     ...ends.flatMap(([z, s]) => sy.flatMap(([y, i]) => [
@@ -854,7 +855,7 @@ check('прихожая: крепёж правой стойки — шканты
       { k: 'dowel', at: [xb - T / 2, y + i * 32, z], ax: 'z', s, d: 8, depth: 22 }])),
     ...[bottom, top].flatMap((q) => [T + 100, Dc - 100].map((z) =>
       ({ k: 'confirmat', at: [xb - T, q.y + T / 2, z], ax: 'x', s: 1, d: 8, depth: T, through: true })))]);
-  assert.deepStrictEqual(r.meshes, [16, 2 * r.N + 23, 2 * r.N + 16, 7, 16, ...Array(r.N).fill(4), 14]);
+  assert.deepStrictEqual(r.meshes, [22, 2 * r.N + 25, 2 * r.N + 18, 7, 16, ...Array(r.N).fill(4), 14]);
   // the plinth (80 high, on the feet): two dowels in each end, 20 from its top and bottom; a low one (50) — a quarter of its height in, whole mm
   const plinth = () => p.run(() => tt.fur('hall').current.parts.find((q) => /^Цоколь/.test(q.name)).holes.map((h) => [h.k, h.at[1], h.at[2], h.s, h.depth]));
   assert.deepStrictEqual(plinth().slice(0, 4), [['dowel', FL + 20, T, 1, 22], ['dowel', FL + 60, T, 1, 22], ['dowel', FL + 20, Dc, -1, 22], ['dowel', FL + 60, Dc, -1, 22]]);

@@ -13,7 +13,7 @@ const GC_MAX=20;
 /* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN; the one-box
    mezzanine's bottom's front confirmat into the left column's side too), the
    confirmats of the bottom and the top into its back panel (CONF_IN), the plinth's dowels from its top and bottom (PLINTH_IN, a quarter
-   of its height at most), the back panel's into the sides from its top and bottom (SIDE_IN), the right reveal's cladding's cam fittings into the
+   of its height at most), the back panel's into the sides from its top and bottom (SIDE_IN; a third between), the right reveal's cladding's cam fittings into the
    side by the bearing wall from its bottom and top, the top one's into the mezzanine's bottom from its ends (REV_IN); the left column's: the ribs' dowels into its side, the back post's fittings
    into it, the side's into its front (LEFT_IN) */
 const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
@@ -76,8 +76,10 @@ function computeParts(p){
   const sideF=add('Фасадная боковина правой колонны','front',rx,xb,FL,Hb,Dc,Dc+TF,{holes:[]});
   // its fittings go into a side (the one at the end's z) or the back panel
   const join=(id,at,o,into=at[2]===T?sideB:sideF)=>fit(id,at,o,into);
-  // the back panel into them: a dowel and a cam fitting in each end, SIDE_IN from its bottom and top, the cams from the wall's side (unseen)
-  backP.holes.push(...ends.flatMap(([z,s])=>[[FL+SIDE_IN,1],[Hb-SIDE_IN,-1]].flatMap(([y,i])=>
+  /* the back panel into them: three dowels with cam fittings in each end — SIDE_IN from its bottom and top (the dowels 32 toward the middle)
+     and one between them (the pair centred), the cams from the wall's side (unseen) */
+  const sy=spread(FL+SIDE_IN,Hb-SIDE_IN,3),half=FITTINGS.dowelCam.of[1][1]/2;
+  backP.holes.push(...ends.flatMap(([z,s])=>[[sy[0],1],[sy[1]-half,1],[sy[2],-1]].flatMap(([y,i])=>
     join('dowelCam',[xb-T/2,y,z],{n:['z',s],m:['y',i],f:['x',1],h:T/2}))));
   // the plinth, PLINTH_SET in from the sides' front edges (furniture.js), on dowels into the sides: two in each end, PLINTH_IN from its top and bottom
   const u=Math.min(PLINTH_IN,Math.round(pl/4)),px=rx+PLINTH_SET,plinth=add('Цоколь правой колонны (со стороны проёма)','carcass',px,px+T,FL,FL+pl,T,Dc,

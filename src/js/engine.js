@@ -247,8 +247,8 @@ const frus=dbgPart(THREE.LineSegments,dbgPos(16),THREE.LineBasicMaterial,{depthT
 const frusFill=dbgPart(THREE.Mesh,dbgPos(12),THREE.MeshBasicMaterial,{transparent:true,opacity:.08,side:THREE.DoubleSide,depthWrite:false,depthTest:false});
 [[camBody,0],[viewLine,40],[frus,41],[frusFill,39]].forEach(([o,r])=>{o.renderOrder=o.children[0].renderOrder=r;o.layers.set(1);o.frustumCulled=false;dbg.add(noRay(o));});
 const ovCam=new THREE.PerspectiveCamera(36,1.4,.05,200);ovCam.layers.enableAll();
-// the overview looks at the apartment from above, from the window side (like the «Весь план» view)
-const _oc=new THREE.Vector3(),_od=new THREE.Vector3(.25,1.5,1).normalize(),_ov=new THREE.Vector3(),_oup=new THREE.Vector3(0,1,0),_oq=new THREE.Quaternion();
+// the overview looks at the apartment from _od: from above, from the window side (like the «Весь план» view) till it is turned (ov)
+const _oc=new THREE.Vector3(),_od=new THREE.Vector3(),_ov=new THREE.Vector3(),_oup=new THREE.Vector3(0,1,0),_oq=new THREE.Quaternion();
 const apt=new THREE.Box3(new THREE.Vector3(BOX.x0*MM,0,BOX.z0*MM),new THREE.Vector3(BOX.x1*MM,H*MM,BOX.z1*MM)),_osz=new THREE.Vector3();
 function updateDebug(){
   const on=focus.drag&&!held||performance.now()<focus.until,rest=!on&&!ptrs.size&&hover.on&&!ownMouse();
@@ -297,6 +297,25 @@ const insetCv=inset.querySelector('.inset-cv');
 const insetR=new THREE.WebGLRenderer({canvas:insetCv,antialias:true});
 insetR.setPixelRatio(Math.min(devicePixelRatio,2));insetR.outputEncoding=renderer.outputEncoding;insetR.toneMapping=renderer.toneMapping;insetR.toneMappingExposure=renderer.toneMappingExposure;insetR.shadowMap.enabled=true;
 const distEl=inset.querySelector('.dist');let distTxt='';
+/* the mini view's angle: a drag on it turns it about the apartment, as the orbit (the main camera and the scene stay as they are);
+   a double click — back to the start (from above, from the window side). Below the floor too: the camera under it can be seen */
+const OV0={theta:Math.atan2(.25,1),phi:Math.acos(1.5/Math.hypot(.25,1.5,1))},ov={...OV0};
+const ovDir=()=>{const sp=Math.sin(ov.phi);_od.set(sp*Math.sin(ov.theta),Math.cos(ov.phi),sp*Math.cos(ov.theta));};ovDir();
+let ovDrag=null;
+insetCv.title='Потяните — повернуть мини-вид; двойной щелчок — как было';
+insetCv.addEventListener('pointerdown',e=>{
+  if(e.pointerType==='mouse'&&e.button!==0||ovDrag)return;
+  e.preventDefault();ovDrag={id:e.pointerId,x:e.clientX,y:e.clientY};insetCv.setPointerCapture(e.pointerId);insetCv.style.cursor='grabbing';
+});
+insetCv.addEventListener('pointermove',e=>{
+  if(!ovDrag||e.pointerId!==ovDrag.id)return;
+  ov.theta-=(e.clientX-ovDrag.x)*.01;ov.phi=Math.min(Math.PI-.05,Math.max(.05,ov.phi-(e.clientY-ovDrag.y)*.01));
+  ovDrag.x=e.clientX;ovDrag.y=e.clientY;ovDir();
+});
+const ovEnd=e=>{if(ovDrag&&e.pointerId===ovDrag.id){ovDrag=null;insetCv.style.cursor='';}};
+insetCv.addEventListener('pointerup',ovEnd);insetCv.addEventListener('pointercancel',ovEnd);
+insetCv.addEventListener('dblclick',()=>{Object.assign(ov,OV0);ovDir();});
+insetCv.addEventListener('wheel',e=>e.preventDefault(),{passive:false});   // the page does not scroll under it
 // the sun and the mini view follow the view on screen (views.js: aimView)
 let sunHalf=4.6;   // half the side of the square the shadows cover, m
 function aimSun(x,y,z,half){

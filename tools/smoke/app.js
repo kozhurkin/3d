@@ -182,6 +182,27 @@ check('камера, отладка: плоскость пола режет ко
   mouse(p, 'pointerup', 300, 200); [, [a, b]] = parts(); assert.deepStrictEqual([a.op, b.op], [0.4, 0.4], 'faint at rest');
 });
 
+check('мини-вид: перетаскивание по нему поворачивает только его (камера и сцена как были), двойной щелчок — как было', () => {
+  const p = runPage(PAGES.app, { hash: '#plan' }); p.tick();
+  p.document.getElementById('camBtn').click();
+  const cv = p.document.querySelector('.inset-cv');
+  const st = () => p.run(() => { updateDebug(); const d = _od.clone();   // where the mini view's camera stands, from what it frames
+    return { d, theta: ov.theta, phi: ov.phi, cam: [cam.theta, cam.phi, cam.r, goal.theta, goal.phi, goal.r, goalT.x, goalT.y, goalT.z, camera.position.y] }; });
+  const near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-6, what + ': ' + a + ' ≠ ' + b);
+  const s0 = st(), drag = (dx, dy) => { const ev = (t, x, y) => cv.dispatch(t, { pointerId: 7, pointerType: 'mouse', button: 0, clientX: x, clientY: y });
+    ev('pointerdown', 100, 100); ev('pointermove', 100 + dx, 100 + dy); ev('pointerup', 100 + dx, 100 + dy); };
+  near(s0.d.y, 1.5 / Math.hypot(0.25, 1.5, 1), 'at the start: from above'); near(Math.atan2(s0.d.x, s0.d.z), Math.atan2(0.25, 1), 'from the window side');
+  drag(40, 30);
+  let s = st();
+  near(s.theta, s0.theta - 0.4, 'turned about the vertical'); near(s.phi, s0.phi - 0.3, 'tilted');
+  near(s.d.y, Math.cos(s.phi), 'the mini view\'s camera moved'); assert.deepStrictEqual(s.cam, s0.cam, 'the main camera as it was');
+  drag(0, -1000); near(st().phi, Math.PI - 0.05, 'from below at most'); drag(0, 1000); near(st().phi, 0.05, 'from above at most');
+  cv.dispatch('dblclick'); s = st(); near(s.theta, s0.theta, 'back'); near(s.phi, s0.phi, 'back'); assert.deepStrictEqual(s.cam, s0.cam, 'the main camera as it was');
+  // a right button does not turn it
+  cv.dispatch('pointerdown', { pointerId: 8, pointerType: 'mouse', button: 2, clientX: 0, clientY: 0 });
+  cv.dispatch('pointermove', { pointerId: 8, pointerType: 'mouse', clientX: 50, clientY: 0 }); near(st().theta, s0.theta, 'not by the right button');
+});
+
 check('камера, отладка: без нажатия — «До точки» и бледный луч в мини-виде до того, что под курсором мыши; пусто или курсор ушёл — нет', () => {
   const p = runPage(PAGES.app, { hash: '#plan' }); p.tick();
   p.document.getElementById('camBtn').click();

@@ -164,6 +164,24 @@ check('камера, отладка: точка, луч в мини-виде и 
   p.tick(60); assert.strictEqual(shown().s, 'rest', 'a moment later: back to what is under the cursor');
 });
 
+check('камера, отладка: плоскость пола режет корпус, луч и пирамиду в мини-виде — выше оранжевое, ниже серое', () => {
+  const p = runPage(PAGES.app, { hash: '#plan' }); p.tick();
+  p.document.getElementById('camBtn').click();
+  // each part and its twin: the colour, the side its shader drops (a fragment above or below y = 0), the same geometry, the ray's opacity
+  const parts = () => p.run(() => { updateDebug(); return [camBody, viewLine, frus, frusFill].map((o) => [o, o.children[0]].map((m) => {
+    const sh = { vertexShader: '#include <project_vertex>', fragmentShader: 'void main() {' }; m.material.onBeforeCompile(sh);
+    const c = m.material.color, drop = /if\(vFloorY([<>])0\.\)discard/.exec(sh.fragmentShader);
+    return { col: [c.r, c.g, c.b].map((v) => Math.round(v * 255)).join(), drop: drop && drop[1], y: /vFloorY=\(modelMatrix\*/.test(sh.vertexShader),
+      geo: m.geometry === o.geometry, op: m.material.opacity, key: m.material.customProgramCacheKey() }; })); });
+  const orange = { col: '255,106,0', drop: '<', y: true, geo: true, key: 'floorAbove' }, grey = { col: '140,140,140', drop: '>', y: true, geo: true, key: 'floorBelow' };
+  const strip = (x) => { const { op, ...r } = x; return r; };
+  parts().forEach(([a, b], i) => assert.deepStrictEqual([strip(a), strip(b)], [orange, grey], 'part ' + i));
+  // the ray: faint at rest, full on a drag — the twin too
+  under(p, 0.6, -0.2, 2.5); mouse(p, 'pointerdown', 300, 200);
+  let [, [a, b]] = parts(); assert.deepStrictEqual([a.op, b.op], [1, 1], 'the ray full on a drag');
+  mouse(p, 'pointerup', 300, 200); [, [a, b]] = parts(); assert.deepStrictEqual([a.op, b.op], [0.4, 0.4], 'faint at rest');
+});
+
 check('камера, отладка: без нажатия — «До точки» и бледный луч в мини-виде до того, что под курсором мыши; пусто или курсор ушёл — нет', () => {
   const p = runPage(PAGES.app, { hash: '#plan' }); p.tick();
   p.document.getElementById('camBtn').click();

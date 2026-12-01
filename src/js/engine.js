@@ -224,13 +224,28 @@ const pivot=new THREE.Group();
 const pivDot=new THREE.Mesh(new THREE.SphereGeometry(.022,16,12),new THREE.MeshBasicMaterial({color:0xffb300,depthTest:false}));pivDot.renderOrder=31;pivot.add(pivDot);
 dbg.add(noRay(pivot));
 // camera body, view frustum and the ray to the focus (only in the inset, layer 1)
-const DBG_COL=0xff6a00;
-const camBody=new THREE.Mesh(new THREE.ConeGeometry(.09,.22,4),new THREE.MeshBasicMaterial({color:DBG_COL}));
+/* the floor's plane (y = 0) cuts it: above it orange, below grey. Each part has a grey twin (its child, on the same geometry); the cut
+   is in their shaders (a fragment on the wrong side dropped): the mini view's renderer clipping locally would cut its furniture too */
+const DBG_COL=0xff6a00,DBG_UNDER=0x8c8c8c;
+function floorCut(m,below){
+  m.onBeforeCompile=sh=>{
+    sh.vertexShader='varying float vFloorY;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvFloorY=(modelMatrix*vec4(transformed,1.)).y;');
+    sh.fragmentShader='varying float vFloorY;\n'+sh.fragmentShader.replace('void main() {',`void main() {\nif(vFloorY${below?'>':'<'}0.)discard;`);
+  };
+  m.customProgramCacheKey=()=>below?'floorBelow':'floorAbove';return m;
+}
+// the part (orange, above the floor) and its twin (grey, below): one geometry, a material each
+function dbgPart(Obj,geo,Mat,o){
+  const a=new Obj(geo,floorCut(new Mat({...o,color:DBG_COL}),false)),b=new Obj(geo,floorCut(new Mat({...o,color:DBG_UNDER}),true));
+  b.layers.set(1);b.frustumCulled=false;a.add(b);return a;
+}
+const dbgPos=n=>new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Array(n*3).fill(0),3));
+const camBody=dbgPart(THREE.Mesh,new THREE.ConeGeometry(.09,.22,4),THREE.MeshBasicMaterial,{});
 camBody.geometry.rotateX(-Math.PI/2);
-const viewLine=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,10),new THREE.MeshBasicMaterial({color:DBG_COL,depthTest:false,transparent:true}));viewLine.renderOrder=40;
-const frus=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Array(16*3).fill(0),3)),new THREE.LineBasicMaterial({color:DBG_COL,depthTest:false}));frus.renderOrder=41;
-const frusFill=new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(new Array(12*3).fill(0),3)),new THREE.MeshBasicMaterial({color:DBG_COL,transparent:true,opacity:.08,side:THREE.DoubleSide,depthWrite:false,depthTest:false}));frusFill.renderOrder=39;
-[camBody,viewLine,frus,frusFill].forEach(o=>{o.layers.set(1);o.frustumCulled=false;dbg.add(noRay(o));});
+const viewLine=dbgPart(THREE.Mesh,new THREE.CylinderGeometry(1,1,1,10),THREE.MeshBasicMaterial,{depthTest:false,transparent:true});
+const frus=dbgPart(THREE.LineSegments,dbgPos(16),THREE.LineBasicMaterial,{depthTest:false});
+const frusFill=dbgPart(THREE.Mesh,dbgPos(12),THREE.MeshBasicMaterial,{transparent:true,opacity:.08,side:THREE.DoubleSide,depthWrite:false,depthTest:false});
+[[camBody,0],[viewLine,40],[frus,41],[frusFill,39]].forEach(([o,r])=>{o.renderOrder=o.children[0].renderOrder=r;o.layers.set(1);o.frustumCulled=false;dbg.add(noRay(o));});
 const ovCam=new THREE.PerspectiveCamera(36,1.4,.05,200);ovCam.layers.enableAll();
 // the overview looks at the apartment from above, from the window side (like the «Весь план» view)
 const _oc=new THREE.Vector3(),_od=new THREE.Vector3(.25,1.5,1).normalize(),_ov=new THREE.Vector3(),_oup=new THREE.Vector3(0,1,0),_oq=new THREE.Quaternion();
@@ -239,7 +254,7 @@ function updateDebug(){
   const on=focus.drag&&!held||performance.now()<focus.until,rest=!on&&!ptrs.size&&hover.on&&!ownMouse();
   if(rest&&hover.key!==camKey()){const e={clientX:hover.x,clientY:hover.y};hoverOver(e,hitAt(e));}
   const near=rest&&hover.hit,at=on?focus.p:hover.p,toFocus=camera.position.distanceTo(at);
-  pivot.visible=on;viewLine.visible=on||near;pivot.position.copy(focus.p);viewLine.material.opacity=on?1:.4;
+  pivot.visible=on;viewLine.visible=on||near;pivot.position.copy(focus.p);viewLine.material.opacity=viewLine.children[0].material.opacity=on?1:.4;
   const ps=Math.max(.4,toFocus*.25);pivot.children.forEach(c=>c.scale.setScalar(ps));
   // mini view frames the apartment itself, not the camera
   apt.getCenter(_oc);apt.getSize(_osz);

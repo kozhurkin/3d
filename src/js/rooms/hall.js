@@ -8,7 +8,8 @@
 // the carcass's boards 16 (always), the fronts' as chosen (P.TF)
 const T=16, HDF=4, G=2; let TF=16;
 // the whole cabinet Gw from the side walls and Gc from the ceiling (common.js: clampGaps): the mezzanine goes in past the bathroom
-// door's casing and slides over the columns
+// door's casing and slides over the columns; to the ceiling up to GC_MAX (not GAP_MAX)
+const GC_MAX=20;
 /* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN; the one-box
    mezzanine's bottom's front confirmat into the left column's side too), the
    confirmats of the bottom and the top into its back panel (CONF_IN), the plinth's dowels from its top and bottom (PLINTH_IN, a quarter
@@ -25,7 +26,7 @@ const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
    PART_IN from its front and back. Its fronts (the doors and the false panel) stand DOOR_OUT proud of the carcass and of the columns' fronts */
 const DOOR_OUT=2,RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=70,PART_IN=100;
 // cabinet sizes; W, Lw, Rw, Ht, Rv come from the plan's hall and entrance opening, L (the hall's length: where the tool box stands) too
-const P={W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
+const P={W:1200,H:2590,Gc:10,Gw:4,D:400,Ht:590,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
 const FEET=10;
 /* the plinth: no higher than PL_MAX, no lower than PL_MIN (furniture.js: the cam fixing it to the bottom); its slider stops there, a value
@@ -209,7 +210,7 @@ const O=()=>ROOMS.find(r=>r.id==='hall').origin;   // the hall's (0,0) on the pl
    the ceiling, the mezzanine what is left over the opening's cladding */
 function fromModel(){
   TF=P.TF||16;P.Pl=Math.max(PL_MIN,Math.min(P.Pl,PL_MAX));P.N=Math.min(P.N,N_MAX);
-  clampGaps(P);
+  clampGaps(P,{Gc:GC_MAX});
   P.W=A.hallW;P.L=hLen;P.Rv=A.eRv;P.H=A.H-P.Gc;
   P.Lw=A.eD0+T;P.Rw=A.hallW-A.eD1+T;P.Ht=P.H-(A.eDH-T);
   return current=computeParts(P);

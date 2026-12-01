@@ -28,11 +28,11 @@
      view      {frame(show), fade, sun, defaults},
      layout    {units()→[[u, the heap's name]], mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below) */
 
-/* a cabinet's gaps (P.Gc, P.Gw: panel sliders; to start with as the room's P has them), 0…GAP_MAX mm: the cabinet (carcasses and fronts) this far under the ceiling and off the
-   side walls — walls and ceiling aren't true, a cabinet goes in past what juts out and its doors open clear of the ceiling. The ceiling is
-   the plan's, the cabinet's height what is left under it */
+/* a cabinet's gaps (P.Gc, P.Gw: panel sliders; to start with as the room's P has them), 0…GAP_MAX mm (a room's own max: max[k]):
+   the cabinet (carcasses and fronts) this far under the ceiling and off the side walls — walls and ceiling aren't true, a cabinet goes in
+   past what juts out and its doors open clear of the ceiling. The ceiling is the plan's, the cabinet's height what is left under it */
 const GAP_MAX=10;
-const clampGaps=P=>['Gc','Gw'].forEach(k=>{P[k]=Math.max(0,Math.min(P[k],GAP_MAX));});
+const clampGaps=(P,max={})=>['Gc','Gw'].forEach(k=>{P[k]=Math.max(0,Math.min(P[k],max[k]??GAP_MAX));});
 
 // a box mesh in group g, from its corner coordinates (m)
 const boxIn=g=>(x0,x1,y0,y1,z0,z1,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0),mat);m.position.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);m.castShadow=m.receiveShadow=true;g.add(m);return m;};

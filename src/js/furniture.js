@@ -258,7 +258,7 @@ const FITTINGS={
   // a hinge's cup: in the door's inner face, its middle 22.5 in from the hinge-side edge (the hinge's own size: not whole mm); no mate
   hingeCup:{name:'Петля (чашка)',holes:[{k:'cup',d:35,depth:13,from:22.5}]},
   // a hinge's mounting plate: its screws in the carcass side's inner face (hingePlates); its place there (pad) takes nothing else
-  hingePlate:{name:'Петля (монтажная планка)',holes:[{k:'plate',d:3,depth:8,plate:true}]},
+  hingePlate:{name:'Петля (монтажная планка)',holes:[{k:'plate',d:3,depth:5,plate:true}]},
   /* two boards face to face: a connector bolt through both (its point on the joint, n: into the board it is given for, h: half that board);
      its head and its nut (head: across) lie on their far faces — no board may stand against them there */
   connector:{name:'Стяжка межсекционная',holes:[{k:'connector',d:5,through:true,head:10}],mate:[{k:'connector',d:5,through:true}]},
@@ -300,10 +300,12 @@ const spreadMm=(a,b,n)=>n<2?[Math.round((a+b)/2)]:[...Array(n)].map((_,i)=>a+Mat
    on its hinge-side edge; n: into the door from that edge, f: toward its inner face, h: half its thickness; ys: the hinges' heights when
    they are not those (hingeYs) */
 const HINGE_IN=100,HINGE_3=900,HINGE_4=1600;
-/* a hinge's mounting plate on the carcass side the door hangs on: two screws (Ø3 × 8) PLATE_IN behind the door's inner face (an overlay door's:
+/* a hinge's mounting plate on the carcass side the door hangs on: two screws (Ø3 × 5) PLATE_IN behind the door's inner face (an overlay door's:
    the side's front edge; an inset one's: TF in from it), 32 apart about the hinge's height. The hinge's place there (pad: the plate and
    the hinge's arm on it) — PLATE_H high, PLATE_D deep from the door's inner face — takes no board against the side and no bolt's head */
 const PLATE_IN=37,PLATE_H=50,PLATE_D=70;
+// a plinth between a carcass's sides set back from their front edges this far, mm (its face not flush with theirs)
+const PLINTH_SET=1;
 // the nearest place to v (whole mm, up first) where ok holds, no farther than n; none — v
 const nearMm=(v,ok,n)=>{for(let d=0;d<=n;d++){if(ok(v+d))return v+d;if(ok(v-d))return v-d;}return v;};
 /* the hinges' heights on a door from y0 to y1: the outer ones HINGE_IN from its ends (a quarter of its height on one lower than

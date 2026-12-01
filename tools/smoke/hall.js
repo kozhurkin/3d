@@ -865,7 +865,7 @@ check('прихожая: крепёж правой стойки — шканты
 
 check('прихожая: петли антресоли — монтажные планки на боках или перегородке, на которых висят створки; фальш-панель на планке', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
-  /* each board with plates: its name, its plates' screws [y, z] — Ø3 × 8 into its face at x, 37 behind the doors (386 − 37: they stand
+  /* each board with plates: its name, its plates' screws [y, z] — Ø3 × 5 into its face at x, 37 behind the doors (386 − 37: they stand
      2 proud of the carcass), 32 apart about the hinges */
   const plates = () => p.run(() => tt.fur('hall').current.parts.filter((q) => (q.holes || []).some((h) => h.k === 'plate'))
     .map((q) => [q.name, ...new Set(q.holes.filter((h) => h.k === 'plate').map((h) => `${h.d}×${h.depth} x${h.at[0]}${h.s > 0 ? '+' : '-'}`)),
@@ -874,9 +874,9 @@ check('прихожая: петли антресоли — монтажные п
   const ys = [2086, 2118, 2479, 2511].map((y) => [y, 349]);
   /* two boxes: the left door on the central box's left side (70…86, from the false panel's inner edge: the door over it), its right face;
      the middle one on that box's right side (914…930), the right one on the right box's (1179…1195), their left faces */
-  const lft = (nm) => [nm, '3×8 x86-', ys];
-  assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — центральный корпус', '3×8 x86-'], ['Бок антресоли — центральный корпус', '3×8 x914+'],
-    ['Бок антресоли — правый корпус', '3×8 x1179+']]);
+  const lft = (nm) => [nm, '3×5 x86-', ys];
+  assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — центральный корпус', '3×5 x86-'], ['Бок антресоли — центральный корпус', '3×5 x914+'],
+    ['Бок антресоли — правый корпус', '3×5 x1179+']]);
   assert.ok(plates().every((q) => JSON.stringify(q[2]) === JSON.stringify(ys)));
   /* the false panel on its strip (54…70, on the box's left side, 300…384: up to the carcass's front edge, the panel 2 off it —
      2 proud as the doors): two connector bolts through both (the strip shorter than 1000), 60 behind its front end (324), 100 from its ends —
@@ -902,8 +902,8 @@ check('прихожая: петли антресоли — монтажные п
     return tt.joints('hall').map((s) => s.split(' — ')[0]); }), ['через зазор 2 мм']);
   // one box: the middle door on the partition (922…938, half overlay), the right one on the box's right side
   const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
-  assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — единый корпус', '3×8 x86-'], ['Бок антресоли — единый корпус', '3×8 x1179+'],
-    ['Перегородка антресоли', '3×8 x922+']]);
+  assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — единый корпус', '3×5 x86-'], ['Бок антресоли — единый корпус', '3×5 x1179+'],
+    ['Перегородка антресоли', '3×5 x922+']]);
   // the strip on the bottom now (from 2016): the lowest bolt up off the left door's hinge (2135), the middle dowel 2306, the lower one 2116
   assert.deepStrictEqual(strip(), [[54, 70, 2016, 2595, 300, 384, [[2135, 324], [2528, 324]], [], [2306, 2116, 2495]]]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);

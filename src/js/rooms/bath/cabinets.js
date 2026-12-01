@@ -87,10 +87,11 @@ function computeParts(p){
     if(on)q.holes.push(...fit('dowelCam',[mid(q.x0,q.x1)-16,q.y1,zm],{n:['y',-1],m:['x',1],f:['z',-1]},on));};
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
   unit('tallB');const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);
-  const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf);
-  const fp=plinth(xa,xb-G/2);   // the cladding goes down to the floor, no plinth under it
-  // the tall cabinet's own plinth: across the front between its sides, under its bottom
-  plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T,zc),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom);
+  // the fronts' plinth: under the tall cabinet's doors, G/2 in from its sides' outer faces as they are; banded all round
+  const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf,{bandSet:['x0','x1','y0','y1']});
+  const fp=plinth(xa+G/2,xb-G/2);   // the cladding goes down to the floor, no plinth under it
+  // the tall cabinet's own plinth: across the front between its sides, under its bottom, PLINTH_SET in from their front edges (furniture.js)
+  plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T-PLINTH_SET,zc-PLINTH_SET),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom);
   // the fronts' plinth on the sides' front ends: two dowels in each, 32 apart, centred on its height (whole mm), blind in it — unseen
   const yp=FL+Math.round(pl/2)-16;
   tb.sides.forEach(sd=>sd.holes.push(...[yp,yp+32].flatMap(y=>fit('dowel',[sd.x0+T/2,y,zc],{n:['z',-1],m:['y',1],f:['x',1]},fp))));
@@ -111,9 +112,9 @@ function computeParts(p){
   if(os){
     const shut=p.LayT===3;
     unit('secB');sec.push(body('нижнего корпуса секции у короба',xs,xa,FL,FL+pl,sp,zf,p.Nsb,{back:true,flush:true,lid:shut}));
-    // (its plinth 16 thick, flush in front, up to the bottom: on its confirmats into the sides and a dowel up into the bottom, in the middle)
-    const spl=add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl,zf-T,zf);plinthFix(spl,[[xs+T,1,sec[0].sides[0]],[xa-T,-1,sec[0].sides[1]]]);
-    spl.holes.push(...fit('dowel',[mid(xs,xa),FL+pl,zf-T/2],{n:['y',-1],m:['x',1],f:['z',1]},sec[0].bottom));
+    // (its plinth 16 thick, PLINTH_SET in from the sides' front edges, up to the bottom: on its confirmats into the sides and a dowel up into the bottom, in the middle)
+    const spl=add('Цоколь секции у короба','carcass',xs+T,xa-T,FL,FL+pl,zf-T-PLINTH_SET,zf-PLINTH_SET);plinthFix(spl,[[xs+T,1,sec[0].sides[0]],[xa-T,-1,sec[0].sides[1]]]);
+    spl.holes.push(...fit('dowel',[mid(xs,xa),FL+pl,(spl.z0+spl.z1)/2],{n:['y',-1],m:['x',1],f:['z',1]},sec[0].bottom));
     unit('secU');sec.push(body('верхнего корпуса секции у короба',xs,xa,sp,sp,H,shut?zc:zf,p.Nsh,{back:true,flush:!shut,zl:zf}));stack(...sec);
     if(shut){const sd=sec[1].sides[0],ys=hang(sd,[sd.x1,'x0'],['x',-1],['z',zc],['z',-1],sp+G/2,H-G/2);
       add('Фасад секции у короба','front',xs+T+G/2,xa-G/2,sp+G/2,H-G/2,zc,zf,{hinge:'L',holes:cups([xs+T+G/2,1],sp+G/2,H-G/2,ys)});}

@@ -28,8 +28,6 @@ const DOOR_OUT=2,RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=
 const P={W:1200,H:2595,Gc:5,Gw:5,D:400,Ht:595,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
 const FEET=10;
-// the right column's plinth set back from the sides' front edges (the opening's side) this far in, mm
-const PLINTH_SET=1;
 /* the plinth: no higher than PL_MAX, no lower than PL_MIN (furniture.js: the cam fixing it to the bottom); its slider stops there, a value
    kept from before comes within */
 // the right column's shelves: no more than N_MAX; its slider stops there, a value kept from before comes within
@@ -78,7 +76,7 @@ function computeParts(p){
   // the back panel into them: a dowel and a cam fitting in each end, SIDE_IN from its bottom and top, the cams from the wall's side (unseen)
   backP.holes.push(...ends.flatMap(([z,s])=>[[FL+SIDE_IN,1],[Hb-SIDE_IN,-1]].flatMap(([y,i])=>
     join('dowelCam',[xb-T/2,y,z],{n:['z',s],m:['y',i],f:['x',1],h:T/2}))));
-  // the plinth, PLINTH_SET in from the sides' front edges, on dowels into the sides: two in each end, PLINTH_IN from its top and bottom
+  // the plinth, PLINTH_SET in from the sides' front edges (furniture.js), on dowels into the sides: two in each end, PLINTH_IN from its top and bottom
   const u=Math.min(PLINTH_IN,Math.round(pl/4)),px=rx+PLINTH_SET,plinth=add('Цоколь правой колонны (со стороны проёма)','carcass',px,px+T,FL,FL+pl,T,Dc,
     {holes:ends.flatMap(([z,s])=>[FL+u,FL+pl-u].flatMap(y=>join('dowel',[px+T/2,y,z],{n:['z',s],m:['y',1],f:['x',1],h:T/2})))});
   let bottom=null;

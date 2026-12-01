@@ -399,7 +399,7 @@ function rectsCover(R,rs){
 /* the edges of a room's LDSP boards (carcass, front) that are banded: p.band, the edges named ('x0', 'z1'…, bandSides). An edge is left bare
    only when other LDSP boards against it (touching it; not a door: it opens) hide it all over — one to a wall, the floor, the ceiling, a door's
    frame is banded. A door (hinge, pivot) has all four. A board with q.bandSet (the edges named) has those; q.bandAdd: those too, by the rule
-   or not */
+   or not; q.bandOff: not those */
 function bandEdges(parts){
   const K='xyz',ldsp=q=>q.mat==='carcass'||q.mat==='front',door=q=>q.mat==='front'&&!!(q.hinge||q.pivot),span=(q,k)=>[q[K[k]+'0'],q[K[k]+'1']];
   parts.forEach(q=>{
@@ -411,7 +411,8 @@ function bandEdges(parts){
       const c=q[a+j],by=r=>j?r[a+'0']>=c-.5&&r[a+'0']<=c+.5&&r[a+'1']>c:r[a+'1']<=c+.5&&r[a+'1']>=c-.5&&r[a+'0']<c;
       const hid=parts.filter(r=>r!==q&&ldsp(r)&&!door(r)&&by(r)).map(r=>[...span(r,o),...span(r,t)]);
       if(door(q)||!rectsCover([...span(q,o),...span(q,t)],hid))q.band.push(a+j);});});
-    if(q.bandAdd)q.band=['x0','x1','y0','y1','z0','z1'].filter(e=>q.band.includes(e)||q.bandAdd.includes(e));
+    const add=q.bandAdd||[],off=q.bandOff||[];
+    if(add.length||off.length)q.band=['x0','x1','y0','y1','z0','z1'].filter(e=>(q.band.includes(e)||add.includes(e))&&!off.includes(e));
   });
 }
 /* the strips of a board of sizes s (m, its middle at 0; t: the axis across its face; sides: bandSides; e: the band's thickness, m):

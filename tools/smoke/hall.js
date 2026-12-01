@@ -113,6 +113,12 @@ check('прихожая: ЛДСП-детали шкафа в кромке 0,8 п
     'Левая фальш-панель (лицевая, глухая)', 'Фасад антресоли', 'Бок левой фальш-панели (со стороны проёма)', 'Задняя стенка правой колонны',
     'Боковина правой колонны у несущей стены'].map(band), [['x0'], ['y0', 'y1', 'z0', 'z1'], ['x0'], ['y0', 'y1', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1'],
     ['x0', 'x1', 'y0', 'y1'], ['y0', 'y1', 'z0', 'z1'], ['y0', 'y1'], ['x0', 'x1', 'y0', 'y1']]);
+  // the mezzanine's shelves: their ends bare (bandOff) — in one box the one at the partition too (it starts 16 off the wall: the end's back open)
+  const shelves = () => p.run(() => tt.fur('hall').current.parts.filter((q) => q.name.startsWith('Полка антресоли')).map((q) => q.band));
+  assert.deepStrictEqual(shelves(), [['z0', 'z1'], ['z0', 'z1']]);
+  const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
+  assert.deepStrictEqual(shelves(), [['z0', 'z1'], ['z0', 'z1']]);
+  one.checked = false; one.dispatch('change');
   /* a board 600 × 16 × 400 lying, every edge banded: 4 strips of 5 faces (outside, two bevels, two ends), 6 vertices a face; at a corner
      outside to the board's corner 0.214 short of its faces (0.8·tan 15°), against the board 0.8 short of the corner both ways — the mitre */
   const v = p.run(() => {

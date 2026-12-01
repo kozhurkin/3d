@@ -128,9 +128,10 @@ function computeParts(p){
     return {ends,bottom,top,rails};
   };
   /* a shelf between two boards (ends as confs has them, a fourth: its fittings this far from its front and back; id: confirmats or
-     dowels), SHELF_DOOR behind the carcass's front edge (Dc; the overlay doors DOOR_OUT before it) */
+     dowels), SHELF_DOOR behind the carcass's front edge (Dc; the overlay doors DOOR_OUT before it); its ends bare (bandOff): the partition
+     (16 off the wall) leaves the end's back 16 mm open, the rule (bandEdges) would band it */
   const ze=Dc-SHELF_DOOR,shelf=(nm,ends,id)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,ze,
-    {holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]),[],id)});
+    {bandOff:['x0','x1'],holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]),[],id)});
   /* the boards the doors hang on: the left one's, the middle one's, the right one's. The left box starts at the false panel's inner edge
      (Lw): its left side under the left door's edge, as the others'; the false panel left of it on its strip (below) */
   let hangs,mb;   // mb: the mezzanine's bottom the top reveal's cladding goes into (the one box's, or the bigger box's)

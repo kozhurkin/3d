@@ -104,13 +104,15 @@ check('прихожая: ЛДСП-детали шкафа в кромке 0,8 п
   assert.ok(p.run(() => tt.meshes(tt.fur('hall').model, (q) => q.mat === 'carcass' || q.mat === 'front').length) > 20);
   /* the edges banded (furniture.js: bandEdges): all but those hidden all over by other LDSP boards against them (not a door) — those to a wall,
      the floor, the ceiling, the entrance door's frame too; a door all four. The right column's shelf: to the opening (x0); the reveal's right
-     cladding: set (bandSet), all but the top (by itself the side by the bearing wall would hide its back edge); the left false panel's middle
-     rib: to the opening; the mezzanine's side: all four (the ceiling over it, the walls behind); the left false panel: all four (the mezzanine
-     2 over it); the right column's back panel: underneath (the feet) */
+     cladding: set (bandSet), all four (by itself the side by the bearing wall would hide its back edge, the top cladding its top); the left false
+     panel's middle rib: to the opening; the mezzanine's side: all four (the ceiling over it, the walls behind); the left false panel: all four
+     (the mezzanine 2 over it); its side by the opening: set, all four (the front panel would hide its front edge); the right column's back panel
+     and its side by the bearing wall: underneath by the rule (the feet; the side its ends too), the top added (bandAdd: under the mezzanine) */
   const band = (n) => p.run((n) => tt.fur('hall').current.parts.find((q) => q.name === n).band, n);
   assert.deepStrictEqual(['Полка правой колонны', 'Обрамление откоса правое', 'Ребро левой фальш-панели — среднее', 'Бок антресоли — центральный корпус',
-    'Левая фальш-панель (лицевая, глухая)', 'Фасад антресоли', 'Задняя стенка правой колонны'].map(band), [['x0'], ['y0', 'z0', 'z1'], ['x0'], ['y0', 'y1', 'z0', 'z1'],
-    ['x0', 'x1', 'y0', 'y1'], ['x0', 'x1', 'y0', 'y1'], ['y0']]);
+    'Левая фальш-панель (лицевая, глухая)', 'Фасад антресоли', 'Бок левой фальш-панели (со стороны проёма)', 'Задняя стенка правой колонны',
+    'Боковина правой колонны у несущей стены'].map(band), [['x0'], ['y0', 'y1', 'z0', 'z1'], ['x0'], ['y0', 'y1', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1'],
+    ['x0', 'x1', 'y0', 'y1'], ['y0', 'y1', 'z0', 'z1'], ['y0', 'y1'], ['x0', 'x1', 'y0', 'y1']]);
   /* a board 600 × 16 × 400 lying, every edge banded: 4 strips of 5 faces (outside, two bevels, two ends), 6 vertices a face; at a corner
      outside to the board's corner 0.214 short of its faces (0.8·tan 15°), against the board 0.8 short of the corner both ways — the mitre */
   const v = p.run(() => {

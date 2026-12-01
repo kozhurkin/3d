@@ -45,7 +45,8 @@ function computeParts(p){
   unit('left');
   // left column is a false panel: inner side + fixed front, no outer side, no back. Its side lines the opening's left reveal too:
   // it goes on past the bearing wall's face, Rv into the opening, up to the door frame
-  const sideL=add('Бок левой фальш-панели (со стороны проёма)','carcass',p.Lw-T,p.Lw,FL,Hb,-p.Rv,Dc,{holes:[]});
+  // (banded all round: its front edge too, behind the front panel — bandSet)
+  const sideL=add('Бок левой фальш-панели (со стороны проёма)','carcass',p.Lw-T,p.Lw,FL,Hb,-p.Rv,Dc,{bandSet:['y0','y1','z0','z1'],holes:[]});
   // (the columns' fronts reach the opening's edge, flush with their carcasses)
   const frontL=add('Левая фальш-панель (лицевая, глухая)','front',xa,p.Lw,FL,Hb,Dc,Dc+TF,{holes:[]});   // (up to Hb: G under the mezzanine's fronts, from Hb+G)
   /* the side into the front by its front end: four dowels with cam fittings, LEFT_IN from its bottom and top and two evenly between,
@@ -68,8 +69,9 @@ function computeParts(p){
      the fronts' finish, blind) — lap over the ends of the back panel alike, the back panel stands between them; so do the bottom,
      the shelves, the top and the plinth (ends: where those boards meet the sides, and the way into the board from there) */
   unit('right');const rx=W-p.Rw,ends=[[T,1],[Dc,-1]];
-  const backP=add('Задняя стенка правой колонны','carcass',xb-T,xb,FL,Hb,T,Dc,{holes:[]});
-  const sideB=add('Боковина правой колонны у несущей стены','carcass',rx,xb,FL,Hb,0,T,{holes:[]});
+  // (the column's top edges banded, under the mezzanine's bottom too — bandAdd; the reveal's cladding's: below)
+  const backP=add('Задняя стенка правой колонны','carcass',xb-T,xb,FL,Hb,T,Dc,{bandAdd:['y1'],holes:[]});
+  const sideB=add('Боковина правой колонны у несущей стены','carcass',rx,xb,FL,Hb,0,T,{bandAdd:['y1'],holes:[]});
   const pl=p.Pl;
   const sideF=add('Фасадная боковина правой колонны','front',rx,xb,FL,Hb,Dc,Dc+TF,{holes:[]});
   // its fittings go into a side (the one at the end's z) or the back panel
@@ -166,9 +168,9 @@ function computeParts(p){
      below nothing shows; the dowels 32 toward the middle), a dowel in the middle — moved along to the nearest place clear of the lower
      rail's fittings in the bottom (a short box has one, in its middle) */
   const z0=-p.Rv;
-  // its band (bandSet): every edge but the top one, under the top cladding — the back one too, which by the rule (bandEdges) the side would leave bare
+  // its band (bandSet): every edge, the top one under the top cladding and the back one, which by the rule (bandEdges) the side would leave bare, too
   unit('right');add('Обрамление откоса правое','carcass',rx,rx+T,0,Hb,z0,0,
-    {bandSet:['y0','z0','z1'],holes:spread(FL+REV_IN,Hb-REV_IN,5).flatMap((y,i)=>fit(i%4?'dowel':'dowelCam',[rx+T/2,y,0],{n:['z',-1],m:['y',i?-1:1],f:['x',1]},sideB))});
+    {bandSet:['y0','y1','z0','z1'],holes:spread(FL+REV_IN,Hb-REV_IN,5).flatMap((y,i)=>fit(i%4?'dowel':'dowelCam',[rx+T/2,y,0],{n:['z',-1],m:['y',i?-1:1],f:['x',1]},sideB))});
   const ox=spread(p.Lw-T+REV_IN,rx+T-REV_IN,3),on={n:['z',-1],f:['y',1]},at=x=>[x,Hb+T/2,0];
   ox[1]=nearMm(ox[1],x=>fittingMates('dowel',at(x),{...on,m:['x',1],thick:T}).every(a=>mb.holes.every(b=>!holesMeet(a,b,FOOT_WALL))),ox[2]-ox[1]);
   unit('mezz');add('Обрамление откоса верхнее','carcass',p.Lw-T,rx+T,Hb,Hb+T,z0,0,

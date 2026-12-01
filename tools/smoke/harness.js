@@ -25,6 +25,8 @@ function stub(name = 'stub') {
       // and how metal it is (the sink is steel), how see-through (the edge lines)
       if (/Material$/.test(name) && args[0] && 'metalness' in args[0]) o.metalness = args[0].metalness;
       if (/Material$/.test(name) && args[0] && 'opacity' in args[0]) o.opacity = args[0].opacity;
+      // whether it is see-through and writes the depth (the camera's x-ray in the mini view: engine.js dbgPart)
+      if (/Material$/.test(name) && args[0]) ['transparent', 'depthWrite'].forEach((k) => { if (k in args[0]) o[k] = args[0][k]; });
       if (/Material$/.test(name) && args[0] && args[0].polygonOffset) Object.assign(o, { polygonOffset: true, polygonOffsetFactor: args[0].polygonOffsetFactor });
       // its colours real, so checks can see them in numbers (the edge contrast: furniture.js applyContrast); white and black, as THREE's
       if (/Material$/.test(name)) Object.assign(o, { color: new Color(args[0] && args[0].color != null ? args[0].color : 0xffffff), emissive: new Color(args[0] && args[0].emissive || 0) });

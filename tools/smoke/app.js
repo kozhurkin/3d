@@ -164,22 +164,33 @@ check('камера, отладка: точка, луч в мини-виде и 
   p.tick(60); assert.strictEqual(shown().s, 'rest', 'a moment later: back to what is under the cursor');
 });
 
-check('камера, отладка: плоскость пола режет корпус, луч и пирамиду в мини-виде — выше оранжевое, ниже серое', () => {
+check('камера, отладка: в мини-виде плоскость пола режет корпус, луч и пирамиду (выше оранжевое, ниже серое), за предметами они бледные', () => {
   const p = runPage(PAGES.app, { hash: '#plan' }); p.tick();
   p.document.getElementById('camBtn').click();
-  // each part and its twin: the colour, the side its shader drops (a fragment above or below y = 0), the same geometry, the ray's opacity
-  const parts = () => p.run(() => { updateDebug(); return [camBody, viewLine, frus, frusFill].map((o) => [o, o.children[0]].map((m) => {
+  /* each part's four (the part itself first, the rest its children): the colour, the side its shader drops (a fragment above or below
+     y = 0), the same geometry, the depth test, see-through, drawn before or after, the opacity */
+  const parts = () => p.run(() => { updateDebug(); return [camBody, viewLine, frus, frusFill].map((o) => o.userData.dbgAll.map((m) => {
     const sh = { vertexShader: '#include <project_vertex>', fragmentShader: 'void main() {' }; m.material.onBeforeCompile(sh);
     const c = m.material.color, drop = /if\(vFloorY([<>])0\.\)discard/.exec(sh.fragmentShader);
     return { col: [c.r, c.g, c.b].map((v) => Math.round(v * 255)).join(), drop: drop && drop[1], y: /vFloorY=\(modelMatrix\*/.test(sh.vertexShader),
-      geo: m.geometry === o.geometry, op: m.material.opacity, key: m.material.customProgramCacheKey() }; })); });
-  const orange = { col: '255,106,0', drop: '<', y: true, geo: true, key: 'floorAbove' }, grey = { col: '140,140,140', drop: '>', y: true, geo: true, key: 'floorBelow' };
-  const strip = (x) => { const { op, ...r } = x; return r; };
-  parts().forEach(([a, b], i) => assert.deepStrictEqual([strip(a), strip(b)], [orange, grey], 'part ' + i));
-  // the ray: faint at rest, full on a drag — the twin too
+      key: m.material.customProgramCacheKey(), geo: m.geometry === o.geometry, kid: m === o || m.parent === o, depth: m.material.depthTest,
+      clear: !!m.material.transparent, write: m.material.depthWrite !== false, order: m.renderOrder - o.renderOrder,
+      op: typeof m.material.opacity === 'number' ? m.material.opacity : 1 }; })); });   // not set: 1, as THREE's
+  const orange = { col: '255,106,0', drop: '<', y: true, key: 'floorAbove', geo: true, kid: true }, grey = { ...orange, col: '140,140,140', drop: '>', key: 'floorBelow' };
+  const faint = { depth: false, clear: true, write: false, order: -20 };
+  const strip = (x, keep) => Object.fromEntries(Object.entries(x).filter(([k]) => keep.includes(k)));
+  const floor = Object.keys(orange), fk = Object.keys(faint);
+  parts().forEach((four, i) => {
+    assert.deepStrictEqual(four.map((m) => strip(m, floor)), [orange, grey, orange, grey], 'part ' + i + ': the floor cuts each');
+    assert.deepStrictEqual(four.slice(2).map((m) => strip(m, fk)), [faint, faint], 'part ' + i + ': the faint ones through everything, first');
+    assert.deepStrictEqual(four.slice(0, 2).map((m) => [m.depth, m.order]), [[true, 0], [true, 0]], 'part ' + i + ': the seen ones hide behind things');
+    assert.ok(four.every((m) => Math.abs(m.op - four[0].op * (four.indexOf(m) > 1 ? 0.25 : 1)) < 1e-9), 'part ' + i + ': the faint ones a quarter as opaque');
+  });
+  assert.strictEqual(parts()[3][0].op, 0.08, 'the frustum\'s fill');
+  // the ray: full on a drag, fainter at rest — all four
   under(p, 0.6, -0.2, 2.5); mouse(p, 'pointerdown', 300, 200);
-  let [, [a, b]] = parts(); assert.deepStrictEqual([a.op, b.op], [1, 1], 'the ray full on a drag');
-  mouse(p, 'pointerup', 300, 200); [, [a, b]] = parts(); assert.deepStrictEqual([a.op, b.op], [0.4, 0.4], 'faint at rest');
+  assert.deepStrictEqual(parts()[1].map((m) => m.op), [1, 1, 0.25, 0.25], 'the ray full on a drag');
+  mouse(p, 'pointerup', 300, 200); assert.deepStrictEqual(parts()[1].map((m) => m.op), [0.4, 0.4, 0.1, 0.1], 'fainter at rest');
 });
 
 check('мини-вид: перетаскивание по нему поворачивает только его (камера и сцена как были), двойной щелчок — как было', () => {

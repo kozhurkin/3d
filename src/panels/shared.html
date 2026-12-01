@@ -21,6 +21,17 @@
       </div>
     </details>
 
+    <details class="sizes" id="camBox">
+      <summary>Камера</summary>
+      <div class="sizes-body">
+      <div>
+      <div class="field"><label for="Fov">Угол обзора</label><output id="oFov"></output><input type="range" id="Fov" min="20" max="100" step="1"></div>
+      <p class="note" style="margin:8px 0 0">По вертикали. Шире — в кадр влезает больше, перспектива сильнее. У прогулки свой угол: в ней ползунок меняет его.</p>
+      <div class="row"><button class="btn" id="fovReset">Сбросить</button></div>
+      </div>
+      </div>
+    </details>
+
     <div>
       <h2>Переход между вкладками</h2>
       <div class="toggles"><label><input type="checkbox" id="wFly" checked> Анимированный перелёт</label></div>

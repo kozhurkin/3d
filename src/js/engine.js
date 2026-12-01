@@ -274,7 +274,7 @@ function updateDebug(){
   // include the main camera when it is reasonably close; if it is far, keep the plan large and show an arrow instead
   _ov.subVectors(camera.position,_oc);const cd=_ov.length(),reach=Math.min(cd,rad*2.2);
   if(reach>rad){_oc.addScaledVector(_ov.normalize(),(reach-rad)/2);rad=(reach+rad)/2+.15;}
-  const dist=rad/Math.sin(ovCam.fov*Math.PI/360)*1.02;
+  const dist=rad/Math.sin(ovCam.fov*Math.PI/360)*1.02*ov.zoom;
   ovCam.position.copy(_oc).addScaledVector(_od,dist);ovCam.lookAt(_oc);
   // camera body sized to the plan, so it is always readable
   const k=rad*.32;
@@ -310,11 +310,12 @@ const insetR=new THREE.WebGLRenderer({canvas:insetCv,antialias:true});
 insetR.setPixelRatio(Math.min(devicePixelRatio,2));insetR.outputEncoding=renderer.outputEncoding;insetR.toneMapping=renderer.toneMapping;insetR.toneMappingExposure=renderer.toneMappingExposure;insetR.shadowMap.enabled=true;
 const distEl=inset.querySelector('.dist');let distTxt='';
 /* the mini view's angle: a drag on it turns it about the apartment, as the orbit (the main camera and the scene stay as they are);
-   a double click — back to the start (from above, from the window side). Below the floor too: the camera under it can be seen */
-const OV0={theta:Math.atan2(.25,1),phi:Math.acos(1.5/Math.hypot(.25,1.5,1))},ov={...OV0};
+   a double click — back to the start (from above, from the window side; the wheel's zoom too).
+   Below the floor too: the camera under it can be seen */
+const OV0={theta:Math.atan2(.25,1),phi:Math.acos(1.5/Math.hypot(.25,1.5,1)),zoom:1},ov={...OV0};
 const ovDir=()=>{const sp=Math.sin(ov.phi);_od.set(sp*Math.sin(ov.theta),Math.cos(ov.phi),sp*Math.cos(ov.theta));};ovDir();
 let ovDrag=null;
-insetCv.title='Потяните — повернуть мини-вид; двойной щелчок — как было';
+insetCv.title='Потяните — повернуть мини-вид; колесо — ближе или дальше; двойной щелчок — как было';
 insetCv.addEventListener('pointerdown',e=>{
   if(e.pointerType==='mouse'&&e.button!==0||ovDrag)return;
   e.preventDefault();ovDrag={id:e.pointerId,x:e.clientX,y:e.clientY};insetCv.setPointerCapture(e.pointerId);insetCv.style.cursor='grabbing';
@@ -327,7 +328,10 @@ insetCv.addEventListener('pointermove',e=>{
 const ovEnd=e=>{if(ovDrag&&e.pointerId===ovDrag.id){ovDrag=null;insetCv.style.cursor='';}};
 insetCv.addEventListener('pointerup',ovEnd);insetCv.addEventListener('pointercancel',ovEnd);
 insetCv.addEventListener('dblclick',()=>{Object.assign(ov,OV0);ovDir();});
-insetCv.addEventListener('wheel',e=>e.preventDefault(),{passive:false});   // the page does not scroll under it
+// the wheel on it: nearer or farther (ov.zoom: its distance to what it frames, × the fit's own), 0.2–3; the page does not scroll under it
+insetCv.addEventListener('wheel',e=>{
+  e.preventDefault();ov.zoom=Math.min(3,Math.max(.2,ov.zoom*(1+Math.max(-.5,Math.min(.5,e.deltaY*.0012)))));
+},{passive:false});
 // the sun and the mini view follow the view on screen (views.js: aimView)
 let sunHalf=4.6;   // half the side of the square the shadows cover, m
 function aimSun(x,y,z,half){

@@ -14,16 +14,20 @@ const writeJSON=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){
 const viewKey=id=>`apt-view-${id}-v1`;
 function saveView(id=view){writeJSON(viewKey(id),VS[id]);}
 
-/* shared settings: light and wall colour */
+/* shared settings: light, wall colour, the angle of view */
 const SKEY='apt-shared-v1';
-// edge: the walls' and doors' outlines; fly: the animated flight between tabs; open: the blocks «Цвет стен» (wc) and «Свет» (light) unfolded
-const S={wc:'white',light:{...LIGHT0},edge:true,fly:true,open:{wc:true,light:true}};
+// the camera's angle of view, vertical, °: the orbit's and the walk's own (walk.js eases between them as the walk comes and goes)
+const FOV0={orbit:35,walk:62},FOV_MIN=20,FOV_MAX=100;
+/* edge: the walls' and doors' outlines; fly: the animated flight between tabs; fov: the angles of view;
+   open: the blocks «Цвет стен» (wc), «Свет» (light) and «Камера» (cam) unfolded */
+const S={wc:'white',light:{...LIGHT0},edge:true,fly:true,fov:{...FOV0},open:{wc:true,light:true,cam:true}};
 { const s=readJSON(SKEY);if(s){if(WALLC[s.wc])S.wc=s.wc;S.light={...LIGHT0,...(s.light||{})};if(s.edge===false)S.edge=false;if(s.fly===false)S.fly=false;
-  S.open={...S.open,...(s.open||{})};} }
+  S.open={...S.open,...(s.open||{})};
+  Object.keys(FOV0).forEach(k=>{const v=s.fov&&+s.fov[k];if(v>=FOV_MIN&&v<=FOV_MAX)S.fov[k]=v;});} }
 const saveShared=()=>writeJSON(SKEY,S);
 const sharedEl=document.getElementById('shared');
-// «Цвет стен» and «Свет» fold as the rooms' «Размеры и секции», the same in every tab
-[['wcBox','wc'],['lightBox','light']].forEach(([id,k])=>{const el=document.getElementById(id);el.open=S.open[k]!==false;
+// «Цвет стен», «Свет» and «Камера» fold as the rooms' «Размеры и секции», the same in every tab
+[['wcBox','wc'],['lightBox','light'],['camBox','cam']].forEach(([id,k])=>{const el=document.getElementById(id);el.open=S.open[k]!==false;
   el.addEventListener('toggle',()=>{if(S.open[k]!==el.open){S.open[k]=el.open;saveShared();}});});
 // wall colour swatches
 const wcs=document.getElementById('wcs');
@@ -45,6 +49,12 @@ let spin=false;const spinBtn=document.getElementById('lightSpin');
 spinBtn.addEventListener('click',()=>{spin=!spin;spinBtn.setAttribute('aria-pressed',spin);spinBtn.textContent=spin?'Остановить':'Вращать свет';if(!spin){syncLight();saveShared();}});
 document.getElementById('lightReset').addEventListener('click',()=>{S.light={...LIGHT0};syncLight();saveShared();});
 syncLight();
+// the angle of view: the slider edits the one of the view on screen (the walk's or the orbit's); showView syncs it
+const fovEl=document.getElementById('Fov'),fovOut=document.getElementById('oFov'),fovKey=()=>view==='walk'?'walk':'orbit';
+function syncFov(){const v=S.fov[fovKey()];fovEl.value=v;fovOut.textContent=v+'°';}
+fovEl.addEventListener('input',e=>{S.fov[fovKey()]=+e.target.value;syncFov();saveShared();});
+document.getElementById('fovReset').addEventListener('click',()=>{S.fov[fovKey()]=FOV0[fovKey()];syncFov();saveShared();});
+syncFov();
 frameHooks.push(dt=>{if(spin){const L=S.light;L.az+=30*dt;if(L.az>180)L.az-=360;syncLight();}});   // one turn in 12 s
 
 /* walls segment and height slider: a view has them in its panel ([data-wm], [data-wh], [data-wh-out]) or keeps its walls as set */
@@ -157,7 +167,7 @@ function showView(id,animate=true){
   view=id;const vw=VIEWS[id];
   Object.values(VIEWS).forEach(v=>{v.panel.hidden=v!==vw;});
   // light and wall colour in its panel, if it has a place for them; the hint under «i» of the view
-  const slot=vw.panel.querySelector('[data-shared-slot]');if(slot)slot.appendChild(sharedEl);sharedEl.hidden=!slot;
+  const slot=vw.panel.querySelector('[data-shared-slot]');if(slot)slot.appendChild(sharedEl);sharedEl.hidden=!slot;syncFov();
   document.querySelectorAll('#infoBtn [data-info]').forEach(t=>{t.hidden=t.dataset.info!==(vw.info||'orbit');});
   const m=camMem[id];
   if(m){goal.theta=m.theta;goal.phi=m.phi;goal.r=m.r;goalT.copy(m.t).add(anchorOf(id));shortWay();}else vw.home();

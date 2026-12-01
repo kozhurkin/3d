@@ -59,7 +59,8 @@ check('приложение: настройки вида и общие наст�
   const az = p.document.getElementById('Laz'); az.value = '12'; az.dispatch('input');
   p.tick();
   assert.deepStrictEqual(JSON.parse(storage.get('apt-view-plan-v1')), { Wm: 'row', Wh: 100, dm: 'open', furn: false, fcut: false, dims: true, names: true, floors: true });
-  assert.deepStrictEqual(JSON.parse(storage.get('apt-shared-v1')), { wc: 'greige', light: { az: 12, el: 45, i: 100, a: 100 }, edge: true, fly: true, open: { wc: true, light: true } });
+  assert.deepStrictEqual(JSON.parse(storage.get('apt-shared-v1')), { wc: 'greige', light: { az: 12, el: 45, i: 100, a: 100 }, edge: true, fly: true,
+    fov: { orbit: 35, walk: 62 }, open: { wc: true, light: true, cam: true } });
   assert.ok(![...storage.keys()].some((k) => k.startsWith('apt-plan-view')), 'no old plan keys written');
   // reopened: everything comes back
   p = runPage(PAGES.app, { hash: '#plan', storage }); p.tick();
@@ -212,6 +213,15 @@ check('мини-вид: перетаскивание по нему повора�
   // a right button does not turn it
   cv.dispatch('pointerdown', { pointerId: 8, pointerType: 'mouse', button: 2, clientX: 0, clientY: 0 });
   cv.dispatch('pointermove', { pointerId: 8, pointerType: 'mouse', clientX: 50, clientY: 0 }); near(st().theta, s0.theta, 'not by the right button');
+  cv.dispatch('pointerup', { pointerId: 8, pointerType: 'mouse', button: 2, clientX: 50, clientY: 0 });
+  // the wheel: nearer or farther (0.2–3 of the fit's distance); a double click — back
+  const far = () => p.run(() => { updateDebug(); return { d: ovCam.position.distanceTo(_oc), zoom: ov.zoom, cam: [goal.r, goalT.x, goalT.y, goalT.z] }; });
+  const w0 = far(), wheel = (dy) => cv.dispatch('wheel', { deltaY: dy, clientX: 100, clientY: 100 });
+  wheel(-100); let w = far();
+  near(w.zoom, 0.88, 'nearer'); near(w.d / w0.d, 0.88, 'the mini view\'s camera nearer'); assert.deepStrictEqual(w.cam, w0.cam, 'the main camera as it was');
+  for (let i = 0; i < 40; i++) wheel(-400); near(far().zoom, 0.2, 'no nearer than 0.2');
+  for (let i = 0; i < 40; i++) wheel(400); near(far().zoom, 3, 'no farther than 3');
+  cv.dispatch('dblclick'); near(far().zoom, 1, 'a double click: back');
 });
 
 check('камера, отладка: без нажатия — «До точки» и бледный луч в мини-виде до того, что под курсором мыши; пусто или курсор ушёл — нет', () => {
@@ -758,6 +768,29 @@ check('комнаты: «Размеры и секции» и «Цвет и де�
   });
 });
 
+check('«Камера»: ползунок угла обзора — угол камеры, пирамида мини-вида шире; одинаков во вкладках, остаётся после перезагрузки, «Сбросить» — 35°', () => {
+  const storage = new Map();
+  const open = (v) => { const p = runPage(PAGES.app, { storage, parentWin: { appView: v } }); p.tick(); return p; };
+  let p = open('plan');
+  const el = (id) => p.document.getElementById(id), set = (v) => { el('Fov').value = String(v); el('Fov').dispatch('input'); p.tick(); };
+  const st = () => p.run(() => ({ fov: camera.fov, out: document.getElementById('oFov').textContent, val: +document.getElementById('Fov').value }));
+  // the frustum's half height at its far end (the stub's matrices do not move it: the corner as the camera sees it)
+  const hh = () => p.run(() => { updateDebug(); return -frus.geometry.attributes.position.array[4]; });
+  assert.deepStrictEqual(st(), { fov: 35, out: '35°', val: 35 }, 'at first');
+  const h35 = hh();
+  set(70);
+  assert.deepStrictEqual(st(), { fov: 70, out: '70°', val: 70 }, 'the camera takes it');
+  const k = hh() / h35; assert.ok(Math.abs(k - Math.tan(35 * Math.PI / 180) / Math.tan(17.5 * Math.PI / 180)) < 1e-9, 'the frustum wider: ' + k);
+  assert.deepStrictEqual(JSON.parse(storage.get('apt-shared-v1')).fov, { orbit: 70, walk: 62 }, 'remembered');
+  p.run(() => showView('bath')); p.fly();
+  assert.deepStrictEqual(st(), { fov: 70, out: '70°', val: 70 }, 'the same in the bathroom');
+  p = open('hall'); assert.deepStrictEqual(st(), { fov: 70, out: '70°', val: 70 }, 'after a reload');
+  el('fovReset').click(); p.tick(); assert.deepStrictEqual(st(), { fov: 35, out: '35°', val: 35 }, 'reset');
+  // a wrong one stored: the start
+  storage.set('apt-shared-v1', JSON.stringify({ fov: { orbit: 500, walk: 'x' } })); p = open('plan');
+  assert.deepStrictEqual(p.run(() => S.fov), { orbit: 35, walk: 62 }, 'out of 20–100: not taken');
+});
+
 check('общие блоки «Цвет стен» и «Свет» сворачиваются, одинаково во всех вкладках, и это остаётся после перезагрузки', () => {
   const storage = new Map();
   const open = (v) => { const p = runPage(PAGES.app, { storage, parentWin: { appView: v } }); p.tick(); return p; };
@@ -765,7 +798,7 @@ check('общие блоки «Цвет стен» и «Свет» сворач�
   const box = (id) => p.document.getElementById(id);
   assert.deepStrictEqual([box('wcBox').open, box('lightBox').open], [true, true], 'open at first');
   box('lightBox').open = false; box('lightBox').dispatch('toggle');
-  assert.deepStrictEqual(JSON.parse(storage.get('apt-shared-v1')).open, { wc: true, light: false });
+  assert.deepStrictEqual(JSON.parse(storage.get('apt-shared-v1')).open, { wc: true, light: false, cam: true });
   p.run(() => showView('bath')); p.tick();
   assert.strictEqual(box('lightBox').open, false, 'the same block in the bathroom');
   p = open('hall');

@@ -35,7 +35,9 @@ function stub(name = 'stub') {
       if (/Geometry$/.test(name)) o.args = args, o.kind = name;
       // one built of its vertices keeps them (a board's edge banding: furniture.js bandGeo), so its box can be found
       if (name === 'THREE.BufferGeometry') o.setAttribute = (k, a) => { o.attributes[k] = a; return o; };
-      if (name === 'THREE.Float32BufferAttribute') Object.assign(o, { array: args[0], itemSize: args[1] });
+      // and writes them (the camera's frustum in the mini view: engine.js updateDebug)
+      if (name === 'THREE.Float32BufferAttribute') Object.assign(o, { array: args[0], itemSize: args[1],
+        setXYZ: (i, x, y, z) => { o.array[i * 3] = x; o.array[i * 3 + 1] = y; o.array[i * 3 + 2] = z; return o; } });
       // an extruded one has its vertices (none here), so code walking them runs (the wardrobe's faceted panels shade theirs)
       if (name === 'THREE.ExtrudeGeometry') o.attributes = { position: { count: 0, getY: () => 0 } };
       if (['THREE.Mesh', 'THREE.LineSegments', 'THREE.Line', 'THREE.Sprite', 'THREE.Group', 'THREE.Scene'].includes(name)) {

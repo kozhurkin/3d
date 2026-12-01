@@ -25,7 +25,7 @@ check('обход: вид от первого лица у входа, в пан�
     rooms:["hall","bath","kitchen"].map(presence), lines:wallLines.length, arcs:arcs.visible, doors:doorGroup.visible, shared:document.getElementById('shared').hidden, slot:document.getElementById('shared').parentElement===document.querySelector('[data-panel="walk"] [data-shared-slot]')})`);
   assert.deepStrictEqual(r, { view: 'walk', fov: 62, ceil: true, aim: false, hint: false, rooms: [1, 1, 1], lines: 13, arcs: false, doors: true, shared: false, slot: true });
   const panel = p.document.querySelector('[data-panel="walk"]');
-  assert.deepStrictEqual([panel.hidden, panel.querySelectorAll('input').map((i) => i.id), panel.querySelector('#walkEyeOut').textContent], [false, ['walkEye', 'walkWh', 'wEdge', 'Laz', 'Lel', 'Li', 'La', 'wFly'], '1650 мм']);
+  assert.deepStrictEqual([panel.hidden, panel.querySelectorAll('input').map((i) => i.id), panel.querySelector('#walkEyeOut').textContent], [false, ['walkEye', 'walkWh', 'wEdge', 'Laz', 'Lel', 'Li', 'La', 'Fov', 'wFly'], '1650 мм']);
   const pressed = (k) => panel.querySelectorAll(`[data-${k}]`).filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset[k]);
   assert.deepStrictEqual(panel.querySelectorAll('[data-wm]').map((b) => b.dataset.wm), ['show', 'row', 'auto', 'edges', 'feet']);
   assert.deepStrictEqual([pressed('wm'), pressed('dm'), panel.querySelector('[data-wh-out]').textContent], [['auto'], ['closed'], '100%']);
@@ -311,6 +311,13 @@ check('обход: перелёт с плана и обратно, камера 
   p.run('showView("plan")'); p.fly();
   assert.deepStrictEqual(p.run(`[camera.fov, ceiling.visible, camDrive, document.getElementById('walkAim').hidden, presence("walk"), presence("bath"), document.getElementById('shared').hidden]`),
     [35, false, null, true, 0, 1, false]);
+  // the angle's slider: the walk's own there, the orbit's on the plan; the flight eases between them
+  const fov = (v) => { const f = p.document.getElementById('Fov'); f.value = String(v); f.dispatch('input'); p.tick(); };
+  fov(45); assert.strictEqual(p.run('camera.fov'), 45, 'the orbit\'s');
+  p.run('showView("walk")'); p.fly();
+  assert.deepStrictEqual([p.run('camera.fov'), String(p.document.getElementById('Fov').value)], [62, '62'], 'the walk\'s own');
+  fov(80); assert.strictEqual(p.run('camera.fov'), 80, 'the walk\'s changed');
+  p.run('showView("plan")'); p.fly(); assert.deepStrictEqual([p.run('camera.fov'), p.run('S.fov')], [45, { orbit: 45, walk: 80 }], 'the orbit\'s back');
   // the keys are the walk's only
   const t0 = p.run('goalT.z'); hold(p, 'KeyW', 20); near(p.run('goalT.z'), t0, 'no walking on the plan');
   // back: where the walk was left

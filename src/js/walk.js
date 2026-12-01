@@ -20,7 +20,6 @@ const CROUCH_K=.32;                 // crouching lowers the eyes by this share
 const OPEN_A=1;                     // rad: a door open this far lets the walker through
 const SENS=.0025;                   // rad per pixel of the mouse
 const SENS_TOUCH=2;                 // a finger turns the eyes this many times more: a phone's screen is small
-const FOV0=camera.fov,FOV_WALK=62;  // the walk sees wider, like a game
 /* the trackpad: what two fingers moved (the wheel's delta) is a way to go in the eyes' frame, PAD m per pixel, gone at the gait's
    speed and no more than PAD_LAG s of it behind (the rest of a fast swipe and of the system's glide is dropped) */
 const PAD=.004,PAD_LAG=.15;
@@ -259,7 +258,7 @@ frameHooks.push(()=>{
   const bare=view==='walk'&&touchUI;infoBtn.hidden=camBtn.hidden=bare;if(bare&&showDebug)camBtn.click();
   if(!on&&lk&&document.exitPointerLock)document.exitPointerLock();
   if(on){canvas.style.cursor=lk?'none':'crosshair';ownCursor=true;}else if(ownCursor){canvas.style.cursor='';ownCursor=false;}
-  const fov=FOV0+(FOV_WALK-FOV0)*presence('walk');
+  const fov=S.fov.orbit+(S.fov.walk-S.fov.orbit)*presence('walk');   // the walk sees wider, like a game (views.js: FOV0)
   if(Math.abs(camera.fov-fov)>1e-4){camera.fov=fov;camera.updateProjectionMatrix();}
 });
 

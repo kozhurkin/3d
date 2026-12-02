@@ -156,7 +156,7 @@ export function dump(n, ind = 0, lines = []) {
   }
   return lines;
 }
-// число как у Python (1.0, 1e-05): дамп совпадает с tools/bz.py
+// число как у Python (1.0, 1e-05): дамп совпадал с прежним tools/bz.py построчно
 function pyFloat(x) {
   if (!Number.isFinite(x)) return x !== x ? 'nan' : x > 0 ? 'inf' : '-inf';
   if (Number.isInteger(x) && Math.abs(x) < 1e16) return (Object.is(x, -0) ? '-' : '') + x.toFixed(1);

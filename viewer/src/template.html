@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Просмотрщик Базис 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a furniture shop, precise and quiet
+   IDEA a workshop drawing sheet: the model is the drawing, the side column is the title block and cut list
+   PICTURE the live 3D model filling the stage, black edges like a technical drawing
+   COLOUR white sheet, black ink, signal red for selection and edge banding; night #0e0e0e
+   TYPE Archivo wide 800 for the title and big dimensions, Archivo for text
+   LAYOUT laptop: bar on top, stage left, 360px title block right; phone: stage first, then the block */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0e0e);--ink:light-dark(#111111,#ededed);--mute:light-dark(#6b6b6b,#9a9a9a);--line:light-dark(#e3e3e3,#2a2a2a);--soft:light-dark(#f4f4f4,#181818);--red:#e4002b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+button,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:12px max(16px,2vw);border-top:6px solid var(--ink);border-bottom:1px solid var(--line)}
+.bar h1{margin:0;font-size:clamp(22px,2.6vw,32px);line-height:1.05;letter-spacing:-.02em;font-weight:800;font-stretch:112%}
+.kind{font-size:13px;font-weight:700;padding:3px 9px;border:1.5px solid var(--ink);border-radius:99px}
+.meta{color:var(--mute);font-size:13px}
+.bar .grow{flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border:1.5px solid var(--ink);background:var(--bg);border-radius:6px;cursor:pointer;font-weight:600;font-size:14px}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn:hover{border-color:var(--red)}
+.btn:focus-visible,.tool button:focus-visible,[role=tab]:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.btn.wide{width:100%;margin-top:14px}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 370px;min-height:0}
+#stage{position:relative;min-height:0;background:radial-gradient(ellipse at 50% 40%,var(--bg) 40%,var(--soft))}
+#view{position:absolute;inset:0}
+#view canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.tool{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;pointer-events:none}
+.grp{display:flex;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px;gap:2px;pointer-events:auto;box-shadow:0 1px 2px #0000000f}
+.tool button{min-height:36px;padding:0 11px;border:0;background:none;border-radius:5px;cursor:pointer;font-size:13px;font-weight:600;color:var(--mute)}
+.tool button:hover{color:var(--ink);background:var(--soft)}
+.tool button[aria-pressed=true]{color:var(--bg);background:var(--ink)}
+.anim{display:flex;align-items:center;gap:10px;padding:0 10px;font-size:13px;font-weight:600}
+.anim input{width:120px;accent-color:var(--red)}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:10px;padding:24px;pointer-events:none}
+.empty b{font-size:clamp(22px,3vw,34px);font-weight:800;font-stretch:112%;letter-spacing:-.02em}
+body.loaded .empty{display:none}
+body.drag #stage::after{content:"Отпустите файл, чтобы открыть";position:absolute;inset:12px;border:3px dashed var(--red);border-radius:12px;display:grid;place-content:center;font-size:22px;font-weight:800;background:color-mix(in srgb,var(--bg) 80%,transparent)}
+#err{position:absolute;top:12px;left:12px;right:12px;background:var(--red);color:#fff;padding:10px 14px;border-radius:6px;font-weight:600}
+aside{border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0;overflow:auto}
+.head{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:14px;padding:16px 18px;border-bottom:1px solid var(--line)}
+.head img{width:84px;height:84px;object-fit:contain;border:1px solid var(--line);border-radius:6px;background:#fff}
+#dims{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#dims b{display:block;font-size:26px;line-height:1.05;font-weight:800;font-stretch:112%;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#dims span{font-size:13px;color:var(--mute)}
+#counts{grid-column:1/-1;margin:0;font-size:13px;color:var(--mute)}
+#card{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--soft)}
+#card h3{margin:0 0 2px;font-size:18px;line-height:1.2}
+#card .path{margin:0 0 8px;font-size:13px;color:var(--mute)}
+#card dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 12px;margin:0;font-size:14px}
+#card dt{color:var(--mute)}#card dd{margin:0;overflow-wrap:anywhere}
+.hint{margin:0;color:var(--mute);font-size:14px}
+.tabs{display:flex;gap:4px;padding:10px 18px 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:1}
+[role=tab]{border:0;background:none;padding:8px 4px 10px;margin-right:14px;font-weight:700;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent;min-height:44px}
+[role=tab][aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+[role=tabpanel]{padding:10px 12px 20px}
+.tree details>summary{list-style:none;cursor:pointer}
+.tree details>summary::-webkit-details-marker{display:none}
+.tree .kids{padding-left:16px;border-left:1px solid var(--line);margin-left:13px}
+.row{display:flex;align-items:center;gap:8px;padding:5px 6px;border-radius:5px;cursor:pointer;font-size:14px}
+.tree summary .row::before{content:"";width:0;height:0;border:5px solid transparent;border-left:6px solid var(--mute);margin-right:-2px;transition:transform .15s}
+.tree details[open]>summary .row::before{transform:rotate(90deg) translateX(-2px)}
+.leaf .row{padding-left:17px}
+.row:hover{background:var(--soft)}
+.row.on{background:color-mix(in srgb,var(--red) 14%,var(--bg));box-shadow:inset 3px 0 var(--red)}
+.row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row.hw .nm{color:var(--mute)}
+.row input{accent-color:var(--ink);width:16px;height:16px;margin:0;flex:none}
+.tag{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+h4{margin:14px 6px 6px;font-size:15px}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse;font-size:13px}
+.tbl th{text-align:right;font-weight:600;color:var(--mute);padding:4px 6px;border-bottom:1.5px solid var(--ink)}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl td{text-align:right;padding:5px 6px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap;vertical-align:top}
+.tbl td:first-child{white-space:normal}
+.tbl small{display:block;color:var(--mute)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;border:1px solid #0003;vertical-align:0}
+.sw.edge{background:var(--red)}
+.note{padding:10px 18px 16px;font-size:13px;color:var(--mute);margin-top:auto}
+@media(max-width:820px){
+ body{overflow:auto;display:block}
+ main{grid-template-columns:minmax(0,1fr)}
+ #stage{background:none}
+ #view{position:relative;height:56svh;min-height:320px;background:radial-gradient(ellipse at 50% 40%,var(--bg) 40%,var(--soft))}
+ .tool{position:static;padding:8px;border-bottom:1px solid var(--line)}
+ .empty{bottom:auto;height:56svh}
+ aside{border-left:0;border-top:1px solid var(--line);overflow:visible}
+ .tool{left:8px;right:8px;bottom:8px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 id="title">Просмотрщик Базис 3D</h1>
+  <span class="kind" id="kind">.b3d · .fr3d</span>
+  <span class="meta" id="meta"></span>
+  <span class="grow"></span>
+  <label class="btn primary" for="file">Открыть файл…</label>
+  <input id="file" type="file" accept=".b3d,.fr3d">
+</header>
+<main>
+  <section id="stage" aria-label="3D-модель">
+    <div id="view"></div>
+    <div class="empty"><b>Перетащите сюда файл .b3d или .fr3d</b><span class="meta">Модель разбирается прямо в браузере и никуда не отправляется.</span></div>
+    <p id="err" hidden></p>
+    <div class="tool">
+      <div class="grp" role="group" aria-label="Вид">
+        <button type="button" data-view="iso">Изо</button><button type="button" data-view="front">Спереди</button><button type="button" data-view="top">Сверху</button><button type="button" data-view="left">Слева</button><button type="button" data-view="right">Справа</button>
+      </div>
+      <div class="grp" role="group" aria-label="Показывать">
+        <button type="button" data-opt="panels">Детали</button><button type="button" data-opt="hw">Фурнитура</button><button type="button" data-opt="holes">Отверстия</button><button type="button" data-opt="butts">Кромка</button><button type="button" data-opt="edges">Контуры</button><button type="button" data-opt="xray">Рентген</button><button type="button" data-opt="frame">Габарит</button>
+      </div>
+      <div class="grp anim" id="animbox" hidden><label for="open">Открыть</label><input id="open" type="range" min="0" max="100" value="0"></div>
+    </div>
+  </section>
+  <aside id="side">
+    <div class="head">
+      <div><div id="dims"></div></div>
+      <img id="thumb" alt="Миниатюра из файла" hidden>
+      <p id="counts"></p>
+    </div>
+    <div id="card"><p class="hint">Откройте файл, чтобы увидеть детали.</p></div>
+    <div class="tabs" role="tablist">
+      <button role="tab" aria-selected="true" aria-controls="tree" type="button">Состав</button>
+      <button role="tab" aria-selected="false" aria-controls="spec" type="button">Спецификация</button>
+    </div>
+    <div id="tree" class="tree" role="tabpanel"></div>
+    <div id="spec" role="tabpanel" hidden></div>
+    <p class="note" id="note">При запуске открыт пример — ваш файл тумбаВан.b3d. Цвета плит подобраны по названию материала: текстуры Базис хранит отдельно от модели.</p>
+  </aside>
+</main>
+<script type="text/plain" id="sample">__SAMPLE__</script>
+<script>__APP__</script>
+</body>
+</html>

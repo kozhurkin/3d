@@ -210,15 +210,18 @@ function roomKit(id,cfg){
     });
     return [...map.values()];
   }
+  // sheet area by material, m² (the cut list's parts; the cabinet line of a panel shows it too)
+  const areas=()=>{const a={};cutList().forEach(r=>{const mn=matName(r.mat);a[mn]=(a[mn]||0)+r.L*r.B*r.n/1e6;});
+    return Object.fromEntries(Object.entries(a).sort(([x],[y])=>x.localeCompare(y)));};
   function updateCut(){
     // group by material so each sheet decor can be ordered separately
-    const rows=cutList().sort((a,b)=>matName(a.mat).localeCompare(matName(b.mat)));const area={};
+    const rows=cutList().sort((a,b)=>matName(a.mat).localeCompare(matName(b.mat)));const area=areas();
     let last='';
-    pq('cut').innerHTML=rows.map(r=>{const mn=matName(r.mat);area[mn]=(area[mn]||0)+r.L*r.B*r.n/1e6;
+    pq('cut').innerHTML=rows.map(r=>{const mn=matName(r.mat);
       const head=mn!==last?`<tr><th colspan="3" class="mh">${mn}</th></tr>`:'';last=mn;
       return head+`<tr><td>${r.name}</td><td class="n">${r.L} × ${r.B}</td><td class="n">${r.n}</td></tr>`;}).join('');
     const total=rows.reduce((s,r)=>s+r.n,0);
-    pq('tot').innerHTML=`<span>${total} деталей</span>`+Object.entries(area).map(([k,v])=>`<span>${k}: ${v.toFixed(2)} м²</span>`).join('')
+    pq('tot').innerHTML=`<span>${plural(total,'деталь','детали','деталей')}</span>`+Object.entries(area).map(([k,v])=>`<span>${k}: ${v.toFixed(2)} м²</span>`).join('')
       +(cur.FL>0?`<span>Опоры регулируемые М6, шестигранник 16×5: ${cur.feet.length} шт</span>`:'');
     pq('csv').value='Деталь;Материал;Длина;Ширина;Толщина;Кол-во\n'+rows.map(r=>[r.name,matName(r.mat),r.L,r.B,r.t,r.n].join(';')).join('\n');
   }
@@ -287,7 +290,7 @@ function roomKit(id,cfg){
 
   const finDesc=()=>{const fc=finName(FIN.carcass),ff=finName(FIN.front);return fc===ff?fc:`корпус — ${fc}; фасады — ${ff}`;};
   if(cfg.layout)roomLayout(id,cfg);   // (its frame hook after the kit's: it hides what the kit shows)
-  return {build,syncThick,syncIds,syncFinish,updatePanel,finDesc,keep};
+  return {build,syncThick,syncIds,syncFinish,updatePanel,finDesc,keep,areas};
 }
 
 /* ---------- «Раскладка»: a room's cabinet boards on the floor, as if laid out to be put together — each piece made and put up on its

@@ -301,12 +301,21 @@ hq('#h-tMezzOne').addEventListener('change',e=>{P.mezzOne=e.target.checked;k.bui
 function panelText(){
   // the hall from the plan; the cabinet's height under the ceiling; the false panel and the column as they are, Gw off the walls
   [['W',P.W],['Hc',A.H],['Rv',P.Rv],['H',P.H],['Ht',P.Ht],['Lw',P.Lw-P.Gw],['Rw',P.Rw-P.Gw]].forEach(([n,v])=>{hq('#h-'+n).textContent=v+' мм';});
-  hq('#hSub').textContent=`${P.W-2*P.Gw} × ${P.H} × ${P.D} мм · `+k.finDesc();
+  // one line each: the hall as the plan has it (its width and ceiling, the entrance opening, the wall left and right of it);
+  // the cabinet's overall size, its finish, the sheet area by material (as in the cut list)
+  hq('#h-room').textContent=`${A.hallW} × ${A.H} мм · проём ${A.eD1-A.eD0} × ${A.eDH} мм · слева ${A.eD0} мм · справа ${A.hallW-A.eD1} мм`;
+  const nFit=Object.values(fittingCount(current.parts)).reduce((a,b)=>a+b,0);
+  hq('#h-cabSize').textContent=`${P.W-2*P.Gw} × ${P.H} × ${P.D} мм`;
+  hq('#h-cab').textContent=`${k.finDesc()} · ${plural(current.parts.length,'деталь','детали','деталей')} · ${nFit} ед. фурнитуры · `
+    +((ar=>ar.length>1?ar:ar.map(([m,v])=>[m.replace(/ · .*/,''),v]))(Object.entries(k.areas())))   // one sheet: its decor is said already
+      .map(([m,v])=>`${m}: ${v.toFixed(2)} м²`).join('; ');
   // between the column's shelves as they stand (common.js: shelfGaps)
   hq('#h-shelfGap').textContent=`Между полками ${shelfGaps(current.parts.filter(q=>/^(Дно|Полка|Крышка) правой колонны$/.test(q.name)))} мм · секций ${P.N+1}`;
-  // the opening as it is left between the claddings
+  // the opening as it is left between the claddings: said only when too small for a door 800 × 2000
   const ow=P.W-P.Lw-P.Rw,oh=P.H-P.Ht;
-  hq('#h-chips').innerHTML=[[`ширина ${ow} мм`,ow<800],[`высота ${oh} мм`,oh<2000]].map(([t,w])=>`<span class="chip${w?' warn':''}">${t}${w?' · мало для двери 800×2000':''}</span>`).join('');
+  hq('#h-chips').innerHTML=[[`проём в свету ${ow} мм по ширине`,ow<800],[`проём в свету ${oh} мм по высоте`,oh<2000]].filter(([,w])=>w)
+    .map(([t])=>`<span class="chip warn">${t} · мало для двери 800×2000</span>`).join('');
+  hq('#h-chips').hidden=!hq('#h-chips').innerHTML;
 }
 
 const k=roomKit('hall',{

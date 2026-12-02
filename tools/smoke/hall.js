@@ -16,9 +16,18 @@ check('прихожая: несущая стена с входной дверь�
   assert.strictEqual(hp.hidden, false);
   assert.ok(matches(p.document.getElementById('shared'), '[data-panel="hall"] #shared'), 'light and wall colour moved to the hall');
   assert.strictEqual(hq('#hFrameSdOut').textContent, 650);
-  assert.strictEqual(hq('#hSub').textContent, '1192 × 2590 × 400 мм · Базовый коричневый декор');
-  // the opening left between the claddings
-  assert.strictEqual(hq('#h-chips').innerHTML, '<span class="chip">ширина 860 мм</span><span class="chip">высота 2000 мм</span>');
+  // the hall as the plan has it; the cabinet: its size, its finish, the sheet area (the cut list's)
+  assert.strictEqual(hq('#h-room').textContent, '1200 × 2600 мм · проём 892 × 2016 мм · слева 54 мм · справа 254 мм');
+  assert.strictEqual(hq('#h-cabSize').textContent, '1192 × 2590 × 400 мм');
+  assert.strictEqual(hq('#h-cab').textContent, 'Базовый коричневый декор · 38 деталей · 158 ед. фурнитуры · ЛДСП 16: 7.04 м²');
+  assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Базовый коричневый декор: 7.04 м²'), 'the same area as under the cut list');
+  // the fittings, each unit once (a dowel+cam pair: a dowel and a cam fitting; a connector bolt: through two boards)
+  assert.deepStrictEqual(p.run(() => fittingCount(tt.fur('hall').current.parts)),
+    { 'Шкант': 73, 'Эксцентриковая стяжка': 30, 'Конфирмат': 39, 'Опора регулируемая': 6, 'Петля (чашка)': 6, 'Стяжка межсекционная': 4 });
+  assert.deepStrictEqual(p.run(() => [1, 2, 5, 11, 12, 21, 22, 25, 111, 112].map((n) => plural(n, 'деталь', 'детали', 'деталей'))),
+    ['1 деталь', '2 детали', '5 деталей', '11 деталей', '12 деталей', '21 деталь', '22 детали', '25 деталей', '111 деталей', '112 деталей']);
+  // the opening left between the claddings (860 × 2000): enough, nothing said
+  assert.deepStrictEqual([hq('#h-chips').innerHTML, hq('#h-chips').hidden], ['', true]);
   // camera: «3/4» on the first visit at the cabinet; the mezzanine; the sun over the middle of the cabinet
   assert.deepStrictEqual(vec(p, 'goalT'), [0.6, 1.295, 0.16]);
   hq('[data-cam="mezz"]').click();
@@ -55,10 +64,10 @@ check('прихожая: шкаф-портал собирается, «Сост�
   gap('Gc', 20); r = h(); assert.deepStrictEqual([r.P.H, r.P.Ht, hq('#h-H').textContent], [2580, 580, '2580 мм']);
   gap('Gc', 0); r = h(); assert.deepStrictEqual([r.P.H, r.P.Ht], [2600, 600]);
   gap('Gc', 30); r = h(); assert.deepStrictEqual([r.P.Gc, r.P.H], [20, 2580]);
-  gap('Gw', 0); assert.match(hq('#hSub').textContent, /^1200 × 2580 × 400 мм/);
+  gap('Gw', 0); assert.strictEqual(hq('#h-cabSize').textContent, '1200 × 2580 × 400 мм');
   assert.deepStrictEqual(['Lw', 'Rw'].map((k) => hq('#h-' + k).textContent), ['70 мм', '270 мм']);
   assert.deepStrictEqual(p.run(() => { const ps = tt.fur('hall').current.parts; return [Math.min(...ps.map((q) => q.x0)), Math.max(...ps.map((q) => q.x1))]; }), [0, 1200]);
-  gap('Gw', 10); assert.match(hq('#hSub').textContent, /^1180 × 2580 × 400 мм/);
+  gap('Gw', 10); assert.strictEqual(hq('#h-cabSize').textContent, '1180 × 2580 × 400 мм');
   gap('Gw', -3); assert.strictEqual(h().P.Gw, 0);
   gap('Gc', 10); gap('Gw', 4);
   // the carcass 16, always: no switch for it (the fronts' thickness has one)
@@ -207,7 +216,7 @@ check('прихожая: отделка, фасады, «Стены и двер�
   const storage = new Map();
   let p = runPage(PAGES.app, { storage, parentWin: { appView: 'hall' } }); p.tick();
   let hp = p.document.querySelector('[data-panel="hall"]');
-  const hq = (s) => hp.querySelector(s), sub = () => hq('#hSub').textContent;
+  const hq = (s) => hp.querySelector(s), sub = () => hq('#h-cabSize').textContent + ' · ' + hq('#h-cab').textContent;
   const pressed = () => hp.querySelectorAll('[data-door]').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.door);
   // finishes: brown decor on both at first; the swatch menu has the carcass and the fronts only
   assert.strictEqual(hq('[data-decor="H1386"]').querySelector('.tags').innerHTML, '<b>К</b><b>Ф</b>');
@@ -216,7 +225,8 @@ check('прихожая: отделка, фасады, «Стены и двер�
     hq('[data-uc="#F1F0EA"]').dispatch('contextmenu', { clientX: 100, clientY: 100 });
     assert.deepStrictEqual(ctx.querySelectorAll('[data-where]').filter((b) => !b.hidden).map((b) => b.dataset.where), ['carcass', 'front']);
     ctx.querySelector('[data-where="front"]').click();
-    assert.match(sub(), /мм · корпус — Базовый коричневый декор; фасады — Белый премиум W1000 ST9$/);
+    // two decors: the area of each, by its full name
+    assert.match(sub(), /мм · корпус — Базовый коричневый декор; фасады — Белый премиум W1000 ST9 · 38 деталей · 158 ед. фурнитуры · ЛДСП 16 · Базовый коричневый декор: [\d.]+ м²; ЛДСП 16 · Белый премиум W1000 ST9: [\d.]+ м²$/);
   }
   // eight dimension lines and three between the shelves (a line and a label each)
   assert.strictEqual(p.run('VIEWS.hall.furniture().dims.children.length'), 22);
@@ -238,7 +248,8 @@ check('прихожая: отделка, фасады, «Стены и двер�
   assert.strictEqual(csv.slice(1).reduce((s, l) => s + +l.split(';')[5], 0), 38);
   // a narrow opening on the plan: the chip warns
   p.run('setModel({eD0:150, eD1:900})'); p.tick();
-  assert.match(hq('#h-chips').innerHTML, /<span class="chip warn">ширина 718 мм · мало для двери 800×2000<\/span>/);
+  assert.deepStrictEqual([hq('#h-chips').innerHTML, hq('#h-chips').hidden],
+    ['<span class="chip warn">проём в свету 718 мм по ширине · мало для двери 800×2000</span>', false]);
   p.run('setModel({})'); p.tick();
   // remembered: the cabinet and its finishes, without what follows the walls
   const gc = hq('[data-p="Gc"]'); gc.value = '20'; gc.dispatch('input');
@@ -254,7 +265,7 @@ check('прихожая: отделка, фасады, «Стены и двер�
   hq('#h-resetDef').click();
   assert.deepStrictEqual(p.run('(f=>[f.P.H,f.P.Ht])(VIEWS.hall.furniture())'), [2590, 590]);
   assert.ok(!storage.has('apt-hall-v2'));
-  assert.strictEqual(sub(), '1192 × 2590 × 400 мм · Базовый коричневый декор');
+  assert.strictEqual(sub(), '1192 × 2590 × 400 мм · Базовый коричневый декор · 38 деталей · 158 ед. фурнитуры · ЛДСП 16: 7.04 м²');
 });
 
 check('прихожая: шкаф следует проёму с «Планировки», откос — размер двери, рамка боковых стен', () => {
@@ -539,7 +550,7 @@ check('прихожая: выбранный цвет остаётся после
   // a reload: the same browser storage, the carcass and the fronts in the colour chosen, the panel shows it
   p = open();
   assert.deepStrictEqual(p.run(() => [VS.hall.fin.carcass, VS.hall.fin.front]), [chosen, chosen]);
-  assert.ok(hq('#hSub').textContent.endsWith(chosen.name), 'the hall\'s line names it');
+  assert.ok(hq('#h-cab').textContent.startsWith(chosen.name + ' · '), 'the cabinet\'s line names it');
   assert.strictEqual(hq(`[data-uc="${chosen.color}"]`).getAttribute('aria-pressed'), 'true');
   // only the hall's: the bathroom keeps its own
   assert.strictEqual(p.run(() => VS.bath.fin), undefined);

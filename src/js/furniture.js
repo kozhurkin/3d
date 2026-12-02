@@ -289,6 +289,18 @@ function fittingMates(id,at,{n,m,thick,gap=0}){
   if(F.of)return F.of.flatMap(([q,u])=>fittingMates(q,holeGo(at,m,u),{n,m,thick,gap}));
   return (F.mate||[]).map(o=>Object.assign({k:o.k,at:p,ax:n[0],s:-n[1],d:o.d,depth:o.through?thick:o.depth},o.through?{through:true}:{},gap?{gap}:{}));
 }
+// a count with its word in the right form: plural(21,'деталь','детали','деталей') — «21 деталь»
+const plural=(n,one,few,many)=>`${n} ${n%10===1&&n%100!==11?one:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?few:many}`;
+/* the fittings in the parts' holes, by name (FITTINGS): each unit once — by its first hole in the board it is given for (a pair's
+   by its own parts, a hinge by its cup); one whose mate is the same hole (a connector bolt: through both boards) is in two of them */
+function fittingCount(parts){
+  const sig=o=>`${o.k} ${o.d} ${o.through?'through':o.depth}`,n={};
+  parts.forEach(q=>(q.holes||[]).forEach(h=>{const s=sig(h);n[s]=(n[s]||0)+1;}));
+  const out={};
+  Object.values(FITTINGS).forEach(F=>{if(!F.holes||F.holes[0].plate)return;const s=sig(F.holes[0]),c=n[s]/(F.mate&&sig(F.mate[0])===s?2:1);
+    if(c)out[F.name]=c;});
+  return out;
+}
 /* a fitting of a board's end in a cabinet whose carcass boards are T thick and fronts tf(): its mates go into the board «into» (its thickness
    by its finish), its holes in the board with the end come back (h: half that board's thickness, T/2 unless given) */
 const fitter=(T,tf)=>(id,at,o,into)=>{(into.holes=into.holes||[]).push(...fittingMates(id,at,{...o,thick:into.mat==='front'?tf():T}));

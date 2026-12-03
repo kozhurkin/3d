@@ -9,8 +9,8 @@ const fs = require('fs'), path = require('path');
 // сборка — до обвязки: она читает index.html (исходники не менялись — сборка ничего не читает, build.js)
 const build = require('child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'build.js')], { encoding: 'utf8' });
 if (build.status !== 0) { console.error('сборка не прошла:\n' + build.stderr); process.exit(1); }
-const { checks, run, times } = require('./smoke/harness');
-const PARTS = ['app', 'kitchen', 'living', 'bath', 'hall', 'flight', 'walk'];
+const { checks, run, times, pending } = require('./smoke/harness');
+const PARTS = ['app', 'kitchen', 'living', 'bath', 'hall', 'flight', 'walk', 'b3d'];
 const args = process.argv.slice(2), gi = args.indexOf('--grep');
 if (gi >= 0 && !(args[gi + 1] || '').trim()) { console.error('--grep: нужен текст из имени проверки'); process.exit(1); }
 run.grep = gi >= 0 ? args[gi + 1].trim().toLowerCase() : ''; run.dry = args.includes('--list'); run.time = args.includes('--time');
@@ -22,5 +22,7 @@ const bad = only.filter((a) => !known(a));
 if (bad.length) { console.error('нет такой части:', bad.join(', '), '— есть', PARTS.join(', '), '(у папки — и <часть>/<предмет>)'); process.exit(1); }
 const counts = (only.length ? only : PARTS).map((f) => { const n = checks.length; require('./smoke/' + f); return `${f} ${checks.length - n}`; });
 if (run.grep && !checks.length) { console.error('ни одна проверка не подходит под --grep', JSON.stringify(run.grep)); process.exit(1); }
-console.log(`${run.dry ? 'listed' : 'ok'}: ${checks.length} checks (${counts.join(', ')})` + (run.dry ? '\n - ' + checks.join('\n - ') : ''));
-if (run.time) times.sort((a, b) => b[1] - a[1]).forEach(([n, ms]) => console.log(String(Math.round(ms)).padStart(6), 'ms ', n));
+Promise.all(pending).then(() => {
+  console.log(`${run.dry ? 'listed' : 'ok'}: ${checks.length} checks (${counts.join(', ')})` + (run.dry ? '\n - ' + checks.join('\n - ') : ''));
+  if (run.time) times.sort((a, b) => b[1] - a[1]).forEach(([n, ms]) => console.log(String(Math.round(ms)).padStart(6), 'ms ', n));
+}, (e) => { console.error(e); process.exit(1); });

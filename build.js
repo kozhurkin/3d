@@ -26,9 +26,11 @@ const escapeScript = (s) => s.replaceAll('</', '<\\/');
 const INCLUDE = /<!--include ([\w\/.-]+\.html)-->/g;
 const FOLDER = /<script src="(js\/[\w\/.-]+\/)" data-files="([\w .-]+)"(?: data-export="(\w+)")?><\/script>/g;
 const MODULE = /<script src="(js\/[\w\/.-]+\.js)"><\/script>/g;
+const ESM = /<script src="([\w\/.-]+\.js)" data-esm="(\w+)"><\/script>/g;
 const refs = (html) => [...html.matchAll(INCLUDE)].map((m) => m[1])
   .concat([...html.matchAll(FOLDER)].flatMap((m) => m[2].trim().split(/\s+/).map((f) => m[1] + f + '.js')))
-  .concat([...html.matchAll(MODULE)].map((m) => m[1]));
+  .concat([...html.matchAll(MODULE)].map((m) => m[1]))
+  .concat([...html.matchAll(ESM)].map((m) => m[1]));
 
 // декоры (3,4 МБ фотографий) лежат в shell один раз; приложение берёт их у родителя, а не несёт свою копию в srcdoc
 const bridge = '<script>(function(){var p=parent;["PHOTO_GAIN","DECORS","PALETTE_WOOD","PALETTE_UNI"].forEach(function(k){window[k]=p[k];});})();</script>';
@@ -40,11 +42,30 @@ const folderModule = (dir, list, name) => {
   return name ? `const ${name}=(function(){\n${body}return ${name};\n})();\n` : `(function(){\n${body}})();\n`;
 };
 
+// ES-модуль, общий с другим проектом (просмотрщик viewer/): <script src="../viewer/src/bz.js" data-esm="bzFile"></script> →
+// const bzFile=(function(){ 'use strict'; … return {всё, что модуль экспортирует}; })();
+// import {a, b} from './x.js' — из модуля, подключённого раньше: const {a, b}=<его имя>; другие import/export — ошибка сборки
+const esmNames = new Map();   // путь модуля → имя, под которым он в странице
+const esmModule = (file, name) => {
+  const names = [], body = read(file)
+    .replace(/^import \{([^}]*)\} from '([^']+)';$/gm, (_, list, from) => {
+      const dep = esmNames.get(path.posix.join(path.posix.dirname(file), from));
+      if (!dep) throw new Error(`${file}: ${from} не подключён в странице раньше`);
+      return `const {${list.replace(/\s+as\s+/g, ': ')}}=${dep};`;
+    })
+    .replace(/^export (const|let|class|function|async function) (\w+)/gm, (_, kw, n) => { names.push(n); return kw + ' ' + n; });
+  const left = body.match(/^\s*(import|export)\b.*$/m);
+  if (left) throw new Error(`${file}: не умею собирать «${left[0].trim()}»`);
+  esmNames.set(file, name);
+  return `const ${name}=(function(){'use strict';\n${body.replace(/\n?$/, '\n')}return {${names.join(',')}};\n})();\n`;
+};
+
 // <script src="js/….js"></script> в странице → содержимое модуля прямо в странице;
 // <script src="js/…/" data-files="a b c" [data-export="имя"]></script> → модуль из папки (folderModule);
-// <!--include panels/….html--> → разметка из файла (панели вкладок)
+// <!--include panels/….html--> → разметка из файла (панели вкладок); data-esm — esmModule
 const inlineModules = (html) => html
   .replace(INCLUDE, (_, f) => read(f))
+  .replace(ESM, (_, f, name) => '<script>\n' + escapeScript(esmModule(f, name)) + '\n</script>')
   .replace(FOLDER, (_, dir, list, name) => '<script>\n' + escapeScript(folderModule(dir, list, name)) + '\n</script>')
   .replace(MODULE, (_, f) => '<script>\n' + escapeScript(read(f)) + '\n</script>');
 

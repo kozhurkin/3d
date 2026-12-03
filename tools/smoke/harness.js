@@ -375,6 +375,7 @@ function runPage(html, { hash = '', storage = new Map(), parentWin = {}, reduce 
     requestAnimationFrame: (f) => frames.push(f),
     MutationObserver: class { observe() {} }, ResizeObserver: class { observe() {} },
     Image: class { set src(v) {} }, navigator: {},
+    TextDecoder, structuredClone,   // the .b3d writer (viewer/src/bz.js, maker.js)
   };
   const wl = {};
   win.addEventListener = (t, f) => (wl[t] ||= []).push(f);
@@ -407,11 +408,14 @@ const PAGES = new Function(html.slice(pi, html.indexOf(';\n', pi) + 1) + 'return
 const checks = [];
 // what smoke.js asks, set before the parts load: grep — only the checks whose name has this text (any case);
 // dry — names only, nothing run (--list); time — the ms of each into times (--time)
-const run = { grep: "", dry: false, time: false }, times = [];
+// a check may be async (returns a Promise): smoke.js waits for all of them (pending) before it says ok
+const run = { grep: "", dry: false, time: false }, times = [], pending = [];
 const check = (name, fn) => {
   if (run.grep && !name.toLowerCase().includes(run.grep)) return;
-  const t = process.hrtime.bigint(); if (!run.dry) fn(); checks.push(name);
-  if (run.time) times.push([name, Number(process.hrtime.bigint() - t) / 1e6]);
+  const t = process.hrtime.bigint(), took = () => run.time && times.push([name, Number(process.hrtime.bigint() - t) / 1e6]);
+  const r = run.dry ? null : fn(); checks.push(name);
+  if (r && typeof r.then === 'function') pending.push(Promise.resolve(r).then(took, (e) => { e.message = `${name}: ${e.message}`; throw e; }));
+  else took();
 };
 
 // a slider of the plan's wall sizes moved to v, as the browser does it
@@ -427,4 +431,5 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-3, `${msg}: ${a} ≠ 
 const bathWalls = 'wallLines.map(l=>({id:l.w.id,r:l.w.r,fade:fadeSide(l.w,VIEWS.bath)}))';
 const hallWalls = 'wallLines.map(l=>({id:l.w.id,r:l.w.r,fade:fadeSide(l.w,VIEWS.hall)}))';
 
-module.exports = { fs, stub, Vec3, Box3, round, VOID, kebab, parseAttrs, el, parseHTML, all, matchesOne, matches, runPage, root, decorsCtx, DECOR_PARENT, html, pi, PAGES, checks, check, run, times, slide, kitchenWalls, vec, piece, near, bathWalls, hallWalls, path, vm, assert };
+module.exports = { fs, stub, Vec3, Box3, round, VOID, kebab, parseAttrs, el, parseHTML, all, matchesOne, matches, runPage, root, decorsCtx, DECOR_PARENT,
+  html, pi, PAGES, checks, check, run, times, pending, slide, kitchenWalls, vec, piece, near, bathWalls, hallWalls, path, vm, assert };

@@ -27,7 +27,8 @@
      finNowTail(), afterSyncFinish(),
      view      {frame(show), fade, sun, defaults},
      layout    {units()→[[u, the heap's name]], mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below),
-     b3d       — the button «В Базис (.b3d)» (#px-b3d, #px-b3dMsg): the cabinets as an article, a block a carcass of layout.units() (js/b3d.js) */
+     b3d       — the buttons on top of the panel, by the cabinet's size: «В Базис (.b3d)» (#px-b3d) — the cabinets as an article, a block a
+               carcass of layout.units() (js/b3d.js), «Деталировка (.csv)» (#px-csvFile) — the cut list as a file; what came of it — #px-dlMsg */
 
 /* a cabinet's gaps (P.Gc, P.Gw: panel sliders; to start with as the room's P has them), 0…GAP_MAX mm (a room's own max: max[k]):
    the cabinet (carcasses and fronts) this far under the ceiling and off the side walls — walls and ceiling aren't true, a cabinet goes in
@@ -264,16 +265,19 @@ function roomKit(id,cfg){
     syncIds();syncThick();syncDoorMode();syncFinish();syncEc();updatePanel();applyVisibility();
   }
 
-  /* ---------- the cabinets → Bazis-Mebelshchik (cfg.b3d: the button «В Базис (.b3d)», js/b3d.js) ---------- */
+  /* ---------- the files on top of the panel (cfg.b3d): the cabinets → Bazis-Mebelshchik (js/b3d.js), the cut list → .csv ---------- */
   if(cfg.b3d){
-    const btn=pq('b3d'),msg=pq('b3dMsg');
+    const btn=pq('b3d'),msg=pq('dlMsg');
     btn.addEventListener('click',()=>{
       if(btn.getAttribute('aria-busy')==='true')return;
       btn.setAttribute('aria-busy','true');msg.textContent='Готовлю файл…';
       const name=b3dName(id)+'.b3d';
-      b3dThumb().then(thumb=>b3dRoom(id,thumb?{thumb}:{})).then(u8=>{b3dSave(u8,name);msg.textContent='Сохранено: '+name;},e=>{console.error(e);msg.textContent='Не удалось собрать файл';})
+      b3dThumb().then(thumb=>b3dRoom(id,thumb?{thumb}:{})).then(u8=>{saveFile(u8,name);msg.textContent='Сохранено: '+name;},e=>{console.error(e);msg.textContent='Не удалось собрать файл';})
         .finally(()=>btn.removeAttribute('aria-busy'));
     });
+    // the cut list as the panel has it (its CSV: «;», Excel's way here), UTF-8 with the BOM so Excel reads the Cyrillic
+    pq('csvFile').addEventListener('click',()=>{const name=b3dName(id)+'.csv';
+      saveFile('\ufeff'+pq('csv').value,name,'text/csv;charset=utf-8');msg.textContent='Сохранено: '+name;});
   }
 
   const {frame,...viewDef}=cfg.view;

@@ -643,6 +643,11 @@ function longPress(el,fn){
   el.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>8)stop();});
   el.addEventListener('click',e=>{if(el.dataset.lp==='1'){e.preventDefault();e.stopImmediatePropagation();el.dataset.lp='';}},true);
 }
+// data (bytes or text) saved as a file of this name: the browser's download
+function saveFile(data,name,type='application/octet-stream'){
+  const url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
 // a text to the clipboard; where that is not allowed, the text is shown selected for Ctrl+C
 function copyText(ta,text,msg,done){
   ta.value=text;

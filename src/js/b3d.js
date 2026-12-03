@@ -125,8 +125,3 @@ function b3dThumb(){
     return new Promise(ok=>c.toBlob(b=>b?b.arrayBuffer().then(a=>ok(new Uint8Array(a)),()=>ok(null)):ok(null),'image/png')).catch(()=>null);
   }catch(e){return Promise.resolve(null);}
 }
-// the bytes saved as a file of this name (the browser's download)
-function b3dSave(u8,name){
-  const url=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');
-  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
-}

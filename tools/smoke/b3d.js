@@ -99,7 +99,7 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — кнопка «
   assert.deepStrictEqual(objs[0].box, [0, 1, 2].map((k) => Math.max(...parts.map((q) => q['xyz'[k] + '1'])) - lo[k]), 'рамка — по габариту деталей');
   const used = units.filter(([u]) => parts.some((q) => q.u === u));
   assert.deepStrictEqual(objs.slice(1).map((o) => [o.type, o.name]), used.map(([, n]) => [1005, n]), 'блок на корпус, с его именем из «Раскладки»');
-  const want = used.flatMap(([u]) => parts.filter((q) => q.u === u)), got = objs.slice(1).flatMap((o) => o.children);
+  const want = used.flatMap(([u]) => parts.filter((q) => q.u === u)), got = objs.slice(1).flatMap((o) => o.children.filter((n) => n.type === 4002));
   // TexDir панелей по порядку (в разборе просмотрщика его нет): 1 — рисунок вдоль ширины контура, 2 — вдоль высоты
   const bz = await viewer('bz.js'), F = await bz.read(saved[0][0], (b) => new Uint8Array(zlib.inflateSync(b))), tex = [];
   const walk = (o) => { if (bz.val(o, 'Type') === 4002) tex.push(bz.val(o, 'TexDir')); const c = bz.kid(o, 'Objs'); if (c) c.v.forEach(walk); };
@@ -118,4 +118,53 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — кнопка «
     assert.deepStrictEqual(n.butts.map((b) => segEdge(n, n.segs[b.elem], box)).sort(), [...q.band].sort(), `кромка на тех же торцах: ${q.name}`);
     n.butts.forEach((b) => assert.deepStrictEqual([b.mat, b.sign, b.thick, b.width], [R.bands[q.mat], '0,8х19', 1, 19], q.name));   // Thick 1.0 у 0,8, как у Базиса
   });
+}));
+
+/* ---------- крепёж: экземпляр FITTINGS → фурнитура 3001 с отверстиями ---------- */
+Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук по именам как в fittingCount, каждое отверстие деталей — в своём крепеже файла, в блоке его корпуса`, async () => {
+  const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
+  const bytes = new Uint8Array(await later(p, (id) => b3dRoom(id), id));
+  const { parts, count, plates, names } = p.run((id) => {
+    const ps = VIEWS[id].b3d().parts, hs = ps.flatMap((q) => q.holes || []);
+    // (mate — свойство не перечисляемое, в JSON его нет: переносится сюда)
+    return { parts: ps.map((q) => ({ ...q, mates: (q.holes || []).map((h) => !!h.mate) })), count: fittingCount(ps), plates: hs.filter((h) => h.k === 'plate').length / 2,
+      names: Object.fromEntries(Object.entries(FITTINGS).map(([k, F]) => [k, F.name])) };
+  }, id);
+  const inflate = (b) => new Uint8Array(zlib.inflateSync(b)), { parseBazis, describe } = await viewer('parser.js');
+  const objs = describe(await parseBazis(bytes, inflate)), lo = [0, 1, 2].map((k) => Math.min(...parts.map((q) => q['xyz'[k] + '0'])));
+  const hw = objs.slice(1).flatMap((o) => o.children.filter((n) => n.type === 3001).map((n) => ({ n, block: o })));
+  assert.ok(objs.slice(1).every((o) => o.type === 1005), 'весь крепёж — в блоках корпусов');
+  const byName = {};
+  hw.forEach(({ n }) => { byName[n.name] = (byName[n.name] || 0) + 1; });
+  assert.deepStrictEqual(byName, { ...count, ...(plates ? { [names.hingePlate]: plates } : {}) }, 'штук по именам');
+  assert.ok(Object.keys(count).length >= 3, 'крепёж разный: ' + Object.keys(count));
+  hw.forEach(({ n }) => assert.deepStrictEqual([n.trans.qx, n.trans.qy, n.trans.qz, n.trans.qw], [0, 0, 0, 1], 'крепёж не повёрнут'));
+
+  // отверстие в осях изделия: устье, направление, радиус, глубина
+  const key = (p, d, r, depth) => JSON.stringify([...p.map(r3), ...d, r, r3(depth)]);
+  const inFile = new Map();
+  hw.forEach(({ n, block }) => n.holes.forEach((h) => {
+    const k = key(h.p.map((v, j) => v + [n.trans.x, n.trans.y, n.trans.z][j]), h.d, h.r, h.depth);
+    inFile.set(k, [...(inFile.get(k) || []), block.name]);
+  }));
+  const want = parts.flatMap((q) => (q.holes || []).map((h, j) => {
+    const d = [0, 0, 0]; d['xyz'.indexOf(h.ax)] = h.s;
+    return { q, mate: q.mates[j], k: key(h.at.map((v, j) => v - lo[j]), d, h.d / 2, h.depth) };
+  }));
+  assert.strictEqual(hw.reduce((a, { n }) => a + n.holes.length, 0), want.length, 'отверстий в крепеже столько же, сколько в деталях');
+  want.forEach(({ q, k }) => assert.ok(inFile.has(k), `отверстие детали «${q.name}» есть в крепеже файла: ${k}`));
+  // блок крепежа — корпус плиты, которой он дан (его отверстия в ней — не ответные)
+  const unitName = Object.fromEntries(p.run((id) => VIEWS[id].b3d().units, id));
+  hw.forEach(({ n, block }) => {
+    const mine = (w) => n.holes.some((h) => w.k === key(h.p.map((v, j) => v + [n.trans.x, n.trans.y, n.trans.z][j]), h.d, h.r, h.depth));
+    const us = new Set(want.filter((w) => !w.mate && mine(w)).map(({ q }) => unitName[q.u]));
+    assert.deepStrictEqual([...us], [block.name], `${n.name}: в блоке «${block.name}», а плита, которой он дан, — в ${[...us]}`);
+  });
+
+  // DrillMode: 1 — сквозное, 2 — глухое; имя без артикула — одно имя
+  const bz = await viewer('bz.js'), F = await bz.read(bytes, inflate), dm = { 1: 0, 2: 0 };
+  bz.kid(F.doc, 'FurnList').v.forEach((e) => bz.kids(bz.kid(e, 'Holes'), 'Hole').forEach((h) => { dm[bz.val(h, 'DrillMode')]++; }));
+  const through = parts.flatMap((q) => q.holes || []).filter((h) => h.through).length;
+  assert.deepStrictEqual(dm, { 1: through, 2: want.length - through });
+  assert.strictEqual(bz.kid(F.doc, 'FurnList').v.length, hw.length, 'запись FurnList на каждый крепёж, FastID у каждого свой');
 }));

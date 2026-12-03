@@ -35,6 +35,8 @@ function b3dFile(name,build,{deflate,...o}={}){
 /* ---------- a room's cabinets → an article: the button «В Базис (.b3d)» of the bathroom and the hall (roomKit, cfg.b3d) ----------
    VIEWS[id].b3d() — what the kit gives: parts (mm, room axes), units ([[u, name]] of «Раскладка»), FIN, band (mm).
    Each part — a panel 4002 in the block 1005 of its carcass (u); the article's frame 1001 round them all, its corner at the parts' least corner.
+   Each fitting (its holes in the boards carry it: fit, furniture.js) — hardware 3001 with its holes, no mesh, in the block of the board it is
+   given for (its holes there not mates), after the panels; its FastID its own (b3dFittings).
    The names of the boards and the bands in the factory's base — B3D_MAT, B3D_BAND (key: the decor or the colour of the finish / thickness);
    not in them — made up of the finish's name. For now the names are made up (B3D_EXPORT.md: open questions) */
 const B3D_MAT={'H1386/16':'ЛДСП EGGER H1386 ST40 16 мм','#6E7173/16':'ЛДСП EGGER U963 ST9 Диамант серый 16 мм'};
@@ -54,6 +56,17 @@ const B3D_LIE=[
   {q:'Q_SIDE',at:p=>[p.x1,p.y0,p.z0],wh:['z','y'],seg:['y0','z1','y1','z0']},
   {q:'Q_HORIZ',at:p=>[p.x0,p.y0,p.z1],wh:['x','z'],seg:['z1','x1','z0','x0']},
   {q:'Q_FRONT',at:p=>[p.x0,p.y0,p.z0],wh:['x','y'],seg:['y0','x1','y1','x0']}];
+// a fitting's name in the file: «name\rarticle» as Bazis has them (FITTINGS: art), none — the name alone
+const b3dFitName=id=>{const F=FITTINGS[id];return F.art?F.name+'\r'+F.art:F.name;};
+// the fittings in the parts' holes, in their order → [{id, at, u: the carcass of the board it is given for, holes}]
+function b3dFittings(parts){
+  const all=new Map();
+  parts.forEach(q=>(q.holes||[]).forEach(h=>{
+    if(!h.fit)throw new Error(`Отверстие без крепежа: ${q.name}, ${h.k} в точке ${h.at}`);
+    const k=JSON.stringify(h.fit);if(!all.has(k))all.set(k,{id:h.fit.id,at:h.fit.at,u:undefined,holes:[]});
+    const e=all.get(k);e.holes.push(h);if(!h.mate&&e.u===undefined)e.u=q.u;}));
+  return [...all.values()];
+}
 // the objects of the article: A — bzMaker.article
 function b3dModel(A,{parts,units,FIN,band}){
   const K='xyz',lo=[0,1,2].map(k=>Math.min(...parts.map(p=>p[K[k]+'0']))),hi=[0,1,2].map(k=>Math.max(...parts.map(p=>p[K[k]+'1'])));
@@ -67,9 +80,16 @@ function b3dModel(A,{parts,units,FIN,band}){
     return A.panel({name:p.name,x,y,z,q:bzMaker[L.q],w:size(L.wh[0]),h:size(L.wh[1]),thick:s[t],mat:b3dMat(fin,p.mat,s[t]),
       tex:grain===L.wh[0]?'h':'v',edges});
   };
-  const model=[A.frame(...[0,1,2].map(k=>hi[k]-lo[k]))],known=new Set(units.map(([u])=>u));
-  units.forEach(([u,name])=>{const ps=parts.filter(p=>p.u===u);if(ps.length)model.push(A.block(name,ps.map(panel)));});
-  parts.filter(p=>!known.has(p.u)).forEach(p=>model.push(panel(p)));   // (a part of no carcass: on its own)
+  /* a fitting: placed at its point, not turned — its holes from it in the article's axes: the mouth, the way in (Dir), Ø/2, the depth,
+     DrillMode 1 — through, 2 — not */
+  const hardware=e=>{const at=e.at.map((v,k)=>v-lo[k]);
+    return A.hardware(b3dFitName(e.id),at,[],e.holes.map(h=>{const d=[0,0,0];d[K.indexOf(h.ax)]=h.s;
+      return [h.at.map((v,k)=>v-lo[k]-at[k]),d,h.d/2,h.depth,h.through?1:2];}));};
+  const fits=b3dFittings(parts),model=[A.frame(...[0,1,2].map(k=>hi[k]-lo[k]))],known=new Set(units.map(([u])=>u));
+  units.forEach(([u,name])=>{const ps=parts.filter(p=>p.u===u);
+    if(ps.length)model.push(A.block(name,[...ps.map(panel),...fits.filter(e=>e.u===u).map(hardware)]));});
+  // (a part or a fitting of no carcass: on its own)
+  model.push(...parts.filter(p=>!known.has(p.u)).map(panel),...fits.filter(e=>!known.has(e.u)).map(hardware));
   return model;
 }
 const b3dName=id=>ROOMS.find(r=>r.id===id).name;

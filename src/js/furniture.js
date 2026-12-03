@@ -247,7 +247,8 @@ function turnDoor(d){if(d.axis==='x')d.g.rotation.x=d.s*d.a;else if(d.axis==='z'
    Each: its name and its holes from the fitting's point (the middle of the board's thickness on its end), d × depth, mm: in the end,
    along the board; or (from) in its face, «from» in from the end — from the face the fitting is worked from. mate: its holes in the
    other board, the one the end meets, from the joint into it (through: right through it). A set (of): fittings side by side, each its mm along the end toward the middle.
-   gap: it may cross a gap between the end and the other board (a dowel alone: the others pull the boards together) */
+   gap: it may cross a gap between the end and the other board (a dowel alone: the others pull the boards together).
+   art: its article in the factory's base (the .b3d export names it «name\rart»; none yet — the name alone) */
 const FITTINGS={
   dowel:{name:'Шкант',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true},
   cam:{name:'Эксцентриковая стяжка',holes:[{k:'screw',d:8,depth:30},{k:'cam',d:15,depth:13,from:34}],mate:[{k:'screw',d:5,depth:13}]},
@@ -269,13 +270,18 @@ const PL_MIN=50;
 // and no higher than this (a cabinet's plinth isn't; a room's plinth slider stops there too)
 const PL_MAX=120;
 /* the holes (partMesh's p.holes) of fitting id at «at» (mm, room axes). Ways as [axis, ±1]: n — into the board, m — along the end
-   toward its middle, f — across the board toward the face it is worked from; h — half the board's thickness */
+   toward its middle, f — across the board toward the face it is worked from; h — half the board's thickness.
+   Each hole knows its fitting — fit: {id, at, n}, the same in both boards (the mates', fittingMates, have mate: true); a set's (of) — each
+   of its own; fit given — that one (a hinge plate's two screws: the plate's). The .b3d export makes a piece of hardware of each (js/b3d.js).
+   Both not enumerable (holeTag): the holes as data (their JSON, the checks) are what they were */
 const holeGo=(p,[a,s],d)=>p.map((v,j)=>j==='xyz'.indexOf(a)?v+s*d:v);   // the point p moved d along [axis, ±1]
-function fittingHoles(id,at,{n,m,f,h}){
+const holeTag=(h,fit,mate)=>Object.defineProperties(h,Object.assign({fit:{value:fit}},mate?{mate:{value:true}}:{}));
+function fittingHoles(id,at,{n,m,f,h,fit}){
   const F=FITTINGS[id];
   if(F.of)return F.of.flatMap(([q,u])=>fittingHoles(q,holeGo(at,m,u),{n,m,f,h}));
-  return F.holes.map(o=>o.through?{k:o.k,at,ax:n[0],s:n[1],d:o.d,depth:2*h,through:true}   // (through the board: 2h thick)
-    :o.from==null?{k:o.k,at,ax:n[0],s:n[1],d:o.d,depth:o.depth}:{k:o.k,at:holeGo(holeGo(at,n,o.from),f,h),ax:f[0],s:-f[1],d:o.d,depth:o.depth});
+  const tag=fit||{id,at,n};
+  return F.holes.map(o=>holeTag(o.through?{k:o.k,at,ax:n[0],s:n[1],d:o.d,depth:2*h,through:true}   // (through the board: 2h thick)
+    :o.from==null?{k:o.k,at,ax:n[0],s:n[1],d:o.d,depth:o.depth}:{k:o.k,at:holeGo(holeGo(at,n,o.from),f,h),ax:f[0],s:-f[1],d:o.d,depth:o.depth},tag));
 }
 // the space a hole takes, as a box [[x0,x1],[y0,y1],[z0,z1]] (mm, d × d across); two holes meet when less than «wall» mm is left between them
 const holeBox=h=>{const i='xyz'.indexOf(h.ax);return [0,1,2].map(j=>j===i?[h.at[j],h.at[j]+h.s*h.depth].sort((a,b)=>a-b):[h.at[j]-h.d/2,h.at[j]+h.d/2]);};
@@ -287,7 +293,9 @@ function fittingMates(id,at,{n,m,thick,gap=0}){
   const F=FITTINGS[id],p=gap?holeGo(at,n,-gap):at;
   if(gap&&!F.gap)throw new Error(`${F.name}: через зазор ${gap} мм нельзя — только шкант (FITTINGS: gap)`);
   if(F.of)return F.of.flatMap(([q,u])=>fittingMates(q,holeGo(at,m,u),{n,m,thick,gap}));
-  return (F.mate||[]).map(o=>Object.assign({k:o.k,at:p,ax:n[0],s:-n[1],d:o.d,depth:o.through?thick:o.depth},o.through?{through:true}:{},gap?{gap}:{}));
+  const tag={id,at,n};
+  return (F.mate||[]).map(o=>holeTag(Object.assign({k:o.k,at:p,ax:n[0],s:-n[1],d:o.d,depth:o.through?thick:o.depth},o.through?{through:true}:{},gap?{gap}:{}),
+    tag,true));
 }
 // a count with its word in the right form: plural(21,'деталь','детали','деталей') — «21 деталь»
 const plural=(n,one,few,many)=>`${n} ${n%10===1&&n%100!==11?one:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?few:many}`;
@@ -331,7 +339,8 @@ const hingeYs=(y0,y1,busy=[])=>{const h=y1-y0,e=Math.min(HINGE_IN,Math.round(h/4
 function hingePlates(at,ys,{n,d}){const i='xyz'.indexOf(d[0]);
   return ys.flatMap(y=>{const p=[...at];p[1]=y;const q=holeGo(p,d,PLATE_IN);
     const pad=[0,1,2].map(j=>j===1?[y-PLATE_H/2,y+PLATE_H/2]:j===i?[p[j],p[j]+d[1]*PLATE_D].sort((a,b)=>a-b):[p[j],p[j]]);
-    return [-16,16].map(u=>Object.assign(fittingHoles('hingePlate',holeGo(q,['y',1],u),{n,m:['y',1],f:d,h:0})[0],{pad}));});}
+    const fit={id:'hingePlate',at:q,n};   // (its two screws: one plate)
+    return [-16,16].map(u=>Object.assign(fittingHoles('hingePlate',holeGo(q,['y',1],u),{n,m:['y',1],f:d,h:0,fit})[0],{pad}));});}
 /* a shelf behind a door ends SHELF_DOOR short of the door's inner face, so the door shuts clear of it: of an overlay door — the carcass's
    front edge, of an inset one — TF in from the boards' front edge (the door between them) */
 const SHELF_DOOR=10;

@@ -43,8 +43,10 @@ const b3dFinKey=f=>f.type==='wood'?f.decor:f.color;
 const b3dMat=(fin,mat,t)=>mat==='back'?B3D_MAT['back/'+t]||'ХДФ '+t+' мм':B3D_MAT[b3dFinKey(fin)+'/'+t]||`ЛДСП ${t} мм · ${finName(fin)}`;
 const b3dBandWidth=t=>({16:19,18:22})[t]||t+4;   // the band's width for a board t thick, mm
 const b3dComma=v=>String(v).replace('.',',');
+// Thick of a band in the file: as Bazis has it (its sample: «0,8х19» — 1.0, and so it must be), not the band's own
+const B3D_BAND_THICK={0.8:1};
 const b3dBand=(fin,band,t)=>{const w=b3dBandWidth(t),sign=`${b3dComma(band)}х${w}`;
-  return {mat:B3D_BAND[b3dFinKey(fin)+'/'+band]||`Кромка ${sign} · ${finName(fin)}`,sign,thick:band,width:w};};
+  return {mat:B3D_BAND[b3dFinKey(fin)+'/'+band]||`Кромка ${sign} · ${finName(fin)}`,sign,thick:B3D_BAND_THICK[band]??band,width:w};};
 /* how a board lies, by the axis across it (its thickness; B3D_FORMAT.md §5): x — a side, y — a horizontal, z — a frontal. q — its turn
    (bzMaker), at — Trans (mm) from its box, wh — the room axes of the contour's width and height, seg — the edge of the box each
    segment of the contour (rectContour: 0 bottom, 1 right, 2 top, 3 left) lies on */

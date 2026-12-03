@@ -116,6 +116,6 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — кнопка «
     const a = place(n, [...n.segs[0].a, 0]), b = place(n, [...n.segs[0].b, 0]), wAx = [0, 1, 2].find((k) => a[k] !== b[k]);
     assert.strictEqual(tex[j], grain === wAx ? 1 : 2, `направление рисунка: ${q.name}`);
     assert.deepStrictEqual(n.butts.map((b) => segEdge(n, n.segs[b.elem], box)).sort(), [...q.band].sort(), `кромка на тех же торцах: ${q.name}`);
-    n.butts.forEach((b) => assert.deepStrictEqual([b.mat, b.sign, b.thick, b.width], [R.bands[q.mat], '0,8х19', 0.8, 19], q.name));
+    n.butts.forEach((b) => assert.deepStrictEqual([b.mat, b.sign, b.thick, b.width], [R.bands[q.mat], '0,8х19', 1, 19], q.name));   // Thick 1.0 у 0,8, как у Базиса
   });
 }));

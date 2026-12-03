@@ -1,10 +1,13 @@
-    <div>
+    <div class="has-dl">
       <h1>Санузел</h1>
-      <div class="sub" id="bSub"></div>
-      <div class="row dl">
-        <button class="btn main" id="b-b3d" title="Шкафы санузла — изделием Базис-Мебельщика: панели по корпусам, с материалом и кромкой, крепёж, двери"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 3v9m-4-4 4 4 4-4M4 13v2.5h12V13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>В Базис (.b3d)</button>
-        <button class="btn" id="b-csvFile" title="Деталировка файлом для Excel: деталь, материал, длина, ширина, толщина, количество"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 3v9m-4-4 4 4 4-4M4 13v2.5h12V13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Деталировка (.csv)</button>
+      <div class="dl-wrap">   <!-- the files: a menu under the button (roomKit, cfg.b3d) -->
+        <button class="dl-btn" id="b-dl" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="b-dlMenu" aria-label="Скачать" title="Скачать: 3D-модель для Базиса или деталировку"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3v9m-4-4 4 4 4-4M4 13v2.5h12V13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="ctx dl-menu" id="b-dlMenu" role="menu" hidden>
+          <button role="menuitem" id="b-b3d" title="Шкафы санузла — изделием Базис-Мебельщика: панели по корпусам, с материалом и кромкой, крепёж, двери">3D-модель (.b3d)</button>
+          <button role="menuitem" id="b-csvFile" title="Деталировка файлом для Excel: деталь, материал, длина, ширина, толщина, количество">Деталировка (.csv)</button>
+        </div>
       </div>
+      <div class="sub" id="bSub"></div>
       <div class="note" id="b-dlMsg" aria-live="polite"></div>
     </div>
 

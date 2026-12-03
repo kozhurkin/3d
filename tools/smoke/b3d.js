@@ -1,6 +1,6 @@
 // Выгрузка в Базис (.b3d) (src/js/b3d.js; запись — viewer/src/bz.js, сборка изделия — viewer/src/maker.js, общие с просмотрщиком)
 const zlib = require('zlib');
-const { runPage, PAGES, check, path, root, vm, assert } = require('./harness');
+const { runPage, PAGES, check, matches, path, root, vm, assert } = require('./harness');
 
 const viewer = (f) => import(path.join(root, 'viewer', 'src', f));
 // page code that returns a Promise: its value as it is (p.run gives back only what JSON carries)
@@ -87,10 +87,11 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — кнопка «
   const saved = [];
   p.ctx.saveFile = (u8, name) => saved.push([new Uint8Array(u8), name]);
   const px = id === 'bath' ? 'b' : 'h', btn = p.document.getElementById(px + '-b3d'), msg = p.document.getElementById(px + '-dlMsg');
-  btn.click();
+  const dl = p.document.getElementById(px + '-dl');   // (собирается — у «Скачать»: aria-busy)
+  dl.click(); btn.click();
   assert.strictEqual(msg.textContent, 'Готовлю файл…');
-  btn.click();   // (ещё раз, пока собирается: второго файла нет)
-  for (let k = 0; k < 200 && btn.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
+  dl.click(); btn.click();   // (ещё раз, пока собирается: второго файла нет)
+  for (let k = 0; k < 200 && dl.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
   assert.strictEqual(saved.length, 1, 'один файл');
   assert.strictEqual(saved[0][1], R.name + '.b3d');
   assert.strictEqual(msg.textContent, `Сохранено: ${R.name}.b3d`);
@@ -176,10 +177,10 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
 /* ---------- двери и миниатюра ---------- */
 // нажать кнопку «В Базис (.b3d)» вкладки и дождаться файла → [байты, имя]
 const press = async (p, id) => {
-  const saved = [], btn = p.document.getElementById((id === 'bath' ? 'b' : 'h') + '-b3d');
+  const px = id === 'bath' ? 'b' : 'h', saved = [], btn = p.document.getElementById(px + '-b3d'), dl = p.document.getElementById(px + '-dl');
   p.ctx.saveFile = (u8, name) => saved.push([new Uint8Array(u8), name]);
-  btn.click();
-  for (let k = 0; k < 200 && btn.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
+  dl.click(); btn.click();
+  for (let k = 0; k < 200 && dl.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
   assert.strictEqual(saved.length, 1, 'один файл');
   return saved[0];
 };
@@ -222,20 +223,33 @@ check('b3d: миниатюра — кадр вида (b3dThumb), без него
   assert.deepStrictEqual(await thumbOf((await press(p, 'hall'))[0]), png, 'кадр вида');
 });
 
-/* ---------- кнопки файлов наверху панели ---------- */
-Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — наверху панели, у размеров шкафа: «В Базис (.b3d)» (заметная) и «Деталировка (.csv)» — файлом`, () => {
+/* ---------- кнопка «Скачать» наверху панели и её меню ---------- */
+Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — наверху панели квадратная кнопка «Скачать», в меню «3D-модель (.b3d)» и «Деталировка (.csv)» — файлом`, () => {
   const px = id === 'bath' ? 'b' : 'h', html = PAGES.app, h1 = html.indexOf(`<h1>${R.name}</h1>`), top = html.slice(h1, html.indexOf('<h2>Вид</h2>', h1));
-  assert.ok(top.includes(`id="${px}-b3d"`) && top.includes(`id="${px}-csvFile"`) && top.includes(`id="${px}-dlMsg"`), 'обе кнопки — в первом блоке панели, до «Вида»');
-  assert.ok(top.indexOf(`id="${px}-b3d"`) < top.indexOf(`id="${px}-csvFile"`), 'Базис первой');
-  assert.strictEqual((html.match(new RegExp(`id="${px}-b3d"`, 'g')) || []).length, 1, 'кнопка одна (внизу её больше нет)');
+  ['dl', 'dlMenu', 'b3d', 'csvFile', 'dlMsg'].forEach((k) => assert.ok(top.includes(`id="${px}-${k}"`), `${k} — в первом блоке панели, до «Вида»`));
+  assert.ok(top.indexOf(`id="${px}-b3d"`) < top.indexOf(`id="${px}-csvFile"`), 'Базис первым');
+  ['b3d', 'csvFile'].forEach((k) => assert.strictEqual((html.match(new RegExp(`id="${px}-${k}"`, 'g')) || []).length, 1, k + ' один'));
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
-  assert.match(p.document.getElementById(px + '-b3d').attrs.class, /\bmain\b/, 'заметная: залитая (.btn.main)');
+  const $ = (k) => p.document.getElementById(px + '-' + k), dl = $('dl'), menu = $('dlMenu');
+  assert.ok(matches(dl.parentElement.parentElement, '.has-dl'), 'в углу первого блока');
+  assert.deepStrictEqual([dl.attrs.class, dl.attrs['aria-haspopup'], dl.attrs['aria-label']], ['dl-btn', 'menu', 'Скачать']);
+  ['3D-модель (.b3d)', 'Деталировка (.csv)'].forEach((t) => assert.ok(top.includes('>' + t + '</button>'), 'пункт меню ' + t));
   assert.ok(p.document.getElementById(px + '-copy'), '«Скопировать CSV» в деталировке осталась');
+  // меню: открыть, закрыть той же кнопкой, Esc, нажатием мимо
+  const open = () => [menu.hidden, dl.getAttribute('aria-expanded')];
+  assert.deepStrictEqual(open(), [true, 'false'], 'сначала закрыто');
+  dl.click(); assert.deepStrictEqual(open(), [false, 'true'], 'кнопка открывает');
+  dl.click(); assert.deepStrictEqual(open(), [true, 'false'], 'и закрывает');
+  dl.click(); menu.dispatch('keydown', { key: 'Escape' }); assert.deepStrictEqual(open(), [true, 'false'], 'Esc');
+  dl.click(); p.key('pointerdown', '', { target: p.document.getElementById(px + '-cut') }); assert.deepStrictEqual(open(), [true, 'false'], 'нажатие мимо');
+  dl.click(); p.key('pointerdown', '', { target: $('csvFile') }); assert.deepStrictEqual(open(), [false, 'true'], 'нажатие в меню его не закрывает');
+  // «Деталировка (.csv)»: текст деталировки файлом, меню закрыто
   const saved = [];
   p.ctx.saveFile = (data, name, type) => saved.push([data, name, type]);
-  p.document.getElementById(px + '-csvFile').click();
-  const csv = p.document.getElementById(px + '-csv').value;
+  $('csvFile').click();
+  assert.deepStrictEqual(open(), [true, 'false'], 'выбор закрывает меню');
+  const csv = $('csv').value;
   assert.match(csv, /^Деталь;Материал;Длина;Ширина;Толщина;Кол-во\n/);
-  assert.deepStrictEqual(saved, [['﻿' + csv, R.name + '.csv', 'text/csv;charset=utf-8']], 'текст деталировки с BOM (Excel читает кириллицу)');
-  assert.strictEqual(p.document.getElementById(px + '-dlMsg').textContent, `Сохранено: ${R.name}.csv`);
+  assert.deepStrictEqual(saved, [['\ufeff' + csv, R.name + '.csv', 'text/csv;charset=utf-8']], 'текст деталировки с BOM (Excel читает кириллицу)');
+  assert.strictEqual($('dlMsg').textContent, `Сохранено: ${R.name}.csv`);
 }));

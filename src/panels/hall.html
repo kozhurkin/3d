@@ -1,14 +1,17 @@
-    <div>
+    <div class="has-dl">
       <h1>Прихожая</h1>
+      <div class="dl-wrap">   <!-- the files: a menu under the button (roomKit, cfg.b3d) -->
+        <button class="dl-btn" id="h-dl" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="h-dlMenu" aria-label="Скачать" title="Скачать: 3D-модель для Базиса или деталировку"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M10 3v9m-4-4 4 4 4-4M4 13v2.5h12V13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="ctx dl-menu" id="h-dlMenu" role="menu" hidden>
+          <button role="menuitem" id="h-b3d" title="Шкафы прихожей — изделием Базис-Мебельщика: панели по корпусам, с материалом и кромкой, крепёж, двери">3D-модель (.b3d)</button>
+          <button role="menuitem" id="h-csvFile" title="Деталировка файлом для Excel: деталь, материал, длина, ширина, толщина, количество">Деталировка (.csv)</button>
+        </div>
+      </div>
       <div class="sub" id="h-room"></div>
       <h2 class="item">Шкаф</h2>
       <div class="size" id="h-cabSize"></div>
       <div class="sub" id="h-cab"></div>
       <div class="chips" id="h-chips" style="margin-top:8px"></div>   <!-- only when the opening left between the claddings is too small -->
-      <div class="row dl">
-        <button class="btn main" id="h-b3d" title="Шкафы прихожей — изделием Базис-Мебельщика: панели по корпусам, с материалом и кромкой, крепёж, двери"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 3v9m-4-4 4 4 4-4M4 13v2.5h12V13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>В Базис (.b3d)</button>
-        <button class="btn" id="h-csvFile" title="Деталировка файлом для Excel: деталь, материал, длина, ширина, толщина, количество"><svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M10 3v9m-4-4 4 4 4-4M4 13v2.5h12V13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Деталировка (.csv)</button>
-      </div>
       <div class="note" id="h-dlMsg" aria-live="polite"></div>
     </div>
 

@@ -72,6 +72,10 @@ const segEdge = (n, s, box) => {
   return [0, 1, 2].flatMap((k) => [0, 1].filter((j) => a[k] === box[2 * k + j] && b[k] === box[2 * k + j]).map((j) => K[k] + j))[0];
 };
 
+// объекты вида type в блоках корпусов (objs[1…]), и в блоках дверей внутри них, по порядку → [{n, block: блок корпуса, door: блок двери}]
+const leaves = (objs, type) => objs.slice(1).flatMap((block) => block.children.flatMap((n) => n.type === type ? [{ n, block }]
+  : n.type === 1005 ? n.children.filter((c) => c.type === type).map((c) => ({ n: c, block, door: n })) : []));
+
 const ROOMS = {
   bath: { name: 'Санузел', mats: { carcass: 'ЛДСП EGGER U963 ST9 Диамант серый 16 мм', front: 'ЛДСП EGGER H1386 ST40 16 мм' },
     bands: { carcass: 'Кромка ПВХ 0,8 U963 ST9', front: 'Кромка ПВХ 0,8 H1386 ST40' } },
@@ -99,7 +103,7 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — кнопка «
   assert.deepStrictEqual(objs[0].box, [0, 1, 2].map((k) => Math.max(...parts.map((q) => q['xyz'[k] + '1'])) - lo[k]), 'рамка — по габариту деталей');
   const used = units.filter(([u]) => parts.some((q) => q.u === u));
   assert.deepStrictEqual(objs.slice(1).map((o) => [o.type, o.name]), used.map(([, n]) => [1005, n]), 'блок на корпус, с его именем из «Раскладки»');
-  const want = used.flatMap(([u]) => parts.filter((q) => q.u === u)), got = objs.slice(1).flatMap((o) => o.children.filter((n) => n.type === 4002));
+  const want = used.flatMap(([u]) => parts.filter((q) => q.u === u)), got = leaves(objs, 4002).map(({ n }) => n);
   // TexDir панелей по порядку (в разборе просмотрщика его нет): 1 — рисунок вдоль ширины контура, 2 — вдоль высоты
   const bz = await viewer('bz.js'), F = await bz.read(saved[0][0], (b) => new Uint8Array(zlib.inflateSync(b))), tex = [];
   const walk = (o) => { if (bz.val(o, 'Type') === 4002) tex.push(bz.val(o, 'TexDir')); const c = bz.kid(o, 'Objs'); if (c) c.v.forEach(walk); };
@@ -132,7 +136,7 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
   }, id);
   const inflate = (b) => new Uint8Array(zlib.inflateSync(b)), { parseBazis, describe } = await viewer('parser.js');
   const objs = describe(await parseBazis(bytes, inflate)), lo = [0, 1, 2].map((k) => Math.min(...parts.map((q) => q['xyz'[k] + '0'])));
-  const hw = objs.slice(1).flatMap((o) => o.children.filter((n) => n.type === 3001).map((n) => ({ n, block: o })));
+  const hw = leaves(objs, 3001);
   assert.ok(objs.slice(1).every((o) => o.type === 1005), 'весь крепёж — в блоках корпусов');
   const byName = {};
   hw.forEach(({ n }) => { byName[n.name] = (byName[n.name] || 0) + 1; });
@@ -168,3 +172,52 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
   assert.deepStrictEqual(dm, { 1: through, 2: want.length - through });
   assert.strictEqual(bz.kid(F.doc, 'FurnList').v.length, hw.length, 'запись FurnList на каждый крепёж, FastID у каждого свой');
 }));
+
+/* ---------- двери и миниатюра ---------- */
+// нажать кнопку «В Базис (.b3d)» вкладки и дождаться файла → [байты, имя]
+const press = async (p, id) => {
+  const saved = [], btn = p.document.getElementById((id === 'bath' ? 'b' : 'h') + '-b3d');
+  p.ctx.b3dSave = (u8, name) => saved.push([new Uint8Array(u8), name]);
+  btn.click();
+  for (let k = 0; k < 200 && btn.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
+  assert.strictEqual(saved.length, 1, 'один файл');
+  return saved[0];
+};
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — двери блоками с поворотом: ось на кромке двери по её высоте, открывается наружу, чашки петель в блоке двери`, async () => {
+  const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
+  const [bytes] = await press(p, id);
+  const doors = p.run((id) => VIEWS[id].b3d().parts.filter((q) => q.hinge || q.pivot)
+    .map((q) => ({ name: q.name, cups: q.holes.filter((h) => h.k === 'cup').length })), id);
+  const { parseBazis, describe } = await viewer('parser.js');
+  const objs = describe(await parseBazis(bytes, (b) => new Uint8Array(zlib.inflateSync(b))));
+  const blocks = objs.slice(1).flatMap((o) => o.children.filter((n) => n.type === 1005));
+  assert.ok(doors.length >= 3, 'дверей ' + doors.length);
+  assert.deepStrictEqual(blocks.map((n) => n.name), doors.map((d) => d.name), 'блок на каждую дверь, по порядку деталей');
+  blocks.forEach((n, j) => {
+    const [panel, ...rest] = n.children;
+    assert.deepStrictEqual([panel.type, panel.name], [4002, doors[j].name], 'сначала панель двери');
+    assert.deepStrictEqual(rest.map((c) => c.name), Array(doors[j].cups).fill('Петля (чашка)'), 'дальше — чашки её петель');
+    assert.deepStrictEqual([n.trans.x, n.trans.y, n.trans.z, n.trans.qw], [0, 0, 0, 1], 'блок двери не сдвинут');
+    assert.ok(n.anim && n.anim.type === 1, 'поворот');
+    const box = panelBox(panel), { a, b } = n.anim;
+    assert.ok(a[0] === b[0] && a[2] === b[2], 'ось вертикальна');
+    assert.deepStrictEqual([Math.min(a[1], b[1]), Math.max(a[1], b[1])], [box[2], box[3]], 'по высоте двери');
+    assert.ok([box[0], box[1]].includes(a[0]) && [box[4], box[5]].includes(a[2]), `на вертикальной кромке двери: ${a} — ${box}`);
+    // наружу — к той грани двери (по её толщине), на которой ось; поворот по правилу правой руки вокруг b − a
+    const s = [box[1] - box[0], 0, box[5] - box[4]], t = s[0] < s[2] ? 0 : 2, c = [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2, (box[4] + box[5]) / 2];
+    const v = cross(b.map((x, k) => x - a[k]), c.map((x, k) => x - a[k])), out = Math.sign(a[t] - c[t]);
+    assert.ok(v[t] * out > 0, `дверь «${n.name}» открывается наружу`);
+  });
+}));
+
+check('b3d: миниатюра — кадр вида (b3dThumb), без него (нет WebGL) — серая заглушка', async () => {
+  const bz = await viewer('bz.js'), thumbOf = async (bytes) => [...bz.val((await bz.read(bytes, (b) => zlib.inflateSync(b))).header, 'Thumbnail')];
+  const png = [...Buffer.from('89504e470d0a1a0a0000000d4948445200000100000001000802000000', 'hex')];
+  const p = runPage(PAGES.app, { hash: '#hall' }); p.tick();
+  const stub = p.run(() => [...bzFile.val(B3D_TPL.header, 'Thumbnail')]);
+  assert.deepStrictEqual(await thumbOf((await press(p, 'hall'))[0]), stub, 'в Node картинки нет — заглушка');
+  p.ctx.b3dThumb = () => Promise.resolve(new Uint8Array(png));
+  assert.deepStrictEqual(await thumbOf((await press(p, 'hall'))[0]), png, 'кадр вида');
+});

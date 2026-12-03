@@ -23,9 +23,10 @@ const B3D_TPL=(()=>{
 
 // the tree of an article: build(A) → the objects of its model (A — bzMaker.article: A.panel, A.hardware, A.block, A.frame…);
 // rand — numbers for the FastID of hardware, saved — the date it was saved (TDateTime)
-function b3dTree(name,build,{rand,saved}={}){
+// thumb — the picture of the article (PNG bytes), none — B3D_TPL's
+function b3dTree(name,build,{rand,saved,thumb}={}){
   const A=bzMaker.article({tpl:B3D_TPL,...(rand?{rand}:{})}),model=build(A);
-  return {header:A.header(name),doc:A.document(model,saved!=null?{saved}:{})};
+  return {header:A.header(name,thumb?{thumb}:{}),doc:A.document(model,saved!=null?{saved}:{})};
 }
 // → Promise of the .b3d bytes (Uint8Array); deflate — zlib (the browser's own by default, in Node b => zlib.deflateSync(b))
 function b3dFile(name,build,{deflate,...o}={}){
@@ -37,6 +38,8 @@ function b3dFile(name,build,{deflate,...o}={}){
    Each part — a panel 4002 in the block 1005 of its carcass (u); the article's frame 1001 round them all, its corner at the parts' least corner.
    Each fitting (its holes in the boards carry it: fit, furniture.js) — hardware 3001 with its holes, no mesh, in the block of the board it is
    given for (its holes there not mates), after the panels; its FastID its own (b3dFittings).
+   A door — a block 1005 of its panel and the fittings given for it (its hinges' cups) in its carcass's, in its place among the parts,
+   turning as in the app (b3dDoorAxis).
    The names of the boards and the bands in the factory's base — B3D_MAT, B3D_BAND (key: the decor or the colour of the finish / thickness);
    not in them — made up of the finish's name. For now the names are made up (B3D_EXPORT.md: open questions) */
 const B3D_MAT={'H1386/16':'ЛДСП EGGER H1386 ST40 16 мм','#6E7173/16':'ЛДСП EGGER U963 ST9 Диамант серый 16 мм'};
@@ -58,15 +61,24 @@ const B3D_LIE=[
   {q:'Q_FRONT',at:p=>[p.x0,p.y0,p.z0],wh:['x','y'],seg:['y0','x1','y1','x0']}];
 // a fitting's name in the file: «name\rarticle» as Bazis has them (FITTINGS: art), none — the name alone
 const b3dFitName=id=>{const F=FITTINGS[id];return F.art?F.name+'\r'+F.art:F.name;};
-// the fittings in the parts' holes, in their order → [{id, at, u: the carcass of the board it is given for, holes}]
+// the fittings in the parts' holes, in their order → [{id, at, part: the board it is given for, u: its carcass, holes}]
 function b3dFittings(parts){
   const all=new Map();
   parts.forEach(q=>(q.holes||[]).forEach(h=>{
     if(!h.fit)throw new Error(`Отверстие без крепежа: ${q.name}, ${h.k} в точке ${h.at}`);
     const k=JSON.stringify(h.fit);if(!all.has(k))all.set(k,{id:h.fit.id,at:h.fit.at,u:undefined,holes:[]});
-    const e=all.get(k);e.holes.push(h);if(!h.mate&&e.u===undefined)e.u=q.u;}));
+    const e=all.get(k);e.holes.push(h);if(!h.mate&&e.u===undefined){e.u=q.u;e.part=q;}}));
   return [...all.values()];
 }
+/* a door's axis (mm, room axes) as the app turns it (buildParts): a side-hung one (hinge L, R) — on its hinge-side edge at its outer face,
+   one on a pivot — there; s: the app turns it by s·a about +Y, a > 0 opening it. Bazis turns a block's Anim by the right-hand rule about
+   AxisEnd − AxisStart (B3D_FORMAT.md §5) → the axis runs s·(+Y). A door of another kind (tilting, sliding) — not yet */
+function b3dDoorAxis(p){
+  if(p.pivot)return {x:p.pivot.x,z:p.pivot.z,s:p.pivot.s};
+  if(p.hinge==='L'||p.hinge==='R')return {x:p.hinge==='L'?p.x0:p.x1,z:p.z1,s:p.hinge==='L'?-1:1};
+  throw new Error(`Дверь «${p.name}» (${p.hinge}) в .b3d пока не выгружается`);
+}
+const b3dDoor=p=>p.mat==='front'&&!!(p.hinge||p.pivot);
 // the objects of the article: A — bzMaker.article
 function b3dModel(A,{parts,units,FIN,band}){
   const K='xyz',lo=[0,1,2].map(k=>Math.min(...parts.map(p=>p[K[k]+'0']))),hi=[0,1,2].map(k=>Math.max(...parts.map(p=>p[K[k]+'1'])));
@@ -86,15 +98,33 @@ function b3dModel(A,{parts,units,FIN,band}){
     return A.hardware(b3dFitName(e.id),at,[],e.holes.map(h=>{const d=[0,0,0];d[K.indexOf(h.ax)]=h.s;
       return [h.at.map((v,k)=>v-lo[k]-at[k]),d,h.d/2,h.depth,h.through?1:2];}));};
   const fits=b3dFittings(parts),model=[A.frame(...[0,1,2].map(k=>hi[k]-lo[k]))],known=new Set(units.map(([u])=>u));
+  // a part: a panel, a door — its block, turning about its axis (from its bottom to its top, or back: b3dDoorAxis) along its height
+  const item=p=>{
+    if(!b3dDoor(p))return panel(p);
+    const a=b3dDoorAxis(p),x=a.x-lo[0],z=a.z-lo[2],ends=[[x,p.y0-lo[1],z],[x,p.y1-lo[1],z]];
+    if(a.s<0)ends.reverse();
+    return A.block(p.name,[panel(p),...fits.filter(e=>e.part===p).map(hardware)],{anim:A.anim(1,...ends)});
+  };
+  const loose=e=>!b3dDoor(e.part);   // (a door's fittings: in its block)
   units.forEach(([u,name])=>{const ps=parts.filter(p=>p.u===u);
-    if(ps.length)model.push(A.block(name,[...ps.map(panel),...fits.filter(e=>e.u===u).map(hardware)]));});
+    if(ps.length)model.push(A.block(name,[...ps.map(item),...fits.filter(e=>e.u===u&&loose(e)).map(hardware)]));});
   // (a part or a fitting of no carcass: on its own)
-  model.push(...parts.filter(p=>!known.has(p.u)).map(panel),...fits.filter(e=>!known.has(e.u)).map(hardware));
+  model.push(...parts.filter(p=>!known.has(p.u)).map(item),...fits.filter(e=>!known.has(e.u)&&loose(e)).map(hardware));
   return model;
 }
 const b3dName=id=>ROOMS.find(r=>r.id===id).name;
 // → Promise of the room's .b3d bytes; o — as b3dFile's (deflate, rand, saved)
 const b3dRoom=(id,o)=>b3dFile(b3dName(id),A=>b3dModel(A,VIEWS[id].b3d()),o);
+/* the thumbnail: the scene as it is on screen, the middle square of it, 256 × 256 → Promise of the PNG's bytes; null — no picture
+   (no WebGL, no canvas): the file keeps B3D_TPL's */
+function b3dThumb(){
+  try{
+    renderer.render(scene,camera);   // (drawn just now: the canvas still has it, whatever preserveDrawingBuffer)
+    const src=renderer.domElement,c=document.createElement('canvas'),n=Math.min(src.width,src.height);c.width=c.height=256;
+    c.getContext('2d').drawImage(src,(src.width-n)/2,(src.height-n)/2,n,n,0,0,256,256);
+    return new Promise(ok=>c.toBlob(b=>b?b.arrayBuffer().then(a=>ok(new Uint8Array(a)),()=>ok(null)):ok(null),'image/png')).catch(()=>null);
+  }catch(e){return Promise.resolve(null);}
+}
 // the bytes saved as a file of this name (the browser's download)
 function b3dSave(u8,name){
   const url=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');

@@ -271,7 +271,7 @@ function roomKit(id,cfg){
       if(btn.getAttribute('aria-busy')==='true')return;
       btn.setAttribute('aria-busy','true');msg.textContent='Готовлю файл…';
       const name=b3dName(id)+'.b3d';
-      b3dRoom(id).then(u8=>{b3dSave(u8,name);msg.textContent='Сохранено: '+name;},e=>{console.error(e);msg.textContent='Не удалось собрать файл';})
+      b3dThumb().then(thumb=>b3dRoom(id,thumb?{thumb}:{})).then(u8=>{b3dSave(u8,name);msg.textContent='Сохранено: '+name;},e=>{console.error(e);msg.textContent='Не удалось собрать файл';})
         .finally(()=>btn.removeAttribute('aria-busy'));
     });
   }

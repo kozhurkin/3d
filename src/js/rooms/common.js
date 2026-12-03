@@ -26,7 +26,8 @@
      groups    — finish groups (default carcass, front), shown(g), matName(m) (null: the plain board), takeFin(sFIN, ok),
      finNowTail(), afterSyncFinish(),
      view      {frame(show), fade, sun, defaults},
-     layout    {units()→[[u, the heap's name]], mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below) */
+     layout    {units()→[[u, the heap's name]], mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below),
+     b3d       — the button «В Базис (.b3d)» (#px-b3d, #px-b3dMsg): the cabinets as an article, a block a carcass of layout.units() (js/b3d.js) */
 
 /* a cabinet's gaps (P.Gc, P.Gw: panel sliders; to start with as the room's P has them), 0…GAP_MAX mm (a room's own max: max[k]):
    the cabinet (carcasses and fronts) this far under the ceiling and off the side walls — walls and ceiling aren't true, a cabinet goes in
@@ -263,6 +264,18 @@ function roomKit(id,cfg){
     syncIds();syncThick();syncDoorMode();syncFinish();syncEc();updatePanel();applyVisibility();
   }
 
+  /* ---------- the cabinets → Bazis-Mebelshchik (cfg.b3d: the button «В Базис (.b3d)», js/b3d.js) ---------- */
+  if(cfg.b3d){
+    const btn=pq('b3d'),msg=pq('b3dMsg');
+    btn.addEventListener('click',()=>{
+      if(btn.getAttribute('aria-busy')==='true')return;
+      btn.setAttribute('aria-busy','true');msg.textContent='Готовлю файл…';
+      const name=b3dName(id)+'.b3d';
+      b3dRoom(id).then(u8=>{b3dSave(u8,name);msg.textContent='Сохранено: '+name;},e=>{console.error(e);msg.textContent='Не удалось собрать файл';})
+        .finally(()=>btn.removeAttribute('aria-busy'));
+    });
+  }
+
   const {frame,...viewDef}=cfg.view;
   addView(id,Object.assign({
     rooms:[id],
@@ -274,7 +287,7 @@ function roomKit(id,cfg){
     home:()=>setCam('persp'),
     sync,
     onDoors:syncDoorMode
-  },viewDef));
+  },viewDef,cfg.b3d?{b3d:()=>({parts:cur.parts,units:cfg.layout.units(),FIN,band:mats.band})}:{}));
   // what was chosen last stays through a reload, kept with the view's settings over the remembered defaults:
   // the finish (cfg.keepFin), the room's own choices (cfg.keepP: keys of P, as the layout of the bathroom)
   function keep(){

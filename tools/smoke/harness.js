@@ -375,7 +375,7 @@ function runPage(html, { hash = '', storage = new Map(), parentWin = {}, reduce 
     requestAnimationFrame: (f) => frames.push(f),
     MutationObserver: class { observe() {} }, ResizeObserver: class { observe() {} },
     Image: class { set src(v) {} }, navigator: {},
-    TextDecoder, structuredClone,   // the .b3d writer (viewer/src/bz.js, maker.js)
+    TextDecoder, structuredClone, Blob, Response, CompressionStream,   // the .b3d writer (viewer/src/bz.js, maker.js)
   };
   const wl = {};
   win.addEventListener = (t, f) => (wl[t] ||= []).push(f);

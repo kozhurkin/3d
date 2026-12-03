@@ -50,3 +50,72 @@ check('b3d: дерево → байты → тот же файл у bz.read и �
   assert.deepStrictEqual(side.butts, [{ elem: 1, sign: '0,8', mat: 'Кромка 0,8', thick: 1, width: 19 }]);
   assert.deepStrictEqual([dowel.type, dowel.name, dowel.holes.length, dowel.holes[0].r, dowel.holes[0].depth], [3001, 'Шкант 8×30', 1, 4, 30]);
 });
+
+/* ---------- шкафы комнаты → изделие (кнопка «В Базис (.b3d)») ---------- */
+// точка v, повёрнутая кватернионом q = [x, y, z, w]
+const turn = ([x, y, z, w], v) => {
+  const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], u = [x, y, z];
+  const t = c(u, v).map((a) => 2 * a), ut = c(u, t);
+  return v.map((a, k) => a + w * t[k] + ut[k]);
+};
+const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
+// панель файла в осях изделия: её точка local (контур x, y; толщина z) — по Trans; угол коробки — по углам контура и толщине
+const place = (n, local) => turn([n.trans.qx, n.trans.qy, n.trans.qz, n.trans.qw], local).map((a, k) => r3(a + [n.trans.x, n.trans.y, n.trans.z][k]));
+const panelBox = (n) => {
+  const xs = n.segs.flatMap((s) => [s.a[0], s.b[0]]), ys = n.segs.flatMap((s) => [s.a[1], s.b[1]]);
+  const pts = [Math.min(...xs), Math.max(...xs)].flatMap((x) => [Math.min(...ys), Math.max(...ys)].flatMap((y) => [0, n.thick].map((z) => place(n, [x, y, z]))));
+  return [0, 1, 2].flatMap((k) => [Math.min(...pts.map((p) => p[k])), Math.max(...pts.map((p) => p[k]))]);
+};
+// торец коробки box ([x0, x1, y0, y1, z0, z1]), на котором лежит отрезок контура: обе его точки на одной её грани
+const segEdge = (n, s, box) => {
+  const a = place(n, [...s.a, n.thick / 2]), b = place(n, [...s.b, n.thick / 2]), K = 'xyz';
+  return [0, 1, 2].flatMap((k) => [0, 1].filter((j) => a[k] === box[2 * k + j] && b[k] === box[2 * k + j]).map((j) => K[k] + j))[0];
+};
+
+const ROOMS = {
+  bath: { name: 'Санузел', mats: { carcass: 'ЛДСП EGGER U963 ST9 Диамант серый 16 мм', front: 'ЛДСП EGGER H1386 ST40 16 мм' },
+    bands: { carcass: 'Кромка ПВХ 0,8 U963 ST9', front: 'Кромка ПВХ 0,8 H1386 ST40' } },
+  hall: { name: 'Прихожая', mats: { carcass: 'ЛДСП EGGER H1386 ST40 16 мм', front: 'ЛДСП EGGER H1386 ST40 16 мм' },
+    bands: { carcass: 'Кромка ПВХ 0,8 H1386 ST40', front: 'Кромка ПВХ 0,8 H1386 ST40' } },
+};
+Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — кнопка «В Базис (.b3d)»: панель на деталь, по корпусам, габарит, материал и кромка как у детали`, async () => {
+  const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
+  const saved = [];
+  p.ctx.b3dSave = (u8, name) => saved.push([new Uint8Array(u8), name]);
+  const px = id === 'bath' ? 'b' : 'h', btn = p.document.getElementById(px + '-b3d'), msg = p.document.getElementById(px + '-b3dMsg');
+  btn.click();
+  assert.strictEqual(msg.textContent, 'Готовлю файл…');
+  btn.click();   // (ещё раз, пока собирается: второго файла нет)
+  for (let k = 0; k < 200 && btn.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
+  assert.strictEqual(saved.length, 1, 'один файл');
+  assert.strictEqual(saved[0][1], R.name + '.b3d');
+  assert.strictEqual(msg.textContent, `Сохранено: ${R.name}.b3d`);
+
+  const { parts, units } = p.run((id) => { const d = VIEWS[id].b3d(); return { parts: d.parts, units: d.units }; }, id);
+  const { parseBazis, describe } = await viewer('parser.js'), file = await parseBazis(saved[0][0], (b) => new Uint8Array(zlib.inflateSync(b)));
+  const objs = describe(file), lo = [0, 1, 2].map((k) => Math.min(...parts.map((q) => q['xyz'[k] + '0'])));
+  assert.strictEqual(file.name, R.name);
+  assert.strictEqual(objs[0].type, 1001, 'сначала габаритная рамка');
+  assert.deepStrictEqual(objs[0].box, [0, 1, 2].map((k) => Math.max(...parts.map((q) => q['xyz'[k] + '1'])) - lo[k]), 'рамка — по габариту деталей');
+  const used = units.filter(([u]) => parts.some((q) => q.u === u));
+  assert.deepStrictEqual(objs.slice(1).map((o) => [o.type, o.name]), used.map(([, n]) => [1005, n]), 'блок на корпус, с его именем из «Раскладки»');
+  const want = used.flatMap(([u]) => parts.filter((q) => q.u === u)), got = objs.slice(1).flatMap((o) => o.children);
+  // TexDir панелей по порядку (в разборе просмотрщика его нет): 1 — рисунок вдоль ширины контура, 2 — вдоль высоты
+  const bz = await viewer('bz.js'), F = await bz.read(saved[0][0], (b) => new Uint8Array(zlib.inflateSync(b))), tex = [];
+  const walk = (o) => { if (bz.val(o, 'Type') === 4002) tex.push(bz.val(o, 'TexDir')); const c = bz.kid(o, 'Objs'); if (c) c.v.forEach(walk); };
+  bz.kid(F.doc, 'Model').v.forEach(walk);
+  assert.strictEqual(got.length, parts.length, 'панелей столько же, сколько деталей');
+  got.forEach((n, j) => {
+    const q = want[j], box = [0, 1, 2].flatMap((k) => [q['xyz'[k] + '0'] - lo[k], q['xyz'[k] + '1'] - lo[k]]), s = [0, 2, 4].map((k) => box[k + 1] - box[k]);
+    assert.deepStrictEqual([n.type, n.name], [4002, q.name]);
+    assert.deepStrictEqual(panelBox(n), box, `габарит панели — деталь после сдвига: ${q.name}`);
+    assert.strictEqual(n.thick, Math.min(...s), q.name);
+    assert.strictEqual(n.mat, R.mats[q.mat], `материал: ${q.name}`);
+    // рисунок — как в приложении: у фасада (не цоколя) вверх, у остальных вдоль длинной стороны; ширина контура — вдоль отрезка 0
+    const grain = q.mat === 'front' && !/Цоколь/.test(q.name) ? 1 : s.indexOf(Math.max(...s));
+    const a = place(n, [...n.segs[0].a, 0]), b = place(n, [...n.segs[0].b, 0]), wAx = [0, 1, 2].find((k) => a[k] !== b[k]);
+    assert.strictEqual(tex[j], grain === wAx ? 1 : 2, `направление рисунка: ${q.name}`);
+    assert.deepStrictEqual(n.butts.map((b) => segEdge(n, n.segs[b.elem], box)).sort(), [...q.band].sort(), `кромка на тех же торцах: ${q.name}`);
+    n.butts.forEach((b) => assert.deepStrictEqual([b.mat, b.sign, b.thick, b.width], [R.bands[q.mat], '0,8х19', 0.8, 19], q.name));
+  });
+}));

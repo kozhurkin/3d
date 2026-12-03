@@ -31,3 +31,50 @@ function b3dTree(name,build,{rand,saved}={}){
 function b3dFile(name,build,{deflate,...o}={}){
   return bzFile.write(b3dTree(name,build,o),deflate||bzFile.deflateBrowser);
 }
+
+/* ---------- a room's cabinets → an article: the button «В Базис (.b3d)» of the bathroom and the hall (roomKit, cfg.b3d) ----------
+   VIEWS[id].b3d() — what the kit gives: parts (mm, room axes), units ([[u, name]] of «Раскладка»), FIN, band (mm).
+   Each part — a panel 4002 in the block 1005 of its carcass (u); the article's frame 1001 round them all, its corner at the parts' least corner.
+   The names of the boards and the bands in the factory's base — B3D_MAT, B3D_BAND (key: the decor or the colour of the finish / thickness);
+   not in them — made up of the finish's name. For now the names are made up (B3D_EXPORT.md: open questions) */
+const B3D_MAT={'H1386/16':'ЛДСП EGGER H1386 ST40 16 мм','#6E7173/16':'ЛДСП EGGER U963 ST9 Диамант серый 16 мм'};
+const B3D_BAND={'H1386/0.8':'Кромка ПВХ 0,8 H1386 ST40','#6E7173/0.8':'Кромка ПВХ 0,8 U963 ST9'};
+const b3dFinKey=f=>f.type==='wood'?f.decor:f.color;
+const b3dMat=(fin,mat,t)=>mat==='back'?B3D_MAT['back/'+t]||'ХДФ '+t+' мм':B3D_MAT[b3dFinKey(fin)+'/'+t]||`ЛДСП ${t} мм · ${finName(fin)}`;
+const b3dBandWidth=t=>({16:19,18:22})[t]||t+4;   // the band's width for a board t thick, mm
+const b3dComma=v=>String(v).replace('.',',');
+const b3dBand=(fin,band,t)=>{const w=b3dBandWidth(t),sign=`${b3dComma(band)}х${w}`;
+  return {mat:B3D_BAND[b3dFinKey(fin)+'/'+band]||`Кромка ${sign} · ${finName(fin)}`,sign,thick:band,width:w};};
+/* how a board lies, by the axis across it (its thickness; B3D_FORMAT.md §5): x — a side, y — a horizontal, z — a frontal. q — its turn
+   (bzMaker), at — Trans (mm) from its box, wh — the room axes of the contour's width and height, seg — the edge of the box each
+   segment of the contour (rectContour: 0 bottom, 1 right, 2 top, 3 left) lies on */
+const B3D_LIE=[
+  {q:'Q_SIDE',at:p=>[p.x1,p.y0,p.z0],wh:['z','y'],seg:['y0','z1','y1','z0']},
+  {q:'Q_HORIZ',at:p=>[p.x0,p.y0,p.z1],wh:['x','z'],seg:['z1','x1','z0','x0']},
+  {q:'Q_FRONT',at:p=>[p.x0,p.y0,p.z0],wh:['x','y'],seg:['y0','x1','y1','x0']}];
+// the objects of the article: A — bzMaker.article
+function b3dModel(A,{parts,units,FIN,band}){
+  const K='xyz',lo=[0,1,2].map(k=>Math.min(...parts.map(p=>p[K[k]+'0']))),hi=[0,1,2].map(k=>Math.max(...parts.map(p=>p[K[k]+'1'])));
+  const panel=p=>{
+    const q={};[0,1,2].forEach(k=>{q[K[k]+'0']=p[K[k]+'0']-lo[k];q[K[k]+'1']=p[K[k]+'1']-lo[k];});
+    const s=[0,1,2].map(k=>q[K[k]+'1']-q[K[k]+'0']),t=s.indexOf(Math.min(...s)),L=B3D_LIE[t],size=a=>q[a+'1']-q[a+'0'];
+    // the grain as the app draws it (partMesh): along the contour's width — TexDir 1 (tex 'h'), along its height — TexDir 2
+    const grain=K[frontGrain(p)??s.indexOf(Math.max(...s))],fin=finOf(FIN,p.mat),e=band&&b3dBand(fin,band,s[t]);
+    const edges=e?(p.band||[]).map(b=>L.seg.indexOf(b)).filter(j=>j>=0).sort((a,b)=>a-b).map(j=>[j,e]):[];
+    const [x,y,z]=L.at(q);
+    return A.panel({name:p.name,x,y,z,q:bzMaker[L.q],w:size(L.wh[0]),h:size(L.wh[1]),thick:s[t],mat:b3dMat(fin,p.mat,s[t]),
+      tex:grain===L.wh[0]?'h':'v',edges});
+  };
+  const model=[A.frame(...[0,1,2].map(k=>hi[k]-lo[k]))],known=new Set(units.map(([u])=>u));
+  units.forEach(([u,name])=>{const ps=parts.filter(p=>p.u===u);if(ps.length)model.push(A.block(name,ps.map(panel)));});
+  parts.filter(p=>!known.has(p.u)).forEach(p=>model.push(panel(p)));   // (a part of no carcass: on its own)
+  return model;
+}
+const b3dName=id=>ROOMS.find(r=>r.id===id).name;
+// → Promise of the room's .b3d bytes; o — as b3dFile's (deflate, rand, saved)
+const b3dRoom=(id,o)=>b3dFile(b3dName(id),A=>b3dModel(A,VIEWS[id].b3d()),o);
+// the bytes saved as a file of this name (the browser's download)
+function b3dSave(u8,name){
+  const url=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=document.createElement('a');
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+}

@@ -465,6 +465,8 @@ function bandGeo(s,t,sides,e,seed,tile){
    (partSeeder). Its holes (p.holes: {at: the mouth's middle on a face, mm, room axes; ax: 'x'/'y'/'z' and s: ±1 — the way into the board;
    d, depth, mm; through}) — dark cylinders as deep as they go, a hair out of the face (a through one: of both) so the mouth shows. buildParts places it; a room's
    «Раскладка» (roomLayout) lays it on the floor */
+// the grain of a board: a front's (not a plinth's) runs up (axis 1) whatever its sizes; undefined — along its longest side (boxGeo)
+const frontGrain=p=>p.mat==='front'&&!/Цоколь/.test(p.name)?1:undefined;
 function partMesh(p,mats,seed){
   const sx=(p.x1-p.x0)*MM,sy=(p.y1-p.y0)*MM,sz=(p.z1-p.z0)*MM,s=[sx,sy,sz];
   const thin=s.indexOf(Math.min(sx,sy,sz)),cx=(p.x0+p.x1)/2*MM,cz=(p.z0+p.z1)/2*MM;
@@ -472,7 +474,7 @@ function partMesh(p,mats,seed){
   // edge banding (mats.band): the board under it smaller by its thickness on each banded edge, its size with the band as the part's
   const sides=mats.band&&!hole&&(p.mat==='carcass'||p.mat==='front')&&bandSides(p,thin),band=sides&&sides.flat().some(v=>v)?sides:null,e=band&&mats.band*MM;
   const cs=band?s.map((v,k)=>v-e*(band[k][0]+band[k][1])):s,off=band?band.map(([lo,hi])=>e*(lo-hi)/2):null;
-  const geo=boxGeo(...cs,seed,p.mat==='front'&&!/Цоколь/.test(p.name)?1:undefined,hole,decorTile(mats[p.mat]));
+  const geo=boxGeo(...cs,seed,frontGrain(p),hole,decorTile(mats[p.mat]));
   if(off&&off.some(v=>v))geo.translate(...off);
   /* its end faces: the finish's (set off by applyContrast); a banded board's bare ones the chipboard's (mats.chip), those under the band
      the band's (far off the depth buffer cannot tell them from the band 0.8 mm out: of one colour, nothing shows through). Faces px, nx, py… */

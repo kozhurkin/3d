@@ -79,6 +79,7 @@ function panelText(){
 
 const k=roomKit('bath',{
   P,FIN,mats,px:'b',panel,origin:O,fromModel,cam,panelText,
+  b3d:true,   // the button «В Базис (.b3d)»: its cabinets as an article of Bazis-Mebelshchik
   keepFin:true,keepP:['LayU','LayT'],   // the finish and the layouts stay through a reload
   fromPlan:['W','L','H','Rx','Rz','Lt'],
   ids:['Gc','Gw','Hi','Di','Gap','Du','Nu','Dm','Dt','Wc','Pl','Nh','Nb'],

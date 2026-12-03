@@ -224,15 +224,23 @@ check('b3d: миниатюра — кадр вида (b3dThumb), без него
 });
 
 /* ---------- кнопка «Скачать» наверху панели и её меню ---------- */
-Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — наверху панели квадратная кнопка «Скачать», в меню «3D-модель (.b3d)» и «Деталировка (.csv)» — файлом`, () => {
+Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — наверху панели кнопка «Скачать» (в санузле квадратная в углу, в прихожей со словом у «Шкаф»), в меню «3D-модель (.b3d)» и «Деталировка (.csv)» — файлом`, () => {
   const px = id === 'bath' ? 'b' : 'h', html = PAGES.app, h1 = html.indexOf(`<h1>${R.name}</h1>`), top = html.slice(h1, html.indexOf('<h2>Вид</h2>', h1));
   ['dl', 'dlMenu', 'b3d', 'csvFile', 'dlMsg'].forEach((k) => assert.ok(top.includes(`id="${px}-${k}"`), `${k} — в первом блоке панели, до «Вида»`));
   assert.ok(top.indexOf(`id="${px}-b3d"`) < top.indexOf(`id="${px}-csvFile"`), 'Базис первым');
   ['b3d', 'csvFile'].forEach((k) => assert.strictEqual((html.match(new RegExp(`id="${px}-${k}"`, 'g')) || []).length, 1, k + ' один'));
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
   const $ = (k) => p.document.getElementById(px + '-' + k), dl = $('dl'), menu = $('dlMenu');
-  assert.ok(matches(dl.parentElement.parentElement, '.has-dl'), 'в углу первого блока');
-  assert.deepStrictEqual([dl.attrs.class, dl.attrs['aria-haspopup'], dl.attrs['aria-label']], ['dl-btn', 'menu', 'Скачать']);
+  if (id === 'hall') {   // в прихожей — со словом «Скачать», в строке заголовка «Шкаф», справа от него
+    const head = dl.parentElement.parentElement;
+    assert.ok(matches(head, '.dl-head') && head.children[0].tagName === 'H2' && head.children[1] === dl.parentElement, 'справа от «Шкаф»');
+    assert.ok(top.includes('<h2 class="item">Шкаф</h2>'), '«Шкаф»');
+    assert.deepStrictEqual([dl.attrs.class, dl.attrs['aria-haspopup']], ['dl-btn wide', 'menu']);
+    assert.ok(/id="h-dl"[^>]*>.*?<span>Скачать<\/span><\/button>/.test(top), 'слово «Скачать» на кнопке');
+  } else {   // в санузле — квадратная, в углу первого блока
+    assert.ok(matches(dl.parentElement.parentElement, '.has-dl'), 'в углу первого блока');
+    assert.deepStrictEqual([dl.attrs.class, dl.attrs['aria-haspopup'], dl.attrs['aria-label']], ['dl-btn', 'menu', 'Скачать']);
+  }
   ['3D-модель (.b3d)', 'Деталировка (.csv)'].forEach((t) => assert.ok(top.includes('>' + t + '</button>'), 'пункт меню ' + t));
   assert.ok(p.document.getElementById(px + '-copy'), '«Скопировать CSV» в деталировке осталась');
   // меню: открыть, закрыть той же кнопкой, Esc, нажатием мимо

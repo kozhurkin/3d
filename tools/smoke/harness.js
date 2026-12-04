@@ -19,7 +19,9 @@ function stub(name = 'stub') {
       // meshes and lines keep what they were made of, so checks can see their materials
       if (['THREE.Mesh', 'THREE.LineSegments', 'THREE.Line'].includes(name)) Object.assign(o, { geometry: args[0], material: args[1] });
       // a sprite knows where it is in the scene (places up the parents): the dimension labels are sized by their distance
-      if (name === 'THREE.Sprite') Object.assign(o, { material: args[0], getWorldPosition: (v) => { v.set(0, 0, 0); for (let q = o; q && q.position instanceof Vec3; q = q.parent) v.add(q.position); return v; } });
+      // a sprite: its anchor (center) kept, as THREE has it — (.5, .5) its middle
+      if (name === 'THREE.Sprite') Object.assign(o, { material: args[0], center: new Vec3(0.5, 0.5, 0),
+        getWorldPosition: (v) => { v.set(0, 0, 0); for (let q = o; q && q.position instanceof Vec3; q = q.parent) v.add(q.position); return v; } });
       // a material keeps whether it hides behind what stands in front (the dimensions between the shelves do, the others do not)
       if (/Material$/.test(name) && args[0] && 'depthTest' in args[0]) o.depthTest = args[0].depthTest;
       // and how metal it is (the sink is steel), how see-through (the edge lines)

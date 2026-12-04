@@ -480,8 +480,7 @@ check('прихожая: «Раскладка» — детали на полу �
   // the board's name, the texts of its dimension lines and where they are: their labels, mm from the board's middle on the floor
   const dims = () => p.run(() => { const d = tt.lay('hall').userData.hover;
     if (!d) return null; const m = d.userData.of, c = m.userData.lay.to;
-    return [m.userData.part.name, d.userData.texts, d.children.filter((o) => o.userData.ar && o !== d.userData.label)
-      .map((s) => [s.position.x - c.x, s.position.y, s.position.z - c.z].map(tt.mm))]; });
+    return [m.userData.part.name, d.userData.texts, d.children.filter((o) => o.userData.ar).map((s) => [s.position.x - c.x, s.position.y, s.position.z - c.z].map(tt.mm))]; });
   const point = (name) => p.run((name) => { const g = tt.lay('hall');
     const m = g.children.find((o) => o.userData.lay && o.userData.part.name === name); m.isLine = m.isSprite = false;   // (the stub's mesh is anything)
     ray.intersectObjects = () => [{ object: m, point: m.position }]; }, name);
@@ -491,13 +490,14 @@ check('прихожая: «Раскладка» — детали на полу �
   // outside it, 60 off its edges at its top's height: the length by its left edge, the width in front of it; no thickness
   // (the back panel stands between the column's sides: Dc − T wide)
   assert.deepStrictEqual(dims(), ['Задняя стенка правой колонны', [H, D - T].map(String), [[-(D - T) / 2 - 60, T + 2, 0], [0, T + 2, Math.round(H / 2 + 60)]]]);   // (whole mm)
-  // its name, grey and smaller, under its heap's name (160 nearer the viewer); another heap's board — under that one's
-  const named = () => p.run(() => { const g = tt.lay('hall'), s = g.userData.hover.userData.label;
-    const h = g.userData.labels.find((l) => l.userData.u === g.userData.hover.userData.of.userData.part.u);
-    return [h.userData.name, s.userData.text, s.userData.ink, s.userData.h, ['x', 'y', 'z'].map((k) => tt.mm(s.position[k] - h.position[k]))]; });
-  assert.deepStrictEqual(named(), ['Правая стойка', 'Задняя стенка правой колонны', '#626b66', 0.09, [0, 0, 160]]);
+  /* its name under its heap's: one label — the heap's, a second line (smaller, grey; its first line where it was); the other heaps'
+     — their names only; another heap's board — under that one's; off the boards — none */
+  const notes = () => p.run(() => tt.lay('hall').userData.labels.filter((s) => s.userData.note)
+    .map((s) => [s.userData.text, s.userData.note, tt.mm(s.position.z), +(1 - s.center.y).toFixed(3)]));
+  const z = p.run(() => tt.mm(tt.lay('hall').userData.labels.find((s) => s.userData.name === 'Правая стойка').position.z));
+  assert.deepStrictEqual(notes(), [['Правая стойка', 'Задняя стенка правой колонны', z, 0.33]]);   // (anchored: its first line's middle, 70 / 106 down)
   point('Задняя стойка левой фальш-панели'); move();
-  assert.deepStrictEqual(named().slice(0, 2), ['Левая стойка', 'Задняя стойка левой фальш-панели']);
+  assert.deepStrictEqual(notes().map((n) => n.slice(0, 2)), [['Левая стойка', 'Задняя стойка левой фальш-панели']]);
   point('Задняя стенка правой колонны'); move();
   // the board itself shows through (its own copies of the finish, the others' stay); off it — solid again, the same finish as before
   const look = () => p.run(() => { const g = tt.lay('hall'), ms = g.children.filter((o) => o.userData.lay);
@@ -505,7 +505,7 @@ check('прихожая: «Раскладка» — детали на полу �
     return { see: m.material.every((x) => x.transparent === true && x.opacity === 0.5 && x.depthWrite === false), own: m.material.every((x) => !other.material.includes(x)),
       solid: !m.userData.solid }; });
   assert.deepStrictEqual(look(), { see: true, own: true, solid: false });
-  p.run(() => { ray.intersectObjects = () => []; }); move(); assert.strictEqual(dims(), null, 'off the boards');
+  p.run(() => { ray.intersectObjects = () => []; }); move(); assert.strictEqual(dims(), null, 'off the boards'); assert.deepStrictEqual(notes(), [], 'no name under the heaps');
   assert.deepStrictEqual(look(), { see: false, own: false, solid: true });
   point('Полка правой колонны'); move('pointerup', 'touch'); assert.deepStrictEqual(dims()[0], 'Полка правой колонны', 'a finger: the board tapped');
   move('pointerleave', 'touch'); assert.ok(dims(), 'a finger lifted keeps it');

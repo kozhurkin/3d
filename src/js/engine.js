@@ -431,25 +431,41 @@ const insetHide=[];    // objects kept out of the mini view (dimension labels ar
 
 /* ---------- dimension labels, the plan's and the rooms': a white plate with the text over everything (or, depth, hidden behind
    what stands in front). A label is h tall in the scene (m), but on screen no taller than LABEL_PX, and smaller than it can be
-   read it fades out: near it stays readable, far it shrinks with the model instead of covering it. fitLabels, every frame.
-   ink: its text's colour (none: the dimensions' green, a guess with «?» orange) ---------- */
+   read it fades out: near it stays readable, far it shrinks with the model instead of covering it (h, LABEL_PX: its first line's — a note
+   under it, relabel, comes with it). fitLabels, every frame ---------- */
 const LABEL_PX=22,LABEL_FADE=[6,8];   // px: gone at the first, whole from the second
-function dimLabel(text,h,depth=false,ink){
-  const c=document.createElement('canvas'),g=c.getContext('2d'),f=44;
-  g.font=`500 ${f}px "JetBrains Mono", monospace`;const w=Math.ceil(g.measureText(text).width)+36;
-  c.width=w;c.height=f+26;g.font=`500 ${f}px "JetBrains Mono", monospace`;
+const labelFont=f=>`500 ${f}px "JetBrains Mono", monospace`;
+// a label's plate: its text (in ink), a note under it (smaller, in noteInk) → {c: the canvas, w, l: its first line's height}, px
+function labelPlate(text,ink,note,noteInk){
+  const c=document.createElement('canvas'),g=c.getContext('2d'),f=44,nf=32,l=f+26;
+  g.font=labelFont(f);let w=g.measureText(text).width;if(note){g.font=labelFont(nf);w=Math.max(w,g.measureText(note).width);}
+  w=Math.ceil(w)+36;c.width=w;c.height=note?l+nf+4:l;
   g.fillStyle='rgba(255,255,255,.94)';const r=12;g.beginPath();g.moveTo(r,0);g.arcTo(w,0,w,c.height,r);g.arcTo(w,c.height,0,c.height,r);g.arcTo(0,c.height,0,0,r);g.arcTo(0,0,w,0,r);g.fill();
-  g.fillStyle=ink||(text.includes('?')?'#9a4d16':'#1f4a3f');g.textBaseline='middle';g.fillText(text,18,c.height/2+2);
-  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;
-  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:depth,transparent:true}));
-  s.renderOrder=20;s.userData.ar=w/c.height;s.userData.h=h;s.userData.text=text;if(ink)s.userData.ink=ink;s.scale.set(h*s.userData.ar,h,1);return s;
+  g.textBaseline='middle';g.font=labelFont(f);g.fillStyle=ink;g.fillText(text,18,l/2+2);
+  if(note){g.font=labelFont(nf);g.fillStyle=noteInk;g.fillText(note,18,l+nf/2-6);}
+  return {c,w,l};
 }
+/* sprite s drawn as plate P: its texture (the one before let go), ar — its width per first line's height, k — its height in those;
+   anchored at its first line's middle: a note under it leaves the text where it was */
+function labelSkin(s,P){
+  const t=new THREE.CanvasTexture(P.c);t.encoding=THREE.sRGBEncoding;
+  if(s.userData.skin)s.material.map.dispose();s.material.map=t;s.material.needsUpdate=true;s.userData.skin=true;
+  s.userData.ar=P.w/P.l;s.userData.k=P.c.height/P.l;s.center.set(.5,1-P.l/2/P.c.height);
+  s.scale.set(s.userData.h*s.userData.ar,s.userData.h*s.userData.k,1);
+}
+function dimLabel(text,h,depth=false){
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:depth,transparent:true}));
+  s.renderOrder=20;s.userData.h=h;s.userData.text=text;s.userData.ink=text.includes('?')?'#9a4d16':'#1f4a3f';
+  labelSkin(s,labelPlate(text,s.userData.ink));return s;
+}
+// label s with a second line, note (smaller, in ink), or without it (none)
+function relabel(s,note,ink){s.userData.note=note||null;labelSkin(s,labelPlate(s.userData.text,s.userData.ink,note,ink));}
 const _lv=new THREE.Vector3();
 function fitLabels(list){
   const k=2*Math.tan(camera.fov*Math.PI/360)/(viewer.clientHeight||1);   // m per px at 1 m
   list.forEach(s=>{const H=s.userData.h;if(typeof H!=='number')return;   // a label (the lines beside it are left alone)
     const px=H/Math.max(1e-9,s.getWorldPosition(_lv).distanceTo(camera.position)*k),h=H*Math.min(1,LABEL_PX/px);   // its own height on screen, px
-    s.scale.set(h*s.userData.ar,h,1);s.material.opacity=Math.min(1,Math.max(0,(px-LABEL_FADE[0])/(LABEL_FADE[1]-LABEL_FADE[0])));});
+    s.scale.set(h*s.userData.ar,h*(s.userData.k||1),1);s.material.opacity=Math.min(1,Math.max(0,(px-LABEL_FADE[0])/(LABEL_FADE[1]-LABEL_FADE[0])));});
 }
 const _d=new THREE.Vector3();
 let lastT=performance.now();

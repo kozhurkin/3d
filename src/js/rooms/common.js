@@ -328,8 +328,8 @@ function roomKit(id,cfg){
    room's cabinets are put together, from their fronts: they stand up there), each row's middle at cfg.layout.mid() ----------
    mm: between the boards, between the heaps, between the rows (the heaps' names between them), from the wall, between a row's strip
    where its carcasses are put together and its heaps; s: the flight, seconds; late: the last board starts this far into it; see: how
-   opaque a see-through board is; dim: the hovered board's dimension lines off its edges; under: its name under its heap's (ink: grey) */
-const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,under:160,ink:'#626b66'};
+   opaque a see-through board is; dim: the hovered board's dimension lines off its edges; ink: its name on its heap's label (a second line) */
+const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,ink:'#626b66'};
 /* where each board lies: its biggest face down; a standing one as if the cabinet were tipped back — its bottom toward the viewer, its top
    away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
@@ -463,11 +463,10 @@ function roomLayout(id,cfg){
     const h=e&&lay>=1&&!ownMouse()?hitAt(e):null,m=h&&h.object.userData.lay&&!away(h.object)?h.object:null,was=g.userData.hover;
     if(was&&was.userData.of===m)return;
     if(was){disposeGroup(was);g.userData.hover=null;}
-    if(m){   // its sizes over it; its name, grey, under its heap's (the hover group's label)
-      const d=boardDims(m),q=m.userData.part,hl=g.userData.labels.find(s=>s.userData.u===q.u);
-      if(hl){const s=dimLabel(q.name,.09,false,LAY.ink);s.position.copy(hl.position);s.position.z+=LAY.under*MM;d.add(s);d.userData.label=s;}
-      g.add(g.userData.hover=d);
-    }
+    // its name, grey, under its heap's name (the heap's label, a line more); the others' — their name only
+    const hl=m&&g.userData.labels.find(s=>s.userData.u===m.userData.part.u);
+    g.userData.labels.forEach(s=>{const n=s===hl?m.userData.part.name:null;if((s.userData.note||null)!==n)relabel(s,n,LAY.ink);});
+    if(m)g.add(g.userData.hover=boardDims(m));
     syncSee();
   }
   // every frame, after the kit's: the boards on their way; while any is off its place, the cabinet, the walls and the rest are away

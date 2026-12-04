@@ -444,8 +444,12 @@ function roomLayout(id,cfg){
     const f=fur(),m=f.model;if(!m)return;
     let g=group();
     syncSee();   // (a rebuilt cabinet, the boards just laid out too; nothing see-through away from its view)
-    if(view!==id){   // away from the room: put together at once
-      if(on){on=false;cam0=null;pressed(false);}
+    if(view!==id){   // away from the room: put together at once; back in it, the camera as it was before the layout (showView kept the layout's)
+      if(on){
+        on=false;pressed(false);
+        if(cam0&&camMem[id])camMem[id]={theta:cam0.theta,phi:cam0.phi,r:cam0.r,t:cam0.t.clone().sub(anchorOf(id))};
+        cam0=null;
+      }
       lay=0;if(g){hover(null);unlay(g);putBack(m,f);if(wallGroup)wallGroup.visible=true;}
       return;
     }

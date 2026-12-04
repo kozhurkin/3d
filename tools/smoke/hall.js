@@ -90,7 +90,7 @@ check('прихожая: шкаф-портал собирается, «Сост�
   // the mezzanine in one box: one pair of sides, the bottom, the top and the rails across, a partition between the sections;
   // the fronts and the two shelves stay
   const mz = () => p.run('VIEWS.hall.furniture().current.parts.filter(x=>/антресол/i.test(x.name)&&x.mat==="carcass").map(x=>[x.name,x.x0,x.x1])');
-  const one = hq('#h-tMezzOne'); assert.strictEqual(one.checked, true, 'one box to start with'); one.checked = false; one.dispatch('change');
+  const one = hq('#h-tMezzOne'); assert.strictEqual(one.checked, true, 'one box to start with'); twoBoxes(p);
   assert.match(PAGES.app, /створка, навешенная на неё, — на полунакладных петлях/, 'the hinges in the assumptions');
   const two = mz(), rx = h().P.W - h().P.Rw, t = 16, W = h().P.W;
   assert.strictEqual(two.filter((x) => x[0].startsWith('Бок')).length, 4);
@@ -512,6 +512,9 @@ check('прихожая: «Раскладка» — детали на полу �
   assert.strictEqual(hp.hasAttribute('data-laid'), false);
   assert.strictEqual(p.run(() => !!tt.fur('hall').model.children.find((o) => o.userData.layout === true)), false);
   assert.strictEqual(p.run(() => wallGroup.visible), true);
+  // back in the hall: the camera as it was before the layout, not over it
+  p.run(() => showView('hall')); p.fly();
+  assert.deepStrictEqual(vec(p, 'goalT'), cam0);
 });
 
 check('прихожая: «Рентген» — все детали полупрозрачные на месте и в раскладке, опоры нет; запоминается, вне прихожей выключен', () => {

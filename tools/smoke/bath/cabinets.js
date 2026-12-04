@@ -490,11 +490,13 @@ check('санузел: петли — монтажные планки на бо�
   p.run(() => { const d = tt.fur('bath').current.parts.find((q) => q.name === 'Фасад пенала'); d.holes = d.holes.filter((h) => h.at[1] !== 645); });
   assert.deepStrictEqual(lost(), ['чашек у монтажной планки: 0']);
   /* a confirmat's head on a hinge's place: flush, under the plate all the same — one through the left side of the tall cabinet's lower box
-     (450…466) from its outer face, its head on the inner one (466) at the middle hinge (645, 247); its end's hole aside */
+     (450…466) from its outer face, its head on the inner one (466) at the middle hinge (645, 247); its end's hole aside (and no fitting of it in
+     the cabinet's list: made by hand) */
   bq('#b-resetDef').click();
   assert.deepStrictEqual(p.run(() => { tt.fur('bath').current.parts.find((q) => q.name === 'Бок нижнего корпуса пенала').holes
     .push({ k: 'confirmat', at: [450, 645, 247], ax: 'x', s: 1, d: 8, depth: 16, through: true });
-    return tt.joints('bath').map((s) => s.split(' — ')[0]); }), ['ответное без отверстия в торце', 'шляпка на месте петли']);
+    return tt.joints('bath').map((s) => s.split(' — ')[0]);
+  }), ['не в списке крепежа', 'ответное без отверстия в торце', 'шляпка на месте петли']);
   /* a hole by a cam, a cup by a cup (round: by its circle): a confirmat's (Ø5 × 40, down to 50) 12 off the plinth's cam (834, 56: Ø15 —
      2 mm left between them), 5.5 off the cam's own screw (838 vs 843.5: that pair is fine); a dowel there (22 deep: down to 68) would
      stay 4.5 off the cam. The door's middle cup moved 37 off its lower one (Ø35: 2 mm left) */

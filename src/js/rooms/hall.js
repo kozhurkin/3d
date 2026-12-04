@@ -37,10 +37,10 @@ let current=null;
 
 /* ---------- parts (mm) ---------- */
 function computeParts(p){
-  const [parts,add,unit]=partList(), W=p.W, Dc=p.D-TF, Hb=p.H-p.Ht, FL=FEET;   // FL: floor-standing parts sit on the feet
+  const [parts,add,unit,fits]=partList(), W=p.W, Dc=p.D-TF, Hb=p.H-p.Ht, FL=FEET;   // FL: floor-standing parts sit on the feet
   const xa=p.Gw, xb=W-p.Gw;   // the cabinet's outer faces, Gw in from the walls (x is from the left wall)
   // a fitting of a board's end: its holes in the board (returned), its mates in the board «into» (furniture.js: fitter, spreadMm)
-  const fit=fitter(T,()=>TF),spread=spreadMm;
+  const fit=fitter(T,()=>TF,fits),spread=spreadMm;
   // each board belongs to what is made and put up as one piece (unit: its u): the columns, the mezzanine boxes («Раскладка»)
   unit('left');
   // left column is a false panel: inner side + fixed front, no outer side, no back. Its side lines the opening's left reveal too:
@@ -182,8 +182,8 @@ function computeParts(p){
   /* a door on two hinges: their cups in its inner face by its hinge-side edge, their plates on the board sd it hangs on, PLATE_IN behind
      it, off the shelf (furniture.js: hingeHang, hingeCups) */
   const door=(nm,x0,x1,hinge,sd)=>{const [x,s]=hinge==='L'?[x0,1]:[x1,-1],y0=Hb+G,z=Dc+DOOR_OUT;
-    const ys=hingeHang(parts,sd,s>0?[sd.x1,'x0']:[sd.x0,'x1'],['x',-s],['z',z],['z',-1],y0,p.H);
-    add(nm,'front',x0,x1,y0,p.H,z,z+TF,{hinge,holes:hingeCups([x,z+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2,ys})});};
+    const ys=hingeHang(parts,fits,sd,s>0?[sd.x1,'x0']:[sd.x0,'x1'],['x',-s],['z',z],['z',-1],y0,p.H);
+    add(nm,'front',x0,x1,y0,p.H,z,z+TF,{hinge,holes:hingeCups([x,z+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2,ys,fits})});};
   unit('mezz');
   const fp=add('Фальш-панель антресоли (глухая)','front',xa,p.Lw,Hb+G,p.H,Dc+DOOR_OUT,Dc+DOOR_OUT+TF);   // flush with the doors
   door('Фасад антресоли',p.Lw+G,mid-G/2,'L',hangs[0]);
@@ -205,8 +205,8 @@ function computeParts(p){
      board standing on it; where its insert would come nearer than FOOT_WALL to a hole there, it goes in along the board FOOT_STEP at a
      time ([x, z, the way in, the puck's turn]) */
   const Q=Math.PI/2,FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,Q],[xb-FOOT_IN,z,-1,0,Q]];
-  const feet=placeFeet(parts,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
-  return {parts,Dc,Hb,FL,feet};
+  const feet=placeFeet(parts,fits,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
+  return {parts,fits:fitOwners(parts,fits),Dc,Hb,FL,feet};
 }
 
 const O=()=>ROOMS.find(r=>r.id==='hall').origin;   // the hall's (0,0) on the plan, mm
@@ -304,7 +304,7 @@ function panelText(){
   // one line each: the hall as the plan has it (its width and ceiling, the entrance opening, the wall left and right of it);
   // the cabinet's overall size, its finish, the sheet area by material (as in the cut list)
   hq('#h-room').textContent=`${A.hallW} × ${A.H} мм · проём ${A.eD1-A.eD0} × ${A.eDH} мм · слева ${A.eD0} мм · справа ${A.hallW-A.eD1} мм`;
-  const nFit=Object.values(fittingCount(current.parts)).reduce((a,b)=>a+b,0);
+  const nFit=Object.values(fittingCount(current.fits)).reduce((a,b)=>a+b,0);
   hq('#h-cabSize').textContent=`${P.W-2*P.Gw} × ${P.H} × ${P.D} мм`;
   hq('#h-cab').textContent=`${k.finDesc()} · ${plural(current.parts.length,'деталь','детали','деталей')} · ${nFit} ед. фурнитуры · `
     +((ar=>ar.length>1?ar:ar.map(([m,v])=>[m.replace(/ · .*/,''),v]))(Object.entries(k.areas())))   // one sheet: its decor is said already

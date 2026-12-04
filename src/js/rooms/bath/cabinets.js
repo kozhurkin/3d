@@ -22,11 +22,11 @@ const SEC_MIN=150;
 const NICHE_MAX=400;
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
-  const [parts,put,unit]=partList(),W=p.W,H=p.H,RB=60,FL=FEET;   // FL: the floor-standing carcasses sit on the feet; RB: the ribs' height
+  const [parts,put,unit,fits]=partList(),W=p.W,H=p.H,RB=60,FL=FEET;   // FL: the floor-standing carcasses sit on the feet; RB: the ribs' height
   // each board belongs to what is made and put up as one piece (unit: its u, «Раскладка»), the one set last; each has its holes
   const add=(...a)=>{const o=put(...a);o.holes=o.holes||[];return o;};
   // a fitting of a board's end (its holes in it come back, its mates go into «into»); where along an end the fittings stand (whole mm)
-  const fit=fitter(T,()=>TF),mid=(a,b)=>Math.round((a+b)/2);
+  const fit=fitter(T,()=>TF,fits),mid=(a,b)=>Math.round((a+b)/2);
   const edges=(a,b)=>b-a>=EDGE_TWO?[a+EDGE_IN,b-EDGE_IN]:[mid(a,b)];
   const along=(a,b)=>b-a<BACK_TWO?[mid(a,b)]:spreadMm(a+LONG_IN,b-LONG_IN,Math.max(2,Math.floor((b-a-2*LONG_IN)/LONG_STEP)+1));   // along a long edge
   const backs=(a,b,w)=>b-a>w?along(a,b):edges(a,b);   // along a back's end from a to b (w: the back's width)
@@ -36,8 +36,8 @@ function computeParts(p){
     return fit('confirmat',[c.x,c.y,c.z],{n:[n,s],m:[m,1],f:['y',1]},into);})));
   const zf=Math.max(p.Dt,p.Rz+TF), zc=zf-TF;   // front plane of the back run (tall cabinet + riser cladding)
   // the hinges of a door in the run's front (its inner face at zc): by its edge at x, s the way into it, at the heights ys (furniture.js: hingeCups)
-  const cups=([x,s],y0,y1,ys)=>hingeCups([x,zc+TF/2],y0,y1,{n:['x',s],f:['z',-1],h:TF/2,ys});
-  const hang=(...a)=>hingeHang(parts,...a);   // a door's hinges on a side: their heights, the plates (furniture.js)
+  const cups=([x,s],y0,y1,ys)=>hingeCups([x,zc+TF/2],y0,y1,{n:['x',s],f:['z',-1],h:TF/2,ys,fits});
+  const hang=(...a)=>hingeHang(parts,fits,...a);   // a door's hinges on a side: their heights, the plates (furniture.js)
   // (the cabinets Gw off the side walls: the tall cabinet off the right one, the niche and the upper cabinet off the wall at the niche end;
   // the cladding starts behind the installation box, off the left wall; against the back wall and the left wall behind the upper cabinet they are fixed)
   const xb=W-p.Gw, xa=xb-Math.min(p.Wc,xb-p.Rx);     // carcass at the right; cladding over the riser box and the filler on the left
@@ -182,7 +182,7 @@ function computeParts(p){
     const zm=Math.round((z0+z1)/2),[fy0,fy1,za,zb]=L2?[yb+T+G,H-T-G,z0+T+G,z1-T-G]:[yb,H-G/2,z0+G/2,z1-G/2];
     /* its doors face the room across the left wall: each turns on its edge at the side (pivot), on two hinges as the others — their cups
        in its inner face (toward the wall) by that edge */
-    const uc=(z,s,ys)=>hingeCups([dc+TF/2,z],fy0,fy1,{n:['z',s],f:['x',-1],h:TF/2,ys});
+    const uc=(z,s,ys)=>hingeCups([dc+TF/2,z],fy0,fy1,{n:['z',s],f:['x',-1],h:TF/2,ys,fits});
     // (the plates on the sides' inner faces, PLATE_IN behind the doors' inner face at dc: overlay or inset)
     const u0=hang(s0,[s0.z1,'z0'],['z',-1],['x',dc],['x',-1],fy0,fy1),u1=hang(s1,[s1.z0,'z1'],['z',1],['x',dc],['x',-1],fy0,fy1);
     add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,za,zm-G/2,{pivot:{x:p.Du,z:za,s:1},holes:uc(za,1,u0)});
@@ -204,8 +204,8 @@ function computeParts(p){
      and the riser box), flat to flat with the neighbouring carcass's. Each goes in along its side off the holes there and the pucks before
      it (furniture.js: placeFeet); the fronts' plinth and the riser cladding have none */
   const FOOT_IN=24,FOOT_FRONT=32,ft=(x0,x1,zd,fi=FOOT_IN)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,FOOT_IN,0,1,0],[x,zd-fi,0,-1,0]]);
-  const feet=placeFeet(parts,FL,[...ft(xa,xb,zc,FOOT_FRONT),...(os?ft(xs,xa,zf):[])]);
-  return {parts,zf,yb,Hb:p.Hi,FL,feet};
+  const feet=placeFeet(parts,fits,FL,[...ft(xa,xb,zc,FOOT_FRONT),...(os?ft(xs,xa,zf):[])]);
+  return {parts,fits:fitOwners(parts,fits),zf,yb,Hb:p.Hi,FL,feet};
 }
 
 const O=()=>ROOMS.find(r=>r.id==='bath').origin;   // the bathroom's (0,0) on the plan, mm

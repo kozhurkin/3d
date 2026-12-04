@@ -301,7 +301,7 @@ function roomKit(id,cfg){
     home:()=>setCam('persp'),
     sync,
     onDoors:syncDoorMode
-  },viewDef,cfg.b3d?{b3d:()=>({parts:cur.parts,units:cfg.layout.units(),FIN,band:mats.band})}:{}));
+  },viewDef,cfg.b3d?{b3d:()=>({parts:cur.parts,fits:cur.fits,units:cfg.layout.units(),FIN,band:mats.band})}:{}));
   // what was chosen last stays through a reload, kept with the view's settings over the remembered defaults:
   // the finish (cfg.keepFin), the room's own choices (cfg.keepP: keys of P, as the layout of the bathroom)
   function keep(){

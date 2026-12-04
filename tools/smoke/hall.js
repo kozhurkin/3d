@@ -22,7 +22,7 @@ check('прихожая: несущая стена с входной дверь�
   assert.strictEqual(hq('#h-cab').textContent, 'Базовый коричневый декор · 38 деталей · 158 ед. фурнитуры · ЛДСП 16: 7.04 м²');
   assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Базовый коричневый декор: 7.04 м²'), 'the same area as under the cut list');
   // the fittings, each unit once (a dowel+cam pair: a dowel and a cam fitting; a connector bolt: through two boards)
-  assert.deepStrictEqual(p.run(() => fittingCount(tt.fur('hall').current.parts)),
+  assert.deepStrictEqual(p.run(() => fittingCount(tt.fur('hall').current.fits)),
     { 'Шкант': 73, 'Эксцентриковая стяжка': 30, 'Конфирмат': 39, 'Опора регулируемая': 6, 'Петля (чашка)': 6, 'Стяжка межсекционная': 4 });
   assert.deepStrictEqual(p.run(() => [1, 2, 5, 11, 12, 21, 22, 25, 111, 112].map((n) => plural(n, 'деталь', 'детали', 'деталей'))),
     ['1 деталь', '2 детали', '5 деталей', '11 деталей', '12 деталей', '21 деталь', '22 детали', '25 деталей', '111 деталей', '112 деталей']);
@@ -915,11 +915,11 @@ check('прихожая: петли антресоли — монтажные п
   assert.deepStrictEqual(p.run(() => ['dowel', 'confirmat', 'cam', 'dowelCam'].map((id) => {
     try { return fittingMates(id, [0, 0, 0], { n: ['x', 1], m: ['y', 1], thick: 16, gap: 2 }).length; } catch (e) { return e.message; } })),
   [1, ...['Конфирмат', 'Эксцентриковая стяжка', 'Шкант + эксцентриковая стяжка'].map((n) => n + ': через зазор 2 мм нельзя — только шкант (FITTINGS: gap)')]);
-  // the middle dowel made a cam fitting's screw (its mate too, across the gap as it was)
+  // the middle dowel made a cam fitting's screw (its mate too, across the gap as it was; in the cabinet's list of fittings a dowel still)
   assert.deepStrictEqual(p.run(() => { const ps = tt.fur('hall').current.parts, at = (h) => h.at[1] === 2295;
     Object.assign(ps.find((q) => q.name === 'Планка фальш-панели антресоли').holes.find((h) => h.k === 'dowel' && at(h)), { k: 'screw', depth: 30 });
     Object.assign(ps.find((q) => q.name === 'Фальш-панель антресоли (глухая)').holes.find(at), { k: 'screw', d: 5 });
-    return tt.joints('hall').map((s) => s.split(' — ')[0]); }), ['через зазор 2 мм']);
+    return tt.joints('hall').map((s) => s.split(' — ')[0]); }), ['отверстия не по FITTINGS', 'ответные не по FITTINGS', 'через зазор 2 мм']);
   // one box: the middle door on the partition (922…938, half overlay), the right one on the box's right side
   const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
   assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — единый корпус', '3×5 x86-'], ['Бок антресоли — единый корпус', '3×5 x1180+'],

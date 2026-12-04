@@ -211,6 +211,8 @@ function matches(e, sel) {
    has one mate in the board it meets; a bolt through two boards has its pair and its head is clear of other boards; a cam reaches its screw;
    one insert under each foot; no two holes of a board nearer than 3 mm; a hinge's place on a side (its plate's screws carry it: pad)
    takes no board against that face and no bolt's head (3 mm off); each cup in a door has its plate on the side, each plate its cup.
+   Each hole is one fitting's of the cabinet's list (current.fits: partList): its own in the board it is given for (part), its mates in the
+   other (into); its holes as FITTINGS has them.
    Page code: it goes to the page as its text */
 function joints(v) {
   const AX = 'xyz', ends = [], faces = [], solo = [], thru = [], plates = [], bad = [], eq = (a, b) => Math.abs(a - b) < 1e-6;
@@ -226,6 +228,23 @@ function joints(v) {
   const isThru = (o) => o.through && thru.find((h) => h.k === o.k && h.d === o.d);   // boards face to face: a bolt through both
   const hs = tt.fur(v).current.parts.flatMap((q) => (q.holes || []).map((o) => ({ q, o, i: AX.indexOf(o.ax) })));
   const lo = (q, i) => q[AX[i] + '0'], hi = (q, i) => q[AX[i] + '1'], name = ({ q, o }) => `${q.name}: ${o.k} Ø${o.d} в [${o.at}]`;
+  // the list of fittings: every hole of the boards in one entry, of its board; an entry's holes and mates as FITTINGS' (a set: each of its own)
+  const { fits } = tt.fur(v).current, owner = new Map(), fname = (f) => `${FITTINGS[f.id].name} в [${f.at}]`;
+  fits.forEach((f) => {
+    const F = FITTINGS[f.id];
+    if (!F || F.of) { bad.push('в списке крепежа не крепёж: ' + f.id); return; }
+    // (a plate: FITTINGS' screw twice — hingePlates)
+    if (!f.holes.length || f.holes.length % F.holes.length || f.holes.some((o, j) => o.k !== F.holes[j % F.holes.length].k)) bad.push('отверстия не по FITTINGS — ' + fname(f));
+    if (f.mates.length && (f.mates.length !== (F.mate || []).length || f.mates.some((o, j) => o.k !== F.mate[j].k))) bad.push('ответные не по FITTINGS — ' + fname(f));
+    if (f.mates.length !== (f.into ? (F.mate || []).length : 0)) bad.push('ответных не столько, сколько у FITTINGS — ' + fname(f));
+    [[f.holes, f.part], [f.mates, f.into]].forEach(([os, q]) => os.forEach((o) => {
+      if (owner.has(o)) bad.push('отверстие в двух крепежах — ' + fname(f)); owner.set(o, [f, q]);
+    }));
+  });
+  hs.forEach((x) => {
+    const w = owner.get(x.o);
+    if (!w) bad.push('не в списке крепежа — ' + name(x)); else if (w[1] !== x.q) bad.push(`в списке — у другой доски (${w[1] && w[1].name}) — ` + name(x));
+  });
   hs.forEach((x) => {
     const { q, o, i } = x;
     if (!isEnd(o) && !isMate(o) && !isFace(o) && !isSolo(o) && !isThru(o) && !isPlate(o)) bad.push('не из FITTINGS — ' + name(x));

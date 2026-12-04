@@ -135,9 +135,9 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
   const bytes = new Uint8Array(await later(p, (id) => b3dRoom(id), id));
   const { parts, count, plates, names } = p.run((id) => {
-    const ps = VIEWS[id].b3d().parts, hs = ps.flatMap((q) => q.holes || []);
-    // (mate — свойство не перечисляемое, в JSON его нет: переносится сюда)
-    return { parts: ps.map((q) => ({ ...q, mates: (q.holes || []).map((h) => !!h.mate) })), count: fittingCount(ps), plates: hs.filter((h) => h.k === 'plate').length / 2,
+    const { parts: ps, fits } = VIEWS[id].b3d(), hs = ps.flatMap((q) => q.holes || []), mate = new Set(fits.flatMap((f) => f.mates));
+    // (ответное ли отверстие — по списку крепежа шкафа: в JSON отверстия этого нет)
+    return { parts: ps.map((q) => ({ ...q, mates: (q.holes || []).map((h) => mate.has(h)) })), count: fittingCount(fits), plates: hs.filter((h) => h.k === 'plate').length / 2,
       names: Object.fromEntries(Object.entries(FITTINGS).map(([k, F]) => [k, F.name])) };
   }, id);
   const { parseBazis, describe } = await viewer('parser.js');

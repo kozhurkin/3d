@@ -26,9 +26,9 @@
      groups    — finish groups (default carcass, front), shown(g), matName(m) (null: the plain board), takeFin(sFIN, ok),
      finNowTail(), afterSyncFinish(),
      view      {frame(show), fade, sun, defaults},
-     layout    {units()→[[u, the heap's name]], mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below),
+     layout    {mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below): the heaps — computeParts' units (partList: unit),
      b3d       — the button «Скачать» (#px-dl) at the panel's top (the panel's html places it), its menu (#px-dlMenu): «3D-модель (.b3d)» (#px-b3d) — the
-               cabinets as an article, a block a carcass of layout.units() (js/b3d.js), «Деталировка (.csv)» (#px-csvFile) — the cut list
+               cabinets as an article, a block a carcass of its units (js/b3d.js), «Деталировка (.csv)» (#px-csvFile) — the cut list
                as a file; what came of it — #px-dlMsg */
 
 /* a cabinet's gaps (P.Gc, P.Gw: panel sliders; to start with as the room's P has them), 0…GAP_MAX mm (a room's own max: max[k]):
@@ -301,7 +301,7 @@ function roomKit(id,cfg){
     home:()=>setCam('persp'),
     sync,
     onDoors:syncDoorMode
-  },viewDef,cfg.b3d?{b3d:()=>({parts:cur.parts,fits:cur.fits,units:cfg.layout.units(),FIN,band:mats.band})}:{}));
+  },viewDef,cfg.b3d?{b3d:()=>({parts:cur.parts,fits:cur.fits,units:cur.units,FIN,band:mats.band})}:{}));
   // what was chosen last stays through a reload, kept with the view's settings over the remembered defaults:
   // the finish (cfg.keepFin), the room's own choices (cfg.keepP: keys of P, as the layout of the bathroom)
   function keep(){
@@ -321,7 +321,7 @@ function roomKit(id,cfg){
 }
 
 /* ---------- «Раскладка»: a room's cabinet boards on the floor, as if laid out to be put together — each piece made and put up on its
-   own (the boards' u) a heap of its own, a little apart, in the order of cfg.layout.units(), in cfg.layout.rows rows (one if none).
+   own (the boards' u) a heap of its own, a little apart, in the order of its units (computeParts: partList's unit), in cfg.layout.rows rows (one if none).
    Everything else goes away; the boards fly down from where they stand and back. In room axes, LAY.z0 from the wall at z 0, each row's
    middle at cfg.layout.mid() ----------
    mm: between the boards, between the heaps, between the rows (the heaps' names between them), from the wall; s: the flight, seconds;
@@ -385,7 +385,7 @@ const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(
    data-laid, and what it has no use for (.lay-off: the fronts, the walls, the cameras, the walls' colour) hides */
 function roomLayout(id,cfg){
   const {panel,mats}=cfg,pq=s=>panel.querySelector('#'+cfg.px+'-'+s),fur=()=>VIEWS[id].furniture();
-  const plan=()=>layoutPlan(fur().current.parts,cfg.layout.units(),cfg.layout.mid(),cfg.layout.rows);
+  const plan=()=>layoutPlan(fur().current.parts,fur().current.units,cfg.layout.mid(),cfg.layout.rows);
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
   function build(model){

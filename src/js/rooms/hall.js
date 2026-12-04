@@ -37,12 +37,12 @@ let current=null;
 
 /* ---------- parts (mm) ---------- */
 function computeParts(p){
-  const [parts,add,unit,fits]=partList(), W=p.W, Dc=p.D-TF, Hb=p.H-p.Ht, FL=FEET;   // FL: floor-standing parts sit on the feet
+  const [parts,add,unit,fits,units]=partList(), W=p.W, Dc=p.D-TF, Hb=p.H-p.Ht, FL=FEET;   // FL: floor-standing parts sit on the feet
   const xa=p.Gw, xb=W-p.Gw;   // the cabinet's outer faces, Gw in from the walls (x is from the left wall)
   // a fitting of a board's end: its holes in the board (returned), its mates in the board «into» (furniture.js: fitter, spreadMm)
   const fit=fitter(T,()=>TF,fits),spread=spreadMm;
   // each board belongs to what is made and put up as one piece (unit: its u): the columns, the mezzanine boxes («Раскладка»)
-  unit('left');
+  unit('left','Левая стойка');
   // left column is a false panel: inner side + fixed front, no outer side, no back. Its side lines the opening's left reveal too:
   // it goes on past the bearing wall's face, Rv into the opening, up to the door frame
   // (banded all round: its front edge too, behind the front panel — bandSet)
@@ -68,7 +68,7 @@ function computeParts(p){
   /* right column: open toward the opening, its back to the right wall. Its two sides — by the bearing wall and the front one (in
      the fronts' finish, blind) — lap over the ends of the back panel alike, the back panel stands between them; so do the bottom,
      the shelves, the top and the plinth (ends: where those boards meet the sides, and the way into the board from there) */
-  unit('right');const rx=W-p.Rw,ends=[[T,1],[Dc,-1]];
+  unit('right','Правая стойка');const rx=W-p.Rw,ends=[[T,1],[Dc,-1]];
   // (the column's top edges banded, under the mezzanine's bottom too — bandAdd; the reveal's cladding's: below)
   const backP=add('Задняя стенка правой колонны','carcass',xb-T,xb,FL,Hb,T,Dc,{bandAdd:['y1'],holes:[]});
   const sideB=add('Боковина правой колонны у несущей стены','carcass',rx,xb,FL,Hb,0,T,{bandAdd:['y1'],holes:[]});
@@ -138,7 +138,7 @@ function computeParts(p){
      (Lw): its left side under the left door's edge, as the others'; the false panel left of it on its strip (below) */
   let hangs,mb;   // mb: the mezzanine's bottom the top reveal's cladding goes into (the one box's, or the bigger box's)
   if(p.mezzOne){
-    unit('mezz');
+    unit('mezz','Антресоль');
     /* the one box from the false panel to the cabinet's right face (its rails' dowels where the two boxes' are); its bottom under it, from
        under the false panel's strip (on the left column's side) to the right face: the sides, the partition and the strip stand on it */
     const {ends:[l,r],bottom,top,rails}=topBox('единый корпус',p.Lw,xb,[...railXs(p.Lw,rx),...railXs(rx,xb)],[p.Lw-T,xb]);
@@ -157,8 +157,8 @@ function computeParts(p){
       ...rails.flatMap(q=>fit('confirmat',[rx,(q.y0+q.y1)/2,T],{n:['z',1],m:['y',1],f},q))]});
     shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],[...r,MZ_PART]],'dowel');hangs=[l[2],part,r[2]];mb=bottom;
   }else{
-    unit('mezz');const cb=topBox('центральный корпус',p.Lw,rx),c=cb.ends;shelf('центральный корпус',c);mb=cb.bottom;
-    unit('mezzR');const r=topBox('правый корпус',rx,xb).ends;shelf('правый корпус',r);hangs=[c[0][2],c[1][2],r[1][2]];
+    unit('mezz','Антресоль большая');const cb=topBox('центральный корпус',p.Lw,rx),c=cb.ends;shelf('центральный корпус',c);mb=cb.bottom;
+    unit('mezzR','Антресоль малая');const r=topBox('правый корпус',rx,xb).ends;shelf('правый корпус',r);hangs=[c[0][2],c[1][2],r[1][2]];
     /* the two boxes drawn together through their sides at rx: two connector bolts over the shelf, in the middle of its compartment (whole
        mm), MZ_IN from the sides' back and front — their heads inside the boxes, clear of the top rail and of the hinges' places at the front */
     const yc=Math.round((ym+p.H)/2);   // between the shelf's top (ym+T) and the top's underside (p.H-T)
@@ -206,7 +206,7 @@ function computeParts(p){
      time ([x, z, the way in, the puck's turn]) */
   const Q=Math.PI/2,FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,Q],[xb-FOOT_IN,z,-1,0,Q]];
   const feet=placeFeet(parts,fits,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
-  return {parts,fits:fitOwners(parts,fits),Dc,Hb,FL,feet};
+  return {parts,fits:fitOwners(parts,fits),units,Dc,Hb,FL,feet};
 }
 
 const O=()=>ROOMS.find(r=>r.id==='hall').origin;   // the hall's (0,0) on the plan, mm
@@ -335,7 +335,7 @@ const k=roomKit('hall',{
     else if(on&&wallGroup)wallGroup.visible=true;},
   syncFlags:()=>{hq('#h-tMezzOne').checked=!!P.mezzOne;},
   // «Раскладка»: the columns, the mezzanine boxes (each with the reveal's cladding it carries), in the hall's middle
-  layout:{units:()=>[['left','Левая стойка'],['right','Правая стойка'],['mezz',P.mezzOne?'Антресоль':'Антресоль большая'],['mezzR','Антресоль малая']],mid:()=>P.W/2},
+  layout:{mid:()=>P.W/2},   // (its carcasses: computeParts, unit)
   view:{
     // the bearing wall from the outer face of the left wall to the outer face of the right one, the side walls up to Sd from it
     frame:Sd=>{const [ox,oz]=O();return [ox-A.wt,ox+A.hallW+A.bear,oz-A.bear,oz+Sd];},

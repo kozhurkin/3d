@@ -816,3 +816,19 @@ check('санузел и прихожая: отверстия видны и по
   const b = hm('bath'), h = hm('hall'); return [b.length, h.length, b[0] === h[0], b[0].clippingPlanes === h[0].clippingPlanes]; });
   assert.deepStrictEqual(r, [1, 1, false, false]);
 });
+
+check('partList: корпус (unit) — с именем в первый раз, без него — ошибка; список корпусов по порядку; у доски шкафа — корпус из списка',
+  () => {
+  const p = runPage(PAGES.app);
+  assert.deepStrictEqual(p.run(() => {
+    const [parts, add, unit, , units] = partList(), err = (f) => { try { f(); return null; } catch (e) { return e.message; } };
+    unit('a', 'Первый'); add('x', 'carcass', 0, 1, 0, 1, 0, 1); unit('b', 'Второй'); add('y', 'carcass', 0, 1, 0, 1, 0, 1);
+    unit('a'); unit('a', 'Первый'); add('z', 'carcass', 0, 1, 0, 1, 0, 1);
+    return { units, u: parts.map((q) => q.u), none: err(() => unit('c')), twice: err(() => unit('b', 'Другой')) };
+  }), { units: [['a', 'Первый'], ['b', 'Второй']], u: ['a', 'b', 'a'], none: 'Корпус «c» без имени: в первый раз — unit(u, имя)',
+    twice: 'Корпус «b» уже назван «Второй», не «Другой»' });
+  ['bath', 'hall'].forEach((v) => {
+    const r = p.run((v) => { const c = tt.fur(v).current; return { units: c.units.map(([u]) => u), us: [...new Set(c.parts.map((q) => q.u))] }; }, v);
+    assert.deepStrictEqual(r.us.filter((u) => !r.units.includes(u)), [], v + ': доска без корпуса из списка');
+  });
+});

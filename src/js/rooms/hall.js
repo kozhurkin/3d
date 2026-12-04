@@ -10,8 +10,7 @@ const T=16, HDF=4, G=2; let TF=16;
 // the whole cabinet Gw from the side walls and Gc from the ceiling (common.js: clampGaps): the mezzanine goes in past the bathroom
 // door's casing and slides over the columns; to the ceiling up to GC_MAX (not GAP_MAX)
 const GC_MAX=20;
-/* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN; the one-box
-   mezzanine's bottom's front confirmat into the left column's side too), the
+/* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN), the
    confirmats of the bottom and the top into its back panel (CONF_IN), the plinth's dowels from its top and bottom (PLINTH_IN, a quarter
    of its height at most), the back panel's into the sides from its top and bottom (SIDE_IN; a third between), the right reveal's cladding's cam fittings into the
    side by the bearing wall from its bottom and top, the top one's into the mezzanine's bottom from its ends (REV_IN); the left column's: the ribs' dowels into its side, the back post's fittings
@@ -20,11 +19,15 @@ const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
 /* the mezzanine: its back rails how high (RB), their dowels into the bottom or the top RAIL_DOW from their ends when the rail is
    RAIL_LONG or longer (one in the middle when shorter) — the lower rail's into the bottom with cam fittings: the screw there, the cam
    in its back face (to the wall), the dowel 32 toward its middle; the confirmats of its bottom and top into the sides MZ_IN from their front and
-   back, of its shelves SHELF_IN; one box: the right section's shelf on dowels MZ_PART from its front and back at both ends — the left
-   one's confirmats go in through the partition from the right (the right shelf's own would have to go in from behind the left one), these
-   keep off them; it goes in before the right side, which closes over its dowels. The partition's fittings into the bottom and the top
+   back, of its shelves SHELF_IN; one box: the right section's shelf MZ_PART from its front and back at both ends — into the partition
+   on dowels (the left one's confirmats go in through it from the right, the right shelf's own would have to go in from behind the left
+   one; these keep off them), into the right side on confirmats: the side is let down onto its cam fittings into the bottom, it could
+   not close over dowels in the shelf's end as well. The partition's fittings into the bottom and the top
    PART_IN from its front and back. Its fronts (the doors and the false panel) stand DOOR_OUT proud of the carcass and of the columns' fronts */
-const DOOR_OUT=2,RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=70,PART_IN=100;
+/* the false panel's strip: how deep, its bolts how far from its ends (across it: in the middle of its depth); the one-box mezzanine's
+   bottom's front confirmat into the left column's side LEDGE_IN from its front: its head clear of the strip standing over it */
+const FP_STRIP=50,FP_BOLT=150,LEDGE_IN=60;
+const DOOR_OUT=2,RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=100,PART_IN=100;
 // cabinet sizes; W, Lw, Rw, Ht, Rv come from the plan's hall and entrance opening, L (the hall's length: where the tool box stands) too
 const P={W:1200,H:2590,Gc:10,Gw:4,D:400,Ht:590,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:false,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
@@ -129,11 +132,11 @@ function computeParts(p){
           :fit('dowel',[x,y,T/2],{n:['y',s],m:['x',1],f:['z',1]},on))]});});
     return {ends,bottom,top,rails};
   };
-  /* a shelf between two boards (ends as confs has them, a fourth: its fittings this far from its front and back; id: confirmats or
-     dowels), SHELF_DOOR behind the carcass's front edge (Dc; the overlay doors DOOR_OUT before it); its ends bare (bandOff): the partition
+  /* a shelf between two boards (ends as confs has them, a fourth: its fittings this far from its front and back, a fifth: their id,
+     confirmats if none), SHELF_DOOR behind the carcass's front edge (Dc; the overlay doors DOOR_OUT before it); its ends bare (bandOff): the partition
      (16 off the wall) leaves the end's back 16 mm open, the rule (bandEdges) would band it */
-  const ze=Dc-SHELF_DOOR,shelf=(nm,ends,id)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,ze,
-    {bandOff:['x0','x1'],holes:confs(ends.map(([x,s,into,i=SHELF_IN])=>[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]),[],id)});
+  const ze=Dc-SHELF_DOOR,shelf=(nm,ends)=>add('Полка антресоли — '+nm,'carcass',ends[0][0],ends[1][0],ym,ym+T,0,ze,
+    {bandOff:['x0','x1'],holes:ends.flatMap(([x,s,into,i=SHELF_IN,e])=>confs([[x,s,into,[i,ze-i].map(z=>[ym+T/2,z])]],[],e))});
   /* the boards the doors hang on: the left one's, the middle one's, the right one's. The left box starts at the false panel's inner edge
      (Lw): its left side under the left door's edge, as the others'; the false panel left of it on its strip (below) */
   let hangs,mb;   // mb: the mezzanine's bottom the top reveal's cladding goes into (the one box's, or the bigger box's)
@@ -143,8 +146,8 @@ function computeParts(p){
        under the false panel's strip (on the left column's side) to the right face: the sides, the partition and the strip stand on it */
     const {ends:[l,r],bottom,top,rails}=topBox('единый корпус',p.Lw,xb,[...railXs(p.Lw,rx),...railXs(rx,xb)],[p.Lw-T,xb]);
     /* its bottom over the left column's side: two confirmats down through it into the side's top end, in the middle of the bottom's depth
-       and FIX_IN from its front (clear of the top rib's dowels; their heads flush, the front one under the strip — in before it) */
-    sideL.holes.push(...[Math.round(Dc/2),Dc-FIX_IN].flatMap(z=>fit('confirmat',[p.Lw-T/2,Hb,z],{n:['y',-1],m:['z',1],f:['x',1]},bottom)));
+       and LEDGE_IN from its front (clear of the top rib's dowels; their heads flush, the front one in front of the strip's back edge) */
+    sideL.holes.push(...[Math.round(Dc/2),Dc-LEDGE_IN].flatMap(z=>fit('confirmat',[p.Lw-T/2,Hb,z],{n:['y',-1],m:['z',1],f:['x',1]},bottom)));
     /* the partition, in front of the rails, PART_IN from its front and back: into the bottom on a dowel and a cam fitting (the cams from
        the right, the smaller section; the dowels 32 toward the middle, as the sides'; where the two dowels would then come nearer than 3 mm
        (Ø8: the carcass shallower than 291, D 307 with 16 fronts) — toward the edges); the top's confirmats into it from above; each rail's
@@ -155,7 +158,7 @@ function computeParts(p){
       ...ins.flatMap(([z,m])=>fit('dowelCam',[rx,Hb+T,z],{n:['y',1],m:['z',m*tw],f},bottom)),
       ...ins.flatMap(([z])=>fit('confirmat',[rx,p.H-T,z],{n:['y',-1],m:['z',1],f},top)),
       ...rails.flatMap(q=>fit('confirmat',[rx,(q.y0+q.y1)/2,T],{n:['z',1],m:['y',1],f},q))]});
-    shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART],[...r,MZ_PART]],'dowel');hangs=[l[2],part,r[2]];mb=bottom;
+    shelf('левая секция',[l,[rx-T/2,-1,part]]);shelf('правая секция',[[rx+T/2,1,part,MZ_PART,'dowel'],[...r,MZ_PART]]);hangs=[l[2],part,r[2]];mb=bottom;
   }else{
     unit('mezz','Антресоль большая');const cb=topBox('центральный корпус',p.Lw,rx),c=cb.ends;shelf('центральный корпус',c);mb=cb.bottom;
     unit('mezzR','Антресоль малая');const r=topBox('правый корпус',rx,xb).ends;shelf('правый корпус',r);hangs=[c[0][2],c[1][2],r[1][2]];
@@ -191,9 +194,10 @@ function computeParts(p){
   /* the false panel on its strip, as the bathroom's cladding: on the left box's left side, the side's height (on the left column's side,
      or on the bottom in one box) (furniture.js: stripHang; its bolts' heads inside the box off its bottom, shelf, top and the left door's hinges) */
   /* the panel on three plain dowels (no cam fitting in the middle); the strip up to the carcass's front edge, as without DOOR_OUT:
-     the dowels across the DOOR_OUT gap to the panel */
+     the dowels across the DOOR_OUT gap to the panel. No cam in it: FP_STRIP deep is enough; the bolts FP_BOLT from its ends (clear of
+     the hinges and the dowels), in the middle of its depth; its back edge (to the wall) bare */
   const sl=hangs[0];
-  stripHang(parts,fit,add('Планка фальш-панели антресоли','carcass',p.Lw-T,p.Lw,sl.y0,sl.y1,Dc+TF-STRIP_D,Dc),sl,fp,Dc,'dowel',DOOR_OUT);
+  stripHang(parts,fit,add('Планка фальш-панели антресоли','carcass',p.Lw-T,p.Lw,sl.y0,sl.y1,Dc-FP_STRIP,Dc,{bandOff:['z0']}),sl,fp,Dc,'dowel',DOOR_OUT,{bz:FP_STRIP/2,bin:FP_BOLT});
   if(!p.mezzOne)unit('mezzR');
   door('Фасад антресоли правый',rx,xb,'R',hangs[2]);
   // every board that reaches the floor is lifted onto the feet

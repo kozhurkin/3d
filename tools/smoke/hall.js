@@ -19,8 +19,8 @@ check('прихожая: несущая стена с входной дверь�
   // the hall as the plan has it; the cabinet: its size, its finish, the sheet area (the cut list's)
   assert.strictEqual(hq('#h-room').textContent, '1200 × 2600 мм · проём 892 × 2016 мм · слева 54 мм · справа 254 мм');
   assert.strictEqual(hq('#h-cabSize').textContent, '1192 × 2590 × 400 мм');
-  assert.strictEqual(hq('#h-cab').textContent, 'Базовый коричневый декор · 38 деталей · 158 ед. фурнитуры · ЛДСП 16: 7.04 м²');
-  assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Базовый коричневый декор: 7.04 м²'), 'the same area as under the cut list');
+  assert.strictEqual(hq('#h-cab').textContent, 'Базовый коричневый декор · 38 деталей · 158 ед. фурнитуры · ЛДСП 16: 7.02 м²');
+  assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Базовый коричневый декор: 7.02 м²'), 'the same area as under the cut list');
   // the fittings, each unit once (a dowel+cam pair: a dowel and a cam fitting; a connector bolt: through two boards)
   assert.deepStrictEqual(p.run(() => fittingCount(tt.fur('hall').current.fits)),
     { 'Шкант': 73, 'Эксцентриковая стяжка': 30, 'Конфирмат': 39, 'Опора регулируемая': 6, 'Петля (чашка)': 6, 'Стяжка межсекционная': 4 });
@@ -265,7 +265,7 @@ check('прихожая: отделка, фасады, «Стены и двер�
   hq('#h-resetDef').click();
   assert.deepStrictEqual(p.run('(f=>[f.P.H,f.P.Ht])(VIEWS.hall.furniture())'), [2590, 590]);
   assert.ok(!storage.has('apt-hall-v2'));
-  assert.strictEqual(sub(), '1192 × 2590 × 400 мм · Базовый коричневый декор · 38 деталей · 158 ед. фурнитуры · ЛДСП 16: 7.04 м²');
+  assert.strictEqual(sub(), '1192 × 2590 × 400 мм · Базовый коричневый декор · 38 деталей · 158 ед. фурнитуры · ЛДСП 16: 7.02 м²');
 });
 
 check('прихожая: шкаф следует проёму с «Планировки», откос — размер двери, рамка боковых стен', () => {
@@ -615,8 +615,8 @@ check('прихожая: соединения сходятся — у каждо
   set('N', 12); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 8);
 });
 
-check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая у перегородки — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {
-  /* the bottom and the top two confirmats in each end, 100 from the edges, the shelves 50 (one box: the right one on dowels, 70 at both ends); the rails
+check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая к перегородке — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {
+  /* the bottom and the top two confirmats in each end, 100 from the edges, the shelves 50 (one box: the right one 100 at both ends, on dowels into the partition); the rails
      one in each end, in the middle, and dowels into the bottom or the top (one box: three, where the two boxes' are); the partition on
      dowels with cams into the bottom, on confirmats into the top and the rails */
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
@@ -637,16 +637,17 @@ check('прихожая: антресоль — дно, крышка и полк
     const kind = name.split(' ')[0], my = (y0 + y1) / 2;
     assert.ok(Number.isInteger(y0), name);
     /* its confirmats: a rail's one in each end, in its middle; the others' two from the front and the back: the bottom's and the
-       top's 100, a shelf's 50; the one box's right shelf (by the partition, the left one's confirmats there) on dowels, 70 at both ends */
-    const dow = /правая секция/.test(name), e = () => (kind !== 'Полка' ? 100 : dow ? 70 : 50);
+       top's 100, a shelf's 50; the one box's right shelf 100 at both ends: into the partition (the left one's confirmats there) on dowels,
+       into the right side on confirmats (the side is let down onto its cams, it could not close over dowels) */
+    const right = /правая секция/.test(name), dow = (j) => right && !j, e = () => (kind !== 'Полка' || right ? 100 : 50);
     const pts = (j) => (kind === 'Ребро' ? [[my, 8]] : [e(j), z1 - e(j)].map((z) => [my, z]));
     const at = (j) => pts(j).map(([y, z]) => [j ? x1 : x0, y, z]);
-    const fx = (a, s) => (dow ? { k: 'dowel', at: a, ax: 'x', s, d: 8, depth: 22 } : c(a, s));
-    const mx = (a, s) => (dow ? { k: 'dowel', at: a, ax: 'x', s, d: 8, depth: 13 } : cm(a, s));
-    assert.deepStrictEqual(h.filter((o) => o.ax === 'x' && !o.through), [...at(0).map((a) => fx(a, 1)), ...at(1).map((a) => fx(a, -1))], name);
+    const fx = (a, s, j) => (dow(j) ? { k: 'dowel', at: a, ax: 'x', s, d: 8, depth: 22 } : c(a, s));
+    const mx = (a, s, j) => (dow(j) ? { k: 'dowel', at: a, ax: 'x', s, d: 8, depth: 13 } : cm(a, s));
+    assert.deepStrictEqual(h.filter((o) => o.ax === 'x' && !o.through), [...at(0).map((a) => fx(a, 1, 0)), ...at(1).map((a) => fx(a, -1, 1))], name);
     // their mates in the boards the ends meet, from the inside (a confirmat's right through)
     assert.strictEqual(ends.length, 2, name);
-    ends.forEach((e, j) => at(j).forEach((a) => assert.ok(e.h.some((m) => same(m, mx(a, j ? 1 : -1))), `${name} → ${e.name}: [${a}]`)));
+    ends.forEach((e, j) => at(j).forEach((a) => assert.ok(e.h.some((m) => same(m, mx(a, j ? 1 : -1, j))), `${name} → ${e.name}: [${a}]`)));
     if (kind !== 'Ребро') return null;
     /* a rail: 80 high at the back, on the bottom or under the top; dowels into it from there, their mates in it: two 200 from the ends
        of a rail 600 or longer, one in the middle of a shorter one (the one box's: where the two boxes' are). The lower rail's with cam
@@ -682,11 +683,11 @@ check('прихожая: антресоль — дно, крышка и полк
   const pr = (x, f, cx) => [100, 284].flatMap((z, i) => [['screw', x, 2016, z, 'y1'], ['cam', cx, 2050, z, f], ['dowel', x, 2016, z + (i ? -32 : 32), 'y1']]);
   assert.deepStrictEqual(sides, [pr(78, 'x1', 70), pr(1188, 'x-1', 1196)]);
   /* over the left column's side (54…70) the bottom on two confirmats down into its top end: in the middle of the bottom's depth (192) and
-     50 from its front (334) — clear of the top rib's dowels there (116, 284); through the bottom Ø8 */
+     60 from its front (324: its head, Ø10, 5 off the strip over it, from 334) — clear of the top rib's dowels there (116, 284); through the bottom Ø8 */
   const ledge = p.run(() => { const ps = tt.fur('hall').current.parts, f = (n) => ps.find((q) => q.name.startsWith(n));
     const at = (q, k) => q.holes.filter((h) => h.k === k && h.ax === 'y' && h.at[0] === 62);
     return [at(f('Бок левой фальш-панели'), 'confirmat').map((h) => [...h.at, h.d, h.depth, h.s]), at(f('Дно антресоли'), 'confirmat').map((h) => [...h.at, h.d, h.through, h.s])]; });
-  assert.deepStrictEqual(ledge, [[192, 334].map((z) => [62, 2000, z, 5, 40, -1]), [192, 334].map((z) => [62, 2000, z, 8, true, 1])]);
+  assert.deepStrictEqual(ledge, [[192, 324].map((z) => [62, 2000, z, 5, 40, -1]), [192, 324].map((z) => [62, 2000, z, 8, true, 1])]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
   /* the partition, 100 from its front and back: into the bottom on a dowel and a cam fitting (the screw up its end, the cam in its
      right face 34 up — the smaller section —, the dowel 32 toward the middle, as the sides'; their mates in the bottom); the top's confirmats down into it (right through the
@@ -898,15 +899,15 @@ check('прихожая: петли антресоли — монтажные п
   assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — центральный корпус', '3×5 x86-'], ['Бок антресоли — центральный корпус', '3×5 x914+'],
     ['Бок антресоли — правый корпус', '3×5 x1180+']]);
   assert.ok(plates().every((q) => JSON.stringify(q[2]) === JSON.stringify(ys)));
-  /* the false panel on its strip (54…70, on the box's left side, 300…384: up to the carcass's front edge, the panel 2 off it —
-     2 proud as the doors): two connector bolts through both (the strip shorter than 1000), 60 behind its front end (324), 100 from its ends —
-     off the left door's hinges' places (2077…2127, 2465…2515), their heads 3 mm off: 2069, 2523;
+  /* the false panel on its strip (54…70, on the box's left side, 334…384: 50 deep, up to the carcass's front edge, the panel 2 off it —
+     2 proud as the doors; its back edge, to the wall, bare): two connector bolts through both (the strip shorter than 1000), in the
+     middle of its depth (359), 150 from its ends (2150, 2440) — clear of the left door's hinges' places (2077…2127, 2465…2515);
      the strip's front end into the false panel on three plain dowels across the 2 mm: one in the middle, one 100 from each end, their mates
      in the panel's inner face (386) */
   const strip = () => p.run(() => tt.fur('hall').current.parts.filter((q) => q.name === 'Планка фальш-панели антресоли').map((q) =>
-    [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.holes.filter((h) => h.k === 'connector').map((h) => [h.at[1], h.at[2]]),
+    [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.band.includes('z0'), q.holes.filter((h) => h.k === 'connector').map((h) => [h.at[1], h.at[2]]),
       ...['screw', 'dowel'].map((k) => q.holes.filter((h) => h.k === k).map((h) => h.at[1]))]));
-  assert.deepStrictEqual(strip(), [[54, 70, 2000, 2590, 300, 384, [[2069, 324], [2523, 324]], [], [2295, 2100, 2490]]]);
+  assert.deepStrictEqual(strip(), [[54, 70, 2000, 2590, 334, 384, false, [[2150, 359], [2440, 359]], [], [2295, 2100, 2490]]]);
   const mates = () => p.run(() => tt.fur('hall').current.parts.find((q) => q.name === 'Фальш-панель антресоли (глухая)').holes
     .map((h) => [h.k, h.at[1], h.at[2], h.s, h.gap]));
   assert.deepStrictEqual(mates(), [2295, 2100, 2490].map((y) => ['dowel', y, 386, 1, 2]));
@@ -924,7 +925,7 @@ check('прихожая: петли антресоли — монтажные п
   const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
   assert.deepStrictEqual(plates().map((q) => q.slice(0, 2)), [['Бок антресоли — единый корпус', '3×5 x86-'], ['Бок антресоли — единый корпус', '3×5 x1180+'],
     ['Перегородка антресоли', '3×5 x922+']]);
-  // the strip on the bottom now (from 2016): the lowest bolt up off the left door's hinge (2135), the middle dowel 2303, the lower one 2116
-  assert.deepStrictEqual(strip(), [[54, 70, 2016, 2590, 300, 384, [[2135, 324], [2523, 324]], [], [2303, 2116, 2490]]]);
+  // the strip on the bottom now (from 2016): the bolts 150 from its ends (2166, 2440), the middle dowel 2303, the lower one 2116
+  assert.deepStrictEqual(strip(), [[54, 70, 2016, 2590, 334, 384, false, [[2166, 359], [2440, 359]], [], [2303, 2116, 2490]]]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
 });

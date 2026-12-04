@@ -13,8 +13,8 @@
 ## Правила
 
 - Один шаг — один коммит, затем отчёт и вопрос; следующий шаг только после «да».
-- После шага с правкой в `src/`: `npm run build`, полный `npm run check`. Новое поведение — новые проверки (`tools/smoke/app.js` — общее,
-  `tools/smoke/hall.js`, `tools/smoke/bath/cabinets.js` — порядок своих изделий).
+- После шага с правкой в `src/`: `npm run build`, полный `npm run check`. Новое поведение — новые проверки (`tools/smoke/assembly.js` — сборка,
+  `tools/smoke/app.js` — общее, `tools/smoke/bath/cabinets.js` — порядок своих изделий).
 - Сборка — модулем `src/js/assembly/` (наружу только `assembly`), у комнаты — только её сценарий: `ORDER` и `STAGES` в её файле (у прихожей —
   над `computeParts`) и `layout.ext: assembly.attach` в её `roomKit`.
 
@@ -194,7 +194,9 @@
 - [x] **У3. Без `VIEWS[id].laid`:** `roomLayout` возвращает своё (`laid()`), `roomKit` берёт его сам.
   Сделано: `roomLayout` → `{laid}`, `roomKit` держит его в `layout` и в своём кадре не режет верх, пока раскладка не убрана. Проверки
   прежние (`hall.js`: срез 100 в раскладке, снова по стенам после).
-- [ ] **У4. Проверки сборки — своей частью** `tools/smoke/assembly.js` (`npm run check -- assembly`), из `hall.js` — туда.
+- [x] **У4. Проверки сборки — своей частью** `tools/smoke/assembly.js` (`npm run check -- assembly`), из `hall.js` — туда.
+  Сделано: из `hall.js` — пять проверок (граница модуля, сценарий, ход по этапам, контуры мест, дорожная карта) в `assembly.js`;
+  `twoBoxes` — в обвязку (нужен обеим частям). Часть `assembly` — в `PARTS` (`tools/smoke.js`) и в CLAUDE.md. Новые проверки сборки — туда.
 - [ ] **У5. Описание:** CLAUDE.md («Где что» — сборка), README (карта файлов).
 
 ## После дорожной карты

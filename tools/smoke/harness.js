@@ -453,6 +453,8 @@ const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-3, `${msg}: ${a} ≠ 
 
 const bathWalls = 'wallLines.map(l=>({id:l.w.id,r:l.w.r,fade:fadeSide(l.w,VIEWS.bath)}))';
 const hallWalls = 'wallLines.map(l=>({id:l.w.id,r:l.w.r,fade:fadeSide(l.w,VIEWS.hall)}))';
+// the hall's mezzanine in two boxes (one is what it starts with), for what checks them (page p)
+const twoBoxes = (p) => { const e = p.document.querySelector('#h-tMezzOne'); e.checked = false; e.dispatch('change'); };
 
 module.exports = { fs, stub, Vec3, Box3, round, VOID, kebab, parseAttrs, el, parseHTML, all, matchesOne, matches, runPage, root, decorsCtx, DECOR_PARENT,
-  html, pi, PAGES, checks, check, run, times, pending, slide, kitchenWalls, vec, piece, near, bathWalls, hallWalls, path, vm, assert };
+  html, pi, PAGES, checks, check, run, times, pending, slide, kitchenWalls, vec, piece, near, bathWalls, hallWalls, twoBoxes, path, vm, assert };

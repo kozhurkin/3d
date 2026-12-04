@@ -10,7 +10,7 @@ const fs = require('fs'), path = require('path');
 const build = require('child_process').spawnSync(process.execPath, [path.join(__dirname, '..', 'build.js')], { encoding: 'utf8' });
 if (build.status !== 0) { console.error('сборка не прошла:\n' + build.stderr); process.exit(1); }
 const { checks, run, times, pending } = require('./smoke/harness');
-const PARTS = ['app', 'kitchen', 'living', 'bath', 'hall', 'flight', 'walk', 'b3d'];
+const PARTS = ['app', 'kitchen', 'living', 'bath', 'hall', 'assembly', 'flight', 'walk', 'b3d'];
 const args = process.argv.slice(2), gi = args.indexOf('--grep');
 if (gi >= 0 && !(args[gi + 1] || '').trim()) { console.error('--grep: нужен текст из имени проверки'); process.exit(1); }
 run.grep = gi >= 0 ? args[gi + 1].trim().toLowerCase() : ''; run.dry = args.includes('--list'); run.time = args.includes('--time');

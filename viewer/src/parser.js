@@ -193,3 +193,19 @@ export function describe(file) {
   const roots = (get(doc, 'Model') || []).filter(o => o.k === 'Obj').map(o => conv(o, 0));
   return roots;
 }
+
+/* a block's Anim (describe: n.anim {type, a, b}, in the block's own axes) open by t (0…1) → how what it holds moves: a turn (AnimType 1)
+   about the line a → b by the right-hand rule (B3D_FORMAT.md §5) — whichever way the door faces — up to 95° about a vertical axis, 45°
+   about another: {a, axis (unit), angle}; else a slide along a → b, as far: {shift} */
+export function animAt(anim, t) {
+  const d = anim.b.map((v, k) => v - anim.a[k]), len = Math.hypot(...d), axis = d.map((v) => v / len);
+  if (anim.type === 1) return { a: anim.a, axis, angle: t * (Math.abs(axis[1]) > 0.7 ? 95 : 45) * Math.PI / 180 };
+  return { shift: d.map((v) => v * t) };
+}
+// a point p (the block's axes) moved by animAt's m (Rodrigues' rotation about the axis)
+export function animMove(m, p) {
+  if (m.shift) return p.map((v, k) => v + m.shift[k]);
+  const k = m.axis, v = p.map((x, j) => x - m.a[j]), c = Math.cos(m.angle), s = Math.sin(m.angle), kv = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+  const kx = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
+  return v.map((x, j) => x * c + kx[j] * s + k[j] * kv * (1 - c) + m.a[j]);
+}

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { parseBazis, describe, chainLoops, loopArea, segPoints, segLength, TYPE_NAMES } from './parser.js';
+import { parseBazis, describe, chainLoops, loopArea, segPoints, segLength, TYPE_NAMES, animAt } from './parser.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -138,21 +138,13 @@ function build(n, parentInfo) {
   return g;
 }
 
-function setupAnims() {
-  for (const a of anims) {
-    const A = new THREE.Vector3(...a.n.anim.a), B = new THREE.Vector3(...a.n.anim.b);
-    a.A = A; a.axis = B.clone().sub(A); a.len = a.axis.length(); a.axis.normalize();
-    /* a turn opens by the right-hand rule about AxisEnd − AxisStart (B3D_FORMAT.md §5) — whichever way the door faces; not «toward +Z»:
-       a door facing the side (across a side wall) would open into its carcass */
-    if (a.n.anim.type === 1) a.max = Math.abs(a.axis.y) > 0.7 ? THREE.MathUtils.degToRad(95) : THREE.MathUtils.degToRad(45);
-  }
-}
+/* the doors open by t (0…1) as animAt says (parser.js: the right-hand rule about AxisEnd − AxisStart, whichever way the door faces — not
+   «toward +Z»: one facing the side, across a side wall, would open into its carcass) */
 function setOpen(t) {
   for (const a of anims) {
-    const m = new THREE.Matrix4();
-    if (a.n.anim.type === 1) {
-      m.makeTranslation(a.A.x, a.A.y, a.A.z).multiply(new THREE.Matrix4().makeRotationAxis(a.axis, a.max * t)).multiply(new THREE.Matrix4().makeTranslation(-a.A.x, -a.A.y, -a.A.z));
-    } else m.makeTranslation(a.axis.x * a.len * t, a.axis.y * a.len * t, a.axis.z * a.len * t);
+    const o = animAt(a.n.anim, t), m = new THREE.Matrix4();
+    if (o.shift) m.makeTranslation(...o.shift);
+    else m.makeTranslation(...o.a).multiply(new THREE.Matrix4().makeRotationAxis(new THREE.Vector3(...o.axis), o.angle)).multiply(new THREE.Matrix4().makeTranslation(...o.a.map((v) => -v)));
     a.holder.matrix.copy(m); a.holder.matrixAutoUpdate = false; a.holder.matrixWorldNeedsUpdate = true;
   }
 }
@@ -338,7 +330,7 @@ async function load(u8, name) {
   catch (e) { $('#err').textContent = `Не удалось прочитать «${name}»: ${e.message}`; $('#err').hidden = false; return; }
   clear();
   model = new THREE.Group(); for (const n of roots) model.add(build(n, null));
-  scene.add(model); model.updateMatrixWorld(true); setupAnims();
+  scene.add(model); model.updateMatrixWorld(true);
   $('#animbox').hidden = !anims.length; $('#open').value = 0; setOpen(0);
   applyOpts(); applyTheme(); resize(); fit();
   renderSide(file, name); renderCard(null);

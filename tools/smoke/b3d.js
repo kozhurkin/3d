@@ -195,7 +195,7 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — двери блокам
   const [bytes] = await press(p, id);
   const doors = p.run((id) => VIEWS[id].b3d().parts.filter((q) => q.hinge || q.pivot)
     .map((q) => ({ name: q.name, cups: q.holes.filter((h) => h.k === 'cup').length })), id);
-  const { parseBazis, describe } = await viewer('parser.js');
+  const { parseBazis, describe, animAt, animMove } = await viewer('parser.js');
   const objs = describe(await parseBazis(bytes, inflate));
   const blocks = objs.slice(1).flatMap((o) => o.children.filter((n) => n.type === 1005));
   assert.ok(doors.length >= 3, 'дверей ' + doors.length);
@@ -210,10 +210,10 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — двери блокам
     assert.ok(a[0] === b[0] && a[2] === b[2], 'ось вертикальна');
     assert.deepStrictEqual([Math.min(a[1], b[1]), Math.max(a[1], b[1])], [box[2], box[3]], 'по высоте двери');
     assert.ok([box[0], box[1]].includes(a[0]) && [box[4], box[5]].includes(a[2]), `на вертикальной кромке двери: ${a} — ${box}`);
-    // наружу — к той грани двери (по её толщине), на которой ось; поворот по правилу правой руки вокруг b − a
+    // наружу — к той грани двери (по её толщине), на которой ось; открывает её просмотрщик (animAt: правило правой руки вокруг b − a)
     const s = [box[1] - box[0], 0, box[5] - box[4]], t = s[0] < s[2] ? 0 : 2, c = [(box[0] + box[1]) / 2, (box[2] + box[3]) / 2, (box[4] + box[5]) / 2];
-    const v = cross(b.map((x, k) => x - a[k]), c.map((x, k) => x - a[k])), out = Math.sign(a[t] - c[t]);
-    assert.ok(v[t] * out > 0, `дверь «${n.name}» открывается наружу`);
+    const m = animMove(animAt(n.anim, 0.1), c), out = Math.sign(a[t] - c[t]);
+    assert.ok((m[t] - c[t]) * out > 0, `дверь «${n.name}» открывается наружу`);
   });
 }));
 
@@ -278,16 +278,31 @@ check('b3d: дверь любого вида — блок с Anim по doorAxis:
       y0: 100, y1: 700, z0: 300, z1: 316, u: 'c', holes: [] }, h === 'P' ? {} : { hinge: h }, o));
     return b3dFile('Двери', (A) => b3dModel(A, { parts, fits: [], units: [['c', 'Корпус']], FIN: VIEWS.hall.b3d().FIN, band: 0 }), { deflate: nodeDeflate });
   }, kinds));
-  const { parseBazis, describe } = await viewer('parser.js'), objs = describe(await parseBazis(bytes, inflate));
+  const { parseBazis, describe, animAt, animMove } = await viewer('parser.js'), objs = describe(await parseBazis(bytes, inflate));
   const doors = objs[1].children;
   assert.deepStrictEqual(doors.map((n) => [n.type, n.name, n.anim && n.anim.type]),
     Object.keys(kinds).map((h) => [1005, 'Фасад ' + h, h === 'S' ? 2 : 1]), 'блок на каждую дверь: поворот, у ящика — выдвижение');
   doors.forEach((n) => {
     const box = panelBox(n.children[0]), c = [0, 2, 4].map((k) => (box[k] + box[k + 1]) / 2), { a, b } = n.anim, d = b.map((v, k) => v - a[k]);
-    if (n.name.endsWith('S')) return assert.deepStrictEqual([d, a[2]], [[0, 0, 350], box[5]], 'ящик — вперёд на свой ход, от лицевой грани');
+    if (n.name.endsWith('S')) return assert.deepStrictEqual([d, a[2], animMove(animAt(n.anim, 1), c).map((v, k) => v - c[k])], [[0, 0, 350], box[5], [0, 0, 350]],
+      'ящик — вперёд на свой ход, от лицевой грани (и в просмотрщике)');
     assert.strictEqual(d.filter((v) => v).length, 1, `ось вдоль одной оси: ${n.name}`);
-    // поворот по правилу правой руки вокруг b − a: середина фасада уходит вперёд (+z), от корпуса
-    const v = cross(d, c.map((x, k) => x - a[k]));
-    assert.ok(v[2] > 0, `${n.name}: открывается наружу — ${v}`);
+    // открывает её просмотрщик (animAt: правило правой руки вокруг b − a): середина фасада уходит вперёд (+z), от корпуса
+    const m = animMove(animAt(n.anim, 0.1), c);
+    assert.ok(m[2] > c[2], `${n.name}: открывается наружу — ${m}`);
   });
+});
+
+/* ---------- крепёж и отверстия не сходятся — ошибка выгрузки, а не молча неполный файл (b3dFittings) ---------- */
+check('b3d: отверстие детали не из списка крепежа, крепёж ни в одной детали — ошибка выгрузки', () => {
+  const p = runPage(PAGES.app, { hash: '#bath' }); p.tick();
+  const make = (k) => p.run((k) => {
+    const d = VIEWS.bath.b3d(), q = d.parts[0], h = { k: 'dowel', at: [0, 0, 0], ax: 'x', s: 1, d: 8, depth: 22 };
+    const fits = k === 'fit' ? [...d.fits, { id: 'dowel', at: [1, 2, 3], n: ['x', 1], holes: [h], mates: [] }] : d.fits;
+    if (k === 'hole') q.holes.push(h);
+    try { b3dTree('Проба', (A) => b3dModel(A, { ...d, fits })); return 'ok'; } catch (e) { return e.message; } finally { if (k === 'hole') q.holes.pop(); }
+  }, k);
+  const first = p.run(() => VIEWS.bath.b3d().parts[0].name);
+  assert.deepStrictEqual(['none', 'hole', 'fit'].map(make),
+    ['ok', `Отверстие без крепежа: ${first}, dowel в точке 0,0,0`, 'Шкант в точке 1,2,3: ни в одной детали']);
 });

@@ -89,11 +89,11 @@ check('обход: стены и закрытая дверь не пускают
   near(yaw(p), Math.PI / 2, 'facing −x');
   // from the start, along the entrance door: the left false panel's side stops the body, its whole face
   hold(p, 'KeyW', 90);
-  near(eye(p)[0], 0.070 + 0.15, 'stops at the false panel (70 wide)');
+  near(eye(p)[0], 0.072 + 0.15, 'stops at the false panel (72 wide: 2 off the reveal)');
   p.run('setEye(0.6,1.65,0.45)'); p.tick();
   hold(p, 'KeyW', 90);
-  // by the entrance: the left false panel's front ends 50 mm before the eyes (z 0.4, x up to 70 mm — the opening's edge): its corner stops the body
-  near(eye(p)[0], 0.070 + Math.sqrt(0.15 ** 2 - 0.05 ** 2), 'stops at the corner of the false panel\'s front');
+  // by the entrance: the left false panel's front ends 50 mm before the eyes (z 0.4, x up to 72 mm — 2 in from the opening's edge): its corner stops the body
+  near(eye(p)[0], 0.072 + Math.sqrt(0.15 ** 2 - 0.05 ** 2), 'stops at the corner of the false panel\'s front');
   // past the bathroom door, nothing along the wall: up to the wall itself
   p.run('setEye(0.6,1.65,1.55)'); p.tick();
   hold(p, 'KeyW', 90);

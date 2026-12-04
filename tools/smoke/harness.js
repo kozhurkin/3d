@@ -22,6 +22,8 @@ function stub(name = 'stub') {
       // a sprite: its anchor (center) kept, as THREE has it — (.5, .5) its middle
       if (name === 'THREE.Sprite') Object.assign(o, { material: args[0], center: new Vec3(0.5, 0.5, 0),
         getWorldPosition: (v) => { v.set(0, 0, 0); for (let q = o; q && q.position instanceof Vec3; q = q.parent) v.add(q.position); return v; } });
+      // a texture drawn on a canvas keeps it (image), as THREE has it
+      if (name === 'THREE.CanvasTexture') o.image = args[0];
       // a material keeps whether it hides behind what stands in front (the dimensions between the shelves do, the others do not)
       if (/Material$/.test(name) && args[0] && 'depthTest' in args[0]) o.depthTest = args[0].depthTest;
       // and how metal it is (the sink is steel), how see-through (the edge lines)
@@ -163,7 +165,11 @@ function el(tag, attrs = {}) {
     querySelectorAll(s) { return all(this).filter((x) => x !== this && matches(x, s)); },
     classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } },
     getBoundingClientRect() { return { left: 0, top: 0, width: 800, height: 600 }; },
-    setPointerCapture() {}, getContext() { return stub('ctx'); },
+    setPointerCapture() {},
+    // a canvas's 2d: what is written on it and where (drawn: {text, x, y, align}), a text 20 px a letter wide
+    getContext() { const ctx = stub('ctx'), el = this; el.drawn = [];
+      ctx.measureText = (t) => ({ width: String(t).length * 20 }); ctx.fillText = (text, x, y) => el.drawn.push({ text, x, y, align: ctx.textAlign });
+      return ctx; },
   };
   e.dataset = new Proxy({}, {
     get: (_, k) => e.attrs['data-' + kebab(String(k))],

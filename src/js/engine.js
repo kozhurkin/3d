@@ -435,14 +435,15 @@ const insetHide=[];    // objects kept out of the mini view (dimension labels ar
    under it, relabel, comes with it). fitLabels, every frame ---------- */
 const LABEL_PX=22,LABEL_FADE=[6,8];   // px: gone at the first, whole from the second
 const labelFont=f=>`500 ${f}px "JetBrains Mono", monospace`;
-// a label's plate: its text (in ink), a note under it (smaller, in noteInk) → {c: the canvas, w, l: its first line's height}, px
+/* a label's plate: its text (in ink), a note under it (smaller, in noteInk), both in the middle: a note wider than the text widens the
+   plate both ways, the text stays where it is → {c: the canvas, w, l: its first line's height}, px */
 function labelPlate(text,ink,note,noteInk){
   const c=document.createElement('canvas'),g=c.getContext('2d'),f=44,nf=32,l=f+26;
   g.font=labelFont(f);let w=g.measureText(text).width;if(note){g.font=labelFont(nf);w=Math.max(w,g.measureText(note).width);}
   w=Math.ceil(w)+36;c.width=w;c.height=note?l+nf+4:l;
   g.fillStyle='rgba(255,255,255,.94)';const r=12;g.beginPath();g.moveTo(r,0);g.arcTo(w,0,w,c.height,r);g.arcTo(w,c.height,0,c.height,r);g.arcTo(0,c.height,0,0,r);g.arcTo(0,0,w,0,r);g.fill();
-  g.textBaseline='middle';g.font=labelFont(f);g.fillStyle=ink;g.fillText(text,18,l/2+2);
-  if(note){g.font=labelFont(nf);g.fillStyle=noteInk;g.fillText(note,18,l+nf/2-6);}
+  g.textBaseline='middle';g.textAlign='center';g.font=labelFont(f);g.fillStyle=ink;g.fillText(text,w/2,l/2+2);
+  if(note){g.font=labelFont(nf);g.fillStyle=noteInk;g.fillText(note,w/2,l+nf/2-6);}
   return {c,w,l};
 }
 /* sprite s drawn as plate P: its texture (the one before let go), ar — its width per first line's height, k — its height in those;

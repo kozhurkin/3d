@@ -496,6 +496,14 @@ check('прихожая: «Раскладка» — детали на полу �
     .map((s) => [s.userData.text, s.userData.note, tt.mm(s.position.z), +(1 - s.center.y).toFixed(3)]));
   const z = p.run(() => tt.mm(tt.lay('hall').userData.labels.find((s) => s.userData.name === 'Правая стойка').position.z));
   assert.deepStrictEqual(notes(), [['Правая стойка', 'Задняя стенка правой колонны', z, 0.33]]);   // (anchored: its first line's middle, 70 / 106 down)
+  /* the heap's name not moved by its board's under it (wider): across, its middle as far from the label's place as before — both lines
+     in the plate's middle (canvas: what is drawn where, harness.js) */
+  const mid = () => p.run(() => { const s = tt.lay('hall').userData.labels.find((l) => l.userData.name === 'Правая стойка'), c = s.material.map.image;
+    const t = c.drawn.find((d) => d.text === 'Правая стойка'), x = t.align === 'center' ? t.x : t.x + t.text.length * 10;
+    return [c.drawn.length, x - c.width * s.center.x]; });   // (px of the plate: its first line as high either way)
+  const m1 = mid(); p.run(() => { ray.intersectObjects = () => []; }); move(); const m0 = mid();
+  assert.deepStrictEqual([m1[0], m0[0], m1[1]], [2, 1, m0[1]], 'the heap\'s name where it was');
+  point('Задняя стенка правой колонны'); move();
   point('Задняя стойка левой фальш-панели'); move();
   assert.deepStrictEqual(notes().map((n) => n.slice(0, 2)), [['Левая стойка', 'Задняя стойка левой фальш-панели']]);
   point('Задняя стенка правой колонны'); move();

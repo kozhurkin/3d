@@ -84,13 +84,13 @@ function b3dModel(A,{parts,units,FIN,band}){
   const K='xyz',lo=[0,1,2].map(k=>Math.min(...parts.map(p=>p[K[k]+'0']))),hi=[0,1,2].map(k=>Math.max(...parts.map(p=>p[K[k]+'1'])));
   const panel=p=>{
     const q={};[0,1,2].forEach(k=>{q[K[k]+'0']=p[K[k]+'0']-lo[k];q[K[k]+'1']=p[K[k]+'1']-lo[k];});
-    const s=[0,1,2].map(k=>q[K[k]+'1']-q[K[k]+'0']),t=s.indexOf(Math.min(...s)),L=B3D_LIE[t],size=a=>q[a+'1']-q[a+'0'];
+    const {t,thick,grain}=board(p),L=B3D_LIE[t],size=a=>q[a+'1']-q[a+'0'];
     // the grain as the app draws it (partMesh): along the contour's width — TexDir 1 (tex 'h'), along its height — TexDir 2
-    const grain=K[frontGrain(p)??s.indexOf(Math.max(...s))],fin=finOf(FIN,p.mat),e=band&&b3dBand(fin,band,s[t]);
+    const fin=finOf(FIN,p.mat),e=band&&b3dBand(fin,band,thick);
     const edges=e?(p.band||[]).map(b=>L.seg.indexOf(b)).filter(j=>j>=0).sort((a,b)=>a-b).map(j=>[j,e]):[];
     const [x,y,z]=L.at(q);
-    return A.panel({name:p.name,x,y,z,q:bzMaker[L.q],w:size(L.wh[0]),h:size(L.wh[1]),thick:s[t],mat:b3dMat(fin,p.mat,s[t]),
-      tex:grain===L.wh[0]?'h':'v',edges});
+    return A.panel({name:p.name,x,y,z,q:bzMaker[L.q],w:size(L.wh[0]),h:size(L.wh[1]),thick,mat:b3dMat(fin,p.mat,thick),
+      tex:K[grain]===L.wh[0]?'h':'v',edges});
   };
   /* a fitting: placed at its point, not turned — its holes from it in the article's axes: the mouth, the way in (Dir), Ø/2, the depth,
      DrillMode 1 — through, 2 — not */

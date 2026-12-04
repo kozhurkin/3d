@@ -239,6 +239,13 @@ function applyContrast(mats,FIN,ec){
 function partList(){const parts=[];let unit;
   return [parts,(name,mat,x0,x1,y0,y1,z0,z1,extra)=>{const o=Object.assign({name,mat,x0,x1,y0,y1,z0,z1},extra||{});if(unit!==undefined)o.u=unit;parts.push(o);return o;},
     u=>{unit=u;}];}
+// the grain of a board: a front's (not a plinth's) runs up (axis 1) whatever its sizes; undefined — along its longest side (board)
+const frontGrain=p=>p.mat==='front'&&!/Цоколь/.test(p.name)?1:undefined;
+/* a board's sizes (mm) as everything that cuts, draws, bands or exports it takes them: s — along x, y, z; t — the axis across it (the
+   least: its thickness), thick; L, B — its length and width (its two other sizes, the greater first); grain — the axis its pattern runs
+   along (frontGrain, else its longest side) */
+const board=p=>{const s=[p.x1-p.x0,p.y1-p.y0,p.z1-p.z0],t=s.indexOf(Math.min(...s)),[L,B]=s.filter((_,k)=>k!==t).sort((a,b)=>b-a);
+  return {s,t,thick:s[t],L,B,grain:frontGrain(p)??s.indexOf(Math.max(...s))};};
 // cabinet fronts open to DMAX; a door turns on its holder (pivot, side hinge), tilts (hinge B/F/U: axis x, s: its way) or slides (S: axis z);
 // follow(a), if it has one, moves what goes with it (axis 'none': only that)
 const DMAX=1.45;
@@ -425,7 +432,7 @@ function bandEdges(parts){
   const K='xyz',ldsp=q=>q.mat==='carcass'||q.mat==='front',door=q=>q.mat==='front'&&!!(q.hinge||q.pivot),span=(q,k)=>[q[K[k]+'0'],q[K[k]+'1']];
   parts.forEach(q=>{
     if(!ldsp(q))return;
-    const s=[0,1,2].map(k=>q[K[k]+'1']-q[K[k]+'0']),t=s.indexOf(Math.min(...s)),ax=[0,1,2].filter(k=>k!==t);
+    const {t}=board(q),ax=[0,1,2].filter(k=>k!==t);
     q.band=[];if(q.bandSet){q.band=q.bandSet.slice();return;}
     ax.forEach((k,i)=>{const o=ax[1-i],a=K[k];[0,1].forEach(j=>{
       // the boards against its edge j along a: from it out, starting within half a mm of it
@@ -474,16 +481,13 @@ function bandGeo(s,t,sides,e,seed,tile){
    (partSeeder). Its holes (p.holes: {at: the mouth's middle on a face, mm, room axes; ax: 'x'/'y'/'z' and s: ±1 — the way into the board;
    d, depth, mm; through}) — dark cylinders as deep as they go, a hair out of the face (a through one: of both) so the mouth shows. buildParts places it; a room's
    «Раскладка» (roomLayout) lays it on the floor */
-// the grain of a board: a front's (not a plinth's) runs up (axis 1) whatever its sizes; undefined — along its longest side (boxGeo)
-const frontGrain=p=>p.mat==='front'&&!/Цоколь/.test(p.name)?1:undefined;
 function partMesh(p,mats,seed){
-  const sx=(p.x1-p.x0)*MM,sy=(p.y1-p.y0)*MM,sz=(p.z1-p.z0)*MM,s=[sx,sy,sz];
-  const thin=s.indexOf(Math.min(sx,sy,sz)),cx=(p.x0+p.x1)/2*MM,cz=(p.z0+p.z1)/2*MM;
+  const b=board(p),s=b.s.map(v=>v*MM),thin=b.t,cx=(p.x0+p.x1)/2*MM,cz=(p.z0+p.z1)/2*MM;
   const hole=p.hole&&[p.hole[0]*MM-cx,p.hole[1]*MM-cx,p.hole[2]*MM-cz,p.hole[3]*MM-cz];   // a cut-out through its top (mm, room axes)
   // edge banding (mats.band): the board under it smaller by its thickness on each banded edge, its size with the band as the part's
   const sides=mats.band&&!hole&&(p.mat==='carcass'||p.mat==='front')&&bandSides(p,thin),band=sides&&sides.flat().some(v=>v)?sides:null,e=band&&mats.band*MM;
   const cs=band?s.map((v,k)=>v-e*(band[k][0]+band[k][1])):s,off=band?band.map(([lo,hi])=>e*(lo-hi)/2):null;
-  const geo=boxGeo(...cs,seed,frontGrain(p),hole,decorTile(mats[p.mat]));
+  const geo=boxGeo(...cs,seed,b.grain,hole,decorTile(mats[p.mat]));   // (the grain of the part's sizes, not of the board under the band)
   if(off&&off.some(v=>v))geo.translate(...off);
   /* its end faces: the finish's (set off by applyContrast); a banded board's bare ones the chipboard's (mats.chip), those under the band
      the band's (far off the depth buffer cannot tell them from the band 0.8 mm out: of one colour, nothing shows through). Faces px, nx, py… */

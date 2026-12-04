@@ -207,9 +207,8 @@ function roomKit(id,cfg){
   function cutList(){
     const map=new Map();
     cur.parts.forEach(p=>{
-      const d=[p.x1-p.x0,p.y1-p.y0,p.z1-p.z0].map(v=>Math.round(v)).sort((a,b)=>b-a);
-      const key=p.name+'|'+d[0]+'|'+d[1];
-      if(!map.has(key))map.set(key,{name:p.name,mat:p.mat,L:d[0],B:d[1],t:d[2],n:0});map.get(key).n++;
+      const b=board(p),[L,B,t]=[b.L,b.B,b.thick].map(Math.round),key=p.name+'|'+L+'|'+B;
+      if(!map.has(key))map.set(key,{name:p.name,mat:p.mat,L,B,t,n:0});map.get(key).n++;
     });
     return [...map.values()];
   }
@@ -333,7 +332,7 @@ const LAY={gap:40,apart:300,row:450,z0:100,s:1.4,late:.35,see:.5,dim:60};
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
    → boards {p, o: its sides [away, across, up], L, B, t (their sizes), x, z — the middle, mm}, heaps {name, x0, x1, z1}, box [x0, x1, z0, z1] */
 function layoutPlan(parts,units,mid,rows=1){
-  const bs=parts.map(p=>{const d=[p.x1-p.x0,p.y1-p.y0,p.z1-p.z0],t=d.indexOf(Math.min(...d));
+  const bs=parts.map(p=>{const {s:d,t}=board(p);
     const o=t!==1?[1,t===0?2:0,t]:d[0]>=d[2]?[0,2,1]:[2,0,1];return {p,o,L:d[o[0]],B:d[o[1]],t:d[o[2]]};});
   const deep=Math.max(...bs.map(b=>b.L)),hs=[];
   // each heap on its own: its boards from its left back corner, its width and depth

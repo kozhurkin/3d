@@ -441,7 +441,9 @@ function roomLayout(id,cfg){
   /* the carcass being put together (one at a time): its u, the timeline (asmTimeline), how far (t: segments), going or not. Back in
      its heap: a new layout group (a rebuilt cabinet), away from the room, the layout put away */
   const A={u:null,tl:null,geo:null,t:0,play:false},asmReset=()=>Object.assign(A,{u:null,tl:null,geo:null,t:0,play:false});
-  const asmUnit=u=>{const a=fur().current.asm;return a&&a.units.find(x=>x.u===u);};
+  // (until the stages have their own timeline: a carcass's boards that go on on its place come after it stands there)
+  const asmUnit=u=>{const a=fur().current.asm,x=a&&a.units.find(x=>x.u===u);
+    return x&&{...x,steps:[...x.steps,...a.stages.flatMap(s=>s.kind==='place'?s.steps.filter(t=>t.parts[0].u===u):[])]};};
   // carcass u to be put together: another one goes back to its heap
   const asmTake=u=>{if(A.u===u)return !!A.tl;const x=on&&asmUnit(u);if(!x)return false;
     const tl=asmTimeline(x);Object.assign(A,{u,tl,geo:asmGeo(u,tl),t:0,play:false});return true;};

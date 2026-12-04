@@ -40,28 +40,39 @@ const FEET=10;
 const N_MAX=8;
 let current=null;
 
-/* the order each carcass is put together in (furniture.js: assembly; its first board stays, the others come to it on their dowels and
-   cams' studs, the confirmats, the cams' turns, the bolts and the hinges after). The left column: the ribs into the side, the front onto
-   both, the back post. The right column on its side by the bearing wall: the back panel, the bottom with the plinth in it (the plinth's
-   dowels go up into the bottom and across into the sides: in the bottom first), the shelves, the top, the front side onto all their ends,
-   the reveal's cladding. The mezzanine on its bottom: one box — its sides and the partition stand on it, the lower rail; the left shelf
-   (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the top with the upper rail
-   in it from above; the false panel's strip, the panel, the reveal's cladding, the doors. Two boxes — each its own: the bottom, the
-   lower rail, the sides from the sides, the shelf, the top with the rail; the connector bolts between them after. Each carcass is put
-   together lying on its back and stands up on its place ({stand: true}) before what goes on there: the reveals' cladding (it lines the
-   opening), the mezzanine's false panel and doors */
+/* the order each carcass is put together in (furniture.js: assembly; its first board lies on the floor, the others come to it on their
+   dowels and cams' studs, the confirmats, the cams' turns, the bolts and the hinges after). The left column on its side: the ribs into it,
+   the front onto both, the back post. The right column on its side by the bearing wall: the back panel, the bottom with the plinth in it
+   (the plinth's dowels go up into the bottom and across into the sides: in the bottom first), the shelves, the top, the front side onto
+   all their ends; then it is stood up ({stand: true}) for the reveal's cladding: its cams are turned from the opening's wall, which
+   they face where it stands. The mezzanine standing on its bottom: one box — its sides and the partition, the lower rail; the left
+   shelf (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the top with the upper
+   rail in it from above. Two boxes — each its own: the bottom, the lower rail, the sides from the sides, the shelf, the top with the rail.
+   Then (the bigger box, or the one) the false panel's strip and the top reveal's cladding: its cams from its top face, against the lintel
+   where it stands */
 const ORDER=p=>{
   const top=b=>({sub:['Крышка антресоли — '+b,'Ребро жёсткости антресоли — '+b],go:'-y'});
   const box=b=>['Дно антресоли — '+b,'Ребро жёсткости антресоли — '+b,{p:'Бок антресоли — '+b,go:'+x'},{p:'Бок антресоли — '+b,go:'-x'},'Полка антресоли — '+b,top(b)];
-  const fronts=['Планка фальш-панели антресоли','Фальш-панель антресоли (глухая)','Обрамление откоса верхнее','Фасад антресоли','Фасад антресоли'];
+  const trim=['Планка фальш-панели антресоли','Обрамление откоса верхнее'];
   return {
     left:['Бок левой фальш-панели (со стороны проёма)','Ребро левой фальш-панели*','Левая фальш-панель (лицевая, глухая)','Задняя стойка левой фальш-панели'],
     right:['Боковина правой колонны у несущей стены','Задняя стенка правой колонны',{sub:['Дно правой колонны','Цоколь правой колонны (со стороны проёма)']},
       'Полка правой колонны*','Крышка правой колонны','Фасадная боковина правой колонны',{stand:true},'Обрамление откоса правое'],
     ...p.mezzOne?{mezz:['Дно антресоли — единый корпус','Бок антресоли — единый корпус','Перегородка антресоли','Ребро жёсткости антресоли — единый корпус',
-      'Полка антресоли — левая секция','Полка антресоли — правая секция','Бок антресоли — единый корпус',top('единый корпус'),{stand:true},...fronts,
-      'Фасад антресоли правый']}:{mezz:[...box('центральный корпус'),{stand:true},...fronts],mezzR:[...box('правый корпус'),{stand:true},'Фасад антресоли правый']}
+      'Полка антресоли — левая секция','Полка антресоли — правая секция','Бок антресоли — единый корпус',top('единый корпус'),...trim]}
+      :{mezz:[...box('центральный корпус'),...trim],mezzR:box('правый корпус')}
   };
+};
+/* the whole cabinet's (furniture.js: assembly): each carcass put together, then put up, in turn — the right column first (a whole carcass
+   in the corner of two walls: the level for the rest), the left one by it and the opening, the mezzanine onto both (its bottom's
+   confirmats into the left column's side; two boxes: the bigger one, then the smaller — the connector bolts as it goes up); the false
+   panel and the doors last, on their place: their gaps are set there. The hall is 1200 × 1900: no room for three carcasses on the floor */
+const STAGES=p=>{const m=p.mezzOne?'антресоли':'большой антресоли';
+  return [{name:'Сборка правой стойки',build:'right'},{name:'Установка правой стойки',install:'right'},
+    {name:'Сборка левой стойки',build:'left'},{name:'Установка левой стойки',install:'left'},
+    {name:'Сборка '+m,build:'mezz'},{name:'Установка '+m,install:'mezz'},
+    ...p.mezzOne?[]:[{name:'Сборка малой антресоли',build:'mezzR'},{name:'Установка малой антресоли',install:'mezzR'}],
+    {name:'Фасады антресоли',steps:['Фальш-панель антресоли (глухая)','Фасад антресоли','Фасад антресоли','Фасад антресоли правый']}];
 };
 
 /* ---------- parts (mm) ---------- */
@@ -237,8 +248,8 @@ function computeParts(p){
      time ([x, z, the way in, the puck's turn]) */
   const Q=Math.PI/2,FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,Q],[xb-FOOT_IN,z,-1,0,Q]];
   const feet=placeFeet(parts,fits,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
-  const order=ORDER(p);fitOwners(parts,fits);
-  return {parts,fits,units,Dc,Hb,FL,feet,order,asm:assembly(parts,fits,units,order)};   // (asm: the order put together, its faults)
+  const order=ORDER(p),stages=STAGES(p);fitOwners(parts,fits);
+  return {parts,fits,units,Dc,Hb,FL,feet,order,stages,asm:assembly(parts,fits,units,order,stages)};   // (asm: the order put together, its faults)
 }
 
 const O=()=>ROOMS.find(r=>r.id==='hall').origin;   // the hall's (0,0) on the plan, mm

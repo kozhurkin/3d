@@ -636,29 +636,37 @@ check('прихожая: соединения сходятся — у каждо
   set('N', 12); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 8);
 });
 
-check('прихожая: порядок сборки — каждый корпус от своей основы, детали по одной, на свои шканты и стяжки; без ошибок при любых размерах', () => {
+check('прихожая: сценарий сборки — изделие от своей основы, по детали на свои шканты и стяжки, установка по очереди, фасады по месту; без ошибок при любых размерах', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
-  // each carcass's steps: the way each board comes (its pins'; a sub-assembly: its own steps in []), the base stays
-  const steps = () => p.run(() => { const st = (s) => (s.base ? '' : s.go.join('') + ' ') + s.parts[0].name + (s.sub ? ' [' + s.sub.slice(1).map(st).join('; ') + ']' : '');
-    return tt.fur('hall').current.asm.units.map((u) => [u.name, ...u.steps.map(st)]); });
-  const left = ['Левая стойка', 'Бок левой фальш-панели (со стороны проёма)', ...['нижнее', 'среднее', 'верхнее'].map((r) => 'x1 Ребро левой фальш-панели — ' + r),
-    'z-1 Левая фальш-панель (лицевая, глухая)', 'x1 Задняя стойка левой фальш-панели'];
-  const right = ['Правая стойка', 'Боковина правой колонны у несущей стены', 'z-1 Задняя стенка правой колонны',
+  /* the stages: a carcass built — its steps (the way each board comes: its pins'; a sub-assembly: its own steps in []; the base stays;
+     ↑ — stood up there), put up — its way and the screws into the carcasses there, the boards on their place — their steps */
+  const stages = () => p.run(() => { const st = (s) => (s.base ? '' : s.go.join('') + ' ') + s.parts[0].name + (s.sub ? ' [' + s.sub.slice(1).map(st).join('; ') + ']' : '');
+    const ids = (s) => [...new Set(s.screws.map((f) => f.id))].join(',');
+    return tt.fur('hall').current.asm.stages.map((g) => g.kind === 'install' ? [g.name, g.go.join(''), ids(g)]
+      : [g.name, ...g.steps.map((s, i) => (g.kind === 'build' && i === g.stand ? '↑ ' : '') + st(s))]); });
+  const right = ['Сборка правой стойки', 'Боковина правой колонны у несущей стены', 'z-1 Задняя стенка правой колонны',
     'z-1 Дно правой колонны [y1 Цоколь правой колонны (со стороны проёма)]', ...Array(5).fill('z-1 Полка правой колонны'), 'z-1 Крышка правой колонны',
-    'z-1 Фасадная боковина правой колонны', 'z1 Обрамление откоса правое'];
-  const fronts = ['z-1 Планка фальш-панели антресоли', 'z-1 Фальш-панель антресоли (глухая)', 'z1 Обрамление откоса верхнее', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли'];
+    'z-1 Фасадная боковина правой колонны', '↑ z1 Обрамление откоса правое'];
+  const left = ['Сборка левой стойки', 'Бок левой фальш-панели (со стороны проёма)', ...['нижнее', 'среднее', 'верхнее'].map((r) => 'x1 Ребро левой фальш-панели — ' + r),
+    'z-1 Левая фальш-панель (лицевая, глухая)', 'x1 Задняя стойка левой фальш-панели'];
+  const cols = [right, ['Установка правой стойки', 'z-1', ''], left, ['Установка левой стойки', 'z-1', '']];
+  const trim = ['z-1 Планка фальш-панели антресоли', 'z1 Обрамление откоса верхнее'];
+  const fronts = ['Фасады антресоли', 'z-1 Фальш-панель антресоли (глухая)', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли правый'];
   const one = 'единый корпус';
-  assert.deepStrictEqual(steps(), [left, right, ['Антресоль', 'Дно антресоли — ' + one, 'y-1 Бок антресоли — ' + one, 'y-1 Перегородка антресоли',
+  assert.deepStrictEqual(stages(), [...cols, ['Сборка антресоли', 'Дно антресоли — ' + one, 'y-1 Бок антресоли — ' + one, 'y-1 Перегородка антресоли',
     'y-1 Ребро жёсткости антресоли — ' + one, 'z-1 Полка антресоли — левая секция', 'x-1 Полка антресоли — правая секция', 'y-1 Бок антресоли — ' + one,
-    `y-1 Крышка антресоли — ${one} [y1 Ребро жёсткости антресоли — ${one}]`, ...fronts, 'z-1 Фасад антресоли правый']]);
+    `y-1 Крышка антресоли — ${one} [y1 Ребро жёсткости антресоли — ${one}]`, ...trim],
+  ['Установка антресоли', 'z-1', 'confirmat'], fronts]);   // (its bottom's confirmats into the left column's side)
   const box = (b) => ['Дно антресоли — ' + b, 'y-1 Ребро жёсткости антресоли — ' + b, 'x1 Бок антресоли — ' + b, 'x-1 Бок антресоли — ' + b,
     'z-1 Полка антресоли — ' + b, `y-1 Крышка антресоли — ${b} [y1 Ребро жёсткости антресоли — ${b}]`];
   twoBoxes(p);
-  assert.deepStrictEqual(steps().slice(2), [['Антресоль большая', ...box('центральный корпус'), ...fronts], ['Антресоль малая', ...box('правый корпус'), 'z-1 Фасад антресоли правый']]);
-  // what goes in after a board is on its place: the cams' turns, the confirmats, a door's hinges (its cups and plates)
-  assert.deepStrictEqual(p.run(() => { const u = tt.fur('hall').current.asm.units, ids = (s) => [...new Set(s.screws.map((f) => f.id))].sort();
-    return [ids(u[0].steps[5]), ids(u[3].steps[6]), ids(u[2].steps[8])]; }), [['cam', 'confirmat'], ['hingeCup', 'hingePlate'], ['cam']]);
+  assert.deepStrictEqual(stages().slice(4), [['Сборка большой антресоли', ...box('центральный корпус'), ...trim], ['Установка большой антресоли', 'z-1', ''],
+    ['Сборка малой антресоли', ...box('правый корпус')], ['Установка малой антресоли', 'z-1', 'connector'], fronts]);   // (the bolts between the boxes)
+  // each carcass's own (in the order they are built); what goes in after a board is on its place: the cams' turns, the confirmats, a door's hinges
+  assert.deepStrictEqual(p.run(() => { const a = tt.fur('hall').current.asm, ids = (s) => [...new Set(s.screws.map((f) => f.id))].sort();
+    return [a.units.map((u) => u.u), ids(a.units[1].steps[5]), ids(a.units[2].steps[7]), ids(a.stages[8].steps[3])]; }),
+  [['right', 'left', 'mezz', 'mezzR'], ['cam', 'confirmat'], ['cam'], ['hingeCup', 'hingePlate']]);
   // no faults however it is made (harness.js: tt.assembly)
   const faults = () => p.run(() => tt.assembly('hall')), set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
   [true, false].forEach((on) => {
@@ -667,25 +675,45 @@ check('прихожая: порядок сборки — каждый корпу
     hq('[data-thick="18"][data-for="TF"]').click(); assert.deepStrictEqual(faults(), [], 'фасады 18');
     hq('[data-thick="16"][data-for="TF"]').click();
   });
-  // what it finds in an order that cannot be (the cabinet's own, changed)
-  const bad = p.run(() => { const c = tt.fur('hall').current, e = (m) => { const o = JSON.parse(JSON.stringify(c.order)); m(o); return assembly(c.parts, c.fits, c.units, o).errors; };
+  // what it finds in an order or a scenario that cannot be (the cabinet's own, changed; one box)
+  const m = hq('#h-tMezzOne'); m.checked = true; m.dispatch('change');
+  const bad = p.run(() => { const c = tt.fur('hall').current, J = (v) => JSON.parse(JSON.stringify(v));
+    const e = (o, g) => { const O = J(c.order), G = J(c.stages); (o || (() => {}))(O); (g || (() => {}))(G); return assembly(c.parts, c.fits, c.units, O, G).errors; };
     return [
       e((o) => { o.right.splice(2, 1, 'Дно правой колонны', 'Цоколь правой колонны (со стороны проёма)'); }),   // the plinth after the bottom: up into it, across into the side
-      e((o) => { o.right.splice(-2, 1); o.right.splice(3, 0, 'Фасадная боковина правой колонны'); }).slice(0, 2),   // the front side before the shelves
+      e((o) => { o.right.splice(-3, 1); o.right.splice(3, 0, 'Фасадная боковина правой колонны'); }).slice(0, 2),   // the front side before the shelves
       e((o) => { o.left.splice(0, 0, o.left.splice(2, 1)[0]); o.left.splice(1, 0, o.left.pop()); }).slice(0, 1),   // the back post next to the front
       e((o) => { o.right.pop(); o.right.push('Крышка правой колонны'); }),
       e((o) => { o.right[1] = { p: o.right[1], go: '+x' }; }),
-      e((o) => { o.foo = o.mezz; delete o.mezz; }),
-    ]; });
-  const R = 'Правая стойка: ', sh = `${R}«Полка правой колонны» — `;
+      e((o) => { o.mezz.splice(1, 0, { stand: true }); o.mezz.push({ stand: true }); }),
+      e((o) => { o.foo = o.mezz; delete o.mezz; }).filter((t) => !t.startsWith('Фасады')),   // (and so the fronts have nothing to go on)
+      e(null, (g) => { g.unshift(g.splice(1, 1)[0]); }),   // put up before built
+      e(null, (g) => { g.push(g[1]); }),
+      e(null, (g) => { g.splice(3, 1); }),
+      e(null, (g) => { g[0].build = 'foo'; }).slice(0, 1),
+      e(null, (g) => { g.splice(5, 0, g.pop()); }).slice(0, 2),   // the fronts before the mezzanine is up
+      e(null, (g) => { g[6].steps.push({ stand: true }); }),
+      e(null, (g) => { g[5].go = '+y'; }),   // the mezzanine from below: the columns in its way
+    ]; }), below = bad.pop();
+  const R = 'Правая стойка: ', sh = `${R}«Полка правой колонны» — `, F = 'Фасады антресоли: «Фальш-панель антресоли (глухая)» — ';
   assert.deepStrictEqual(bad, [
     [`${R}«Цоколь правой колонны (со стороны проёма)» — шканты и стяжки не в одну сторону: -z, +y`],
     [sh + 'шканты и стяжки не в одну сторону: -z, +z', sh + 'на пути «Фасадная боковина правой колонны»'],
     ['Левая стойка: «Задняя стойка левой фальш-панели» — не соединена ни с одной уже стоящей деталью'],
     [`${R}нет детали «Крышка правой колонны»`, `${R}«Обрамление откоса правое» не в порядке сборки`],
     [`${R}«Задняя стенка правой колонны» — по шкантам -z, не +x`],
-    ['Антресоль большая: нет порядка сборки', 'порядок сборки корпуса «foo», которого нет'], // (two boxes: as the sizes above left it)
+    ['Антресоль: «стоймя» дважды'],
+    ['Антресоль: нет порядка сборки', 'порядок сборки корпуса «foo», которого нет'],
+    ['Установка правой стойки: изделие «Правая стойка» ещё не собрано', 'изделие «Правая стойка» не установлено'],
+    ['изделие «Правая стойка» установлено дважды'],
+    ['изделие «Левая стойка» не установлено'],
+    ['Сборка правой стойки: корпуса «foo» нет'],
+    [F + 'соединена с «Планка фальш-панели антресоли», которой ещё нет', F + 'не соединена ни с одной уже стоящей деталью'],
+    ['Фасады антресоли: «стоймя» не в порядке корпуса'],
   ]);
+  // the mezzanine from below: the columns' boards in its way, each once
+  assert.ok(below.every((t) => /^Установка антресоли — на пути «.+»$/.test(t)) && new Set(below).size === below.length
+    && ['Крышка правой колонны', 'Бок левой фальш-панели (со стороны проёма)'].every((r) => below.includes(`Установка антресоли — на пути «${r}»`)), below.join('\n'));
 });
 
 check('прихожая: сборка в «Раскладке» — изделие лёжа перед кучами по своему порядку (подход по шкантам, подсборка), встаёт на место; пуск, пауза, сбросы', () => {
@@ -712,6 +740,9 @@ check('прихожая: сборка в «Раскладке» — издели
   seek('right', 0); assert.ok(heap('right'), 'at the start: in its heap');
   seek('right', 14); assert.ok(at('right').every(home), 'at the end: every board on its place');
   assert.deepStrictEqual([heap('left'), heap('mezz'), st()], [true, true, { u: 'right', t: 14, n: 14, play: false, step: 'Обрамление откоса правое' }]);
+  // the mezzanine: its false panel and doors (the stage on their place) after it, on its place (until the stages have their own timeline)
+  const nm = A(() => VIEWS.hall.assembly.n('mezz')); seek('mezz', nm);
+  assert.ok(at('mezz').every(home) && st().step === 'Фасад антресоли правый', 'the mezzanine: every board on its place, the doors last');
   // put together: lying on its back, its front up (standing z up), its top toward the heaps (standing y toward the wall), as one
   seek('right', 12); const lie = at('right'), CL = 'Обрамление откоса правое', ly = lie.filter((b) => b.n !== CL);
   assert.ok(one('right', CL).heap, 'the cladding: on its place, after');

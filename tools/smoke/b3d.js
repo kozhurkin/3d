@@ -3,6 +3,7 @@ const zlib = require('zlib');
 const { runPage, PAGES, check, matches, path, root, vm, assert } = require('./harness');
 
 const viewer = (f) => import(path.join(root, 'viewer', 'src', f));
+const inflate = (b) => new Uint8Array(zlib.inflateSync(b));
 // page code that returns a Promise: its value as it is (p.run gives back only what JSON carries)
 const later = (p, fn, ...args) => vm.runInContext(`(${fn})(...${JSON.stringify(args)})`, p.ctx);
 
@@ -31,7 +32,7 @@ check('b3d: дерево → байты → тот же файл у bz.read и �
     return { header: bzFile.dump(t.header), doc: bzFile.dump(t.doc) };
   }, make, saved);
   const bytes = new Uint8Array(await later(p, (m, saved) => b3dFile('Проба', eval(m), { rand: bzMaker.seeded(7), saved, deflate: nodeDeflate }), make, saved));
-  const bz = await viewer('bz.js'), inflate = (b) => new Uint8Array(zlib.inflateSync(b)), F = await bz.read(bytes, inflate);
+  const bz = await viewer('bz.js'), F = await bz.read(bytes, inflate);
   assert.deepStrictEqual(bz.dump(F.header), tree.header, 'заголовок');
   assert.deepStrictEqual(bz.dump(F.doc), tree.doc, 'документ');
   ['VersionMajor', 'VersionMinor', 'Estimate', 'FurnList', 'Model', 'ModelParams', 'Camera', 'Undo', 'HardwareKey', 'AppVersion', 'DateTimeLastSaved']
@@ -51,11 +52,11 @@ check('b3d: дерево → байты → тот же файл у bz.read и �
   assert.deepStrictEqual([dowel.type, dowel.name, dowel.holes.length, dowel.holes[0].r, dowel.holes[0].depth], [3001, 'Шкант 8×30', 1, 4, 30]);
 });
 
-/* ---------- шкафы комнаты → изделие (кнопка «В Базис (.b3d)») ---------- */
+/* ---------- шкафы комнаты → изделие (в меню «Скачать» — «3D-модель (.b3d)») ---------- */
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 // точка v, повёрнутая кватернионом q = [x, y, z, w]
 const turn = ([x, y, z, w], v) => {
-  const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], u = [x, y, z];
-  const t = c(u, v).map((a) => 2 * a), ut = c(u, t);
+  const u = [x, y, z], t = cross(u, v).map((a) => 2 * a), ut = cross(u, t);
   return v.map((a, k) => a + w * t[k] + ut[k]);
 };
 const r3 = (v) => Math.round(v * 1000) / 1000 + 0;
@@ -76,28 +77,32 @@ const segEdge = (n, s, box) => {
 const leaves = (objs, type) => objs.slice(1).flatMap((block) => block.children.flatMap((n) => n.type === type ? [{ n, block }]
   : n.type === 1005 ? n.children.filter((c) => c.type === type).map((c) => ({ n: c, block, door: n })) : []));
 
+// пока файл собирается, у «Скачать» aria-busy: дождаться
+const idle = async (p, id) => {
+  const dl = p.document.getElementById(ROOMS[id].px + '-dl');
+  for (let k = 0; k < 200 && dl.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
+};
 const ROOMS = {
-  bath: { name: 'Санузел', mats: { carcass: 'ЛДСП EGGER U963 ST9 Диамант серый 16 мм', front: 'ЛДСП EGGER H1386 ST40 16 мм' },
+  bath: { name: 'Санузел', px: 'b', mats: { carcass: 'ЛДСП EGGER U963 ST9 Диамант серый 16 мм', front: 'ЛДСП EGGER H1386 ST40 16 мм' },
     bands: { carcass: 'Кромка ПВХ 0,8 U963 ST9', front: 'Кромка ПВХ 0,8 H1386 ST40' } },
-  hall: { name: 'Прихожая', mats: { carcass: 'ЛДСП EGGER H1386 ST40 16 мм', front: 'ЛДСП EGGER H1386 ST40 16 мм' },
+  hall: { name: 'Прихожая', px: 'h', mats: { carcass: 'ЛДСП EGGER H1386 ST40 16 мм', front: 'ЛДСП EGGER H1386 ST40 16 мм' },
     bands: { carcass: 'Кромка ПВХ 0,8 H1386 ST40', front: 'Кромка ПВХ 0,8 H1386 ST40' } },
 };
-Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — кнопка «В Базис (.b3d)»: панель на деталь, по корпусам, габарит, материал и кромка как у детали`, async () => {
+Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «3D-модель (.b3d)»: панель на деталь, по корпусам, габарит, материал и кромка как у детали`, async () => {
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
   const saved = [];
   p.ctx.saveFile = (u8, name) => saved.push([new Uint8Array(u8), name]);
-  const px = id === 'bath' ? 'b' : 'h', btn = p.document.getElementById(px + '-b3d'), msg = p.document.getElementById(px + '-dlMsg');
-  const dl = p.document.getElementById(px + '-dl');   // (собирается — у «Скачать»: aria-busy)
-  dl.click(); btn.click();
-  assert.strictEqual(msg.textContent, 'Готовлю файл…');
-  dl.click(); btn.click();   // (ещё раз, пока собирается: второго файла нет)
-  for (let k = 0; k < 200 && dl.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
+  const $ = (k) => p.document.getElementById(R.px + '-' + k), pick = () => { $('dl').click(); $('b3d').click(); };
+  pick();
+  assert.strictEqual($('dlMsg').textContent, 'Готовлю файл…');
+  pick();   // (ещё раз, пока собирается: второго файла нет)
+  await idle(p, id);
   assert.strictEqual(saved.length, 1, 'один файл');
   assert.strictEqual(saved[0][1], R.name + '.b3d');
-  assert.strictEqual(msg.textContent, `Сохранено: ${R.name}.b3d`);
+  assert.strictEqual($('dlMsg').textContent, `Сохранено: ${R.name}.b3d`);
 
   const { parts, units } = p.run((id) => { const d = VIEWS[id].b3d(); return { parts: d.parts, units: d.units }; }, id);
-  const { parseBazis, describe } = await viewer('parser.js'), file = await parseBazis(saved[0][0], (b) => new Uint8Array(zlib.inflateSync(b)));
+  const { parseBazis, describe } = await viewer('parser.js'), file = await parseBazis(saved[0][0], inflate);
   const objs = describe(file), lo = [0, 1, 2].map((k) => Math.min(...parts.map((q) => q['xyz'[k] + '0'])));
   assert.strictEqual(file.name, R.name);
   assert.strictEqual(objs[0].type, 1001, 'сначала габаритная рамка');
@@ -106,7 +111,7 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — кнопка «
   assert.deepStrictEqual(objs.slice(1).map((o) => [o.type, o.name]), used.map(([, n]) => [1005, n]), 'блок на корпус, с его именем из «Раскладки»');
   const want = used.flatMap(([u]) => parts.filter((q) => q.u === u)), got = leaves(objs, 4002).map(({ n }) => n);
   // TexDir панелей по порядку (в разборе просмотрщика его нет): 1 — рисунок вдоль ширины контура, 2 — вдоль высоты
-  const bz = await viewer('bz.js'), F = await bz.read(saved[0][0], (b) => new Uint8Array(zlib.inflateSync(b))), tex = [];
+  const bz = await viewer('bz.js'), F = await bz.read(saved[0][0], inflate), tex = [];
   const walk = (o) => { if (bz.val(o, 'Type') === 4002) tex.push(bz.val(o, 'TexDir')); const c = bz.kid(o, 'Objs'); if (c) c.v.forEach(walk); };
   bz.kid(F.doc, 'Model').v.forEach(walk);
   assert.strictEqual(got.length, parts.length, 'панелей столько же, сколько деталей');
@@ -135,7 +140,7 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
     return { parts: ps.map((q) => ({ ...q, mates: (q.holes || []).map((h) => !!h.mate) })), count: fittingCount(ps), plates: hs.filter((h) => h.k === 'plate').length / 2,
       names: Object.fromEntries(Object.entries(FITTINGS).map(([k, F]) => [k, F.name])) };
   }, id);
-  const inflate = (b) => new Uint8Array(zlib.inflateSync(b)), { parseBazis, describe } = await viewer('parser.js');
+  const { parseBazis, describe } = await viewer('parser.js');
   const objs = describe(await parseBazis(bytes, inflate)), lo = [0, 1, 2].map((k) => Math.min(...parts.map((q) => q['xyz'[k] + '0'])));
   const hw = leaves(objs, 3001);
   assert.ok(objs.slice(1).every((o) => o.type === 1005), 'весь крепёж — в блоках корпусов');
@@ -175,16 +180,15 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
 }));
 
 /* ---------- двери и миниатюра ---------- */
-// нажать кнопку «В Базис (.b3d)» вкладки и дождаться файла → [байты, имя]
+// выбрать «3D-модель (.b3d)» в меню «Скачать» вкладки и дождаться файла → [байты, имя]
 const press = async (p, id) => {
-  const px = id === 'bath' ? 'b' : 'h', saved = [], btn = p.document.getElementById(px + '-b3d'), dl = p.document.getElementById(px + '-dl');
+  const $ = (k) => p.document.getElementById(ROOMS[id].px + '-' + k), saved = [];
   p.ctx.saveFile = (u8, name) => saved.push([new Uint8Array(u8), name]);
-  dl.click(); btn.click();
-  for (let k = 0; k < 200 && dl.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
+  $('dl').click(); $('b3d').click();
+  await idle(p, id);
   assert.strictEqual(saved.length, 1, 'один файл');
   return saved[0];
 };
-const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — двери блоками с поворотом: ось на кромке двери по её высоте, открывается наружу, чашки петель в блоке двери`, async () => {
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
@@ -192,7 +196,7 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — двери блокам
   const doors = p.run((id) => VIEWS[id].b3d().parts.filter((q) => q.hinge || q.pivot)
     .map((q) => ({ name: q.name, cups: q.holes.filter((h) => h.k === 'cup').length })), id);
   const { parseBazis, describe } = await viewer('parser.js');
-  const objs = describe(await parseBazis(bytes, (b) => new Uint8Array(zlib.inflateSync(b))));
+  const objs = describe(await parseBazis(bytes, inflate));
   const blocks = objs.slice(1).flatMap((o) => o.children.filter((n) => n.type === 1005));
   assert.ok(doors.length >= 3, 'дверей ' + doors.length);
   assert.deepStrictEqual(blocks.map((n) => n.name), doors.map((d) => d.name), 'блок на каждую дверь, по порядку деталей');
@@ -214,7 +218,7 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — двери блокам
 }));
 
 check('b3d: миниатюра — кадр вида (b3dThumb), без него (нет WebGL) — серая заглушка', async () => {
-  const bz = await viewer('bz.js'), thumbOf = async (bytes) => [...bz.val((await bz.read(bytes, (b) => zlib.inflateSync(b))).header, 'Thumbnail')];
+  const bz = await viewer('bz.js'), thumbOf = async (bytes) => [...bz.val((await bz.read(bytes, inflate)).header, 'Thumbnail')];
   const png = [...Buffer.from('89504e470d0a1a0a0000000d4948445200000100000001000802000000', 'hex')];
   const p = runPage(PAGES.app, { hash: '#hall' }); p.tick();
   const stub = p.run(() => [...bzFile.val(B3D_TPL.header, 'Thumbnail')]);
@@ -225,7 +229,7 @@ check('b3d: миниатюра — кадр вида (b3dThumb), без него
 
 /* ---------- кнопка «Скачать» наверху панели и её меню ---------- */
 Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — наверху панели кнопка «Скачать» (в санузле квадратная в углу, в прихожей со словом у «Шкаф»), в меню «3D-модель (.b3d)» и «Деталировка (.csv)» — файлом`, () => {
-  const px = id === 'bath' ? 'b' : 'h', html = PAGES.app, h1 = html.indexOf(`<h1>${R.name}</h1>`), top = html.slice(h1, html.indexOf('<h2>Вид</h2>', h1));
+  const px = R.px, html = PAGES.app, h1 = html.indexOf(`<h1>${R.name}</h1>`), top = html.slice(h1, html.indexOf('<h2>Вид</h2>', h1));
   ['dl', 'dlMenu', 'b3d', 'csvFile', 'dlMsg'].forEach((k) => assert.ok(top.includes(`id="${px}-${k}"`), `${k} — в первом блоке панели, до «Вида»`));
   assert.ok(top.indexOf(`id="${px}-b3d"`) < top.indexOf(`id="${px}-csvFile"`), 'Базис первым');
   ['b3d', 'csvFile'].forEach((k) => assert.strictEqual((html.match(new RegExp(`id="${px}-${k}"`, 'g')) || []).length, 1, k + ' один'));

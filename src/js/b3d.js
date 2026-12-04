@@ -33,7 +33,7 @@ function b3dFile(name,build,{deflate,...o}={}){
   return bzFile.write(b3dTree(name,build,o),deflate||bzFile.deflateBrowser);
 }
 
-/* ---------- a room's cabinets → an article: the button «В Базис (.b3d)» of the bathroom and the hall (roomKit, cfg.b3d) ----------
+/* ---------- a room's cabinets → an article: «3D-модель (.b3d)» in the menu «Скачать» of the bathroom and the hall (roomKit, cfg.b3d) ----------
    VIEWS[id].b3d() — what the kit gives: parts (mm, room axes), units ([[u, name]] of «Раскладка»), FIN, band (mm).
    Each part — a panel 4002 in the block 1005 of its carcass (u); the article's frame 1001 round them all, its corner at the parts' least corner.
    Each fitting (its holes in the boards carry it: fit, furniture.js) — hardware 3001 with its holes, no mesh, in the block of the board it is
@@ -63,10 +63,10 @@ const B3D_LIE=[
 const b3dFitName=id=>{const F=FITTINGS[id];return F.art?F.name+'\r'+F.art:F.name;};
 // the fittings in the parts' holes, in their order → [{id, at, part: the board it is given for, u: its carcass, holes}]
 function b3dFittings(parts){
-  const all=new Map();
+  const all=new Map();   // (part, u — of the first board the fitting's holes are not mates in)
   parts.forEach(q=>(q.holes||[]).forEach(h=>{
     if(!h.fit)throw new Error(`Отверстие без крепежа: ${q.name}, ${h.k} в точке ${h.at}`);
-    const k=JSON.stringify(h.fit);if(!all.has(k))all.set(k,{id:h.fit.id,at:h.fit.at,u:undefined,holes:[]});
+    const k=JSON.stringify(h.fit);if(!all.has(k))all.set(k,{id:h.fit.id,at:h.fit.at,part:undefined,u:undefined,holes:[]});
     const e=all.get(k);e.holes.push(h);if(!h.mate&&e.u===undefined){e.u=q.u;e.part=q;}}));
   return [...all.values()];
 }

@@ -27,7 +27,7 @@
      finNowTail(), afterSyncFinish(),
      view      {frame(show), fade, sun, defaults},
      layout    {units()→[[u, the heap's name]], mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below),
-     b3d       — the button «Скачать» (#px-dl) in the panel's top right corner, its menu (#px-dlMenu): «3D-модель (.b3d)» (#px-b3d) — the
+     b3d       — the button «Скачать» (#px-dl) at the panel's top (the panel's html places it), its menu (#px-dlMenu): «3D-модель (.b3d)» (#px-b3d) — the
                cabinets as an article, a block a carcass of layout.units() (js/b3d.js), «Деталировка (.csv)» (#px-csvFile) — the cut list
                as a file; what came of it — #px-dlMsg */
 

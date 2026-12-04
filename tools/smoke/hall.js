@@ -728,6 +728,15 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.deepStrictEqual(st(), { t: 0, n: 40, play: false, stage: 0, step: 'Боковина правой колонны у несущей стены' });   // (the step about to start)
   // laid out: not cut at the walls' height (a carcass goes up standing up)
   assert.strictEqual(A(() => tt.fur('hall').clip[1].constant), 100);
+  /* the camera: over the heaps; put together off the start (or going) — farther, over the strip and the cabinet's place by the wall too;
+     back at the start — over the heaps again */
+  const cam = () => A(() => [+goal.r.toFixed(3), +goalT.z.toFixed(3)]), c0 = cam();
+  A(() => VIEWS.hall.assembly.seek(.5)); p.tick(1); const c1 = cam();
+  assert.ok(c1[0] > c0[0] && c1[1] < c0[1], 'farther, toward the wall: ' + [c0, c1]);
+  A(() => VIEWS.hall.assembly.pause()); p.tick(1); assert.deepStrictEqual(cam(), c1, 'paused: stays');
+  A(() => VIEWS.hall.assembly.stop()); p.tick(1); assert.deepStrictEqual(cam(), c0, 'at the start: over the heaps');
+  A(() => VIEWS.hall.assembly.play()); p.tick(1); assert.deepStrictEqual(cam(), c1, 'going: over all of it');
+  A(() => VIEWS.hall.assembly.stop()); p.tick(1);
   /* every board: its carcass, name, where it is (mm), where it stands in the cabinet, in its heap or not, its sizes along x, y, z standing */
   const at = () => A(() => tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.filter((o) => o.userData.lay)
     .map((o) => { const L = o.userData.lay, q = o.userData.part, mm = (v) => ['x', 'y', 'z'].map((k) => tt.mm(v[k]));

@@ -598,21 +598,24 @@ function roomLayout(id,cfg){
       if(k>0){o.position.lerp(L.from,smooth(k));o.quaternion.slerp(_q1,smooth(k));}
     });
   }
-  // the camera over the whole layout, a little from the front
-  // what it shows (mm, [x0, x1, z0, z1]): the heaps; with an order, the strips and the cabinets' places by the wall too
-  function layBox(){
-    const c=fur().current,{box}=plan();if(!c.asm)return box;
+  /* the camera over the layout, a little from the front: over the heaps; once the cabinet is being put together (camAll: off the start,
+     or going) over the strips and the cabinets' places by the wall too; back at the start — over the heaps again */
+  let camAll=false;
+  // what it shows (mm, [x0, x1, z0, z1])
+  function layBox(all){
+    const c=fur().current,{box,boards}=plan();
+    if(!c.asm||!all)return [box[0],box[1],Math.min(...boards.map(b=>b.z-b.L/2)),box[3]];
     return [Math.min(box[0],...c.parts.map(q=>q.x0)),Math.max(box[1],...c.parts.map(q=>q.x1)),0,box[3]];
   }
   function layCam(){
-    const [x0,x1,z0,z1]=layBox(),[ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360),a=camera.aspect||1;
+    const [x0,x1,z0,z1]=layBox(camAll),[ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360),a=camera.aspect||1;
     goal.theta=0;goal.phi=.62;goal.r=Math.max((x1-x0)*MM/2/(tv*a),(z1-z0)*MM*.7/tv)*1.2;
     goalT.set(ox+(x0+x1)/2*MM,0,oz+(z0+z1)/2*MM);shortWay();
   }
   const pressed=v=>{pq('layout').setAttribute('aria-pressed',v);panel.toggleAttribute('data-laid',v);};
   function setLayout(v){
     if(v===on)return;on=v;pressed(v);
-    if(v){cam0={theta:goal.theta,phi:goal.phi,r:goal.r,t:goalT.clone()};layCam();}
+    if(v){cam0={theta:goal.theta,phi:goal.phi,r:goal.r,t:goalT.clone()};camAll=false;layCam();}
     else if(cam0){goal.theta=cam0.theta;goal.phi=cam0.phi;goal.r=cam0.r;goalT.copy(cam0.t);shortWay();cam0=null;}
   }
   // the cabinet itself in its group (not the extras, the dimensions, the footprint, the layout); back as «Фасады» has it
@@ -658,6 +661,7 @@ function roomLayout(id,cfg){
     // the carcass being put together: on while laid out; the layout going away pauses it, its boards from where they are to their places
     if(!on)A.play=false;
     if(A.play&&lay>=1){A.t=Math.min(A.tl.n,A.t+dt/ASM.s);if(A.t>=A.tl.n)A.play=false;}
+    const all=!!A.tl&&(A.t>0||A.play);if(on&&all!==camAll){camAll=all;layCam();}   // (the camera: off the start — over all of it)
     asmPose(g,1-lay);
     // a board gone from its heap: its outline there (laid out)
     g.children.forEach(o=>{const L=o.userData.lay;if(L)o.userData.slot.visible=lay>=1&&['x','y','z'].some(k=>Math.abs(o.position[k]-L.to[k])>1e-6);});

@@ -338,10 +338,12 @@ function fitOwners(parts,fits){const of=new Map();parts.forEach(q=>(q.holes||[])
    order: {u: [entries]} — each carcass (partList's unit) from its first board (its base: it stays where it is) on, a board a step. An entry:
    'name' — the first board of the carcass so named not taken yet; 'name*' — every board left whose name starts so, a step each (none: none);
    {p: one of those, go} — with its way; {sub: [entries], go} — a sub-assembly: put together on its own (its first board its base), then
-   into its place as one. How a board comes there (go: [axis, ±1], the way it moves) is what joins it to the boards already there: a dowel
+   into its place as one; {stand: true} — the carcass, put together lying, stands up on its place here: what comes after goes on there
+   (none: at the end). How a board comes there (go: [axis, ±1], the way it moves) is what joins it to the boards already there: a dowel
    and a cam's stud stand in one of the two before (pins: ASM_PIN) — it slides onto them along their axis; a confirmat, a cam's turn,
    a connector bolt, a hinge go in after (screws): they leave the way free — then its go ('+x', '-y'…), else from the front ('-z').
-   → {units: [{u, name, steps: [{parts, base | go, pins, screws, sub}]}], errors: [texts]}. The errors: a carcass with no order, a name
+   → {units: [{u, name, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up}], errors: [texts]}.
+   The errors: a carcass with no order, a name
    no board left has, a board of no step; a board joined to none already there (its fittings, a door's hinges); its pins along two
    ways (or both ways along one), or not its go; a board already there in its way (ASM_IN mm out from its place) */
 const ASM_IN=150,ASM_PIN=new Set(['dowel','cam']);
@@ -372,16 +374,18 @@ function assembly(parts,fits,units,order){
     const take=s=>{const all=s.endsWith('*'),k=all?s.slice(0,-1):s,qs=mine.filter(q=>!taken.has(q)&&(all?q.name.startsWith(k):q.name===k)),r=all?qs:qs.slice(0,1);
       if(!all&&!r.length)errors.push(`${name}: нет детали «${s}»`);r.forEach(q=>taken.add(q));return r;};
     // the entries es onto the boards P: their steps (each board into P as it comes)
-    const run=(es,P)=>es.flatMap(e=>{
+    const run=(es,P,top)=>es.flatMap(e=>{
       const put=(ms,go,o)=>{const s=Object.assign({parts:ms},o,P.size?join(ms,P,go,name):{base:true});ms.forEach(q=>P.add(q));return s;};
       if(typeof e==='string')e={p:e};   // (not e.sub of a string: String.prototype.sub)
+      if(e.stand){if(!top)errors.push(`${name}: «встаёт на место» внутри подсборки`);return top?[e]:[];}   // (a mark, taken out below)
       if(e.sub){const S=new Set(),sub=run(e.sub,S);return S.size?[put([...S],e.go,{sub})]:[];}
       const {p,go}=e;
       return take(p).map(q=>put([q],go));
     });
-    const steps=run(order[u],new Set());
+    const all=run(order[u],new Set(),true),steps=all.filter(s=>!s.stand),stand=all.findIndex(s=>s.stand);
+    if(all.length-steps.length>1)errors.push(`${name}: «встаёт на место» дважды`);
     mine.filter(q=>!taken.has(q)).forEach(q=>errors.push(`${name}: «${q.name}» не в порядке сборки`));
-    return {u,name,steps};
+    return {u,name,steps,stand:stand<0?steps.length:stand};
   });
   Object.keys(order).filter(u=>!units.some(([v])=>v===u)).forEach(u=>errors.push(`порядок сборки корпуса «${u}», которого нет`));
   return {units:out,errors};

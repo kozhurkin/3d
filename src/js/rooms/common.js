@@ -322,8 +322,8 @@ function roomKit(id,cfg){
 
 /* ---------- «Раскладка»: a room's cabinet boards on the floor, as if laid out to be put together — each piece made and put up on its
    own (the boards' u) a heap of its own, a little apart, in the order of its units (computeParts: partList's unit), in cfg.layout.rows rows (one if none).
-   Everything else goes away; the boards fly down from where they stand and back. In room axes, LAY.z0 from the wall at z 0, each row's
-   middle at cfg.layout.mid() ----------
+   Everything else goes away; the boards fly down from where they stand and back. In room axes, LAY.z0 from the wall at z 0 (where the
+   room's cabinets are put together, from their fronts: they stand up there), each row's middle at cfg.layout.mid() ----------
    mm: between the boards, between the heaps, between the rows (the heaps' names between them), from the wall; s: the flight, seconds;
    late: the last board starts this far into it; see: how opaque a see-through board is; dim: the hovered board's dimension lines off its edges */
 const LAY={gap:40,apart:300,row:450,z0:100,s:1.4,late:.35,see:.5,dim:60};
@@ -331,7 +331,7 @@ const LAY={gap:40,apart:300,row:450,z0:100,s:1.4,late:.35,see:.5,dim:60};
    away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
    → boards {p, o: its sides [away, across, up], L, B, t (their sizes), x, z — the middle, mm}, heaps {u, name, x0, x1, z1}, box [x0, x1, z0, z1] */
-function layoutPlan(parts,units,mid,rows=1){
+function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0){
   const bs=parts.map(p=>{const {s:d,t}=board(p);
     const o=t!==1?[1,t===0?2:0,t]:d[0]>=d[2]?[0,2,1]:[2,0,1];return {p,o,L:d[o[0]],B:d[o[1]],t:d[o[2]]};});
   const deep=Math.max(...bs.map(b=>b.L)),hs=[];
@@ -349,13 +349,13 @@ function layoutPlan(parts,units,mid,rows=1){
   // the rows: a heap goes to the next row when the row comes nearer the even width without it
   const width=r=>r.reduce((s,h)=>s+h.w,0)+LAY.apart*(r.length-1),even=width(hs)/rows,rs=[[]];
   hs.forEach(h=>{const r=rs[rs.length-1];if(r.length&&rs.length<rows&&Math.abs(width([...r,h])-even)>Math.abs(width(r)-even))rs.push([h]);else r.push(h);});
-  const boards=[],heaps=[];let z=LAY.z0,x0=Infinity,x1=-Infinity;
+  const boards=[],heaps=[];let z=z0,x0=Infinity,x1=-Infinity;
   rs.forEach(r=>{
     let x=mid-width(r)/2;x0=Math.min(x0,x);x1=Math.max(x1,x+width(r));
     r.forEach(h=>{h.boards.forEach(b=>{b.x+=x;b.z+=z;boards.push(b);});heaps.push({u:h.u,name:h.name,x0:x,x1:x+h.w,z1:z+h.d});x+=h.w+LAY.apart;});
     z+=Math.max(...r.map(h=>h.d))+LAY.row;
   });
-  return {boards,heaps,box:[x0,x1,LAY.z0,z-LAY.row]};
+  return {boards,heaps,box:[x0,x1,z0,z-LAY.row]};
 }
 /* the dimension lines of a laid-out board: outside it, LAY.dim off its edges, at its top's height — the length by its left edge, the
    width in front of it, each with extension lines from its corners (a little past the line); whole mm */
@@ -377,24 +377,30 @@ function showThrough(m,on){
   m.children.forEach(c=>{if(c.userData.band)showThrough(c,on);});   // its edge banding with it (furniture.js: partMesh)
 }
 /* ---------- one carcass put together in «Раскладка» (ASSEMBLY-PLAYER.md), by its order (the room's current.asm: furniture.js, assembly) ----------
-   A timeline of segments, ASM.s seconds each: a board's — it flies from its heap, turning upright, to ASM_IN out from its place along
-   the way it comes (go), for ASM.fly of it, and slides in (the carcass's base, a sub-assembly's: straight to its place); a sub-assembly's
-   coming in as one. A sub-assembly is put together ASM_IN out from its place, raised so nothing of it goes under the floor (its boards
-   come ASM_IN out along their ways too). → {n: segments, names: each one's, at: Map(part → {i: its segment, off: [mm] from its place where
-   it is put, go, moves: [{i, from, to}] — the sub-assemblies it comes in with})} */
-const ASM={s:1,fly:.7};
+   A timeline of segments, ASM.s seconds each: a board's — it flies from its heap, turning, to ASM_IN out from its place along the way it
+   comes (go), for ASM.fly of it, and slides in (the carcass's base, a sub-assembly's: straight to its place); a sub-assembly's coming in
+   as one; the carcass's standing up (unit.stand: the steps before it are put together lying on its back, those after on its place).
+   A sub-assembly is put together ASM_IN out from its place, raised so nothing of it goes under the floor — lying: under its back (z),
+   on its place: under its feet (y); its boards come ASM_IN out along their ways too. → {n: segments, names: each one's, stand: the
+   standing up's segment (−1: none), lying: its boards put together lying, floor: what of them is lowest lying (z, mm: a board coming up
+   from under them too), at: Map(part → {i: its segment, off: [mm] from its place where it is put, go, lie, moves: [{i, from, to}] — the
+   sub-assemblies it comes in with})} */
+const ASM={s:1,fly:.7,lift:100};   // lift: mm, how high over the heaps a carcass standing up goes on its way
 function asmTimeline(unit){
-  const at=new Map(),names=[];let n=0;
-  const run=(steps,off)=>steps.forEach(s=>{
-    if(!s.sub){s.parts.forEach(q=>at.set(q,{i:n,off,go:s.base?null:s.go,moves:[]}));names.push(s.parts[0].name);n++;return;}
-    const o=off.slice();if(s.go)o['xyz'.indexOf(s.go[0])]-=s.go[1]*ASM_IN;
-    const low=Math.min(...s.sub.flatMap(t=>t.parts.map(q=>q.y0-(t.go&&t.go[0]==='y'&&t.go[1]>0?ASM_IN:0))));
-    if(low+o[1]<0)o[1]=-low;
-    run(s.sub,o);
+  const at=new Map(),names=[],lying=unit.steps.slice(0,unit.stand).flatMap(s=>s.parts),zmin=Math.min(...lying.map(q=>q.z0));let n=0;
+  const run=(steps,off,lie)=>steps.forEach(s=>{
+    if(!s.sub){s.parts.forEach(q=>at.set(q,{i:n,off,go:s.base?null:s.go,lie,moves:[]}));names.push(s.parts[0].name);n++;return;}
+    const o=off.slice(),k=lie?'z':'y',j='xyz'.indexOf(k),fl=lie?zmin:0;if(s.go)o['xyz'.indexOf(s.go[0])]-=s.go[1]*ASM_IN;
+    const low=Math.min(...s.sub.flatMap(t=>t.parts.map(q=>q[k+'0']-(t.go&&t.go[0]===k&&t.go[1]>0?ASM_IN:0))));
+    if(low+o[j]<fl)o[j]=fl-low;
+    run(s.sub,o,lie);
     if(o.some((v,j)=>v!==off[j])){s.parts.forEach(q=>at.get(q).moves.push({i:n,from:o,to:off}));names.push(s.parts[0].name+' (в сборе)');n++;}
   });
-  run(unit.steps,[0,0,0]);
-  return {n,at,names};
+  run(unit.steps.slice(0,unit.stand),[0,0,0],true);
+  const stand=lying.length?n++:-1;if(stand>=0)names.push('Встаёт на место');
+  run(unit.steps.slice(unit.stand),[0,0,0],false);
+  const floor=Math.min(zmin,...[...at].filter(([,a])=>a.lie).map(([q,a])=>q.z0+a.off[2]-(a.go&&a.go[0]==='z'&&a.go[1]>0?ASM_IN:0)));
+  return {n,at,names,stand,lying,floor};
 }
 // a group's boards, however deep (not in skip: the room's extras — the sanitary ware, the sink's cabinet — are no boards of its cabinets)
 const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(o);o.children.forEach(c=>boardsIn(c,f,skip));};
@@ -405,7 +411,9 @@ const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(
    data-laid, and what it has no use for (.lay-off: the fronts, the walls, the cameras, the walls' colour) hides */
 function roomLayout(id,cfg){
   const {panel,mats}=cfg,pq=s=>panel.querySelector('#'+cfg.px+'-'+s),fur=()=>VIEWS[id].furniture();
-  const plan=()=>layoutPlan(fur().current.parts,fur().current.units,cfg.layout.mid(),cfg.layout.rows);
+  // (a room with an order: its heaps LAY.z0 in front of its cabinets — they stand up on their places by the wall)
+  const plan=()=>{const c=fur().current;
+    return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,c.asm?Math.max(...c.parts.map(q=>q.z1))+LAY.z0:LAY.z0);};
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
   function build(model){
@@ -432,10 +440,20 @@ function roomLayout(id,cfg){
   const smooth=e=>e*e*(3-2*e);
   /* the carcass being put together (one at a time): its u, the timeline (asmTimeline), how far (t: segments), going or not. Back in
      its heap: a new layout group (a rebuilt cabinet), away from the room, the layout put away */
-  const A={u:null,tl:null,t:0,play:false},asmReset=()=>Object.assign(A,{u:null,tl:null,t:0,play:false});
+  const A={u:null,tl:null,geo:null,t:0,play:false},asmReset=()=>Object.assign(A,{u:null,tl:null,geo:null,t:0,play:false});
   const asmUnit=u=>{const a=fur().current.asm;return a&&a.units.find(x=>x.u===u);};
   // carcass u to be put together: another one goes back to its heap
-  const asmTake=u=>{if(A.u===u)return !!A.tl;const x=on&&asmUnit(u);if(!x)return false;Object.assign(A,{u,tl:asmTimeline(x),t:0,play:false});return true;};
+  const asmTake=u=>{if(A.u===u)return !!A.tl;const x=on&&asmUnit(u);if(!x)return false;
+    const tl=asmTimeline(x);Object.assign(A,{u,tl,geo:asmGeo(u,tl),t:0,play:false});return true;};
+  /* where carcass u is put together, mm: lying on its back (its up toward the wall, its front up) in front of the heaps (LAY.row past
+     them), its top toward them, in the middle of its heap, its lowest (tl.floor) on the floor. → {cS: the middle of its lying boards'
+     box standing, cL: lying, cs: that box's corners from cS} — a point p standing lies at cL + rx(−90°, p − cS) */
+  function asmGeo(u,tl){
+    const ps=tl.lying.length?tl.lying:[...tl.at.keys()],lo=k=>Math.min(...ps.map(q=>q[k+'0'])),hi=k=>Math.max(...ps.map(q=>q[k+'1']));
+    const cS=['x','y','z'].map(k=>(lo(k)+hi(k))/2),{heaps,box}=plan(),h=heaps.find(h=>h.u===u);
+    const cL=[(h.x0+h.x1)/2,cS[2]-tl.floor,box[3]+LAY.row+hi('y')-cS[1]];
+    return {cS,cL,cs:[...Array(8)].map((_,i)=>['x','y','z'].map((k,j)=>(i>>j&1?hi(k):lo(k))-cS[j]))};
+  }
   // has board m left its heap (its segment started)?
   const asmOff=m=>{const a=A.tl&&A.tl.at.get(m.userData.part);return !!a&&A.t>a.i;};
   /* VIEWS[id].assembly — what the layout's controls do (asmBars): n(u) — carcass u's segments, play(u) — from where it is (from the start at the end), pause(),
@@ -497,28 +515,44 @@ function roomLayout(id,cfg){
     });
   }
   /* the carcass's boards where the timeline has them at t (reduce: a board at its place once its segment is over); k: toward where
-     they stand in the cabinet, as the layout goes away (0: as the timeline has them) */
-  const _q1=new THREE.Quaternion();
+     they stand in the cabinet, as the layout goes away (0: as the timeline has them). Its lying boards turned f about x (−90°: lying,
+     0: standing) round its middle (asmGeo), that middle from where it lies to where it stands — high enough for no corner of it under
+     the floor, ASM.lift over the heaps on the way */
+  const _q1=new THREE.Quaternion(),_qf=new THREE.Quaternion(),_x=new THREE.Vector3(1,0,0);
+  const rx=(f,[x,y,z])=>{const c=Math.cos(f),s=Math.sin(f);return [x,y*c-z*s,y*s+z*c];},add=(a,b)=>a.map((v,j)=>v+b[j]);
   function asmPose(g,k){
     const tl=A.tl;if(!tl)return;
-    const t=reduce?Math.floor(A.t+1e-9):A.t,P=(L,off)=>L.from.clone().add(new THREE.Vector3(off[0]*MM,off[1]*MM,off[2]*MM));
+    const G=A.geo,t=reduce?Math.floor(A.t+1e-9):A.t,e=tl.stand<0?1:smooth(Math.max(0,Math.min(1,t-tl.stand))),f=-Math.PI/2*(1-e);
+    const c=G.cL.map((v,j)=>v+(G.cS[j]-v)*e);
+    c[1]=Math.max(c[1],-Math.min(...G.cs.map(p=>rx(f,p)[1])))+ASM.lift*Math.sin(Math.PI*e);
+    _qf.setFromAxisAngle(_x,f);
     g.children.forEach(o=>{const L=o.userData.lay,a=L&&tl.at.get(o.userData.part);if(!a)return;
+      // where it is with its place off (mm) — lying or on its place — in m
+      const fr=[L.from.x/MM,L.from.y/MM,L.from.z/MM],qa=a.lie?_qf:_q1;
+      const at=off=>{const p=add(fr,off),r=a.lie?add(c,rx(f,p.map((v,j)=>v-G.cS[j]))):p;return new THREE.Vector3(r[0]*MM,r[1]*MM,r[2]*MM);};
       if(t>a.i){
-        const e=Math.min(1,t-a.i),f=a.go?ASM.fly:1,pre=a.off.slice();if(a.go)pre['xyz'.indexOf(a.go[0])]-=a.go[1]*ASM_IN;
-        if(e<f){const c=smooth(e/f);o.position.copy(L.to).lerp(P(L,pre),c);o.position.y+=Math.sin(Math.PI*c)*.3;o.quaternion.copy(L.q).slerp(_q1,c);}
+        const e1=Math.min(1,t-a.i),fl=a.go?ASM.fly:1,pre=a.off.slice();if(a.go)pre['xyz'.indexOf(a.go[0])]-=a.go[1]*ASM_IN;
+        if(e1<fl){const s=smooth(e1/fl);o.position.copy(L.to).lerp(at(pre),s);o.position.y+=Math.sin(Math.PI*s)*.3;o.quaternion.copy(L.q).slerp(qa,s);}
         else{
           let off=a.off;
-          if(e<1)o.position.copy(P(L,pre)).lerp(P(L,off),smooth((e-f)/(1-f)));
-          else{a.moves.forEach(m=>{const c=Math.min(1,t-m.i);if(c>0)off=m.from.map((v,j)=>v+(m.to[j]-v)*smooth(c));});o.position.copy(P(L,off));}
-          o.quaternion.identity();
+          if(e1<1)o.position.copy(at(pre)).lerp(at(off),smooth((e1-fl)/(1-fl)));
+          else{a.moves.forEach(m=>{const s=Math.min(1,t-m.i);if(s>0)off=m.from.map((v,j)=>v+(m.to[j]-v)*smooth(s));});o.position.copy(at(off));}
+          o.quaternion.copy(qa);
         }
       }else{o.position.copy(L.to);o.quaternion.copy(L.q);}
       if(k>0){o.position.lerp(L.from,smooth(k));o.quaternion.slerp(_q1,smooth(k));}
     });
   }
   // the camera over the whole layout, a little from the front
+  /* what it shows (mm, [x0, x1, z0, z1]): the heaps; with an order, the cabinets' places by the wall and in front of the heaps where they
+     are put together lying (as deep as the highest is high) */
+  function layBox(){
+    const c=fur().current,{box}=plan();if(!c.asm)return box;
+    const us=c.units.map(([u])=>c.parts.filter(q=>q.u===u)).filter(q=>q.length),h=Math.max(...us.map(q=>Math.max(...q.map(p=>p.y1))-Math.min(...q.map(p=>p.y0))));
+    return [Math.min(box[0],...c.parts.map(q=>q.x0)),Math.max(box[1],...c.parts.map(q=>q.x1)),0,box[3]+LAY.row+h];
+  }
   function layCam(){
-    const {box:[x0,x1,z0,z1]}=plan(),[ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360),a=camera.aspect||1;
+    const [x0,x1,z0,z1]=layBox(),[ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360),a=camera.aspect||1;
     goal.theta=0;goal.phi=.62;goal.r=Math.max((x1-x0)*MM/2/(tv*a),(z1-z0)*MM*.7/tv)*1.2;
     goalT.set(ox+(x0+x1)/2*MM,0,oz+(z0+z1)/2*MM);shortWay();
   }
@@ -564,6 +598,7 @@ function roomLayout(id,cfg){
     lay=reduce?(on?1:0):Math.max(0,Math.min(1,lay+(on?1:-1)*dt/LAY.s));
     if(!lay){asmReset();if(g){unlay(g);putBack(m,f);}return;}
     if(!g)g=build(m);   // (a rebuilt cabinet: its new group)
+    if(f.clip)f.clip[1].constant=100;   // not cut at the walls' height: a carcass put together goes up (the kit's hook sets it every frame)
     ownParts(m,f).forEach(o=>{o.visible=false;});   // every frame: «Фасады» shows the fronts again
     g.children.forEach(o=>{const L=o.userData.lay;if(!L)return;const e=smooth(Math.max(0,Math.min(1,(lay-L.k)/(1-LAY.late))));
       o.position.copy(L.from).lerp(L.to,e);o.position.y+=Math.sin(Math.PI*e)*.3;o.quaternion.identity().slerp(L.q,e);});

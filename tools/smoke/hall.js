@@ -688,42 +688,70 @@ check('прихожая: порядок сборки — каждый корпу
   ]);
 });
 
-check('прихожая: сборка в «Раскладке» — изделие из кучки на место по своему порядку: подход по шкантам, подсборка, пуск, пауза, сбросы', () => {
+check('прихожая: сборка в «Раскладке» — изделие лёжа перед кучами по своему порядку (подход по шкантам, подсборка), встаёт на место; пуск, пауза, сбросы', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), A = (f, ...a) => p.run(f, ...a);
   assert.strictEqual(A(() => VIEWS.hall.assembly.seek('right', 1)), false, 'not laid out: nothing to put together');
   hq('#h-layout').click(); p.tick(100);
   assert.deepStrictEqual(A(() => VIEWS.hall.assembly.state()), { u: null, t: 0, n: 0, play: false, step: null });
-  /* the boards of carcass u where they are: in their heap (as laid out), or how far (mm) from their places in the cabinet */
+  // laid out: not cut at the walls' height (a carcass goes up standing up); the heaps 100 in front of the cabinet (400 deep): its place stays free
+  assert.strictEqual(A(() => tt.fur('hall').clip[1].constant), 100);
+  assert.strictEqual(A(() => Math.min(...tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.filter((o) => o.userData.lay)
+    .map((o) => tt.mm(o.userData.lay.to.z) - o.userData.size.L / 2))), 500);
+  /* the boards of carcass u: name, where it is (mm), where it stands in the cabinet, in its heap or not, its sizes along x, y, z standing */
   const at = (u) => A((u) => tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.filter((o) => o.userData.lay && o.userData.part.u === u)
-    .map((o) => { const L = o.userData.lay, d = (v) => ['x', 'y', 'z'].map((k) => tt.mm(o.position[k] - v[k]));
-      return [o.userData.part.name, d(L.to).every((v) => v === 0) ? 'куча' : d(L.from)]; }), u);
+    .map((o) => { const L = o.userData.lay, q = o.userData.part, mm = (v) => ['x', 'y', 'z'].map((k) => tt.mm(v[k]));
+      return { n: q.name, p: mm(o.position), from: mm(L.from), heap: mm(o.position).join() === mm(L.to).join(), s: [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0] }; }), u);
   const seek = (u, t) => { assert.ok(A((u, t) => VIEWS.hall.assembly.seek(u, t), u, t)); p.tick(1); };
-  const one = (u, n) => at(u).find(([q]) => q === n)[1], heap = (u) => at(u).every(([, v]) => v === 'куча');
-  const st = () => A(() => VIEWS.hall.assembly.state());
-  /* the right column: its side by the bearing wall (the base), the back panel, the bottom and the plinth in it, then into place as one,
-     five shelves, the top, the front side, the reveal's cladding — 13 segments */
+  const st = () => A(() => VIEWS.hall.assembly.state()), one = (u, n) => at(u).find((b) => b.n === n), heap = (u) => at(u).every((b) => b.heap);
+  const sub = (a, b) => a.map((v, j) => v - b[j]), home = (b) => b.p.join() === b.from.join();
+  // where a board is at t less where it is at t2 (mm)
+  const rel = (n, t, t2) => { seek('right', t); const a = one('right', n).p; seek('right', t2); return sub(a, one('right', n).p); };
+  /* the right column: lying — its side by the bearing wall (the base), the back panel, the bottom and the plinth in it, then into place as one,
+     five shelves, the top, the front side; it stands up; on its place — the reveal's cladding: 14 segments */
   seek('right', 0); assert.ok(heap('right'), 'at the start: in its heap');
-  seek('right', 13); assert.ok(at('right').every(([, v]) => v.join() === '0,0,0'), 'at the end: every board on its place');
-  assert.deepStrictEqual([heap('left'), heap('mezz'), st()], [true, true, { u: 'right', t: 13, n: 13, play: false, step: 'Обрамление откоса правое' }]);
-  // the back panel: on its dowels and studs from the front (−z): 150 out at 0.7 of its segment, sliding in after
-  seek('right', 1.7); assert.deepStrictEqual([one('right', 'Боковина правой колонны у несущей стены'), one('right', 'Задняя стенка правой колонны')], [[0, 0, 0], [0, 0, 150]]);
-  seek('right', 1.85); const z = one('right', 'Задняя стенка правой колонны'); assert.ok(z[2] > 0 && z[2] < 150 && z[0] === 0 && z[1] === 0, 'sliding in: ' + z);
-  assert.strictEqual(one('right', 'Дно правой колонны'), 'куча', 'the next one: still in its heap');
-  /* the bottom with the plinth: put together 150 in front of its place (it comes in −z), raised 140 so the plinth, coming up into it from
-     150 below, keeps over the floor (its bottom at the feet's 10); then in as one */
-  seek('right', 3); assert.deepStrictEqual([one('right', 'Дно правой колонны'), one('right', 'Цоколь правой колонны (со стороны проёма)')], [[0, 140, 150], 'куча']);
-  seek('right', 3.7); assert.deepStrictEqual(one('right', 'Цоколь правой колонны (со стороны проёма)'), [0, -10, 150]);
-  seek('right', 4.5); assert.deepStrictEqual([one('right', 'Дно правой колонны'), one('right', 'Цоколь правой колонны (со стороны проёма)'), st().step],
-    [[0, 70, 75], [0, 70, 75], 'Дно правой колонны (в сборе)']);
-  seek('right', 5); assert.deepStrictEqual(one('right', 'Цоколь правой колонны (со стороны проёма)'), [0, 0, 0]);
+  seek('right', 14); assert.ok(at('right').every(home), 'at the end: every board on its place');
+  assert.deepStrictEqual([heap('left'), heap('mezz'), st()], [true, true, { u: 'right', t: 14, n: 14, play: false, step: 'Обрамление откоса правое' }]);
+  // put together: lying on its back, its front up (standing z up), its top toward the heaps (standing y toward the wall), as one
+  seek('right', 12); const lie = at('right'), CL = 'Обрамление откоса правое', ly = lie.filter((b) => b.n !== CL);
+  assert.ok(one('right', CL).heap, 'the cladding: on its place, after');
+  const k = ly.map((b) => [b.p[0] - b.from[0], b.p[1] - b.from[2], b.p[2] + b.from[1]]);
+  assert.ok(k.every((v) => v.every((x, j) => Math.abs(x - k[0][j]) <= 1)), 'one piece: ' + JSON.stringify(k.slice(0, 3)));
+  // on the floor; LAY.row (450) in front of the heaps; in the middle of its heap (its name's x)
+  const heaps = A(() => Math.max(...tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.filter((o) => o.userData.lay)
+    .map((o) => tt.mm(o.userData.lay.to.z) + o.userData.size.L / 2)));
+  const name = A(() => tt.mm(tt.fur('hall').model.children.find((o) => o.userData.layout === true).userData.labels.find((s) => s.userData.u === 'right').position.x));
+  const span = (f) => [Math.min(...ly.map(f(-1))), Math.max(...ly.map(f(1)))];
+  const [y0] = span((s) => (b) => b.p[1] + s * b.s[2] / 2), [z0] = span((s) => (b) => b.p[2] + s * b.s[1] / 2), xs = span((s) => (b) => b.p[0] + s * b.s[0] / 2);
+  assert.deepStrictEqual([Math.abs(y0) <= 1, Math.abs(z0 - heaps - 450) <= 1, Math.abs((xs[0] + xs[1]) / 2 - name) <= 1], [true, true, true], [y0, z0, heaps, xs, name].join());
+  /* the back panel on its dowels and studs from the front (standing −z: lying, from above): 150 over its place at 0.7 of its segment, down after */
+  assert.deepStrictEqual(rel('Задняя стенка правой колонны', 1.7, 2), [0, 150, 0]);
+  seek('right', 1.85); const d = sub(one('right', 'Задняя стенка правой колонны').p, (seek('right', 2), one('right', 'Задняя стенка правой колонны').p));
+  assert.ok(d[1] > 0 && d[1] < 150 && d[0] === 0 && d[2] === 0, 'sliding in: ' + d);
+  seek('right', 1.85); assert.ok(one('right', 'Дно правой колонны').heap, 'the next one: still in its heap');
+  /* the bottom with the plinth: put together 150 over its place (it comes in from the front: lying, from above), the plinth into it from
+     150 toward the viewer (standing: from below); then down as one */
+  assert.deepStrictEqual(rel('Дно правой колонны', 3, 5), [0, 150, 0]);
+  seek('right', 3); assert.ok(one('right', 'Цоколь правой колонны (со стороны проёма)').heap);
+  assert.deepStrictEqual(rel('Цоколь правой колонны (со стороны проёма)', 3.7, 5), [0, 150, 150]);
+  assert.deepStrictEqual([rel('Дно правой колонны', 4.5, 5), rel('Цоколь правой колонны (со стороны проёма)', 4.5, 5)], [[0, 75, 0], [0, 75, 0]]);
+  seek('right', 4.5); assert.strictEqual(st().step, 'Дно правой колонны (в сборе)');
+  /* standing up: half way turned 45° (its sides' bottom-to-top along the way), its middle up off the floor and over the heaps; whole —
+     every board on its place */
+  seek('right', 12.5); assert.strictEqual(st().step, 'Встаёт на место');
+  const B = one('right', 'Дно правой колонны'), T = one('right', 'Крышка правой колонны'), v = sub(T.p, B.p), h = T.from[1] - B.from[1];
+  assert.ok(Math.abs(v[0]) <= 1 && Math.abs(v[1] - h * Math.SQRT1_2) <= 2 && Math.abs(v[2] + h * Math.SQRT1_2) <= 2, 'turned: ' + v);
+  assert.ok(at('right').filter((b) => b.n !== CL).every((b) => b.p[1] > 0), 'over the floor');
+  seek('right', 13); assert.deepStrictEqual([at('right').filter((b) => b.n !== CL).every(home), one('right', CL).heap], [true, true]);
+  // the cladding on its place, on its dowels into the side from behind (+z): 150 behind it at 0.7
+  assert.deepStrictEqual(sub((seek('right', 13.7), one('right', CL).p), one('right', CL).from), [0, 0, -150]);
   // one carcass at a time: another goes back to its heap
-  seek('left', 2); assert.deepStrictEqual([heap('right'), st().u, one('left', 'Ребро левой фальш-панели — нижнее')], [true, 'left', [0, 0, 0]]);
+  seek('left', 2); assert.deepStrictEqual([heap('right'), st().u, one('left', 'Ребро левой фальш-панели — нижнее').heap], [true, 'left', false]);
   // going: ASM.s a segment; paused it stays; at the end it stops; again — from the start
   A(() => { VIEWS.hall.assembly.stop(); VIEWS.hall.assembly.play('right'); }); p.tick(30);
   assert.deepStrictEqual([st().u, st().play, +st().t.toFixed(3)], ['right', true, 0.48]);
   A(() => VIEWS.hall.assembly.pause()); p.tick(30); assert.deepStrictEqual([st().play, +st().t.toFixed(3)], [false, 0.48]);
-  A(() => VIEWS.hall.assembly.play('right')); p.tick(1000); assert.deepStrictEqual([st().play, st().t], [false, 13]);
+  A(() => VIEWS.hall.assembly.play('right')); p.tick(1000); assert.deepStrictEqual([st().play, st().t], [false, 14]);
   A(() => VIEWS.hall.assembly.play('right')); p.tick(1); assert.ok(st().play && st().t < .1, 'from the start');
   A(() => VIEWS.hall.assembly.stop()); p.tick(1); assert.deepStrictEqual([st().play, st().t, heap('right')], [false, 0, true]);
   // the size under the cursor: only a board in its heap
@@ -733,10 +761,11 @@ check('прихожая: сборка в «Раскладке» — издели
   const hover = () => A(() => !!tt.fur('hall').model.children.find((o) => o.userData.layout === true).userData.hover);
   move(); assert.strictEqual(hover(), true, 'in its heap');   // (the base: its segment the first)
   seek('right', .5); assert.strictEqual(hover(), false, 'off it: gone'); move(); assert.strictEqual(hover(), false, 'off its heap');
-  // the layout put away: the boards from where they are to their places, the assembled ones stay on them; then back to the start
-  seek('right', 13); hq('#h-layout').click(); p.tick(1);
-  assert.ok(at('right').every(([, v]) => v !== 'куча' && v.every((d) => Math.abs(d) <= 1)), 'on their places');
+  // the layout put away: the boards from where they are to their places, the assembled ones stay on them; then back to the start, cut again
+  seek('right', 14); hq('#h-layout').click(); p.tick(1);
+  assert.ok(at('right').every((b) => !b.heap && sub(b.p, b.from).every((d) => Math.abs(d) <= 1)), 'on their places');
   p.tick(100); assert.deepStrictEqual(st(), { u: null, t: 0, n: 0, play: false, step: null });
+  assert.notStrictEqual(A(() => tt.fur('hall').clip[1].constant), 100, 'cut at the walls again');
   // a rebuilt cabinet, away from the hall: back in its heap
   hq('#h-layout').click(); p.tick(100); seek('right', 5);
   const e = hq('[data-p="N"]'); e.value = '3'; e.dispatch('input'); p.tick(1); assert.strictEqual(st().u, null, 'rebuilt');
@@ -745,9 +774,9 @@ check('прихожая: сборка в «Раскладке» — издели
   const r = runPage(PAGES.app, { parentWin: { appView: 'hall' }, reduce: true }); r.tick();
   r.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); r.tick(2);
   const back = (t) => { r.run((t) => VIEWS.hall.assembly.seek('right', t), t); r.tick(1); return r.run(() => { const m = tt.fur('hall').model.children.find((o) => o.userData.layout === true)
-    .children.find((o) => o.userData.lay && o.userData.part.name === 'Задняя стенка правой колонны'), L = m.userData.lay;
+    .children.find((o) => o.userData.lay && o.userData.part.name === 'Обрамление откоса правое'), L = m.userData.lay;
     return [L.to, L.from].map((v) => ['x', 'y', 'z'].every((k) => tt.mm(m.position[k] - v[k]) === 0)); }); };
-  assert.deepStrictEqual([back(1.5), back(1.99), back(2)], [[true, false], [true, false], [false, true]]);
+  assert.deepStrictEqual([back(13.5), back(13.99), back(14)], [[true, false], [true, false], [false, true]]);
 });
 
 check('прихожая: у подписей куч в «Раскладке» — ▶/⏸, ■ и ползунок сборки: под курсором или касанием, пока идёт; название шага', () => {
@@ -759,9 +788,9 @@ check('прихожая: у подписей куч в «Раскладке» �
   const [L, R, M] = bars(), lay = layers().find((l) => l.children.length);
   assert.deepStrictEqual([lay.hidden, bars().map((b) => [b.dataset.u, b.hidden, b.hasAttribute('data-open')])],
     [false, [['left', false, false], ['right', false, false], ['mezz', false, false]]], 'one a heap, over its name, shut');
-  // the slider: the carcass's segments (the right column: 13); over the name: as big as it is on screen
+  // the slider: the carcass's segments (the right column: 14); over the name: as big as it is on screen
   const q = (b, c) => b.querySelector(c);
-  assert.deepStrictEqual(bars().map((b) => q(b, '.asm-t').getAttribute('max')), ['6', '13', String(p.run(() => VIEWS.hall.assembly.n('mezz')))]);
+  assert.deepStrictEqual(bars().map((b) => q(b, '.asm-t').getAttribute('max')), ['7', '14', String(p.run(() => VIEWS.hall.assembly.n('mezz')))]);
   assert.ok([R.style.left, R.style.top, q(R, '.asm-hit').style.width, q(R, '.asm-hit').style.height].every((v) => /^-?\d+px$/.test(v)), 'placed in px');
   // the cursor over it: open; ▶ — it goes (the bar stays open while it goes), ⏸ on the button; the step's name under
   R.dispatch('pointerenter', { pointerType: 'mouse' }); p.tick(1); assert.ok(R.hasAttribute('data-open'));

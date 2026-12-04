@@ -47,7 +47,9 @@ let current=null;
    the reveal's cladding. The mezzanine on its bottom: one box — its sides and the partition stand on it, the lower rail; the left shelf
    (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the top with the upper rail
    in it from above; the false panel's strip, the panel, the reveal's cladding, the doors. Two boxes — each its own: the bottom, the
-   lower rail, the sides from the sides, the shelf, the top with the rail; the connector bolts between them after */
+   lower rail, the sides from the sides, the shelf, the top with the rail; the connector bolts between them after. Each carcass is put
+   together lying on its back and stands up on its place ({stand: true}) before what goes on there: the reveals' cladding (it lines the
+   opening), the mezzanine's false panel and doors */
 const ORDER=p=>{
   const top=b=>({sub:['Крышка антресоли — '+b,'Ребро жёсткости антресоли — '+b],go:'-y'});
   const box=b=>['Дно антресоли — '+b,'Ребро жёсткости антресоли — '+b,{p:'Бок антресоли — '+b,go:'+x'},{p:'Бок антресоли — '+b,go:'-x'},'Полка антресоли — '+b,top(b)];
@@ -55,10 +57,10 @@ const ORDER=p=>{
   return {
     left:['Бок левой фальш-панели (со стороны проёма)','Ребро левой фальш-панели*','Левая фальш-панель (лицевая, глухая)','Задняя стойка левой фальш-панели'],
     right:['Боковина правой колонны у несущей стены','Задняя стенка правой колонны',{sub:['Дно правой колонны','Цоколь правой колонны (со стороны проёма)']},
-      'Полка правой колонны*','Крышка правой колонны','Фасадная боковина правой колонны','Обрамление откоса правое'],
+      'Полка правой колонны*','Крышка правой колонны','Фасадная боковина правой колонны',{stand:true},'Обрамление откоса правое'],
     ...p.mezzOne?{mezz:['Дно антресоли — единый корпус','Бок антресоли — единый корпус','Перегородка антресоли','Ребро жёсткости антресоли — единый корпус',
-      'Полка антресоли — левая секция','Полка антресоли — правая секция','Бок антресоли — единый корпус',top('единый корпус'),...fronts,'Фасад антресоли правый']}
-      :{mezz:[...box('центральный корпус'),...fronts],mezzR:[...box('правый корпус'),'Фасад антресоли правый']}
+      'Полка антресоли — левая секция','Полка антресоли — правая секция','Бок антресоли — единый корпус',top('единый корпус'),{stand:true},...fronts,
+      'Фасад антресоли правый']}:{mezz:[...box('центральный корпус'),{stand:true},...fronts],mezzR:[...box('правый корпус'),{stand:true},'Фасад антресоли правый']}
   };
 };
 

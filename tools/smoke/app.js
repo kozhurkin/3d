@@ -817,8 +817,8 @@ check('санузел и прихожая: отверстия видны и по
   assert.deepStrictEqual(r, [1, 1, false, false]);
 });
 
-check('partList: корпус (unit) — с именем в первый раз, без него — ошибка; список корпусов по порядку; у доски шкафа — корпус из списка',
-  () => {
+// корпус (unit) — с именем в первый раз, без него — ошибка
+check('partList: корпуса (unit) — с именем, по порядку; у доски шкафа — корпус из списка', () => {
   const p = runPage(PAGES.app);
   assert.deepStrictEqual(p.run(() => {
     const [parts, add, unit, , units] = partList(), err = (f) => { try { f(); return null; } catch (e) { return e.message; } };

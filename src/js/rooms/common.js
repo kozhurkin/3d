@@ -376,6 +376,26 @@ function showThrough(m,on){
   else if(m.userData.solid){new Set(m.material).forEach(c=>c.dispose());m.material=m.userData.solid;delete m.userData.solid;}
   m.children.forEach(c=>{if(c.userData.band)showThrough(c,on);});   // its edge banding with it (furniture.js: partMesh)
 }
+/* ---------- one carcass put together in «Раскладка» (ASSEMBLY-PLAYER.md), by its order (the room's current.asm: furniture.js, assembly) ----------
+   A timeline of segments, ASM.s seconds each: a board's — it flies from its heap, turning upright, to ASM_IN out from its place along
+   the way it comes (go), for ASM.fly of it, and slides in (the carcass's base, a sub-assembly's: straight to its place); a sub-assembly's
+   coming in as one. A sub-assembly is put together ASM_IN out from its place, raised so nothing of it goes under the floor (its boards
+   come ASM_IN out along their ways too). → {n: segments, names: each one's, at: Map(part → {i: its segment, off: [mm] from its place where
+   it is put, go, moves: [{i, from, to}] — the sub-assemblies it comes in with})} */
+const ASM={s:1,fly:.7};
+function asmTimeline(unit){
+  const at=new Map(),names=[];let n=0;
+  const run=(steps,off)=>steps.forEach(s=>{
+    if(!s.sub){s.parts.forEach(q=>at.set(q,{i:n,off,go:s.base?null:s.go,moves:[]}));names.push(s.parts[0].name);n++;return;}
+    const o=off.slice();if(s.go)o['xyz'.indexOf(s.go[0])]-=s.go[1]*ASM_IN;
+    const low=Math.min(...s.sub.flatMap(t=>t.parts.map(q=>q.y0-(t.go&&t.go[0]==='y'&&t.go[1]>0?ASM_IN:0))));
+    if(low+o[1]<0)o[1]=-low;
+    run(s.sub,o);
+    if(o.some((v,j)=>v!==off[j])){s.parts.forEach(q=>at.get(q).moves.push({i:n,from:o,to:off}));names.push(s.parts[0].name+' (в сборе)');n++;}
+  });
+  run(unit.steps,[0,0,0]);
+  return {n,at,names};
+}
 // a group's boards, however deep (not in skip: the room's extras — the sanitary ware, the sink's cabinet — are no boards of its cabinets)
 const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(o);o.children.forEach(c=>boardsIn(c,f,skip));};
 /* «Раскладка» and «Рентген» of room id (roomKit's cfg: panel, px, mats, origin, layout). The board under the cursor in the layout (once
@@ -390,7 +410,7 @@ function roomLayout(id,cfg){
   // the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
   function build(model){
     const parts=fur().current.parts,g=new THREE.Group(),seed=partSeeder(),seeds=new Map(parts.map(p=>[p,seed(p)])),{boards,heaps}=plan();
-    g.userData.layout=true;g.userData.labels=[];
+    g.userData.layout=true;g.userData.labels=[];asmReset();
     const V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),n=boards.length;
     boards.forEach((b,i)=>{
       const p=b.p,m=partMesh(p,mats,seeds.get(p));
@@ -408,6 +428,43 @@ function roomLayout(id,cfg){
   }
   let on=false,lay=0,cam0=null;   // asked for, how far laid out (0…1), the camera before it
   const smooth=e=>e*e*(3-2*e);
+  /* the carcass being put together (one at a time): its u, the timeline (asmTimeline), how far (t: segments), going or not. Back in
+     its heap: a new layout group (a rebuilt cabinet), away from the room, the layout put away */
+  const A={u:null,tl:null,t:0,play:false},asmReset=()=>Object.assign(A,{u:null,tl:null,t:0,play:false});
+  const asmUnit=u=>{const a=fur().current.asm;return a&&a.units.find(x=>x.u===u);};
+  // carcass u to be put together: another one goes back to its heap
+  const asmTake=u=>{if(A.u===u)return !!A.tl;const x=on&&asmUnit(u);if(!x)return false;Object.assign(A,{u,tl:asmTimeline(x),t:0,play:false});return true;};
+  // has board m left its heap (its segment started)?
+  const asmOff=m=>{const a=A.tl&&A.tl.at.get(m.userData.part);return !!a&&A.t>a.i;};
+  /* VIEWS[id].assembly — what the layout's controls do (step 3): play(u) — from where it is (from the start at the end), pause(),
+     stop() — back to the start, seek(u, t) — t segments in (the timeline's n: all), state() → {u, t, n, play, step: the segment's name} */
+  VIEWS[id].assembly={
+    play(u){if(!asmTake(u))return false;if(A.t>=A.tl.n)A.t=0;A.play=true;return true;},
+    pause(){A.play=false;},
+    stop(){A.play=false;A.t=0;},
+    seek(u,t){if(!asmTake(u))return false;A.t=Math.max(0,Math.min(A.tl.n,t));return true;},
+    state:()=>({u:A.u,t:A.t,n:A.tl?A.tl.n:0,play:A.play,step:A.tl&&A.t>0?A.tl.names[Math.min(A.tl.n,Math.ceil(A.t))-1]:null})
+  };
+  /* the carcass's boards where the timeline has them at t (reduce: a board at its place once its segment is over); k: toward where
+     they stand in the cabinet, as the layout goes away (0: as the timeline has them) */
+  const _q1=new THREE.Quaternion();
+  function asmPose(g,k){
+    const tl=A.tl;if(!tl)return;
+    const t=reduce?Math.floor(A.t+1e-9):A.t,P=(L,off)=>L.from.clone().add(new THREE.Vector3(off[0]*MM,off[1]*MM,off[2]*MM));
+    g.children.forEach(o=>{const L=o.userData.lay,a=L&&tl.at.get(o.userData.part);if(!a)return;
+      if(t>a.i){
+        const e=Math.min(1,t-a.i),f=a.go?ASM.fly:1,pre=a.off.slice();if(a.go)pre['xyz'.indexOf(a.go[0])]-=a.go[1]*ASM_IN;
+        if(e<f){const c=smooth(e/f);o.position.copy(L.to).lerp(P(L,pre),c);o.position.y+=Math.sin(Math.PI*c)*.3;o.quaternion.copy(L.q).slerp(_q1,c);}
+        else{
+          let off=a.off;
+          if(e<1)o.position.copy(P(L,pre)).lerp(P(L,off),smooth((e-f)/(1-f)));
+          else{a.moves.forEach(m=>{const c=Math.min(1,t-m.i);if(c>0)off=m.from.map((v,j)=>v+(m.to[j]-v)*smooth(c));});o.position.copy(P(L,off));}
+          o.quaternion.identity();
+        }
+      }else{o.position.copy(L.to);o.quaternion.copy(L.q);}
+      if(k>0){o.position.lerp(L.from,smooth(k));o.quaternion.slerp(_q1,smooth(k));}
+    });
+  }
   // the camera over the whole layout, a little from the front
   function layCam(){
     const {box:[x0,x1,z0,z1]}=plan(),[ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360),a=camera.aspect||1;
@@ -433,7 +490,7 @@ function roomLayout(id,cfg){
   const unlay=g=>{boardsIn(g,o=>{if(o.userData.solid)showThrough(o,false);});disposeGroup(g);};
   function hover(e){
     const g=group();if(!g)return;
-    const h=e&&lay>=1&&!ownMouse()?hitAt(e):null,m=h&&h.object.userData.lay?h.object:null,was=g.userData.hover;
+    const h=e&&lay>=1&&!ownMouse()?hitAt(e):null,m=h&&h.object.userData.lay&&!asmOff(h.object)?h.object:null,was=g.userData.hover;
     if(was&&was.userData.of===m)return;
     if(was){disposeGroup(was);g.userData.hover=null;}
     if(m)g.add(g.userData.hover=boardDims(m));
@@ -450,15 +507,20 @@ function roomLayout(id,cfg){
         if(cam0&&camMem[id])camMem[id]={theta:cam0.theta,phi:cam0.phi,r:cam0.r,t:cam0.t.clone().sub(anchorOf(id))};
         cam0=null;
       }
-      lay=0;if(g){hover(null);unlay(g);putBack(m,f);if(wallGroup)wallGroup.visible=true;}
+      lay=0;asmReset();if(g){hover(null);unlay(g);putBack(m,f);if(wallGroup)wallGroup.visible=true;}
       return;
     }
     lay=reduce?(on?1:0):Math.max(0,Math.min(1,lay+(on?1:-1)*dt/LAY.s));
-    if(!lay){if(g){unlay(g);putBack(m,f);}return;}
+    if(!lay){asmReset();if(g){unlay(g);putBack(m,f);}return;}
     if(!g)g=build(m);   // (a rebuilt cabinet: its new group)
     ownParts(m,f).forEach(o=>{o.visible=false;});   // every frame: «Фасады» shows the fronts again
     g.children.forEach(o=>{const L=o.userData.lay;if(!L)return;const e=smooth(Math.max(0,Math.min(1,(lay-L.k)/(1-LAY.late))));
       o.position.copy(L.from).lerp(L.to,e);o.position.y+=Math.sin(Math.PI*e)*.3;o.quaternion.identity().slerp(L.q,e);});
+    // the carcass being put together: on while laid out; the layout going away pauses it, its boards from where they are to their places
+    if(!on)A.play=false;
+    if(A.play&&lay>=1){A.t=Math.min(A.tl.n,A.t+dt/ASM.s);if(A.t>=A.tl.n)A.play=false;}
+    asmPose(g,1-lay);
+    if(g.userData.hover&&asmOff(g.userData.hover.userData.of))hover(null);
     const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>.95;});
     if(g.userData.hover&&lay<1)hover(null);
     fitLabels(g.userData.hover?ls.concat(g.userData.hover.children):ls);

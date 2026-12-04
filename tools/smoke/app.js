@@ -817,6 +817,15 @@ check('санузел и прихожая: отверстия видны и по
   assert.deepStrictEqual(r, [1, 1, false, false]);
 });
 
+check('санузел и прихожая: «Рентген» перед «Раскладкой»; нажатая — не как сегмент переключателя (тот залит): светлая заливка, рамка 2 px', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const ids = (v) => [...p.document.querySelector(`[data-panel="${v}"]`).querySelectorAll('.btn[aria-pressed]')].slice(0, 2).map((b) => b.id);
+  assert.deepStrictEqual([ids('bath'), ids('hall')], [['b-xray', 'b-layout'], ['h-xray', 'h-layout']]);
+  const css = (sel) => PAGES.app.split('\n').find((l) => l.startsWith(sel + '{'));
+  assert.strictEqual(css('.seg button[aria-pressed="true"]'), '.seg button[aria-pressed="true"]{background:var(--accent);color:var(--panel)}');
+  assert.match(css('.btn[aria-pressed="true"]'), /box-shadow:inset 0 0 0 1px var\(--accent\);background:var\(--accent-soft\);color:var\(--accent\)/);
+});
+
 // корпус (unit) — с именем в первый раз, без него — ошибка
 check('partList: корпуса (unit) — с именем, по порядку; у доски шкафа — корпус из списка', () => {
   const p = runPage(PAGES.app);

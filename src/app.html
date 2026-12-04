@@ -131,7 +131,8 @@ dl.facts .q{color:var(--warn)}
 .dl-head .dl-wrap{position:relative;flex:none}
 .dl-btn.wide{width:auto;display:inline-flex;align-items:center;gap:6px;padding:0 12px 0 9px;font:600 13px/1 var(--f-body)}
 .dl-msg:empty{display:none}
-.btn[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+/* a toggle on: unlike a pressed .seg segment (filled), a soft fill and a 2 px frame */
+.btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:600}
 ol.qs{margin:0;padding-left:18px;font-size:12px;display:flex;flex-direction:column;gap:6px}
 details.sizes{border:1px solid var(--line);border-radius:4px;padding:10px 12px}
 details.sizes summary{cursor:pointer;font:600 11px/1 var(--f-body);letter-spacing:.09em;text-transform:uppercase;color:var(--muted);list-style:none;display:flex;justify-content:space-between;align-items:center}

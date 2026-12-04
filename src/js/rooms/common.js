@@ -389,7 +389,7 @@ function showThrough(m,on){
    it stands up there (its order's stand: what comes after goes on it standing) or on its way to its place; then onto its place — to
    ASM_IN in front of it (the stage's go), and in. A stage's boards on the places go on where they stand. A sub-assembly is put together
    ASM_IN out from its place, raised so nothing of it goes lower than the base's outer face (standing: the carcass's bottom, the floor).
-   → {n, names: each segment's, stages: [{name, t0, t1}], at: Map(part → {i: its segment, u: its carcass (null: on the places), off: [mm]
+   → {n, names: each segment's, stages: [{name, t0, t1, parts: its boards}], at: Map(part → {i: its segment, u: its carcass (null: on the places), off: [mm]
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, up: its
    standing up's segment (−1: none), spot: it stands up where it is put together, put: its putting up's segment, go, low: its lowest lying
@@ -430,7 +430,7 @@ function asmTimeline(asm){
       if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))x.up=seg('Поднять стоймя');run(g.steps.slice(g.stand),g.u,I3,lo('y'),O,false);}
     }else if(g.kind==='install'){const x=units.get(g.u);if(!x.spot&&!isI3(x.R))x.up=seg('Поднять стоймя');x.put=seg('На место');x.go=g.go;}
     else run(g.steps,null,I3,0,O,false);
-    stages.push({name:g.name,t0,t1:names.length});
+    stages.push({name:g.name,t0,t1:names.length,parts:g.kind==='install'?g.parts:g.steps.flatMap(s=>s.parts)});
   });
   units.forEach((x,u)=>{
     const es=[...at].filter(([,a])=>a.u===u&&a.lie),c1=mv3(x.R,x.cS)[1];
@@ -501,18 +501,19 @@ function roomLayout(id,cfg){
     pause(){A.play=false;},
     stop(){A.play=false;A.t=0;},
     seek(t){if(!asmTake())return false;A.t=Math.max(0,Math.min(A.tl.n,t));return true;},
-    stages:()=>asmTake()?A.tl.stages.map(g=>({...g})):[],
+    stages:()=>asmTake()?A.tl.stages.map(({name,t0,t1})=>({name,t0,t1})):[],
     state(){asmTake();const tl=A.tl,t=A.t;if(!tl)return {t,n:0,play:A.play,stage:-1,step:null};
       const k=Math.min(tl.n-1,Math.floor(t+1e-9));return {t,n:tl.n,play:A.play,stage:tl.stages.findIndex(g=>k<g.t1),step:tl.names[k]};}
   };
   /* the roadmap in the panel (#px-asm; a room with an order, while laid out): ▶/⏸, ■, the stages — each a dot on a line (a button: to its
      start), its name, its slider (its segments), under the one it is in the step's name. The line under a dot fills as its stage goes,
-     the dots of the stages done are filled, the one it is in marked. A slider held: it waits; let go — on, as it was */
+     the dots of the stages done are filled, the one it is in marked. A slider held: it waits; let go — on, as it was. A stage under the
+     cursor or in focus (its dot, its slider): its boards as they are, the others see-through (mapHl; syncSee) */
   const map=pq('asm'),ICON={play:'M2 1l9 5-9 5z',pause:'M2 1h3v10H2zM7 1h3v10H7z',stop:'M2 2h8v8H2z'};
   const svg=(k,c='')=>`<svg viewBox="0 0 12 12" class="${c}" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
-  let mapTl=null,mapKey='',drag=null,lis=[];
+  let mapTl=null,mapKey='',drag=null,lis=[],mapHl=null;
   function mapBuild(tl){
-    mapTl=tl;mapKey='';lis=[];drag=null;
+    mapTl=tl;mapKey='';lis=[];drag=null;mapHl=null;
     map.innerHTML=!tl?'':`<h3>Сборка</h3><div class="asm-ctl"><button type="button" class="asm-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
       <button type="button" class="asm-stop" aria-label="В начало">${svg('stop')}</button></div><ol class="asm-stages">${tl.stages.map(g=>`<li class="asm-stage">
       <span class="asm-line"><span class="asm-fill"></span></span><button type="button" class="asm-dot" aria-label="К этапу «${g.name}»"></button>
@@ -529,6 +530,10 @@ function roomLayout(id,cfg){
       s.addEventListener('pointerdown',grab);
       s.addEventListener('input',()=>{if(!drag)grab();api.seek(g.t0+ +s.value);});
       ['pointerup','pointercancel','change'].forEach(t=>s.addEventListener(t,release));
+      const hl=v=>{mapHl=v?new Set(g.parts):null;syncSee();};
+      el.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')hl(true);});
+      el.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')hl(false);});
+      el.addEventListener('focusin',()=>hl(true));el.addEventListener('focusout',()=>hl(false));
       return {el,g,s,fill:q('.asm-fill'),step:q('.asm-step')};
     });
   }
@@ -603,11 +608,11 @@ function roomLayout(id,cfg){
   // the cabinet itself in its group (not the extras, the dimensions, the footprint, the layout); back as «Фасады» has it
   const ownParts=(m,f)=>m.children.filter(o=>o!==f.extra&&o!==f.dims&&o!==f.foot&&!o.userData.layout);
   const putBack=(m,f)=>ownParts(m,f).forEach(o=>{o.visible=!o.userData.front||VS[id].fronts!=='hidden';});
-  // see-through as «Рентген» has it, and the board under the cursor
+  // see-through as «Рентген» has it, and the board under the cursor; a stage of the roadmap under it: every board but its own
   function syncSee(){
     const f=fur(),m=f.model;if(!m)return;
-    const g=group(),hv=g&&g.userData.hover&&g.userData.hover.userData.of,xr=view===id&&!!VS[id].xray;
-    boardsIn(m,o=>{const v=xr||o===hv;if(v!==!!o.userData.solid)showThrough(o,v);},f.extra);
+    const g=group(),hv=g&&g.userData.hover&&g.userData.hover.userData.of,xr=view===id&&!!VS[id].xray,hl=on&&g&&mapHl;
+    boardsIn(m,o=>{const v=o===hv||(hl?!hl.has(o.userData.part):xr);if(v!==!!o.userData.solid)showThrough(o,v);},f.extra);
   }
   // the layout put away: its boards' own see-through copies of the finish first
   const unlay=g=>{boardsIn(g,o=>{if(o.userData.solid)showThrough(o,false);});disposeGroup(g);};

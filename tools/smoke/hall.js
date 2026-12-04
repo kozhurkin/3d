@@ -833,7 +833,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.deepStrictEqual([back(13.5), back(13.99), back(14), back(15)], [[true, false], [true, false], [false, false], [false, true]]);
 });
 
-check('прихожая: дорожная карта сборки в панели — ▶/⏸, ■, этапы точками на линии (к началу этапа), у каждого ползунок, под текущим — шаг; только в «Раскладке»', () => {
+check('прихожая: дорожная карта сборки в панели — ▶/⏸, ■, этапы точками на линии (к началу этапа), у каждого ползунок, под текущим — шаг, наведение — его детали; только в «Раскладке»', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), st = () => p.run(() => VIEWS.hall.assembly.state());
   const map = hq('#h-asm'), q = (s) => map.querySelector(s), lis = () => map.querySelectorAll('.asm-stage'), now = () => lis().findIndex((l) => l.hasAttribute('data-now'));
@@ -870,11 +870,27 @@ check('прихожая: дорожная карта сборки в панел�
   assert.deepStrictEqual([st().t, st().play, now(), lis()[1].querySelector('.asm-step').textContent], [14.5, false, 1, 'На место']);
   // ■: back to the start
   q('.asm-stop').click(); p.tick(1); assert.deepStrictEqual([st().t, now(), look().every(([d, h]) => !d && h === '0%')], [0, 0, true]);
+  /* a stage under the cursor or in focus: its boards as they are, every other see-through (over «Рентген» too); off it — as before;
+     a finger: nothing */
+  const see = () => p.run(() => { const by = {}; tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.filter((o) => o.userData.lay)
+    .forEach((o) => { const k = o.userData.part.u + (o.userData.solid ? ':see' : ''); by[k] = (by[k] || 0) + 1; }); return Object.keys(by).sort(); });
+  const L = lis()[2], F = lis()[6];
+  L.dispatch('pointerenter', { pointerType: 'mouse' }); p.tick(1); assert.deepStrictEqual(see(), ['left', 'mezz:see', 'right:see'], 'the left column');
+  L.dispatch('pointerleave', { pointerType: 'mouse' }); p.tick(1); assert.deepStrictEqual(see(), ['left', 'mezz', 'right']);
+  F.dispatch('focusin'); p.tick(1);
+  assert.deepStrictEqual(p.run(() => tt.fur('hall').model.children.find((o) => o.userData.layout === true).children
+    .filter((o) => o.userData.lay && !o.userData.solid).map((o) => o.userData.part.name).sort()),
+  ['Фальш-панель антресоли (глухая)', 'Фасад антресоли', 'Фасад антресоли', 'Фасад антресоли правый'], 'the fronts: only they');
+  F.dispatch('focusout'); hq('#h-xray').click(); p.tick(1); assert.deepStrictEqual(see(), ['left:see', 'mezz:see', 'right:see'], '«Рентген»');
+  L.dispatch('pointerenter', { pointerType: 'mouse' }); p.tick(1); assert.deepStrictEqual(see(), ['left', 'mezz:see', 'right:see'], 'over «Рентген»');
+  L.dispatch('pointerleave', { pointerType: 'mouse' }); hq('#h-xray').click(); p.tick(1);
+  L.dispatch('pointerenter', { pointerType: 'touch' }); p.tick(1); assert.deepStrictEqual(see(), ['left', 'mezz', 'right'], 'a finger');
   // two boxes: its own stages; the layout put away: gone
   const m = hq('#h-tMezzOne'); m.checked = false; m.dispatch('change'); p.tick(2);
   assert.deepStrictEqual(names().slice(4), ['Сборка большой антресоли', 'Установка большой антресоли',
     'Сборка малой антресоли', 'Установка малой антресоли', 'Фасады антресоли']);
-  hq('#h-layout').click(); p.tick(1); assert.strictEqual(map.hidden, true);
+  lis()[2].dispatch('pointerenter', { pointerType: 'mouse' }); hq('#h-layout').click(); p.tick(1); assert.strictEqual(map.hidden, true);
+  p.tick(100); assert.strictEqual(p.run(() => tt.meshes(tt.fur('hall').model, (q, o) => !!o.userData.solid).length), 0, 'put away: nothing see-through');
 });
 
 check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая к перегородке — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {

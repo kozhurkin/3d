@@ -63,6 +63,7 @@ function roomKit(id,cfg){
 
   /* ---------- the room in the scene: built when it is on screen and something changed ---------- */
   let model=null,doors=[],extra=null,dimsGroup=null,foot=null,dirty=true;
+  let layout=null;   // its «Раскладка» (cfg.layout: roomLayout, made last)
   const clip=furnClip();   // the room's floor and top planes
   const dim=(a,b,txt,tick)=>roomDim(dimsGroup,a,b,txt,tick);
   /* the free height of one shelf stack (the bottom, the shelves, the top — the parts, any order): one dimension, from the top
@@ -104,8 +105,8 @@ function roomKit(id,cfg){
     if(!model)return;
     model.visible=s>.001;model.position.y=-(1-s)*(P.H*MM+.1);
     // on the plan it is cut at the walls' height (its top plane goes down with it in a flight), in «Следы» its footprint shows
-    // (laid out: not cut — a carcass put together goes up: roomLayout, VIEWS[id].laid)
-    const fc=furnCut(id),laid=VIEWS[id].laid;clip[1].constant=laid&&laid()?100:fc.c+model.position.y;
+    // (laid out: not cut — a carcass put together goes up)
+    const fc=furnCut(id);clip[1].constant=layout&&layout.laid()?100:fc.c+model.position.y;
     if(foot){const o=fc.f*s;foot.visible=o>.01;foot.material.opacity=o;foot.position.y=.003-model.position.y;}   // the footprint stays on the floor, fading with the room
     // its dimension lines only in its own view, once it is reached; the extras go with the walls there, elsewhere the walls are there
     dimsGroup.visible=on&&V.dims!==false&&!inTransition();
@@ -317,7 +318,7 @@ function roomKit(id,cfg){
   modelHooks.push(()=>{const was=JSON.stringify(P);cur=fromModel(want);if(JSON.stringify(P)!==was)dirty=true;else place();sync();});
 
   const finDesc=()=>{const fc=finName(FIN.carcass),ff=finName(FIN.front);return fc===ff?fc:`корпус — ${fc}; фасады — ${ff}`;};
-  if(cfg.layout)roomLayout(id,cfg);   // (its frame hook after the kit's: it hides what the kit shows)
+  if(cfg.layout)layout=roomLayout(id,cfg);   // (its frame hook after the kit's: it hides what the kit shows)
   return {build,syncThick,syncIds,syncFinish,updatePanel,finDesc,keep,areas};
 }
 
@@ -390,7 +391,8 @@ const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(
    or the layout going, it is as it was. «Рентген» (VS[id].xray, kept with the view): every board see-through, standing or laid out, in
    the room's own view; the feet's pucks and pins stay as they are. The panel: buttons #px-layout, #px-xray; while laid out it has
    data-laid, and what it has no use for (.lay-off: the fronts, the walls, the cameras, the walls' colour) hides.
-   cfg.layout.ext(id, layout) — what else goes on in it (the cabinet put together: assembly.attach), asked at its own points (ext below) */
+   cfg.layout.ext(id, layout) — what else goes on in it (the cabinet put together: assembly.attach), asked at its own points (ext below).
+   → {laid() — any of it out of the cabinet (roomKit: no top cut then)} */
 function roomLayout(id,cfg){
   const {panel,mats}=cfg,pq=s=>panel.querySelector('#'+cfg.px+'-'+s),fur=()=>VIEWS[id].furniture();
   let on=false,lay=0,cam0=null;   // asked for, how far laid out (0…1), the camera before it
@@ -422,7 +424,6 @@ function roomLayout(id,cfg){
     if(ext)ext.built(g);
     model.add(g);return g;
   }
-  VIEWS[id].laid=()=>lay>0;   // (the kit's frame hook: no top cut then)
   const smooth=e=>e*e*(3-2*e);
   /* the camera over the layout, a little from the front: over the heaps; while the extension is busy (ext.busy: the cabinet being put
      together) over the cabinet's place by the wall too; not — over the heaps again */
@@ -501,4 +502,5 @@ function roomLayout(id,cfg){
   pq('layout').addEventListener('click',()=>setLayout(!on));
   pq('xray').addEventListener('click',()=>{VS[id].xray=!VS[id].xray;saveView(id);pq('xray').setAttribute('aria-pressed',VS[id].xray);syncSee();});
   pq('xray').setAttribute('aria-pressed',!!VS[id].xray);
+  return {laid:()=>lay>0};   // (the kit's frame hook: no top cut then)
 }

@@ -636,6 +636,18 @@ check('прихожая: соединения сходятся — у каждо
   set('N', 12); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 8);
 });
 
+check('сборка — одним модулем (src/js/assembly/): в странице от него только assembly; санузел без него — без сборки', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
+  assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'timeline',
+    'player', 'geo', 'frame', 'pose', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN', 'asmLie'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+  ['object', ['attach', 'scenario', 'timeline'], []]);
+  // the bathroom's layout has no extension: no player, no outlines of the boards' places
+  p.run(() => showView('bath')); p.tick(100); p.document.querySelector('[data-panel="bath"]').querySelector('#b-layout').click(); p.tick(200);
+  assert.deepStrictEqual(p.run(() => [!!tt.lay('bath'), 'assembly' in VIEWS.bath, tt.lay('bath').children.some((o) => o.userData.slot)]),
+    [true, false, false]);
+});
+
 check('прихожая: сценарий сборки — изделие от своей основы, по детали на свои шканты и стяжки, установка по очереди, фасады по месту; без ошибок при любых размерах', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
@@ -679,7 +691,7 @@ check('прихожая: сценарий сборки — изделие от �
   // what it finds in an order or a scenario that cannot be (the cabinet's own, changed; one box)
   const m = hq('#h-tMezzOne'); m.checked = true; m.dispatch('change');
   const bad = p.run(() => { const c = tt.fur('hall').current, J = (v) => JSON.parse(JSON.stringify(v));
-    const e = (o, g) => { const O = J(c.order), G = J(c.stages); (o || (() => {}))(O); (g || (() => {}))(G); return assembly(c.parts, c.fits, c.units, O, G).errors; };
+    const e = (o, g) => { const O = J(c.order), G = J(c.stages); (o || (() => {}))(O); (g || (() => {}))(G); return assembly.scenario(c.parts, c.fits, c.units, O, G).errors; };
     return [
       e((o) => { o.right.splice(2, 1, 'Дно правой колонны', 'Цоколь правой колонны (со стороны проёма)'); }),   // the plinth after the bottom: up into it, across into the side
       e((o) => { o.right.splice(-3, 1); o.right.splice(3, 0, 'Фасадная боковина правой колонны'); }).slice(0, 2),   // the front side before the shelves

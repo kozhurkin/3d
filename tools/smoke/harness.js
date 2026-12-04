@@ -339,7 +339,7 @@ function joints(v) {
    tt.meshes(g, fn) / tt.parts(g, fn): the meshes in g's subtree that have a part q passing fn(q, o) / their parts;
    tt.find(g, fn): the first object in g's subtree that passes fn; tt.box(ps, 'xzy'): [min, max] of the parts on those axes in that order;
    tt.mm(v): metres → whole mm; tt.doors(g or [g…]): the furniture's doors on those groups; tt.joints(v): below;
-   tt.assembly(v): the faults of the order view v's cabinet is put together in (furniture.js: assembly; [] — none);
+   tt.assembly(v): the faults of the order view v's cabinet is put together in (assembly: order.js, scenario; [] — none);
    tt.lay(v): the laid-out boards' group of view v's cabinet («Раскладка»: common.js, roomLayout; none — undefined);
    tt.bands(g): what is wrong with the edge banding of g's LDSP boards (furniture.js: bandGeo), [] — nothing: each has its strips, one an
    edge of its p.band (none — none), within the board and out to each banded edge,

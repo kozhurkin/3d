@@ -40,7 +40,7 @@ const FEET=10;
 const N_MAX=8;
 let current=null;
 
-/* the order each carcass is put together in (furniture.js: assembly; its first board lies on the floor, the others come to it on their
+/* the order each carcass is put together in (assembly: order.js, scenario; its first board lies on the floor, the others come to it on their
    dowels and cams' studs, the confirmats, the cams' turns, the bolts and the hinges after). The left column on its side: the ribs into it,
    the front onto both, the back post. The right column on its side by the bearing wall: the back panel, the bottom with the plinth in it
    (the plinth's dowels go up into the bottom and across into the sides: in the bottom first), the shelves, the top, the front side onto
@@ -63,7 +63,7 @@ const ORDER=p=>{
       :{mezz:[...box('центральный корпус'),...trim],mezzR:box('правый корпус')}
   };
 };
-/* the whole cabinet's (furniture.js: assembly): each carcass put together, then put up, in turn — the right column first (a whole carcass
+/* the whole cabinet's (assembly: order.js, scenario): each carcass put together, then put up, in turn — the right column first (a whole carcass
    in the corner of two walls: the level for the rest), the left one by it and the opening, the mezzanine onto both (its bottom's
    confirmats into the left column's side; two boxes: the bigger one, then the smaller — the connector bolts as it goes up); the false
    panel and the doors last, on their place: their gaps are set there. The hall is 1200 × 1900: no room for three carcasses on the floor */
@@ -249,7 +249,7 @@ function computeParts(p){
   const Q=Math.PI/2,FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,Q],[xb-FOOT_IN,z,-1,0,Q]];
   const feet=placeFeet(parts,fits,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
   const order=ORDER(p),stages=STAGES(p);fitOwners(parts,fits);
-  return {parts,fits,units,Dc,Hb,FL,feet,order,stages,asm:assembly(parts,fits,units,order,stages)};   // (asm: the order put together, its faults)
+  return {parts,fits,units,Dc,Hb,FL,feet,order,stages,asm:assembly.scenario(parts,fits,units,order,stages)};   // (asm: the order put together, its faults)
 }
 
 const O=()=>ROOMS.find(r=>r.id==='hall').origin;   // the hall's (0,0) on the plan, mm
@@ -375,7 +375,7 @@ const k=roomKit('hall',{
     else if(on&&wallGroup)wallGroup.visible=true;},
   syncFlags:()=>{hq('#h-tMezzOne').checked=!!P.mezzOne;},
   // «Раскладка»: the columns, the mezzanine boxes (each with the reveal's cladding it carries), in the hall's middle
-  layout:{mid:()=>P.W/2},   // (its carcasses: computeParts, unit)
+  layout:{mid:()=>P.W/2,ext:assembly.attach},   // (its carcasses: computeParts, unit; put together there: assembly)
   view:{
     // the bearing wall from the outer face of the left wall to the outer face of the right one, the side walls up to Sd from it
     frame:Sd=>{const [ox,oz]=O();return [ox-A.wt,ox+A.hallW+A.bear,oz-A.bear,oz+Sd];},

@@ -1,0 +1,79 @@
+/* ---------- the scenario: the order a cabinet is put together in (ASSEMBLY-PLAYER.md) ----------
+   order: {u: [entries]} — each carcass (partList's unit) from its first board (its base: it lies on the floor, the others come onto it)
+   on, a board a step. An entry: 'name' — the first board of the carcass so named not taken yet; 'name*' — every board left whose name
+   starts so, a step each (none: none); {p: one of those, go} — with its way; {sub: [entries], go} — a sub-assembly: put together on its own
+   (its first board its base), then into its place as one; {stand: true} — the carcass, put together lying, is stood up where it is put
+   together: what comes after goes on it standing (none: it stands up when it is put up). How a board comes there (go: [axis, ±1], the way
+   it moves) is what joins it to the boards already there: a dowel and a cam's stud stand in one of the two before (pins: PIN) — it
+   slides onto them along their axis; a confirmat, a cam's turn, a connector bolt, a hinge go in after (screws): they leave the way free —
+   then its go ('+x', '-y'…), else from the front ('-z').
+   stages: the whole cabinet's, in turn — {name, build: u} (its order), {name, install: u, go} (onto its place, by the carcasses there: from
+   the front unless go or their pins say; what joins them — its screws), {name, steps: [entries]} — boards that go on where all stands
+   (the doors…: any carcass's, onto what is put up).
+   → {stages: [{kind: 'build', name, u, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up}
+      | {kind: 'install', name, u, parts, go, pins, screws} | {kind: 'place', name, steps}], errors: [texts]}.
+   The errors: a carcass with no order, not built or put up, built or put up twice, put up before built; a name no board left has, a board
+   of no step; a board joined to none already there (its fittings, a door's hinges), or one going on its place joined to one not there
+   yet; its pins along two ways (or both ways along one), or not its go; a board already there in its way (IN mm out from its place) */
+function scenario(parts,fits,units,order,stages){
+  const errors=[],K='xyz',taken=new Set(),way=s=>[s[1],s[0]==='-'?-1:1],box=q=>[0,1,2].map(j=>[q[K[j]+'0'],q[K[j]+'1']]);
+  const over=(a,b)=>[0,1,2].every(j=>Math.min(a[j][1],b[j][1])-Math.max(a[j][0],b[j][0])>.5);   // (touching: not in the way)
+  // a door's hinges between A and B: its cups, the plates at their heights on the side by its edge (100 mm across at most)
+  const cups=fits.filter(f=>f.id==='hingeCup'),plates=fits.filter(f=>f.id==='hingePlate');
+  const hinges=(A,B)=>cups.flatMap(c=>plates.filter(p=>(A.has(c.part)&&B.has(p.part)||B.has(c.part)&&A.has(p.part))&&p.at[1]===c.at[1]
+    &&Math.hypot(p.at[0]-c.at[0],p.at[2]-c.at[2])<=100).flatMap(p=>[c,p]));
+  const links=(A,B)=>fits.filter(f=>f.into&&(A.has(f.part)&&B.has(f.into)||B.has(f.part)&&A.has(f.into)));
+  /* the boards ms coming to the boards P already there (who: whose, in the errors): their way, pins, screws; free — joined to none
+     is no fault (a carcass put up on the floor) */
+  function join(ms,P,go,who,free){
+    const A=new Set(ms),js=links(A,P),hs=hinges(A,P),pins=js.filter(f=>PIN.has(f.id));
+    if(!free&&!js.length&&!hs.length)errors.push(`${who} — не соединена ни с одной уже стоящей деталью`);
+    // a pin: the board with the end goes against n, the other with it
+    const ws=[...new Set(pins.map(f=>((A.has(f.part)?-1:1)*f.n[1]>0?'+':'-')+f.n[0]))];
+    if(ws.length>1)errors.push(`${who} — шканты и стяжки не в одну сторону: ${ws.join(', ')}`);
+    else if(ws.length&&go&&go!==ws[0])errors.push(`${who} — по шкантам ${ws[0]}, не ${go}`);
+    const g=way(ws[0]||go||'-z'),j=K.indexOf(g[0]);
+    new Set([...P].filter(r=>ms.some(q=>{const b=box(q);b[j][g[1]>0?0:1]-=g[1]*IN;return over(b,box(r));})).map(r=>r.name))
+      .forEach(r=>errors.push(`${who} — на пути «${r}»`));
+    return {go:g,pins,screws:[...js.filter(f=>f.id!=='dowel'),...hs]};
+  }
+  const nm=Object.fromEntries(units),built=new Map(),up=new Set(),P=new Set();
+  // the boards of pool an entry names (name: whose, in the errors)
+  const take=(pool,s,name)=>{const all=s.endsWith('*'),k=all?s.slice(0,-1):s,qs=pool.filter(q=>!taken.has(q)&&(all?q.name.startsWith(k):q.name===k)),r=all?qs:qs.slice(0,1);
+    if(!all&&!r.length)errors.push(`${name}: нет детали «${s}»`);r.forEach(q=>taken.add(q));return r;};
+  /* the entries es onto the boards B (each board into B as it comes): their steps. at: 'top' — a carcass's own (a stand mark there),
+     'sub' — a sub-assembly's, 'place' — onto what is put up (B: all of it; every board it is joined to there already) */
+  const run=(es,B,pool,name,at)=>es.flatMap(e=>{
+    const put=(ms,go,o)=>{const A=new Set(ms),who=`${name}: «${ms[0].name}»`+(ms.length>1?` (с ${ms.length-1} другими)`:'');
+      if(at==='place'){const X=new Set(parts.filter(q=>!B.has(q)&&!A.has(q)));
+        new Set([...links(A,X).map(f=>A.has(f.part)?f.into:f.part),...hinges(A,X).map(f=>f.part).filter(q=>!A.has(q))])
+          .forEach(q=>errors.push(`${who} — соединена с «${q.name}», которой ещё нет`));}
+      const s=Object.assign({parts:ms},o,B.size||at==='place'?join(ms,B,go,who):{base:true});ms.forEach(q=>B.add(q));return s;};
+    if(typeof e==='string')e={p:e};   // (not e.sub of a string: String.prototype.sub)
+    if(e.stand){if(at!=='top')errors.push(`${name}: «стоймя» не в порядке корпуса`);return at==='top'?[e]:[];}   // (a mark, taken out below)
+    if(e.sub){const S=new Set(),sub=run(e.sub,S,pool,name,'sub');return S.size?[put([...S],e.go,{sub})]:[];}
+    return take(pool,e.p,name).map(q=>put([q],e.go));
+  });
+  const stg=stages.map(st=>{
+    const u=st.build||st.install,name=st.name,n=nm[u];
+    if(st.steps)return {kind:'place',name,steps:run(st.steps,P,parts,name,'place')};
+    const kind=st.build?'build':'install';
+    if(!n){errors.push(`${name}: корпуса «${u}» нет`);return {kind,name,u};}
+    if(st.build){
+      if(built.has(u))errors.push(`изделие «${n}» собрано дважды`);
+      if(!order[u])errors.push(`${n}: нет порядка сборки`);
+      const B=built.get(u)||new Set(),all=order[u]?run(order[u],B,parts.filter(q=>q.u===u),n,'top'):[];built.set(u,B);
+      const steps=all.filter(s=>!s.stand),i=all.findIndex(s=>s.stand);
+      if(all.length-steps.length>1)errors.push(`${n}: «стоймя» дважды`);
+      return {kind,name,u,steps,stand:i<0?steps.length:i};
+    }
+    if(!built.has(u)){errors.push(`${name}: изделие «${n}» ещё не собрано`);return {kind,name,u};}
+    if(up.has(u)){errors.push(`изделие «${n}» установлено дважды`);return {kind,name,u};}
+    const ms=[...built.get(u)],s=join(ms,P,st.go,name,true);ms.forEach(q=>P.add(q));up.add(u);
+    return {kind,name,u,parts:ms,...s};
+  });
+  units.forEach(([u,n])=>{if(!built.has(u))errors.push(`изделие «${n}» не собрано`);else if(!up.has(u))errors.push(`изделие «${n}» не установлено`);});
+  parts.filter(q=>!taken.has(q)&&order[q.u]).forEach(q=>errors.push(`${nm[q.u]}: «${q.name}» не в порядке сборки`));
+  Object.keys(order).filter(u=>!nm[u]).forEach(u=>errors.push(`порядок сборки корпуса «${u}», которого нет`));
+  return {stages:stg,errors};
+}

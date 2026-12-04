@@ -1,0 +1,16 @@
+/* ---------- the cabinet put together in «Раскладка» (ASSEMBLY-PLAYER.md): one module, out of it only `assembly` (api.js) ----------
+   order.js — the scenario: the room's order and stages, checked by its fittings (scenario); timeline.js — the scenario on one timeline;
+   player.js — how far it is put together, going or not (VIEWS[id].assembly); pose.js — the boards where the timeline has them;
+   roadmap.js — the roadmap in the room's panel; api.js — attach: into the room's «Раскладка» (common.js: roomLayout, cfg.layout.ext) */
+// IN: mm out from its place a board is before it slides in; PIN: the fittings standing in a board before the next comes (it slides onto them)
+const IN=150,PIN=new Set(['dowel','cam']);
+// s: a segment of the timeline, seconds; fly: the part of it a board flies in (to IN from its place); lift: mm, how high over what lies
+// on the way a carcass goes to its place
+const ASM={s:1,fly:.7,lift:100};
+const smooth=e=>e*e*(3-2*e);
+// 3×3 turns, by rows
+const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));
+const mv3=(M,v)=>M.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]),mm3=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
+const rotX=a=>{const c=Math.cos(a),s=Math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]];},rotY=a=>{const c=Math.cos(a),s=Math.sin(a);return [[c,0,s],[0,1,0],[-s,0,c]];};
+// o less IN along the way g ([axis, ±1]) a board comes: where it is before it slides in
+const pre=(o,g)=>{const p=o.slice();p['xyz'.indexOf(g[0])]-=g[1]*IN;return p;};

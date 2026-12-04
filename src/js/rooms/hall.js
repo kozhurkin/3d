@@ -67,11 +67,11 @@ const ORDER=p=>{
    in the corner of two walls: the level for the rest), the left one by it and the opening, the mezzanine onto both (its bottom's
    confirmats into the left column's side; two boxes: the bigger one, then the smaller — the connector bolts as it goes up); the false
    panel and the doors last, on their place: their gaps are set there. The hall is 1200 × 1900: no room for three carcasses on the floor */
-const STAGES=p=>{const m=p.mezzOne?'антресоли':'большой антресоли';
-  return [{name:'Сборка правой стойки',build:'right'},{name:'Установка правой стойки',install:'right'},
-    {name:'Сборка левой стойки',build:'left'},{name:'Установка левой стойки',install:'left'},
-    {name:'Сборка '+m,build:'mezz'},{name:'Установка '+m,install:'mezz'},
-    ...p.mezzOne?[]:[{name:'Сборка малой антресоли',build:'mezzR'},{name:'Установка малой антресоли',install:'mezzR'}],
+const STAGES=p=>{const m=p.mezzOne?'антресоли':'большой антресоли';   // (a build by the item: its putting up after it is the end of it)
+  return [{name:'Правая стойка',build:'right'},{name:'Установка правой стойки',install:'right'},
+    {name:'Левая стойка',build:'left'},{name:'Установка левой стойки',install:'left'},
+    {name:p.mezzOne?'Антресоль':'Большая антресоль',build:'mezz'},{name:'Установка '+m,install:'mezz'},
+    ...p.mezzOne?[]:[{name:'Малая антресоль',build:'mezzR'},{name:'Установка малой антресоли',install:'mezzR'}],
     {name:'Фасады антресоли',steps:['Фальш-панель антресоли (глухая)','Фасад антресоли','Фасад антресоли','Фасад антресоли правый']}];
 };
 

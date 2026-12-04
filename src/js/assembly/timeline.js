@@ -5,7 +5,8 @@
    it stands up there (its order's stand: what comes after goes on it standing) or on its way to its place; then onto its place — to
    IN in front of it (the stage's go), and in. A stage's boards on the places go on where they stand. A sub-assembly is put together
    IN out from its place, raised so nothing of it goes lower than the base's outer face (standing: the carcass's bottom, the floor).
-   → {n, names: each segment's, stages: [{name, t0, t1, parts: its boards}], at: Map(part → {i: its segment, u: its carcass (null: on the places), off: [mm]
+   A carcass put up right after it is built: no stage of its own — the end of that one.
+   → {n, names: each segment's, stages: [{name, t0, t1, parts: its boards, u: the carcass built (none: null)}], at: Map(part → {i: its segment, u: its carcass (null: on the places), off: [mm]
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, up: its
    standing up's segment (−1: none), spot: it stands up where it is put together, put: its putting up's segment, go, low: its lowest lying
@@ -40,7 +41,10 @@ function timeline(sc){
       if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))x.up=seg('Поднять стоймя');run(g.steps.slice(g.stand),g.u,I3,lo('y'),O,false);}
     }else if(g.kind==='install'){const x=units.get(g.u);if(!x.spot&&!isI3(x.R))x.up=seg('Поднять стоймя');x.put=seg('На место');x.go=g.go;}
     else run(g.steps,null,I3,0,O,false);
-    stages.push({name:g.name,t0,t1:names.length,parts:g.kind==='install'?g.parts:g.steps.flatMap(s=>s.parts)});
+    // a carcass put up right after it is built: the end of that stage (its steps: standing up, onto its place)
+    const last=stages[stages.length-1];
+    if(g.kind==='install'&&last&&last.u===g.u)last.t1=names.length;
+    else stages.push({name:g.name,t0,t1:names.length,parts:g.kind==='install'?g.parts:g.steps.flatMap(s=>s.parts),u:g.kind==='build'?g.u:null});
   });
   units.forEach((x,u)=>{
     const es=[...at].filter(([,a])=>a.u===u&&a.lie),c1=mv3(x.R,x.cS)[1];

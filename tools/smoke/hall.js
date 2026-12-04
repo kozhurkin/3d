@@ -750,6 +750,52 @@ check('прихожая: сборка в «Раскладке» — издели
   assert.deepStrictEqual([back(1.5), back(1.99), back(2)], [[true, false], [true, false], [false, true]]);
 });
 
+check('прихожая: у подписей куч в «Раскладке» — ▶/⏸, ■ и ползунок сборки: под курсором или касанием, пока идёт; название шага', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), st = () => p.run(() => VIEWS.hall.assembly.state());
+  const layers = () => p.document.getElementById('viewer').querySelectorAll('.asm-layer'), bars = () => layers().flatMap((l) => l.querySelectorAll('.asm'));
+  assert.deepStrictEqual([layers().length > 0, layers().every((l) => l.hidden), bars().length], [true, true, 0], 'not laid out: none');
+  hq('#h-layout').click(); p.tick(100);
+  const [L, R, M] = bars(), lay = layers().find((l) => l.children.length);
+  assert.deepStrictEqual([lay.hidden, bars().map((b) => [b.dataset.u, b.hidden, b.hasAttribute('data-open')])],
+    [false, [['left', false, false], ['right', false, false], ['mezz', false, false]]], 'one a heap, over its name, shut');
+  // the slider: the carcass's segments (the right column: 13); over the name: as big as it is on screen
+  const q = (b, c) => b.querySelector(c);
+  assert.deepStrictEqual(bars().map((b) => q(b, '.asm-t').getAttribute('max')), ['6', '13', String(p.run(() => VIEWS.hall.assembly.n('mezz')))]);
+  assert.ok([R.style.left, R.style.top, q(R, '.asm-hit').style.width, q(R, '.asm-hit').style.height].every((v) => /^-?\d+px$/.test(v)), 'placed in px');
+  // the cursor over it: open; ▶ — it goes (the bar stays open while it goes), ⏸ on the button; the step's name under
+  R.dispatch('pointerenter', { pointerType: 'mouse' }); p.tick(1); assert.ok(R.hasAttribute('data-open'));
+  q(R, '.asm-play').click(); p.tick(20);
+  assert.deepStrictEqual([st().u, st().play, R.hasAttribute('data-play'), q(R, '.asm-play').getAttribute('aria-label'), q(R, '.asm-step').textContent],
+    ['right', true, true, 'Пауза', 'Боковина правой колонны у несущей стены']);
+  assert.ok(+q(R, '.asm-t').value > 0 && +q(R, '.asm-t').value === st().t, 'the slider goes with it');
+  assert.deepStrictEqual([L.hasAttribute('data-open'), M.hasAttribute('data-open')], [false, false], 'the others stay shut');
+  // ⏸: it waits
+  q(R, '.asm-play').click(); const t0 = st().t; p.tick(20);
+  assert.deepStrictEqual([st().play, st().t, R.hasAttribute('data-play'), q(R, '.asm-play').getAttribute('aria-label')], [false, t0, false, 'Собрать']);
+  // the slider held: the assembly waits there; let go — on, as it was before (going)
+  q(R, '.asm-play').click(); p.tick(1);
+  const sl = q(R, '.asm-t'); sl.dispatch('pointerdown'); sl.value = '4.5'; sl.dispatch('input'); p.tick(5);
+  assert.deepStrictEqual([st().t, st().play, sl.value, q(R, '.asm-step').textContent], [4.5, false, '4.5', 'Дно правой колонны (в сборе)']);
+  sl.dispatch('pointerup'); p.tick(1); assert.ok(st().play && st().t > 4.5, 'on after it');
+  // ■: back to the start (the bar stays open: under the cursor)
+  q(R, '.asm-stop').click(); p.tick(1); assert.deepStrictEqual([st().t, st().play, sl.value, q(R, '.asm-step').textContent], [0, false, '0', '']);
+  // another carcass's ▶: the right column back in its heap, its slider at 0
+  q(R, '.asm-play').click(); p.tick(30); q(L, '.asm-play').click(); p.tick(1);
+  assert.deepStrictEqual([st().u, q(R, '.asm-t').value, R.hasAttribute('data-play'), L.hasAttribute('data-play')], ['left', '0', false, true]);
+  // its slider moved by keys (input, change): there, not going
+  q(L, '.asm-play').click(); const kl = q(L, '.asm-t'); kl.value = '2'; kl.dispatch('input'); kl.dispatch('change'); p.tick(1);
+  assert.deepStrictEqual([st().u, st().t, st().play], ['left', 2, false]);
+  // a finger: a tap on the name opens it, another shuts it
+  const tap = () => { q(M, '.asm-hit').dispatch('pointerup', { pointerType: 'touch' }); p.tick(1); return M.hasAttribute('data-open'); };
+  assert.deepStrictEqual([tap(), tap()], [true, false]);
+  // the layout put away: no bars
+  hq('#h-layout').click(); p.tick(100); assert.deepStrictEqual([lay.hidden, bars().length], [true, 0]);
+  // the bathroom has no order of its own yet: none there
+  p.run(() => showView('bath')); p.tick(); p.document.querySelector('[data-panel="bath"]').querySelector('#b-layout').click(); p.tick(100);
+  assert.deepStrictEqual([bars().length, layers().every((l) => l.hidden)], [0, true]);
+});
+
 check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая к перегородке — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {
   /* the bottom and the top two confirmats in each end, 100 from the edges, the shelves 50 (one box: the right one 100 at both ends, on dowels into the partition); the rails
      one in each end, in the middle, and dowels into the bottom or the top (one box: three, where the two boxes' are); the partition on

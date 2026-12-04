@@ -60,6 +60,24 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 .inset .cam-arrow{position:absolute;width:0;height:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:12px solid #ff6a00;filter:drop-shadow(0 0 1px rgba(0,0,0,.5))}
 .item-dot{position:absolute;z-index:4;width:24px;height:24px;display:grid;place-items:center;padding:0;background:var(--panel);border:1px solid var(--accent);border-radius:50%;color:var(--accent);font:600 italic 14px/1 Georgia,serif;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .item-dot:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* «Раскладка»: over each heap's name (common.js: asmBars) — under the cursor, or while it goes, play / pause, back to the start, how far */
+.asm-layer{position:absolute;inset:0;pointer-events:none;z-index:3;overflow:hidden}
+.asm{position:absolute;pointer-events:auto}
+.asm-hit{cursor:pointer}
+.asm-bar{position:absolute;left:50%;top:100%;transform:translateX(-50%);display:none;flex-direction:column;gap:3px;margin-top:4px;padding:5px 8px;
+  background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 1px 4px rgba(0,0,0,.2);white-space:nowrap}
+.asm[data-open] .asm-bar{display:flex}
+.asm-bar::before{content:"";position:absolute;left:0;right:0;top:-6px;height:6px}   /* (no gap the cursor falls through on its way down) */
+.asm-ctl{display:flex;align-items:center;gap:6px}
+.asm-bar button{width:26px;height:26px;display:grid;place-items:center;padding:0;background:none;border:1px solid var(--line);border-radius:4px;color:var(--accent);cursor:pointer}
+.asm-bar button:hover{border-color:var(--accent)}
+.asm-bar button:focus-visible,.asm-t:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.asm-bar svg{width:12px;height:12px;fill:currentColor}
+.asm .i-pause,.asm[data-play] .i-play{display:none}
+.asm[data-play] .i-pause{display:block}
+.asm-t{width:150px;margin:0;accent-color:var(--accent)}
+.asm-step{max-width:220px;overflow:hidden;text-overflow:ellipsis;font:400 11px/1.3 var(--f-body);color:var(--muted)}
+.asm-step:empty{display:none}
 .item-card{position:absolute;z-index:5;width:min(280px,calc(100% - 16px));box-sizing:border-box;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:6px;font:400 12px/1.45 var(--f-body);color:var(--fg);box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .item-card h3{margin:0 22px 4px 0;font:600 13px/1.3 var(--f-body)}
 .item-card p{margin:2px 0 0;color:var(--muted)}

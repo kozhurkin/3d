@@ -83,7 +83,7 @@ check('прихожая: шкаф-портал собирается, «Сост�
   r = h();
   // the reveal cladding, the plinth and the feet under both columns are always there: no switches for them
   assert.deepStrictEqual(['#h-tReveal', '#h-tPlinth', '#h-tFeet'].map((s) => hq(s)), [null, null, null]);
-  assert.ok(['Обрамление откоса правое', 'Цоколь правой колонны (со стороны проёма)'].every((n) => r.parts.includes(n)));
+  assert.ok(['Обрамление откоса правое', 'Цоколь правой колонны'].every((n) => r.parts.includes(n)));
   assert.deepStrictEqual([h().feet, hq('#h-Pl').disabled], [6, false]);
   // the mezzanine in one box: one pair of sides, the bottom, the top and the rails across, a partition between the sections;
   // the fronts and the two shelves stay
@@ -128,7 +128,7 @@ check('прихожая: ЛДСП-детали шкафа в кромке 0,8 п
      and its side by the bearing wall: underneath by the rule (the feet; the side its ends too), the top added (bandAdd: under the mezzanine) */
   const band = (n) => p.run((n) => tt.fur('hall').current.parts.find((q) => q.name === n).band, n);
   assert.deepStrictEqual(['Полка правой колонны', 'Обрамление откоса правое', 'Ребро левой фальш-панели — среднее', 'Бок антресоли — центральный корпус',
-    'Левая фальш-панель (лицевая, глухая)', 'Фасад антресоли', 'Бок левой фальш-панели (со стороны проёма)', 'Задняя стенка правой колонны',
+    'Левая фальш-панель (лицевая, глухая)', 'Фасад антресоли', 'Бок левой фальш-панели', 'Задняя стенка правой колонны',
     'Боковина правой колонны у несущей стены'].map(band), [['x0'], ['y0', 'y1', 'z0', 'z1'], ['x0'], ['y0', 'y1', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1'],
     ['x0', 'x1', 'y0', 'y1'], ['y0', 'y1', 'z0', 'z1'], ['y0', 'y1'], ['x0', 'x1', 'y0', 'y1']]);
   // the mezzanine's shelves: their ends bare (bandOff) — in one box the one at the partition too (it starts 16 off the wall: the end's back open)
@@ -798,7 +798,7 @@ check('прихожая: левая стойка — три ребра на шк
     const f = tt.fur('hall'), ps = f.current.parts, one = (n) => ps.find((q) => q.name === n);
     return { T: 16, Lw: f.P.Lw, Dc: f.current.Dc, Hb: f.current.Hb, FL: f.current.FL,
       ribs: ps.filter((q) => /^Ребро левой/.test(q.name)).map((q) => ({ name: q.name, box: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], holes: q.holes })),
-      side: one('Бок левой фальш-панели (со стороны проёма)').holes, front: one('Левая фальш-панель (лицевая, глухая)').holes,
+      side: one('Бок левой фальш-панели').holes, front: one('Левая фальш-панель (лицевая, глухая)').holes,
       post: (q => ({ box: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], holes: q.holes }))(one('Задняя стойка левой фальш-панели')),
       // in the scene: a dark cylinder for each hole of the column's board
       meshes: tt.meshes(f.model, (q) => q.holes && /левой фальш-панели|Левая фальш-панель/.test(q.name)).map((m) => m.children.filter((o) => o.userData.hole).length) };

@@ -28,9 +28,9 @@ check('прихожая: сценарий сборки — изделие от �
     return assembly.of(tt.fur('hall').current).stages.map((g) => g.kind === 'install' ? [g.name, g.go.join(''), ids(g)]
       : [g.name, ...g.steps.map((s, i) => (g.kind === 'build' && i === g.stand ? '↑ ' : '') + st(s))]); });
   const right = ['Правая стойка', 'Боковина правой колонны у несущей стены', 'z-1 Задняя стенка правой колонны',
-    'z-1 Дно правой колонны [y1 Цоколь правой колонны (со стороны проёма)]', ...Array(5).fill('z-1 Полка правой колонны'), 'z-1 Крышка правой колонны',
+    'z-1 Дно правой колонны [y1 Цоколь правой колонны]', ...Array(5).fill('z-1 Полка правой колонны'), 'z-1 Крышка правой колонны',
     'z-1 Фасадная боковина правой колонны', '↑ z1 Обрамление откоса правое'];
-  const left = ['Левая стойка', 'Бок левой фальш-панели (со стороны проёма)',
+  const left = ['Левая стойка', 'Бок левой фальш-панели',
     ...['нижнее', 'среднее', 'верхнее'].map((r) => 'x1 Ребро левой фальш-панели — ' + r),
     'z-1 Левая фальш-панель (лицевая, глухая)', 'x1 Задняя стойка левой фальш-панели'];
   const cols = [right, ['Установка правой стойки', 'z-1', ''], left, ['Установка левой стойки', 'z-1', '']];
@@ -65,7 +65,7 @@ check('прихожая: сценарий сборки — изделие от �
   const bad = p.run(() => { const c = tt.fur('hall').current, J = (v) => JSON.parse(JSON.stringify(v));
     const e = (o, g) => { const O = J(c.order), G = J(c.stages); (o || (() => {}))(O); (g || (() => {}))(G); return assembly.scenario(c.parts, c.fits, c.units, O, G).errors; };
     return [
-      e((o) => { o.right.splice(2, 1, 'Дно правой колонны', 'Цоколь правой колонны (со стороны проёма)'); }),   // the plinth after the bottom: up into it, across into the side
+      e((o) => { o.right.splice(2, 1, 'Дно правой колонны', 'Цоколь правой колонны'); }),   // the plinth after the bottom: up into it, across into the side
       e((o) => { o.right.splice(-3, 1); o.right.splice(3, 0, 'Фасадная боковина правой колонны'); }).slice(0, 2),   // the front side before the shelves
       e((o) => { o.left.splice(0, 0, o.left.splice(2, 1)[0]); o.left.splice(1, 0, o.left.pop()); }).slice(0, 1),   // the back post next to the front
       e((o) => { o.right.pop(); o.right.push('Крышка правой колонны'); }),
@@ -82,7 +82,7 @@ check('прихожая: сценарий сборки — изделие от �
     ]; }), below = bad.pop();
   const R = 'Правая стойка: ', sh = `${R}«Полка правой колонны» — `, F = 'Фасады антресоли: «Фальш-панель антресоли (глухая)» — ';
   assert.deepStrictEqual(bad, [
-    [`${R}«Цоколь правой колонны (со стороны проёма)» — шканты и стяжки не в одну сторону: -z, +y`],
+    [`${R}«Цоколь правой колонны» — шканты и стяжки не в одну сторону: -z, +y`],
     [sh + 'шканты и стяжки не в одну сторону: -z, +z', sh + 'на пути «Фасадная боковина правой колонны»'],
     ['Левая стойка: «Задняя стойка левой фальш-панели» — не соединена ни с одной уже стоящей деталью'],
     [`${R}нет детали «Крышка правой колонны»`, `${R}«Обрамление откоса правое» не в порядке сборки`],
@@ -98,7 +98,7 @@ check('прихожая: сценарий сборки — изделие от �
   ]);
   // the mezzanine from below: the columns' boards in its way, each once
   assert.ok(below.every((t) => /^Установка антресоли — на пути «.+»$/.test(t)) && new Set(below).size === below.length
-    && ['Крышка правой колонны', 'Бок левой фальш-панели (со стороны проёма)'].every((r) => below.includes(`Установка антресоли — на пути «${r}»`)), below.join('\n'));
+    && ['Крышка правой колонны', 'Бок левой фальш-панели'].every((r) => below.includes(`Установка антресоли — на пути «${r}»`)), below.join('\n'));
 });
 
 check('прихожая: сборка в «Раскладке» — весь шкаф по этапам: изделие за своей кучкой от своей основы, стоймя, к стене спереди; фасады по месту; пуск, пауза, сбросы', () => {
@@ -161,8 +161,8 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   /* the bottom with the plinth: put together 150 over its place (it comes in from the front: lying, from above), the plinth into it from
      150 toward the viewer (standing: from below); then down as one */
   assert.deepStrictEqual(rel('Дно правой колонны', 3, 5), [0, 150, 0]);
-  assert.deepStrictEqual(rel('Цоколь правой колонны (со стороны проёма)', 3.7, 5), [0, 150, 150]);
-  assert.deepStrictEqual([rel('Дно правой колонны', 4.5, 5), rel('Цоколь правой колонны (со стороны проёма)', 4.5, 5)], [[0, 75, 0], [0, 75, 0]]);
+  assert.deepStrictEqual(rel('Цоколь правой колонны', 3.7, 5), [0, 150, 150]);
+  assert.deepStrictEqual([rel('Дно правой колонны', 4.5, 5), rel('Цоколь правой колонны', 4.5, 5)], [[0, 75, 0], [0, 75, 0]]);
   seek(4.5); assert.deepStrictEqual([st().step, st().stage], ['Дно правой колонны (в сборе)', 0]);
   /* stood up where it is put together ({stand}): half way over, off the floor; up — as it stands, on the floor, where it lay; the
      cladding onto it there, on its dowels from behind (+z): 150 behind at 0.7 */
@@ -180,7 +180,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
      x → −y, y → −z, z → x; it stands up on its way to its place */
   seek(21); const L = of('left');
   assert.ok(piece(L, [[2, 1], [0, -1], [1, -1]]), 'lying as one');
-  assert.deepStrictEqual([span(L, 1, (b) => b.s[0])[0], Math.round(one('Бок левой фальш-панели (со стороны проёма)').p[1] - one('Бок левой фальш-панели (со стороны проёма)').s[0] / 2),
+  assert.deepStrictEqual([span(L, 1, (b) => b.s[0])[0], Math.round(one('Бок левой фальш-панели').p[1] - one('Бок левой фальш-панели').s[0] / 2),
     span(L, 2, (b) => b.s[1])[1] <= heaps - 200], [0, 0, true], 'on its base, on the floor, in the strip');
   seek(21.5); assert.deepStrictEqual([st().stage, st().step], [1, 'Поднять стоймя']);
   seek(22); assert.ok(piece(of('left'), [[0, 1], [1, 1], [2, 1]]) && span(of('left'), 1, (b) => b.s[1])[0] === 0, 'standing');

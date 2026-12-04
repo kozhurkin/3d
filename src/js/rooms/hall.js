@@ -55,8 +55,8 @@ const ORDER=p=>{
   const box=b=>['Дно антресоли — '+b,'Ребро жёсткости антресоли — '+b,{p:'Бок антресоли — '+b,go:'+x'},{p:'Бок антресоли — '+b,go:'-x'},'Полка антресоли — '+b,top(b)];
   const trim=['Планка фальш-панели антресоли','Обрамление откоса верхнее'];
   return {
-    left:['Бок левой фальш-панели (со стороны проёма)','Ребро левой фальш-панели*','Левая фальш-панель (лицевая, глухая)','Задняя стойка левой фальш-панели'],
-    right:['Боковина правой колонны у несущей стены','Задняя стенка правой колонны',{sub:['Дно правой колонны','Цоколь правой колонны (со стороны проёма)']},
+    left:['Бок левой фальш-панели','Ребро левой фальш-панели*','Левая фальш-панель (лицевая, глухая)','Задняя стойка левой фальш-панели'],
+    right:['Боковина правой колонны у несущей стены','Задняя стенка правой колонны',{sub:['Дно правой колонны','Цоколь правой колонны']},
       'Полка правой колонны*','Крышка правой колонны','Фасадная боковина правой колонны',{stand:true},'Обрамление откоса правое'],
     ...p.mezzOne?{mezz:['Дно антресоли — единый корпус','Бок антресоли — единый корпус','Перегородка антресоли','Ребро жёсткости антресоли — единый корпус',
       'Полка антресоли — левая секция','Полка антресоли — правая секция','Бок антресоли — единый корпус',top('единый корпус'),...trim]}
@@ -86,7 +86,7 @@ function computeParts(p){
   // left column is a false panel: inner side + fixed front, no outer side, no back. Its side lines the opening's left reveal too:
   // it goes on past the bearing wall's face, Rv into the opening, up to the door frame
   // (banded all round: its front edge too, behind the front panel — bandSet)
-  const sideL=add('Бок левой фальш-панели (со стороны проёма)','carcass',p.Lw-T,p.Lw,FL,Hb,-p.Rv,Dc,{bandSet:['y0','y1','z0','z1'],holes:[]});
+  const sideL=add('Бок левой фальш-панели','carcass',p.Lw-T,p.Lw,FL,Hb,-p.Rv,Dc,{bandSet:['y0','y1','z0','z1'],holes:[]});
   // (the columns' fronts reach the opening's edge, flush with their carcasses)
   const frontL=add('Левая фальш-панель (лицевая, глухая)','front',xa,p.Lw,FL,Hb,Dc,Dc+TF,{holes:[]});   // (up to Hb: G under the mezzanine's fronts, from Hb+G)
   /* the side into the front by its front end: four dowels with cam fittings, LEFT_IN from its bottom and top and two evenly between,
@@ -122,7 +122,7 @@ function computeParts(p){
   backP.holes.push(...ends.flatMap(([z,s])=>[[sy[0],1],[sy[1]-half,1],[sy[2],-1]].flatMap(([y,i])=>
     join('dowelCam',[xb-T/2,y,z],{n:['z',s],m:['y',i],f:['x',1],h:T/2}))));
   // the plinth, PLINTH_SET in from the sides' front edges (furniture.js), on dowels into the sides: two in each end, PLINTH_IN from its top and bottom
-  const u=Math.min(PLINTH_IN,Math.round(pl/4)),px=rx+PLINTH_SET,plinth=add('Цоколь правой колонны (со стороны проёма)','carcass',px,px+T,FL,FL+pl,T,Dc,
+  const u=Math.min(PLINTH_IN,Math.round(pl/4)),px=rx+PLINTH_SET,plinth=add('Цоколь правой колонны','carcass',px,px+T,FL,FL+pl,T,Dc,
     {holes:ends.flatMap(([z,s])=>[FL+u,FL+pl-u].flatMap(y=>join('dowel',[px+T/2,y,z],{n:['z',s],m:['y',1],f:['x',1],h:T/2})))});
   let bottom=null;
   const step=(Hb-T-pl-FL)/(p.N+1);

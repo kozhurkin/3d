@@ -265,3 +265,29 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — наверху 
   assert.deepStrictEqual(saved, [['\ufeff' + csv, R.name + '.csv', 'text/csv;charset=utf-8']], 'текст деталировки с BOM (Excel читает кириллицу)');
   assert.strictEqual($('dlMsg').textContent, `Сохранено: ${R.name}.csv`);
 }));
+
+/* ---------- двери всех видов (doorAxis): откидная, подъёмная, посудомойки, выдвижной ящик — тоже в файл ---------- */
+check('b3d: дверь любого вида — блок с Anim по doorAxis: распашные, откидные, подъёмные — поворот наружу, ящик — выдвижение на ход',
+  async () => {
+  const p = runPage(PAGES.app, { hash: '#hall' }); p.tick();
+  p.ctx.nodeDeflate = (b) => zlib.deflateSync(b);
+  // (P — на оси у правой кромки, как дверь верхнего шкафа санузла)
+  const kinds = { L: {}, R: {}, F: {}, U: {}, B: {}, S: { slide: 'a', travel: 350 }, P: { pivot: { x: 4100, z: 316, s: 1 } } };
+  const bytes = new Uint8Array(await later(p, (kinds) => {
+    const parts = Object.entries(kinds).map(([h, o], i) => Object.assign({ name: 'Фасад ' + h, mat: 'front', x0: 600 * i, x1: 600 * i + 500,
+      y0: 100, y1: 700, z0: 300, z1: 316, u: 'c', holes: [] }, h === 'P' ? {} : { hinge: h }, o));
+    return b3dFile('Двери', (A) => b3dModel(A, { parts, fits: [], units: [['c', 'Корпус']], FIN: VIEWS.hall.b3d().FIN, band: 0 }), { deflate: nodeDeflate });
+  }, kinds));
+  const { parseBazis, describe } = await viewer('parser.js'), objs = describe(await parseBazis(bytes, inflate));
+  const doors = objs[1].children;
+  assert.deepStrictEqual(doors.map((n) => [n.type, n.name, n.anim && n.anim.type]),
+    Object.keys(kinds).map((h) => [1005, 'Фасад ' + h, h === 'S' ? 2 : 1]), 'блок на каждую дверь: поворот, у ящика — выдвижение');
+  doors.forEach((n) => {
+    const box = panelBox(n.children[0]), c = [0, 2, 4].map((k) => (box[k] + box[k + 1]) / 2), { a, b } = n.anim, d = b.map((v, k) => v - a[k]);
+    if (n.name.endsWith('S')) return assert.deepStrictEqual([d, a[2]], [[0, 0, 350], box[5]], 'ящик — вперёд на свой ход, от лицевой грани');
+    assert.strictEqual(d.filter((v) => v).length, 1, `ось вдоль одной оси: ${n.name}`);
+    // поворот по правилу правой руки вокруг b − a: середина фасада уходит вперёд (+z), от корпуса
+    const v = cross(d, c.map((x, k) => x - a[k]));
+    assert.ok(v[2] > 0, `${n.name}: открывается наружу — ${v}`);
+  });
+});

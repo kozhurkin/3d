@@ -39,7 +39,7 @@ function b3dFile(name,build,{deflate,...o}={}){
    Each fitting (fits) — hardware 3001 with its holes and its mates, no mesh, in the block of the board it is given for, after the panels;
    its FastID its own (b3dFittings).
    A door — a block 1005 of its panel and the fittings given for it (its hinges' cups) in its carcass's, in its place among the parts,
-   turning as in the app (b3dDoorAxis).
+   its Anim as the app opens it (doorAxis, furniture.js: a turning one — 1 about its axis, a sliding one — 2 along it, as far).
    The names of the boards and the bands in the factory's base — B3D_MAT, B3D_BAND (key: the decor or the colour of the finish / thickness);
    not in them — made up of the finish's name. For now the names are made up (B3D_EXPORT.md: open questions) */
 const B3D_MAT={'H1386/16':'ЛДСП EGGER H1386 ST40 16 мм','#6E7173/16':'ЛДСП EGGER U963 ST9 Диамант серый 16 мм'};
@@ -69,15 +69,6 @@ function b3dFittings(parts,fits){
   return fits.map(f=>{if(!f.part)throw new Error(`${FITTINGS[f.id].name} в точке ${f.at}: ни в одной детали`);
     return {id:f.id,at:f.at,part:f.part,u:f.part.u,holes:[...f.holes,...f.mates]};});
 }
-/* a door's axis (mm, room axes) as the app turns it (buildParts): a side-hung one (hinge L, R) — on its hinge-side edge at its outer face,
-   one on a pivot — there; s: the app turns it by s·a about +Y, a > 0 opening it. Bazis turns a block's Anim by the right-hand rule about
-   AxisEnd − AxisStart (B3D_FORMAT.md §5) → the axis runs s·(+Y). A door of another kind (tilting, sliding) — not yet */
-function b3dDoorAxis(p){
-  if(p.pivot)return {x:p.pivot.x,z:p.pivot.z,s:p.pivot.s};
-  if(p.hinge==='L'||p.hinge==='R')return {x:p.hinge==='L'?p.x0:p.x1,z:p.z1,s:p.hinge==='L'?-1:1};
-  throw new Error(`Дверь «${p.name}» (${p.hinge}) в .b3d пока не выгружается`);
-}
-const b3dDoor=p=>p.mat==='front'&&!!(p.hinge||p.pivot);
 // the objects of the article: A — bzMaker.article
 function b3dModel(A,{parts,fits:list,units,FIN,band}){
   const K='xyz',lo=[0,1,2].map(k=>Math.min(...parts.map(p=>p[K[k]+'0']))),hi=[0,1,2].map(k=>Math.max(...parts.map(p=>p[K[k]+'1'])));
@@ -97,14 +88,13 @@ function b3dModel(A,{parts,fits:list,units,FIN,band}){
     return A.hardware(b3dFitName(e.id),at,[],e.holes.map(h=>{const d=[0,0,0];d[K.indexOf(h.ax)]=h.s;
       return [h.at.map((v,k)=>v-lo[k]-at[k]),d,h.d/2,h.depth,h.through?1:2];}));};
   const fits=b3dFittings(parts,list),model=[A.frame(...[0,1,2].map(k=>hi[k]-lo[k]))],known=new Set(units.map(([u])=>u));
-  // a part: a panel, a door — its block, turning about its axis (from its bottom to its top, or back: b3dDoorAxis) along its height
+  // a part: a panel, a door — its block, its Anim on its axis (doorAxis: from a to b, in the article's axes)
   const item=p=>{
-    if(!b3dDoor(p))return panel(p);
-    const a=b3dDoorAxis(p),x=a.x-lo[0],z=a.z-lo[2],ends=[[x,p.y0-lo[1],z],[x,p.y1-lo[1],z]];
-    if(a.s<0)ends.reverse();
-    return A.block(p.name,[panel(p),...fits.filter(e=>e.part===p).map(hardware)],{anim:A.anim(1,...ends)});
+    const d=doorAxis(p);if(!d)return panel(p);
+    const at=v=>v.map((c,k)=>c-lo[k]);
+    return A.block(p.name,[panel(p),...fits.filter(e=>e.part===p).map(hardware)],{anim:A.anim(d.kind==='turn'?1:2,at(d.a),at(d.b))});
   };
-  const loose=e=>!b3dDoor(e.part);   // (a door's fittings: in its block)
+  const loose=e=>!doorAxis(e.part);   // (a door's fittings: in its block)
   units.forEach(([u,name])=>{const ps=parts.filter(p=>p.u===u);
     if(ps.length)model.push(A.block(name,[...ps.map(item),...fits.filter(e=>e.u===u&&loose(e)).map(hardware)]));});
   // (a part or a fitting of no carcass: on its own)

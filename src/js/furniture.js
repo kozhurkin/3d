@@ -250,6 +250,26 @@ const board=p=>{const s=[p.x1-p.x0,p.y1-p.y0,p.z1-p.z0],t=s.indexOf(Math.min(...
 // cabinet fronts open to DMAX; a door turns on its holder (pivot, side hinge), tilts (hinge B/F/U: axis x, s: its way) or slides (S: axis z);
 // follow(a), if it has one, moves what goes with it (axis 'none': only that)
 const DMAX=1.45;
+/* how a front opens — the one place that says it (buildParts turns it so, bandEdges bands it as a door, the .b3d export animates it so):
+   → {kind: 'turn' | 'slide', a, b — its axis, mm, room axes}, or null (a fixed one). A turning one turns about the line from a to b, opening
+   by the right-hand rule (as three.js turns, and Bazis' Anim: B3D_FORMAT.md §5); a sliding one goes from a to b. From the part's own
+   shorthand: hinge L, R — about its hinge-side edge at its outer face (z1); pivot {x, z, s} — about there, s: its way (+1: as about +Y);
+   B — tilts forward about a line 50 above its bottom, 40 behind its back face (the appliance's door behind the decor front); F — forward
+   about its lower front edge; U — up about its upper front edge; S — slides out (+z) travel mm */
+function doorAxis(p){
+  if(p.mat!=='front')return null;
+  const turn=(a,b,s)=>({kind:'turn',a:s<0?b:a,b:s<0?a:b}),{x0,x1,y0,y1,z0,z1}=p;
+  if(p.pivot){const {x,z,s}=p.pivot;return turn([x,y0,z],[x,y1,z],s);}
+  switch(p.hinge){
+    case 'L':return turn([x0,y0,z1],[x0,y1,z1],-1);
+    case 'R':return turn([x1,y0,z1],[x1,y1,z1],1);
+    case 'B':return turn([x0,y0+50,z0-40],[x1,y0+50,z0-40],1);
+    case 'F':return turn([x0,y0,z1],[x1,y0,z1],1);
+    case 'U':return turn([x0,y1,z1],[x1,y1,z1],-1);
+    case 'S':{const x=(x0+x1)/2,y=(y0+y1)/2;return {kind:'slide',a:[x,y,z1],b:[x,y,z1+p.travel]};}
+  }
+  return null;
+}
 function turnDoor(d){if(d.axis==='x')d.g.rotation.x=d.s*d.a;else if(d.axis==='z')d.g.position.z=d.a/DMAX*d.travel;else if(d.axis!=='none')d.g.rotation.y=d.s*d.a;if(d.follow)d.follow(d.a);}
 /* ---------- fittings: what joins two boards, and the holes it needs in the board that meets the other by its end ----------
    Each: its name and its holes from the fitting's point (the middle of the board's thickness on its end), d × depth, mm: in the end,
@@ -432,7 +452,7 @@ function rectsCover(R,rs){
    frame is banded. A door (hinge, pivot) has all four. A board with q.bandSet (the edges named) has those; q.bandAdd: those too, by the rule
    or not; q.bandOff: not those */
 function bandEdges(parts){
-  const K='xyz',ldsp=q=>q.mat==='carcass'||q.mat==='front',door=q=>q.mat==='front'&&!!(q.hinge||q.pivot),span=(q,k)=>[q[K[k]+'0'],q[K[k]+'1']];
+  const K='xyz',ldsp=q=>q.mat==='carcass'||q.mat==='front',door=q=>!!doorAxis(q),span=(q,k)=>[q[K[k]+'0'],q[K[k]+'1']];
   parts.forEach(q=>{
     if(!ldsp(q))return;
     const {t}=board(q),ax=[0,1,2].filter(k=>k!==t);
@@ -521,32 +541,17 @@ function buildParts(c,mats,{prev=[],open=false}={}){
   c.parts.forEach(p=>{
     const cx=(p.x0+p.x1)/2*MM,cy=(p.y0+p.y1)/2*MM,cz=(p.z0+p.z1)/2*MM,mesh=partMesh(p,mats,partSeed(p));
     if(p.mat==='front'){
-      const holder=new THREE.Group(),key=p.name+'|'+doors.length;
-      if(p.pivot){
-        const hx=p.pivot.x*MM,hz=p.pivot.z*MM;
-        holder.position.set(hx,0,hz);mesh.position.set(cx-hx,cy,cz-hz);
-        door(holder,{s:p.pivot.s,key});
-      }else if(p.hinge==='B'){
-        // bottom-hinged front (dishwasher door): tilts forward around its lower edge
-        // pivot: lower back edge of the appliance door (40 mm steel door behind the decor front)
-        const zp=p.z0*MM-.04,yp=p.y0*MM+.05;holder.position.set(0,yp,zp);mesh.position.set(cx,cy-yp,cz-zp);   // hinge 50 mm above the door bottom
-        door(holder,{s:1,axis:'x',key});
-      }else if(p.hinge==='F'){
-        // tilting flap: turns forward around its lower front edge
-        holder.position.set(0,p.y0*MM,p.z1*MM);mesh.position.set(cx,cy-p.y0*MM,cz-p.z1*MM);
-        door(holder,{s:1,axis:'x',key});
-      }else if(p.hinge==='U'){
-        // lift-up front: turns up around its upper front edge
-        holder.position.set(0,p.y1*MM,p.z1*MM);mesh.position.set(cx,cy-p.y1*MM,cz-p.z1*MM);
-        door(holder,{s:-1,axis:'x',key});
-      }else if(p.hinge==='S'){
-        // pull-out drawer: the front and the drawer box slide forward together
+      const holder=new THREE.Group(),key=p.name+'|'+doors.length,ax=doorAxis(p);
+      if(ax&&ax.kind==='slide'){
+        // pull-out drawer: the front and the drawer box (inSlide) slide forward together
         mesh.position.set(cx,cy,cz);slideHolders[p.slide]=holder;
-        door(holder,{s:1,axis:'z',travel:p.travel*MM,key});
-      }else if(p.hinge){
-        const hx=(p.hinge==='L'?p.x0:p.x1)*MM;
-        holder.position.set(hx,0,p.z1*MM);mesh.position.set(cx-hx,cy,cz-p.z1*MM);
-        door(holder,{s:p.hinge==='L'?-1:1,key});
+        door(holder,{s:1,axis:'z',travel:(ax.b[2]-ax.a[2])*MM,key});
+      }else if(ax){
+        /* the holder on the axis (where it crosses the plane across it through 0: a vertical one at the floor), the front turning in it about
+           the axis' line — about y (a side-hung door, one on a pivot) or x (a flap, a lift-up front, the dishwasher's door); s: the axis' way */
+        const d=ax.b.map((v,k)=>v-ax.a[k]),k=d.findIndex(v=>v),h=ax.a.map((v,j)=>j===k?0:v*MM);
+        holder.position.set(...h);mesh.position.set(cx-h[0],cy-h[1],cz-h[2]);
+        door(holder,Object.assign({s:Math.sign(d[k]),key},k===0?{axis:'x'}:{}));
       }else mesh.position.set(cx,cy,cz);
       if(p.hinge==='B'){ const dw=(p.x1-p.x0)*MM,dh=(p.y1-p.y0)*MM;   // appliance door behind the decor front
         const ad=new THREE.Mesh(new THREE.BoxGeometry(dw-.006,dh-.01,.04),mats.dishDoor);

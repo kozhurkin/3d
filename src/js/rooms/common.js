@@ -494,17 +494,55 @@ function roomLayout(id,cfg){
   // has board m left its heap (its segment started)?
   const asmOff=m=>{const a=A.tl&&A.tl.at.get(m.userData.part);return !!a&&A.t>a.i;};
   /* VIEWS[id].assembly — the cabinet put together while laid out: play() — from where it is (from the start at the end), pause(), stop() —
-     back to the start, seek(t) — t segments in, stages() → [{name, t0, t1}] (segments), state() → {t, n, play, stage: the one t is in
-     (t0 < t ≤ t1; the first at 0), step: the segment's name}. Not laid out: nothing to put together (false, []) */
+     back to the start, seek(t) — t segments in, stages() → [{name, t0, t1}] (segments), state() → {t, n, play, step: the name of the
+     segment t is in or starts (the last at the end), stage: the one that segment is in}. Not laid out: nothing to put together (false, []) */
   const api=VIEWS[id].assembly={
     play(){if(!asmTake())return false;if(A.t>=A.tl.n)A.t=0;A.play=true;return true;},
     pause(){A.play=false;},
     stop(){A.play=false;A.t=0;},
     seek(t){if(!asmTake())return false;A.t=Math.max(0,Math.min(A.tl.n,t));return true;},
     stages:()=>asmTake()?A.tl.stages.map(g=>({...g})):[],
-    state(){asmTake();const tl=A.tl,t=A.t;return {t,n:tl?tl.n:0,play:A.play,stage:tl?Math.max(0,tl.stages.findIndex(g=>t<=g.t1&&t>g.t0||!t&&!g.t0)):-1,
-      step:tl&&t>0?tl.names[Math.min(tl.n,Math.ceil(t))-1]:null};}
+    state(){asmTake();const tl=A.tl,t=A.t;if(!tl)return {t,n:0,play:A.play,stage:-1,step:null};
+      const k=Math.min(tl.n-1,Math.floor(t+1e-9));return {t,n:tl.n,play:A.play,stage:tl.stages.findIndex(g=>k<g.t1),step:tl.names[k]};}
   };
+  /* the roadmap in the panel (#px-asm; a room with an order, while laid out): ▶/⏸, ■, the stages — each a dot on a line (a button: to its
+     start), its name, its slider (its segments), under the one it is in the step's name. The line under a dot fills as its stage goes,
+     the dots of the stages done are filled, the one it is in marked. A slider held: it waits; let go — on, as it was */
+  const map=pq('asm'),ICON={play:'M2 1l9 5-9 5z',pause:'M2 1h3v10H2zM7 1h3v10H7z',stop:'M2 2h8v8H2z'};
+  const svg=(k,c='')=>`<svg viewBox="0 0 12 12" class="${c}" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
+  let mapTl=null,mapKey='',drag=null,lis=[];
+  function mapBuild(tl){
+    mapTl=tl;mapKey='';lis=[];drag=null;
+    map.innerHTML=!tl?'':`<h3>Сборка</h3><div class="asm-ctl"><button type="button" class="asm-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
+      <button type="button" class="asm-stop" aria-label="В начало">${svg('stop')}</button></div><ol class="asm-stages">${tl.stages.map(g=>`<li class="asm-stage">
+      <span class="asm-line"><span class="asm-fill"></span></span><button type="button" class="asm-dot" aria-label="К этапу «${g.name}»"></button>
+      <div class="asm-body"><div class="asm-name">${g.name}</div><input class="asm-t" type="range" min="0" max="${g.t1-g.t0}" step="any" value="0"
+      aria-label="Ход этапа «${g.name}»"><div class="asm-step"></div></div></li>`).join('')}</ol>`;
+    if(!tl)return;
+    map.querySelector('.asm-play').addEventListener('click',()=>{if(A.play)api.pause();else api.play();});
+    map.querySelector('.asm-stop').addEventListener('click',()=>api.stop());
+    lis=[...map.querySelectorAll('.asm-stage')].map((el,i)=>{   // (a NodeList: no map)
+      const g=tl.stages[i],q=c=>el.querySelector(c),s=q('.asm-t');
+      q('.asm-dot').addEventListener('click',()=>api.seek(g.t0));
+      const grab=()=>{drag={s,was:A.play};api.pause();};
+      const release=()=>{if(!drag||drag.s!==s)return;const w=drag.was;drag=null;mapKey='';if(w&&A.t<tl.n)api.play();};
+      s.addEventListener('pointerdown',grab);
+      s.addEventListener('input',()=>{if(!drag)grab();api.seek(g.t0+ +s.value);});
+      ['pointerup','pointercancel','change'].forEach(t=>s.addEventListener(t,release));
+      return {el,g,s,fill:q('.asm-fill'),step:q('.asm-step')};
+    });
+  }
+  // every frame: shown while laid out (its stages anew for a new order), as the assembly has it
+  function mapSync(){
+    if(!map)return;const tl=on&&asmTake()?A.tl:null;
+    map.hidden=!tl;if(tl!==mapTl)mapBuild(tl);if(!tl)return;
+    const st=api.state(),key=[st.t,st.play,!!drag].join();if(key===mapKey)return;mapKey=key;
+    map.toggleAttribute('data-play',st.play);map.querySelector('.asm-play').setAttribute('aria-label',st.play?'Пауза':'Собрать');
+    lis.forEach(({el,g,s,fill,step},i)=>{const f=Math.max(0,Math.min(1,(st.t-g.t0)/(g.t1-g.t0)));
+      el.toggleAttribute('data-done',st.t>=g.t1);el.toggleAttribute('data-now',i===st.stage);
+      fill.style.height=+(f*100).toFixed(1)+'%';if(!drag||drag.s!==s)s.value=String(f*(g.t1-g.t0));
+      step.textContent=i===st.stage?st.step:'';});
+  }
   /* carcass x (its geo G) at t: its turn Q (3×3: standing → as it is), where its cS is (c, mm). Lying (R) until it stands up: tipped over x
      (its up from the wall up), then turned about y, its middle from where it lies to where it stands, no corner under the floor; onto
      its place: up and over (G.h) to ASM_IN in front of it for ASM.fly, then in */
@@ -582,7 +620,7 @@ function roomLayout(id,cfg){
     syncSee();
   }
   // every frame, after the kit's: the boards on their way; while any is off its place, the cabinet, the walls and the rest are away
-  frameHooks.push(dt=>{
+  function layFrame(dt){
     const f=fur(),m=f.model;if(!m)return;
     let g=group();
     syncSee();   // (a rebuilt cabinet, the boards just laid out too; nothing see-through away from its view)
@@ -611,7 +649,8 @@ function roomLayout(id,cfg){
     if(g.userData.hover&&lay<1)hover(null);
     fitLabels(g.userData.hover?ls.concat(g.userData.hover.children):ls);
     [f.extra,f.dims,f.foot,wallGroup,doorGroup,arcs].forEach(o=>{if(o)o.visible=false;});
-  });
+  }
+  frameHooks.push(dt=>{layFrame(dt);mapSync();});
   canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&!ptrs.size)hover(e);});
   canvas.addEventListener('pointerup',e=>{if(e.pointerType==='touch')hover(e);});
   canvas.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')hover(null);});

@@ -725,7 +725,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   // the stages in turn, end to end (segments: a board, a sub-assembly coming in, standing up, onto the place)
   assert.deepStrictEqual(api('stages').map((g) => [g.name, g.t0, g.t1]), [['Сборка правой стойки', 0, 14], ['Установка правой стойки', 14, 15],
     ['Сборка левой стойки', 15, 21], ['Установка левой стойки', 21, 23], ['Сборка антресоли', 23, 35], ['Установка антресоли', 35, 36], ['Фасады антресоли', 36, 40]]);
-  assert.deepStrictEqual(st(), { t: 0, n: 40, play: false, stage: 0, step: null });
+  assert.deepStrictEqual(st(), { t: 0, n: 40, play: false, stage: 0, step: 'Боковина правой колонны у несущей стены' });   // (the step about to start)
   // laid out: not cut at the walls' height (a carcass goes up standing up)
   assert.strictEqual(A(() => tt.fur('hall').clip[1].constant), 100);
   /* every board: its carcass, name, where it is (mm), where it stands in the cabinet, in its heap or not, its sizes along x, y, z standing */
@@ -831,6 +831,50 @@ check('прихожая: сборка в «Раскладке» — весь ш�
     .children.find((o) => o.userData.lay && o.userData.part.name === 'Обрамление откоса правое'), L = m.userData.lay;
     return [L.to, L.from].map((v) => ['x', 'y', 'z'].every((k) => tt.mm(m.position[k] - v[k]) === 0)); }); };
   assert.deepStrictEqual([back(13.5), back(13.99), back(14), back(15)], [[true, false], [true, false], [false, false], [false, true]]);
+});
+
+check('прихожая: дорожная карта сборки в панели — ▶/⏸, ■, этапы точками на линии (к началу этапа), у каждого ползунок, под текущим — шаг; только в «Раскладке»', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), st = () => p.run(() => VIEWS.hall.assembly.state());
+  const map = hq('#h-asm'), q = (s) => map.querySelector(s), lis = () => map.querySelectorAll('.asm-stage'), now = () => lis().findIndex((l) => l.hasAttribute('data-now'));
+  const look = () => lis().map((l) => [l.hasAttribute('data-done'), l.querySelector('.asm-fill').style.height, l.querySelector('.asm-t').value]);
+  assert.deepStrictEqual([map.hidden, lis().length, p.document.querySelectorAll('.asm-map').length], [true, 0, 1], 'not laid out: none (the bathroom: none)');
+  hq('#h-layout').click(); p.tick(100);
+  // the stages: a dot, the name, a slider as long as it is (segments); the first one's, its first step under it
+  // (the names: as the sliders' labels have them — the small DOM keeps no text written as markup)
+  const names = () => lis().map((l) => l.querySelector('.asm-t').getAttribute('aria-label').replace(/^Ход этапа «(.*)»$/, '$1'));
+  assert.deepStrictEqual([map.hidden, map.innerHTML.startsWith('<h3>Сборка</h3>'), names().map((n, i) => [n, lis()[i].querySelector('.asm-t').getAttribute('max')])],
+    [false, true, [['Сборка правой стойки', '14'], ['Установка правой стойки', '1'], ['Сборка левой стойки', '6'], ['Установка левой стойки', '2'],
+      ['Сборка антресоли', '12'], ['Установка антресоли', '1'], ['Фасады антресоли', '4']]]);
+  assert.strictEqual(lis()[3].querySelector('.asm-dot').getAttribute('aria-label'), 'К этапу «Установка левой стойки»');
+  assert.deepStrictEqual([now(), look().every(([d, h, v]) => !d && h === '0%' && v === '0'), lis().map((l) => l.querySelector('.asm-step').textContent)],
+    [0, true, ['Боковина правой колонны у несущей стены', '', '', '', '', '', '']]);
+  // ▶: it goes, ⏸ on the button, the first slider and line with it; ⏸ — it waits
+  q('.asm-play').click(); p.tick(20);
+  assert.deepStrictEqual([st().play, map.hasAttribute('data-play'), q('.asm-play').getAttribute('aria-label')], [true, true, 'Пауза']);
+  assert.ok(+lis()[0].querySelector('.asm-t').value === st().t && lis()[0].querySelector('.asm-fill').style.height === +(st().t / 14 * 100).toFixed(1) + '%');
+  q('.asm-play').click(); const t0 = st().t; p.tick(20);
+  assert.deepStrictEqual([st().play, st().t, map.hasAttribute('data-play'), q('.asm-play').getAttribute('aria-label')], [false, t0, false, 'Собрать']);
+  // a dot: to its stage's start — the ones before done (filled, their lines full, their sliders at the end), it marked, its first step under it
+  lis()[3].querySelector('.asm-dot').click(); p.tick(1);
+  assert.deepStrictEqual([st().t, now(), look()], [21, 3, [[true, '100%', '14'], [true, '100%', '1'], [true, '100%', '6'], [false, '0%', '0'],
+    [false, '0%', '0'], [false, '0%', '0'], [false, '0%', '0']]]);
+  assert.deepStrictEqual(lis().map((l) => l.querySelector('.asm-step').textContent), ['', '', '', 'Поднять стоймя', '', '', '']);
+  // a slider held while it goes: it waits there; let go — on
+  q('.asm-play').click(); p.tick(1);
+  const s4 = lis()[4].querySelector('.asm-t'); s4.dispatch('pointerdown'); s4.value = '6'; s4.dispatch('input'); p.tick(5);
+  assert.deepStrictEqual([st().t, st().play, now(), s4.value, lis()[4].querySelector('.asm-fill').style.height], [29, false, 4, '6', '50%']);
+  s4.dispatch('change'); p.tick(10); assert.ok(st().play && st().t > 29, 'on again');
+  // paused: a slider moved (the keys) — there, still paused
+  q('.asm-play').click(); const s1 = lis()[1].querySelector('.asm-t'); s1.value = '0.5'; s1.dispatch('input'); s1.dispatch('change'); p.tick(1);
+  assert.deepStrictEqual([st().t, st().play, now(), lis()[1].querySelector('.asm-step').textContent], [14.5, false, 1, 'На место']);
+  // ■: back to the start
+  q('.asm-stop').click(); p.tick(1); assert.deepStrictEqual([st().t, now(), look().every(([d, h]) => !d && h === '0%')], [0, 0, true]);
+  // two boxes: its own stages; the layout put away: gone
+  const m = hq('#h-tMezzOne'); m.checked = false; m.dispatch('change'); p.tick(2);
+  assert.deepStrictEqual(names().slice(4), ['Сборка большой антресоли', 'Установка большой антресоли',
+    'Сборка малой антресоли', 'Установка малой антресоли', 'Фасады антресоли']);
+  hq('#h-layout').click(); p.tick(1); assert.strictEqual(map.hidden, true);
 });
 
 check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая к перегородке — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {

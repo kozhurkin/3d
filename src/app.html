@@ -90,6 +90,30 @@ h2.item{font:400 19px/1.2 var(--f-display);letter-spacing:0;text-transform:none;
 .size{font:500 15px/1.3 var(--f-mono);font-variant-numeric:tabular-nums;color:var(--fg);margin-top:4px}   /* its overall size, over the rest of its line */
 h2+h3{margin-top:0}   /* a block's first switch titled right under the block's title */
 [data-laid] .lay-off{display:none}   /* what a panel has no use for in «Раскладка» */
+/* «Раскладка»: the roadmap of the cabinet put together (common.js: roomLayout, mapBuild) — the stages' dots on a line, each stage's slider */
+.asm-map h3{margin-top:16px}
+.asm-ctl{display:flex;gap:6px;margin-bottom:10px}
+.asm-ctl button{width:30px;height:30px;display:grid;place-items:center;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:4px;color:var(--accent);cursor:pointer}
+.asm-ctl button:hover{border-color:var(--accent)}
+.asm-map button:focus-visible,.asm-t:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.asm-ctl svg{width:12px;height:12px;fill:currentColor}
+.asm-map .i-pause,.asm-map[data-play] .i-play{display:none}
+.asm-map[data-play] .i-pause{display:block}
+.asm-stages{list-style:none;margin:0;padding:0}
+.asm-stage{position:relative;display:grid;grid-template-columns:20px 1fr;gap:0 8px;padding-bottom:12px}
+.asm-line{position:absolute;left:9px;top:18px;bottom:0;width:2px;background:var(--line)}   /* from under its dot to the next */
+.asm-stage:last-child .asm-line{display:none}
+.asm-fill{display:block;width:100%;height:0;background:var(--accent)}
+.asm-dot{position:relative;width:16px;height:16px;margin:1px 2px;padding:0;border:2px solid var(--line);border-radius:50%;background:var(--panel);cursor:pointer}
+.asm-dot:hover,.asm-stage[data-now] .asm-dot{border-color:var(--accent)}
+.asm-stage[data-done] .asm-dot{background:var(--accent);border-color:var(--accent)}
+.asm-stage[data-now] .asm-dot{box-shadow:0 0 0 3px var(--accent-soft)}
+.asm-body{min-width:0}
+.asm-name{font:500 13px/18px var(--f-body)}
+.asm-stage[data-now] .asm-name{color:var(--accent)}
+.asm-t{display:block;width:100%;margin:4px 0 0;accent-color:var(--accent)}
+.asm-step{margin-top:2px;font:400 11px/1.3 var(--f-body);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.asm-step:empty{display:none}
 .field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}
 .field label{font-size:13px}
 .field output{font:500 13px var(--f-mono);font-variant-numeric:tabular-nums}

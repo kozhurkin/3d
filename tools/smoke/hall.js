@@ -422,7 +422,7 @@ check('прихожая: «Раскладка» — детали на полу �
   const cam0 = vec(p, 'goalT');
   // what is on screen: the cabinet's own boards, the layout, the walls, the doors, the tool box, the dimensions
   const seen = () => p.run(() => {
-    const f = tt.fur('hall'), m = f.model, g = m.children.find((o) => o.userData.layout === true);
+    const f = tt.fur('hall'), m = f.model, g = tt.lay('hall');
     return { cab: m.children.filter((o) => o !== f.extra && o !== f.dims && o !== f.foot && o !== g).some((o) => o.visible), lay: !!g,
       walls: wallGroup.visible, doors: doorGroup.visible, box: f.extra.visible, dims: f.dims.visible };
   });
@@ -436,7 +436,7 @@ check('прихожая: «Раскладка» — детали на полу �
   assert.deepStrictEqual([gone.filter((s) => !off(s)), kept.filter(off)], [[], []]);
   // every board once, lying on the floor (its thinnest side up); the heaps' names; each heap apart from the next, no board over another
   const r = p.run(() => {
-    const f = tt.fur('hall'), g = f.model.children.find((o) => o.userData.layout === true), ms = g.children.filter((o) => o.userData.lay);
+    const f = tt.fur('hall'), g = tt.lay('hall'), ms = g.children.filter((o) => o.userData.lay);
     const ps = f.current.parts, foot = (o) => {
       const q = o.userData.part, d = [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0], ax = o.userData.lay.ax, c = o.position;
       // its size along x, z and up, from where its own sides turned
@@ -475,15 +475,15 @@ check('прихожая: «Раскладка» — детали на полу �
   // the mezzanine in one box: one heap of it
   const one = p.document.querySelector('[data-panel="hall"]').querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
   btn.click(); p.tick(100);
-  assert.deepStrictEqual(p.run(() => tt.fur('hall').model.children.find((o) => o.userData.layout === true).userData.labels.map((s) => s.userData.name)),
+  assert.deepStrictEqual(p.run(() => tt.lay('hall').userData.labels.map((s) => s.userData.name)),
     ['Левая стойка', 'Правая стойка', 'Антресоль']);
   // the cursor over a board, once all of them lie: its name and sizes over it, as in the cut list; off it — gone
   const c = p.document.getElementById('c'), move = (type = 'pointermove', pointerType = 'mouse') => c.dispatch(type, { pointerId: 1, clientX: 300, clientY: 200, pointerType });
   // the board's name, the texts of its dimension lines and where they are: their labels, mm from the board's middle on the floor
-  const dims = () => p.run(() => { const d = tt.fur('hall').model.children.find((o) => o.userData.layout === true).userData.hover;
+  const dims = () => p.run(() => { const d = tt.lay('hall').userData.hover;
     if (!d) return null; const m = d.userData.of, c = m.userData.lay.to;
     return [m.userData.part.name, d.userData.texts, d.children.filter((o) => o.userData.ar).map((s) => [s.position.x - c.x, s.position.y, s.position.z - c.z].map(tt.mm))]; });
-  const point = (name) => p.run((name) => { const g = tt.fur('hall').model.children.find((o) => o.userData.layout === true);
+  const point = (name) => p.run((name) => { const g = tt.lay('hall');
     const m = g.children.find((o) => o.userData.lay && o.userData.part.name === name); m.isLine = m.isSprite = false;   // (the stub's mesh is anything)
     ray.intersectObjects = () => [{ object: m, point: m.position }]; }, name);
   point('Задняя стенка правой колонны'); move();
@@ -493,7 +493,7 @@ check('прихожая: «Раскладка» — детали на полу �
   // (the back panel stands between the column's sides: Dc − T wide)
   assert.deepStrictEqual(dims(), ['Задняя стенка правой колонны', [H, D - T].map(String), [[-(D - T) / 2 - 60, T + 2, 0], [0, T + 2, Math.round(H / 2 + 60)]]]);   // (whole mm)
   // the board itself shows through (its own copies of the finish, the others' stay); off it — solid again, the same finish as before
-  const look = () => p.run(() => { const g = tt.fur('hall').model.children.find((o) => o.userData.layout === true), ms = g.children.filter((o) => o.userData.lay);
+  const look = () => p.run(() => { const g = tt.lay('hall'), ms = g.children.filter((o) => o.userData.lay);
     const m = ms.find((o) => o.userData.part.name === 'Задняя стенка правой колонны'), other = ms.find((o) => o !== m && o.userData.part.mat === 'carcass');
     return { see: m.material.every((x) => x.transparent === true && x.opacity === 0.5 && x.depthWrite === false), own: m.material.every((x) => !other.material.includes(x)),
       solid: !m.userData.solid }; });
@@ -510,7 +510,7 @@ check('прихожая: «Раскладка» — детали на полу �
   p.run(() => showView('plan')); p.tick();
   assert.strictEqual(btn.getAttribute('aria-pressed'), 'false');
   assert.strictEqual(hp.hasAttribute('data-laid'), false);
-  assert.strictEqual(p.run(() => !!tt.fur('hall').model.children.find((o) => o.userData.layout === true)), false);
+  assert.strictEqual(p.run(() => !!tt.lay('hall')), false);
   assert.strictEqual(p.run(() => wallGroup.visible), true);
   // back in the hall: the camera as it was before the layout, not over it
   p.run(() => showView('hall')); p.fly();
@@ -539,14 +539,14 @@ check('прихожая: «Рентген» — все детали полупр
   hq('#h-layout').click(); p.tick(100);
   r = see(); assert.strictEqual(r.thru, r.n, 'laid out');
   const c = p.document.getElementById('c'), move = () => c.dispatch('pointermove', { pointerId: 1, clientX: 300, clientY: 200, pointerType: 'mouse' });
-  p.run(() => { const m = tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.find((o) => o.userData.lay); m.isLine = m.isSprite = false;
+  p.run(() => { const m = tt.lay('hall').children.find((o) => o.userData.lay); m.isLine = m.isSprite = false;
     ray.intersectObjects = () => [{ object: m, point: m.position }]; });
-  move(); assert.ok(p.run(() => !!tt.fur('hall').model.children.find((o) => o.userData.layout === true).userData.hover), 'its sizes');
+  move(); assert.ok(p.run(() => !!tt.lay('hall').userData.hover), 'its sizes');
   p.run(() => { ray.intersectObjects = () => []; }); move();
   r = see(); assert.strictEqual(r.thru, r.n, 'off it: still see-through');
   // put together: the same; away from the hall all solid, back in it see-through again
   hq('#h-layout').click(); p.tick(100);
-  r = see(); assert.deepStrictEqual([r.thru === r.n, p.run(() => !!tt.fur('hall').model.children.find((o) => o.userData.layout === true))], [true, false]);
+  r = see(); assert.deepStrictEqual([r.thru === r.n, p.run(() => !!tt.lay('hall'))], [true, false]);
   p.run(() => showView('plan')); p.tick(); assert.strictEqual(see().thru, 0, 'away from the hall');
   p.run(() => showView('hall')); p.tick(); r = see(); assert.strictEqual(r.thru, r.n, 'back in the hall');
   // a reload: still on; off — every board solid with its own finish back
@@ -665,7 +665,8 @@ check('прихожая: сценарий сборки — изделие от �
     ['Сборка малой антресоли', ...box('правый корпус')], ['Установка малой антресоли', 'z-1', 'connector'], fronts]);   // (the bolts between the boxes)
   // each carcass's own (in the order they are built); what goes in after a board is on its place: the cams' turns, the confirmats, a door's hinges
   assert.deepStrictEqual(p.run(() => { const a = tt.fur('hall').current.asm, ids = (s) => [...new Set(s.screws.map((f) => f.id))].sort();
-    return [a.units.map((u) => u.u), ids(a.units[1].steps[5]), ids(a.units[2].steps[7]), ids(a.stages[8].steps[3])]; }),
+    const b = a.stages.filter((g) => g.kind === 'build');
+    return [b.map((g) => g.u), ids(b[1].steps[5]), ids(b[2].steps[7]), ids(a.stages[8].steps[3])]; }),
   [['right', 'left', 'mezz', 'mezzR'], ['cam', 'confirmat'], ['cam'], ['hingeCup', 'hingePlate']]);
   // no faults however it is made (harness.js: tt.assembly)
   const faults = () => p.run(() => tt.assembly('hall')), set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
@@ -721,7 +722,14 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), A = (f, ...a) => p.run(f, ...a);
   const api = (k, ...a) => A((k, a) => VIEWS.hall.assembly[k](...a), k, a), st = () => api('state');
   assert.deepStrictEqual([api('seek', 1), api('stages'), st()], [false, [], { t: 0, n: 0, play: false, stage: -1, step: null }], 'not laid out: nothing to put together');
-  hq('#h-layout').click(); p.tick(100);
+  /* laying out: each board on its own flight, one after another, arcing up — not all along one straight line at once (the assembly
+     takes no board still in its heap) */
+  hq('#h-layout').click(); p.tick(40);
+  const fly = A(() => tt.lay('hall').children.filter((o) => o.userData.lay).map((o) => { const L = o.userData.lay, d = (k) => o.position[k] - L.from[k];
+    return [+(['x', 'z'].map(d).reduce((s, v, j) => s + v * (L.to[['x', 'z'][j]] - L.from[['x', 'z'][j]]), 0) / ((L.to.x - L.from.x) ** 2 + (L.to.z - L.from.z) ** 2 || 1)).toFixed(2),
+      o.position.y > Math.max(L.from.y, L.to.y) + 1e-3]; }));
+  assert.ok(new Set(fly.map(([e]) => e)).size > 3 && fly.some(([, up]) => up), 'staggered, arcing: ' + JSON.stringify(fly.slice(0, 5)));
+  p.tick(100);
   // the stages in turn, end to end (segments: a board, a sub-assembly coming in, standing up, onto the place)
   assert.deepStrictEqual(api('stages').map((g) => [g.name, g.t0, g.t1]), [['Сборка правой стойки', 0, 14], ['Установка правой стойки', 14, 15],
     ['Сборка левой стойки', 15, 21], ['Установка левой стойки', 21, 23], ['Сборка антресоли', 23, 35], ['Установка антресоли', 35, 36], ['Фасады антресоли', 36, 40]]);
@@ -731,14 +739,14 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   /* the camera: over the heaps; put together off the start (or going) — farther, over the strip and the cabinet's place by the wall too;
      back at the start — over the heaps again */
   const cam = () => A(() => [+goal.r.toFixed(3), +goalT.z.toFixed(3)]), c0 = cam();
-  A(() => VIEWS.hall.assembly.seek(.5)); p.tick(1); const c1 = cam();
+  api('seek', .5); p.tick(1); const c1 = cam();
   assert.ok(c1[0] > c0[0] && c1[1] < c0[1], 'farther, toward the wall: ' + [c0, c1]);
-  A(() => VIEWS.hall.assembly.pause()); p.tick(1); assert.deepStrictEqual(cam(), c1, 'paused: stays');
-  A(() => VIEWS.hall.assembly.stop()); p.tick(1); assert.deepStrictEqual(cam(), c0, 'at the start: over the heaps');
-  A(() => VIEWS.hall.assembly.play()); p.tick(1); assert.deepStrictEqual(cam(), c1, 'going: over all of it');
-  A(() => VIEWS.hall.assembly.stop()); p.tick(1);
+  api('pause'); p.tick(1); assert.deepStrictEqual(cam(), c1, 'paused: stays');
+  api('stop'); p.tick(1); assert.deepStrictEqual(cam(), c0, 'at the start: over the heaps');
+  api('play'); p.tick(1); assert.deepStrictEqual(cam(), c1, 'going: over all of it');
+  api('stop'); p.tick(1);
   /* every board: its carcass, name, where it is (mm), where it stands in the cabinet, in its heap or not, its sizes along x, y, z standing */
-  const at = () => A(() => tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.filter((o) => o.userData.lay)
+  const at = () => A(() => tt.lay('hall').children.filter((o) => o.userData.lay)
     .map((o) => { const L = o.userData.lay, q = o.userData.part, mm = (v) => ['x', 'y', 'z'].map((k) => tt.mm(v[k]));
       return { u: q.u, n: q.name, p: mm(o.position), from: mm(L.from), to: mm(L.to), heap: mm(o.position).join() === mm(L.to).join(),
         s: [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0], L: o.userData.size.L }; }));
@@ -751,15 +759,15 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   seek(0); assert.ok(at().every((b) => b.heap), 'at the start: every board in its heap');
   seek(40); assert.ok(at().every(home), 'at the end: the cabinet as it stands');
   // the rows: by the wall the cabinet's place (to its front, 400), LAY.z0, the strip as deep as the highest carcass lying, LAY.strip, the heaps
-  const heaps = Math.min(...at().map((b) => b.to[2] - b.L / 2)), front = A(() => Math.max(...tt.fur('hall').current.parts.map((q) => q.z1)));
-  const label = (u) => A((u) => tt.mm(tt.fur('hall').model.children.find((o) => o.userData.layout === true).userData.labels.find((s) => s.userData.u === u).position.x), u);
+  const heaps = Math.min(...at().map((b) => b.to[2] - b.L / 2)), front = A(() => tt.box(tt.fur('hall').current.parts, 'z')[1]);
+  const label = (n) => A((n) => tt.mm(tt.lay('hall').userData.labels.find((s) => s.userData.name === n).position.x), n);
   /* the right column: lying on its back (its base, the side by the bearing wall, against the wall standing), its top toward the wall:
      standing x → x, y → −z, z → y; on the floor, its front at the strip's, in the middle of its heap */
   seek(12); const R = of('right').filter((b) => b.n !== 'Обрамление откоса правое');
   assert.ok(piece(R, [[0, 1], [2, 1], [1, -1]]) && one('Обрамление откоса правое').heap, 'lying as one; the cladding after');
   const zr = span(R, 2, (b) => b.s[1]);
   assert.deepStrictEqual([span(R, 1, (b) => b.s[2])[0], zr[0], zr[1] + 200, Math.round((span(R, 0, (b) => b.s[0])[0] + span(R, 0, (b) => b.s[0])[1]) / 2)],
-    [0, front + 100, heaps, label('right')]);
+    [0, front + 100, heaps, label('Правая стойка')]);
   assert.strictEqual(zr[1] - zr[0], R.reduce((m, b) => Math.max(m, b.from[1] + b.s[1] / 2), 0) - Math.min(...R.map((b) => b.from[1] - b.s[1] / 2)), 'the strip: as deep as it is high');
   /* the back panel on its dowels and studs from the front (standing −z: lying, from above): 150 over its place at 0.7 of its segment, down after */
   const rel = (n, t, t2) => { seek(t); const a = one(n).p; seek(t2); return sub(a, one(n).p); };
@@ -814,9 +822,9 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   api('stop'); p.tick(1); assert.deepStrictEqual([st().play, st().t, at().every((b) => b.heap)], [false, 0, true]);
   // the size under the cursor: only a board in its heap
   const c = p.document.getElementById('c'), move = () => c.dispatch('pointermove', { pointerId: 1, clientX: 300, clientY: 200, pointerType: 'mouse' });
-  A(() => { const m = tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.find((o) => o.userData.lay && o.userData.part.name === 'Боковина правой колонны у несущей стены');
+  A(() => { const m = tt.lay('hall').children.find((o) => o.userData.lay && o.userData.part.name === 'Боковина правой колонны у несущей стены');
     m.isLine = m.isSprite = false; ray.intersectObjects = () => [{ object: m, point: m.position }]; });
-  const hover = () => A(() => !!tt.fur('hall').model.children.find((o) => o.userData.layout === true).userData.hover);
+  const hover = () => A(() => !!tt.lay('hall').userData.hover);
   move(); assert.strictEqual(hover(), true, 'in its heap');   // (the base: its segment the first)
   seek(.5); assert.strictEqual(hover(), false, 'off it: gone'); move(); assert.strictEqual(hover(), false, 'off its heap');
   // the layout put away: the boards from where they are to their places, the assembled ones stay on them; then back to the start, cut again
@@ -836,7 +844,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   // no motion (reduce): a board on its place once its segment is over
   const r = runPage(PAGES.app, { parentWin: { appView: 'hall' }, reduce: true }); r.tick();
   r.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); r.tick(2);
-  const back = (t) => { r.run((t) => VIEWS.hall.assembly.seek(t), t); r.tick(1); return r.run(() => { const m = tt.fur('hall').model.children.find((o) => o.userData.layout === true)
+  const back = (t) => { r.run((t) => VIEWS.hall.assembly.seek(t), t); r.tick(1); return r.run(() => { const m = tt.lay('hall')
     .children.find((o) => o.userData.lay && o.userData.part.name === 'Обрамление откоса правое'), L = m.userData.lay;
     return [L.to, L.from].map((v) => ['x', 'y', 'z'].every((k) => tt.mm(m.position[k] - v[k]) === 0)); }); };
   assert.deepStrictEqual([back(13.5), back(13.99), back(14), back(15)], [[true, false], [true, false], [false, false], [false, true]]);
@@ -846,7 +854,7 @@ check('прихожая: в «Раскладке» на месте ушедше�
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const seek = (t) => { p.run((t) => VIEWS.hall.assembly.seek(t), t); p.tick(1); };
   // the boards whose outlines show: name, the outline's place (mm) less where the board lies in its heap
-  const slots = () => p.run(() => tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.filter((o) => o.userData.lay && o.userData.slot.visible)
+  const slots = () => p.run(() => tt.lay('hall').children.filter((o) => o.userData.lay && o.userData.slot.visible)
     .map((o) => { const s = o.userData.slot.position, to = o.userData.lay.to; return [o.userData.part.name, ...['x', 'y', 'z'].map((k) => tt.mm(s[k] - (k === 'y' ? 0 : to[k])))]; }));
   p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
   assert.deepStrictEqual(slots(), [], 'all in their heaps');
@@ -902,13 +910,13 @@ check('прихожая: дорожная карта сборки в панел�
   q('.asm-stop').click(); p.tick(1); assert.deepStrictEqual([st().t, now(), look().every(([d, h]) => !d && h === '0%')], [0, 0, true]);
   /* a stage under the cursor or in focus: its boards as they are, every other see-through (over «Рентген» too); off it — as before;
      a finger: nothing */
-  const see = () => p.run(() => { const by = {}; tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.filter((o) => o.userData.lay)
+  const see = () => p.run(() => { const by = {}; tt.lay('hall').children.filter((o) => o.userData.lay)
     .forEach((o) => { const k = o.userData.part.u + (o.userData.solid ? ':see' : ''); by[k] = (by[k] || 0) + 1; }); return Object.keys(by).sort(); });
   const L = lis()[2], F = lis()[6];
   L.dispatch('pointerenter', { pointerType: 'mouse' }); p.tick(1); assert.deepStrictEqual(see(), ['left', 'mezz:see', 'right:see'], 'the left column');
   L.dispatch('pointerleave', { pointerType: 'mouse' }); p.tick(1); assert.deepStrictEqual(see(), ['left', 'mezz', 'right']);
   F.dispatch('focusin'); p.tick(1);
-  assert.deepStrictEqual(p.run(() => tt.fur('hall').model.children.find((o) => o.userData.layout === true).children
+  assert.deepStrictEqual(p.run(() => tt.lay('hall').children
     .filter((o) => o.userData.lay && !o.userData.solid).map((o) => o.userData.part.name).sort()),
   ['Фальш-панель антресоли (глухая)', 'Фасад антресоли', 'Фасад антресоли', 'Фасад антресоли правый'], 'the fronts: only they');
   F.dispatch('focusout'); hq('#h-xray').click(); p.tick(1); assert.deepStrictEqual(see(), ['left:see', 'mezz:see', 'right:see'], '«Рентген»');

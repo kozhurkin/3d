@@ -104,7 +104,8 @@ function roomKit(id,cfg){
     if(!model)return;
     model.visible=s>.001;model.position.y=-(1-s)*(P.H*MM+.1);
     // on the plan it is cut at the walls' height (its top plane goes down with it in a flight), in «Следы» its footprint shows
-    const fc=furnCut(id);clip[1].constant=fc.c+model.position.y;
+    // (laid out: not cut — a carcass put together goes up: roomLayout, VIEWS[id].laid)
+    const fc=furnCut(id),laid=VIEWS[id].laid;clip[1].constant=laid&&laid()?100:fc.c+model.position.y;
     if(foot){const o=fc.f*s;foot.visible=o>.01;foot.material.opacity=o;foot.position.y=.003-model.position.y;}   // the footprint stays on the floor, fading with the room
     // its dimension lines only in its own view, once it is reached; the extras go with the walls there, elsewhere the walls are there
     dimsGroup.visible=on&&V.dims!==false&&!inTransition();
@@ -407,7 +408,7 @@ const lowAt=(M,q,o)=>{const r=M[1],j=r.findIndex(v=>Math.abs(v)>.5),k='xyz'[j];r
 /* a carcass on its base (its steps' first board): standing → lying — the base's outer face (away from the other boards) down, the carcass's
    up toward the wall (−z); a base across y: as it stands (upside down: a base that is its top) */
 function asmLie(steps){
-  const K='xyz',b=steps[0].parts[0],rest=steps.slice(1).flatMap(s=>s.parts),sz=[0,1,2].map(j=>b[K[j]+'1']-b[K[j]+'0']),j=sz.indexOf(Math.min(...sz));
+  const K='xyz',b=steps[0].parts[0],rest=steps.slice(1).flatMap(s=>s.parts),j=board(b).t;   // (its thickness's axis)
   const mid=q=>(q[K[j]+'0']+q[K[j]+'1'])/2,n=[0,0,0];n[j]=rest.length&&rest.reduce((s,q)=>s+mid(q),0)/rest.length>mid(b)?-1:1;
   if(j===1)return n[1]<0?I3:[[1,0,0],[0,-1,0],[0,0,-1]];
   return [[-n[2],0,n[0]],n.map(v=>-v),[0,-1,0]];   // n → −y, y → −z, n × y → x
@@ -477,11 +478,12 @@ function roomLayout(id,cfg){
       g.add(m,sl);
     });
     // the heaps' names on the floor in front of them
-    heaps.forEach(h=>{const s=dimLabel(h.name,.12);Object.assign(s.userData,{name:h.name,u:h.u});s.position.copy(V((h.x0+h.x1)/2,20,h.z1+170));s.visible=false;
+    heaps.forEach(h=>{const s=dimLabel(h.name,.12);s.userData.name=h.name;s.position.copy(V((h.x0+h.x1)/2,20,h.z1+170));s.visible=false;
       g.add(s);g.userData.labels.push(s);});
     model.add(g);return g;
   }
   let on=false,lay=0,cam0=null;   // asked for, how far laid out (0…1), the camera before it
+  VIEWS[id].laid=()=>lay>0;   // (the kit's frame hook: no top cut then)
   const smooth=e=>e*e*(3-2*e);
   /* the cabinet being put together: the timeline (asmTimeline), where each carcass is put together (asmGeo), how far (t: segments),
      going or not. Back to the start: a new layout group (a rebuilt cabinet), away from the room, the layout put away */
@@ -497,8 +499,8 @@ function roomLayout(id,cfg){
       G.set(hp.u,{cL:[cx,-x.low,cz],cA:[cx,-Math.min(...x.cs.map(p=>p[1])),cz],h});});
     return G;
   }
-  // has board m left its heap (its segment started)?
-  const asmOff=m=>{const a=A.tl&&A.tl.at.get(m.userData.part);return !!a&&A.t>a.i;};
+  // how far it is put together as shown (reduce: a board at its place once its segment is over); has board m left its heap (its segment started)?
+  const asmT=()=>reduce?Math.floor(A.t+1e-9):A.t,asmOff=m=>{const a=A.tl&&A.tl.at.get(m.userData.part);return !!a&&asmT()>a.i;};
   /* VIEWS[id].assembly — the cabinet put together while laid out: play() — from where it is (from the start at the end), pause(), stop() —
      back to the start, seek(t) — t segments in, stages() → [{name, t0, t1}] (segments), state() → {t, n, play, step: the name of the
      segment t is in or starts (the last at the end), stage: the one that segment is in}. Not laid out: nothing to put together (false, []) */
@@ -518,7 +520,7 @@ function roomLayout(id,cfg){
      cursor or in focus (its dot, its slider): its boards as they are, the others see-through (mapHl; syncSee) */
   const map=pq('asm'),ICON={play:'M2 1l9 5-9 5z',pause:'M2 1h3v10H2zM7 1h3v10H7z',stop:'M2 2h8v8H2z'};
   const svg=(k,c='')=>`<svg viewBox="0 0 12 12" class="${c}" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
-  let mapTl=null,mapKey='',drag=null,lis=[],mapHl=null;
+  let mapTl=null,mapKey='',drag=null,lis=[],mapHl=null,mapPlay=null;
   function mapBuild(tl){
     mapTl=tl;mapKey='';lis=[];drag=null;mapHl=null;
     map.innerHTML=!tl?'':`<h3>Сборка</h3><div class="asm-ctl"><button type="button" class="asm-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
@@ -528,13 +530,13 @@ function roomLayout(id,cfg){
       aria-label="Ход этапа «${g.name}»"><ol class="asm-steps" hidden>${tl.names.slice(g.t0,g.t1).map((nm,j)=>`<li>
       <button type="button" class="asm-sub" data-k="${g.t0+j}">${nm}</button></li>`).join('')}</ol></div></li>`).join('')}</ol>`;
     if(!tl)return;
-    map.querySelector('.asm-play').addEventListener('click',()=>{if(A.play)api.pause();else api.play();});
+    mapPlay=map.querySelector('.asm-play');mapPlay.addEventListener('click',()=>{if(A.play)api.pause();else api.play();});
     map.querySelector('.asm-stop').addEventListener('click',()=>api.stop());
     lis=[...map.querySelectorAll('.asm-stage')].map((el,i)=>{   // (a NodeList: no map)
       const g=tl.stages[i],q=c=>el.querySelector(c),s=q('.asm-t');
       q('.asm-dot').addEventListener('click',()=>api.seek(g.t0));
       const grab=()=>{drag={s,was:A.play};api.pause();};
-      const release=()=>{if(!drag||drag.s!==s)return;const w=drag.was;drag=null;mapKey='';if(w&&A.t<tl.n)api.play();};
+      const release=()=>{if(!drag||drag.s!==s)return;const w=drag.was;drag=null;if(w&&A.t<tl.n)api.play();};
       s.addEventListener('pointerdown',grab);
       s.addEventListener('input',()=>{if(!drag)grab();api.seek(g.t0+ +s.value);});
       ['pointerup','pointercancel','change'].forEach(t=>s.addEventListener(t,release));
@@ -551,12 +553,14 @@ function roomLayout(id,cfg){
     if(!map)return;const tl=on&&asmTake()?A.tl:null;
     map.hidden=!tl;if(tl!==mapTl)mapBuild(tl);if(!tl)return;
     const st=api.state(),key=[st.t,st.play,!!drag].join();if(key===mapKey)return;mapKey=key;
-    map.toggleAttribute('data-play',st.play);map.querySelector('.asm-play').setAttribute('aria-label',st.play?'Пауза':'Собрать');
+    map.toggleAttribute('data-play',st.play);mapPlay.setAttribute('aria-label',st.play?'Пауза':'Собрать');
     const k=Math.min(st.n-1,Math.floor(st.t+1e-9));   // (the segment it is in or about to start: state's step)
-    lis.forEach(({el,g,s,fill,steps,subs},i)=>{const f=Math.max(0,Math.min(1,(st.t-g.t0)/(g.t1-g.t0)));
-      el.toggleAttribute('data-done',st.t>=g.t1);el.toggleAttribute('data-now',i===st.stage);
+    // each stage only when it changed (going: the one it is in)
+    lis.forEach((x,i)=>{const {el,g,s,fill,steps,subs}=x,f=Math.max(0,Math.min(1,(st.t-g.t0)/(g.t1-g.t0))),now=i===st.stage;
+      const key=[f,now&&k,drag&&drag.s===s].join();if(key===x.key)return;x.key=key;
+      el.toggleAttribute('data-done',st.t>=g.t1);el.toggleAttribute('data-now',now);
       fill.style.height=+(f*100).toFixed(1)+'%';if(!drag||drag.s!==s)s.value=String(f*(g.t1-g.t0));
-      steps.hidden=i!==st.stage;subs.forEach(b=>{b.li.toggleAttribute('data-done',st.t>=b.k+1);b.li.toggleAttribute('data-now',b.k===k);});});
+      steps.hidden=!now;subs.forEach(b=>{b.li.toggleAttribute('data-done',st.t>=b.k+1);b.li.toggleAttribute('data-now',b.k===k);});});
   }
   /* carcass x (its geo G) at t: its turn Q (3×3: standing → as it is), where its cS is (c, mm). Lying (R) until it stands up: tipped over x
      (its up from the wall up), then turned about y, its middle from where it lies to where it stands, no corner under the floor; onto
@@ -572,29 +576,27 @@ function roomLayout(id,cfg){
       else{const f=smooth((s-ASM.fly)/(1-ASM.fly));c=pre.map((v,j)=>v+(x.cS[j]-v)*f);}}
     return {Q,c};
   }
-  /* the boards where the timeline has them at t (reduce: a board at its place once its segment is over); k: toward where they stand in
-     the cabinet, as the layout goes away (0: as the timeline has them) */
+  /* the boards off their heaps where the timeline has them at t (those in them: as the layout's flight has them); k: toward where they
+     stand in the cabinet, as the layout goes away (0: as the timeline has them) */
   const _q1=new THREE.Quaternion(),_m4=new THREE.Matrix4(),add=(a,b)=>a.map((v,j)=>v+b[j]);
   function asmPose(g,k){
     const tl=A.tl;if(!tl)return;
-    const t=reduce?Math.floor(A.t+1e-9):A.t,fs=new Map();
+    const t=asmT(),fs=new Map();
     // each carcass's frame at t, its turn as a quaternion (the places' — as they stand)
     const frame=u=>{if(!fs.has(u)){const x=tl.units.get(u),F=asmFrame(x,A.geo.get(u),t),Q=F.Q,col=j=>new THREE.Vector3(Q[0][j],Q[1][j],Q[2][j]);
       F.cS=x.cS;F.q=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(col(0),col(1),col(2)));fs.set(u,F);}return fs.get(u);};
-    g.children.forEach(o=>{const L=o.userData.lay,a=L&&tl.at.get(o.userData.part);if(!a)return;
+    g.children.forEach(o=>{const L=o.userData.lay,a=L&&tl.at.get(o.userData.part);if(!a||t<=a.i)return;
       // where it is with its place off (mm) — in its carcass as it is, or on its place — in m
       const fr=[L.from.x/MM,L.from.y/MM,L.from.z/MM],F=a.u?frame(a.u):null,qa=F?F.q:_q1;
       const at=off=>{const p=add(fr,off),r=F?add(F.c,mv3(F.Q,p.map((v,j)=>v-F.cS[j]))):p;return new THREE.Vector3(r[0]*MM,r[1]*MM,r[2]*MM);};
-      if(t>a.i){
-        const e1=Math.min(1,t-a.i),fl=a.go?ASM.fly:1,pre=a.go?asmPre(a.off,a.go):a.off;
-        if(e1<fl){const s=smooth(e1/fl);o.position.copy(L.to).lerp(at(pre),s);o.position.y+=Math.sin(Math.PI*s)*.3;o.quaternion.copy(L.q).slerp(qa,s);}
-        else{
-          let off=a.off;
-          if(e1<1)o.position.copy(at(pre)).lerp(at(off),smooth((e1-fl)/(1-fl)));
-          else{a.moves.forEach(m=>{const s=Math.min(1,t-m.i);if(s>0)off=m.from.map((v,j)=>v+(m.to[j]-v)*smooth(s));});o.position.copy(at(off));}
-          o.quaternion.copy(qa);
-        }
-      }else{o.position.copy(L.to);o.quaternion.copy(L.q);}
+      const e1=Math.min(1,t-a.i),fl=a.go?ASM.fly:1,pre=a.go?asmPre(a.off,a.go):a.off;
+      if(e1<fl){const s=smooth(e1/fl);o.position.copy(L.to).lerp(at(pre),s);o.position.y+=Math.sin(Math.PI*s)*.3;o.quaternion.copy(L.q).slerp(qa,s);}
+      else{
+        let off=a.off;
+        if(e1<1)o.position.copy(at(pre)).lerp(at(off),smooth((e1-fl)/(1-fl)));
+        else{a.moves.forEach(m=>{const s=Math.min(1,t-m.i);if(s>0)off=m.from.map((v,j)=>v+(m.to[j]-v)*smooth(s));});o.position.copy(at(off));}
+        o.quaternion.copy(qa);
+      }
       if(k>0){o.position.lerp(L.from,smooth(k));o.quaternion.slerp(_q1,smooth(k));}
     });
   }
@@ -654,7 +656,6 @@ function roomLayout(id,cfg){
     lay=reduce?(on?1:0):Math.max(0,Math.min(1,lay+(on?1:-1)*dt/LAY.s));
     if(!lay){asmReset();if(g){unlay(g);putBack(m,f);}return;}
     if(!g)g=build(m);   // (a rebuilt cabinet: its new group)
-    if(f.clip)f.clip[1].constant=100;   // not cut at the walls' height: a carcass put together goes up (the kit's hook sets it every frame)
     ownParts(m,f).forEach(o=>{o.visible=false;});   // every frame: «Фасады» shows the fronts again
     g.children.forEach(o=>{const L=o.userData.lay;if(!L)return;const e=smooth(Math.max(0,Math.min(1,(lay-L.k)/(1-LAY.late))));
       o.position.copy(L.from).lerp(L.to,e);o.position.y+=Math.sin(Math.PI*e)*.3;o.quaternion.identity().slerp(L.q,e);});
@@ -664,10 +665,9 @@ function roomLayout(id,cfg){
     const all=!!A.tl&&(A.t>0||A.play);if(on&&all!==camAll){camAll=all;layCam();}   // (the camera: off the start — over all of it)
     asmPose(g,1-lay);
     // a board gone from its heap: its outline there (laid out)
-    g.children.forEach(o=>{const L=o.userData.lay;if(L)o.userData.slot.visible=lay>=1&&['x','y','z'].some(k=>Math.abs(o.position[k]-L.to[k])>1e-6);});
-    if(g.userData.hover&&asmOff(g.userData.hover.userData.of))hover(null);
+    g.children.forEach(o=>{if(o.userData.lay)o.userData.slot.visible=lay>=1&&asmOff(o);});
+    if(g.userData.hover&&(lay<1||asmOff(g.userData.hover.userData.of)))hover(null);
     const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>.95;});
-    if(g.userData.hover&&lay<1)hover(null);
     fitLabels(g.userData.hover?ls.concat(g.userData.hover.children):ls);
     [f.extra,f.dims,f.foot,wallGroup,doorGroup,arcs].forEach(o=>{if(o)o.visible=false;});
   }

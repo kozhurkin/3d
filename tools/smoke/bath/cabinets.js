@@ -246,12 +246,12 @@ check('санузел: «Раскладка» — детали на полу п�
   const bp = p.document.querySelector('[data-panel="bath"]'), q = (s) => bp.querySelector(s), btn = q('#b-layout');
   // what is on screen: the cabinets' own boards, the layout, the walls, the sanitary ware, the dimensions
   const seen = () => p.run(() => {
-    const f = tt.fur('bath'), m = f.model, g = m.children.find((o) => o.userData.layout === true);
+    const f = tt.fur('bath'), m = f.model, g = tt.lay('bath');
     return { cab: m.children.filter((o) => o !== f.extra && o !== f.dims && o !== f.foot && o !== g).some((o) => o.visible), lay: !!g,
       walls: wallGroup.visible, sani: f.extra.visible, dims: f.dims.visible };
   });
   // the heaps' names, how many boards lie, how many there are
-  const heaps = () => p.run(() => { const f = tt.fur('bath'), g = f.model.children.find((o) => o.userData.layout === true);
+  const heaps = () => p.run(() => { const f = tt.fur('bath'), g = tt.lay('bath');
     return [g.userData.labels.map((s) => s.userData.name), g.children.filter((o) => o.userData.lay).length, f.current.parts.length]; });
   btn.click(); p.tick(100);
   assert.deepStrictEqual(seen(), { cab: false, lay: true, walls: false, sani: false, dims: false });
@@ -261,7 +261,7 @@ check('санузел: «Раскладка» — детали на полу п�
   /* in two rows: the heaps' names (on the floor in front of each) by the row they are in — the back one by the wall, the front one
      past the back row's deepest heap and LAY.row (450) */
   const rows = () => p.run(() => {
-    const g = tt.fur('bath').model.children.find((o) => o.userData.layout === true), hs = g.userData.labels.map((s) => [s.userData.name, tt.mm(s.position.z)]);
+    const g = tt.lay('bath'), hs = g.userData.labels.map((s) => [s.userData.name, tt.mm(s.position.z)]);
     const zs = [...new Set(hs.map((h) => h[1]))].sort((a, b) => a - b), gaps = zs.slice(1).map((z, i) => z - zs[i]), cut = zs[gaps.indexOf(Math.max(...gaps)) + 1];
     return [hs.filter((h) => h[1] < cut).map((h) => h[0]), hs.filter((h) => h[1] >= cut).map((h) => h[0])];
   });
@@ -285,7 +285,7 @@ check('санузел: «Раскладка» — детали на полу п�
   assert.strictEqual(n, all);
   assert.deepStrictEqual(rows()[0], ['Пенал, нижний корпус', 'Пенал, верхний корпус']);
   // no board over another
-  const over = p.run(() => { const g = tt.fur('bath').model.children.find((o) => o.userData.layout === true), ms = g.children.filter((o) => o.userData.lay);
+  const over = p.run(() => { const g = tt.lay('bath'), ms = g.children.filter((o) => o.userData.lay);
     const r = ms.map((o) => { const s = o.userData.size, c = o.userData.lay.to; return [tt.mm(c.x) - s.B / 2, tt.mm(c.x) + s.B / 2, tt.mm(c.z) - s.L / 2, tt.mm(c.z) + s.L / 2]; });
     return r.filter((a, i) => r.some((b, j) => j !== i && a[0] < b[1] - 1 && b[0] < a[1] - 1 && a[2] < b[3] - 1 && b[2] < a[3] - 1)).length; });
   assert.strictEqual(over, 0, 'no board over another');

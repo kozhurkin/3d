@@ -340,6 +340,7 @@ function joints(v) {
    tt.find(g, fn): the first object in g's subtree that passes fn; tt.box(ps, 'xzy'): [min, max] of the parts on those axes in that order;
    tt.mm(v): metres → whole mm; tt.doors(g or [g…]): the furniture's doors on those groups; tt.joints(v): below;
    tt.assembly(v): the faults of the order view v's cabinet is put together in (furniture.js: assembly; [] — none);
+   tt.lay(v): the laid-out boards' group of view v's cabinet («Раскладка»: common.js, roomLayout; none — undefined);
    tt.bands(g): what is wrong with the edge banding of g's LDSP boards (furniture.js: bandGeo), [] — nothing: each has its strips, one an
    edge of its p.band (none — none), within the board and out to each banded edge,
    the board under them BAND smaller across each banded edge, the strips' outsides BAND·tan BAND_BEVEL short of its faces */
@@ -353,6 +354,7 @@ const PAGE_KIT = `var tt={
   box:(ps,axes='xyz')=>[...axes].flatMap(a=>[Math.min(...ps.map(q=>q[a+'0'])),Math.max(...ps.map(q=>q[a+'1']))]),
   mm:v=>Math.round(v*1000),
   assembly:v=>tt.fur(v).current.asm.errors,
+  lay:v=>tt.fur(v).model.children.find(o=>o.userData.layout===true),
   doors:(gs,v)=>{gs=Array.isArray(gs)?gs:[gs];return tt.fur(v).doors.filter(x=>gs.includes(x.g.parent));},
   bands:(g)=>{const bad=[],r=v=>Math.round(v*1e4)/1e4;
     tt.meshes(g,q=>q.mat==='carcass'||q.mat==='front').forEach(o=>{

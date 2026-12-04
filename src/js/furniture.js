@@ -345,10 +345,9 @@ function fitOwners(parts,fits){const of=new Map();parts.forEach(q=>(q.holes||[])
    then its go ('+x', '-y'…), else from the front ('-z').
    stages: the whole cabinet's, in turn — {name, build: u} (its order), {name, install: u, go} (onto its place, by the carcasses there: from
    the front unless go or their pins say; what joins them — its screws), {name, steps: [entries]} — boards that go on where all stands
-   (the doors…: any carcass's, onto what is put up). None: each carcass built, then put up, in turn.
-   → {units: [{u, name, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up}],
-      stages: [{kind: 'build', name, u, steps, stand} | {kind: 'install', name, u, parts, go, pins, screws} | {kind: 'place', name, steps}],
-      errors: [texts]}.
+   (the doors…: any carcass's, onto what is put up).
+   → {stages: [{kind: 'build', name, u, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up}
+      | {kind: 'install', name, u, parts, go, pins, screws} | {kind: 'place', name, steps}], errors: [texts]}.
    The errors: a carcass with no order, not built or put up, built or put up twice, put up before built; a name no board left has, a board
    of no step; a board joined to none already there (its fittings, a door's hinges), or one going on its place joined to one not there
    yet; its pins along two ways (or both ways along one), or not its go; a board already there in its way (ASM_IN mm out from its place) */
@@ -375,7 +374,7 @@ function assembly(parts,fits,units,order,stages){
       .forEach(r=>errors.push(`${who} — на пути «${r}»`));
     return {go:g,pins,screws:[...js.filter(f=>f.id!=='dowel'),...hs]};
   }
-  const nm=Object.fromEntries(units),built=new Map(),up=new Set(),P=new Set(),out=[];
+  const nm=Object.fromEntries(units),built=new Map(),up=new Set(),P=new Set();
   // the boards of pool an entry names (name: whose, in the errors)
   const take=(pool,s,name)=>{const all=s.endsWith('*'),k=all?s.slice(0,-1):s,qs=pool.filter(q=>!taken.has(q)&&(all?q.name.startsWith(k):q.name===k)),r=all?qs:qs.slice(0,1);
     if(!all&&!r.length)errors.push(`${name}: нет детали «${s}»`);r.forEach(q=>taken.add(q));return r;};
@@ -392,7 +391,7 @@ function assembly(parts,fits,units,order,stages){
     if(e.sub){const S=new Set(),sub=run(e.sub,S,pool,name,'sub');return S.size?[put([...S],e.go,{sub})]:[];}
     return take(pool,e.p,name).map(q=>put([q],e.go));
   });
-  const stg=(stages||units.flatMap(([u,n])=>[{name:'Сборка: '+n,build:u},{name:'Установка: '+n,install:u}])).map(st=>{
+  const stg=stages.map(st=>{
     const u=st.build||st.install,name=st.name,n=nm[u];
     if(st.steps)return {kind:'place',name,steps:run(st.steps,P,parts,name,'place')};
     const kind=st.build?'build':'install';
@@ -403,7 +402,7 @@ function assembly(parts,fits,units,order,stages){
       const B=built.get(u)||new Set(),all=order[u]?run(order[u],B,parts.filter(q=>q.u===u),n,'top'):[];built.set(u,B);
       const steps=all.filter(s=>!s.stand),i=all.findIndex(s=>s.stand);
       if(all.length-steps.length>1)errors.push(`${n}: «стоймя» дважды`);
-      const x={u,name:n,steps,stand:i<0?steps.length:i};out.push(x);return {kind,name,u,steps,stand:x.stand};
+      return {kind,name,u,steps,stand:i<0?steps.length:i};
     }
     if(!built.has(u)){errors.push(`${name}: изделие «${n}» ещё не собрано`);return {kind,name,u};}
     if(up.has(u)){errors.push(`изделие «${n}» установлено дважды`);return {kind,name,u};}
@@ -413,7 +412,7 @@ function assembly(parts,fits,units,order,stages){
   units.forEach(([u,n])=>{if(!built.has(u))errors.push(`изделие «${n}» не собрано`);else if(!up.has(u))errors.push(`изделие «${n}» не установлено`);});
   parts.filter(q=>!taken.has(q)&&order[q.u]).forEach(q=>errors.push(`${nm[q.u]}: «${q.name}» не в порядке сборки`));
   Object.keys(order).filter(u=>!nm[u]).forEach(u=>errors.push(`порядок сборки корпуса «${u}», которого нет`));
-  return {units:out,stages:stg,errors};
+  return {stages:stg,errors};
 }
 // a count with its word in the right form: plural(21,'деталь','детали','деталей') — «21 деталь»
 const plural=(n,one,few,many)=>`${n} ${n%10===1&&n%100!==11?one:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?few:many}`;

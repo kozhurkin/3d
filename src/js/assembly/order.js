@@ -77,3 +77,6 @@ function scenario(parts,fits,units,order,stages){
   Object.keys(order).filter(u=>!nm[u]).forEach(u=>errors.push(`порядок сборки корпуса «${u}», которого нет`));
   return {stages:stg,errors};
 }
+// the scenario of a room's cabinet (current: computeParts — its order, stages), once for each built (none: a room with no order)
+const scenarios=new WeakMap();
+function of(c){if(!c||!c.order)return null;if(!scenarios.has(c))scenarios.set(c,scenario(c.parts,c.fits,c.units,c.order,c.stages));return scenarios.get(c);}

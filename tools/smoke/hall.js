@@ -641,7 +641,12 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'timeline',
     'player', 'geo', 'frame', 'pose', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN', 'asmLie'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
-  ['object', ['attach', 'scenario', 'timeline'], []]);
+  ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
+  // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
+  assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);
+    return ['asm' in c, !!c.order && !!c.stages, a === assembly.of(c), assembly.of({ parts: [] })]; }), [false, true, true, null]);
+  const e = p.document.querySelector('[data-panel="hall"]').querySelector('#h-tMezzOne'); e.checked = !e.checked; e.dispatch('change');
+  assert.strictEqual(p.run(() => { const c = tt.fur('hall').current; return c.order.mezzR ? assembly.of(c).stages.length : -1; }), 9, 'rebuilt: anew (two boxes)');
   // the bathroom's layout has no extension: no player, no outlines of the boards' places
   p.run(() => showView('bath')); p.tick(100); p.document.querySelector('[data-panel="bath"]').querySelector('#b-layout').click(); p.tick(200);
   assert.deepStrictEqual(p.run(() => [!!tt.lay('bath'), 'assembly' in VIEWS.bath, tt.lay('bath').children.some((o) => o.userData.slot)]),
@@ -655,7 +660,7 @@ check('прихожая: сценарий сборки — изделие от �
      ↑ — stood up there), put up — its way and the screws into the carcasses there, the boards on their place — their steps */
   const stages = () => p.run(() => { const st = (s) => (s.base ? '' : s.go.join('') + ' ') + s.parts[0].name + (s.sub ? ' [' + s.sub.slice(1).map(st).join('; ') + ']' : '');
     const ids = (s) => [...new Set(s.screws.map((f) => f.id))].join(',');
-    return tt.fur('hall').current.asm.stages.map((g) => g.kind === 'install' ? [g.name, g.go.join(''), ids(g)]
+    return assembly.of(tt.fur('hall').current).stages.map((g) => g.kind === 'install' ? [g.name, g.go.join(''), ids(g)]
       : [g.name, ...g.steps.map((s, i) => (g.kind === 'build' && i === g.stand ? '↑ ' : '') + st(s))]); });
   const right = ['Сборка правой стойки', 'Боковина правой колонны у несущей стены', 'z-1 Задняя стенка правой колонны',
     'z-1 Дно правой колонны [y1 Цоколь правой колонны (со стороны проёма)]', ...Array(5).fill('z-1 Полка правой колонны'), 'z-1 Крышка правой колонны',
@@ -676,7 +681,7 @@ check('прихожая: сценарий сборки — изделие от �
   assert.deepStrictEqual(stages().slice(4), [['Сборка большой антресоли', ...box('центральный корпус'), ...trim], ['Установка большой антресоли', 'z-1', ''],
     ['Сборка малой антресоли', ...box('правый корпус')], ['Установка малой антресоли', 'z-1', 'connector'], fronts]);   // (the bolts between the boxes)
   // each carcass's own (in the order they are built); what goes in after a board is on its place: the cams' turns, the confirmats, a door's hinges
-  assert.deepStrictEqual(p.run(() => { const a = tt.fur('hall').current.asm, ids = (s) => [...new Set(s.screws.map((f) => f.id))].sort();
+  assert.deepStrictEqual(p.run(() => { const a = assembly.of(tt.fur('hall').current), ids = (s) => [...new Set(s.screws.map((f) => f.id))].sort();
     const b = a.stages.filter((g) => g.kind === 'build');
     return [b.map((g) => g.u), ids(b[1].steps[5]), ids(b[2].steps[7]), ids(a.stages[8].steps[3])]; }),
   [['right', 'left', 'mezz', 'mezzR'], ['cam', 'confirmat'], ['cam'], ['hingeCup', 'hingePlate']]);

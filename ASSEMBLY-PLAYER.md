@@ -186,8 +186,11 @@
   санузле их нет. `assembly()` → `assembly.scenario`, `asmLie` → `lying` (`lie` занято), локальные `asm…` без приставки.
   Проверка (`hall.js`, «одним модулем»): в странице из модуля только `assembly` (`typeof` в её области: глобальный `const` — не свойство
   `window`; на `LAY` проверка падает), у санузла нет ни `VIEWS.bath.assembly`, ни контуров.
-- [ ] **У2. Сборку считает модуль, а не `computeParts`.** Комната отдаёт `order` и `stages`; `assembly.of(current)` — один раз на
+- [x] **У2. Сборку считает модуль, а не `computeParts`.** Комната отдаёт `order` и `stages`; `assembly.of(current)` — один раз на
   перестройку (лениво). Проверки — через него.
+  Сделано: `computeParts` прихожей отдаёт `order: ORDER(p)`, `stages: STAGES(p)` и про сборку не знает; `assembly.of(current)` — сценарий,
+  запомненный на этот `current` (`WeakMap`: перестройка — новый), у комнаты без `order` — `null`. `tt.assembly`, проверки — через него.
+  Проверка («одним модулем»): у `current` нет `asm`, `of` — один объект, пока шкаф тот же, перестроен — новый.
 - [ ] **У3. Без `VIEWS[id].laid`:** `roomLayout` возвращает своё (`laid()`), `roomKit` берёт его сам.
 - [ ] **У4. Проверки сборки — своей частью** `tools/smoke/assembly.js` (`npm run check -- assembly`), из `hall.js` — туда.
 - [ ] **У5. Описание:** CLAUDE.md («Где что» — сборка), README (карта файлов).

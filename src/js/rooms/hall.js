@@ -248,8 +248,8 @@ function computeParts(p){
      time ([x, z, the way in, the puck's turn]) */
   const Q=Math.PI/2,FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,Q],[xb-FOOT_IN,z,-1,0,Q]];
   const feet=placeFeet(parts,fits,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
-  const order=ORDER(p),stages=STAGES(p);fitOwners(parts,fits);
-  return {parts,fits,units,Dc,Hb,FL,feet,order,stages,asm:assembly.scenario(parts,fits,units,order,stages)};   // (asm: the order put together, its faults)
+  // (order, stages: how it is put together — assembly.of)
+  return {parts,fits:fitOwners(parts,fits),units,Dc,Hb,FL,feet,order:ORDER(p),stages:STAGES(p)};
 }
 
 const O=()=>ROOMS.find(r=>r.id==='hall').origin;   // the hall's (0,0) on the plan, mm

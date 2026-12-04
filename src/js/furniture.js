@@ -334,6 +334,58 @@ const fittingUnits=(id,at,o,thick)=>{const F=FITTINGS[id];
 // the board each fitting is given for: the one its holes are in (none: a hole of it in no board — the export fails on it) → fits
 function fitOwners(parts,fits){const of=new Map();parts.forEach(q=>(q.holes||[]).forEach(h=>of.set(h,q)));
   fits.forEach(f=>{f.part=of.get(f.holes[0]);});return fits;}
+/* ---------- the order a cabinet is put together in («Раскладка»: ASSEMBLY-PLAYER.md) ----------
+   order: {u: [entries]} — each carcass (partList's unit) from its first board (its base: it stays where it is) on, a board a step. An entry:
+   'name' — the first board of the carcass so named not taken yet; 'name*' — every board left whose name starts so, a step each (none: none);
+   {p: one of those, go} — with its way; {sub: [entries], go} — a sub-assembly: put together on its own (its first board its base), then
+   into its place as one. How a board comes there (go: [axis, ±1], the way it moves) is what joins it to the boards already there: a dowel
+   and a cam's stud stand in one of the two before (pins: ASM_PIN) — it slides onto them along their axis; a confirmat, a cam's turn,
+   a connector bolt, a hinge go in after (screws): they leave the way free — then its go ('+x', '-y'…), else from the front ('-z').
+   → {units: [{u, name, steps: [{parts, base | go, pins, screws, sub}]}], errors: [texts]}. The errors: a carcass with no order, a name
+   no board left has, a board of no step; a board joined to none already there (its fittings, a door's hinges); its pins along two
+   ways (or both ways along one), or not its go; a board already there in its way (ASM_IN mm out from its place) */
+const ASM_IN=150,ASM_PIN=new Set(['dowel','cam']);
+function assembly(parts,fits,units,order){
+  const errors=[],K='xyz',taken=new Set(),way=s=>[s[1],s[0]==='-'?-1:1],box=q=>[0,1,2].map(j=>[q[K[j]+'0'],q[K[j]+'1']]);
+  const over=(a,b)=>[0,1,2].every(j=>Math.min(a[j][1],b[j][1])-Math.max(a[j][0],b[j][0])>.5);   // (touching: not in the way)
+  // a door's hinges between A and B: its cups, the plates at their heights on the side by its edge (100 mm across at most)
+  const cups=fits.filter(f=>f.id==='hingeCup'),plates=fits.filter(f=>f.id==='hingePlate');
+  const hinges=(A,B)=>cups.flatMap(c=>plates.filter(p=>(A.has(c.part)&&B.has(p.part)||B.has(c.part)&&A.has(p.part))&&p.at[1]===c.at[1]
+    &&Math.hypot(p.at[0]-c.at[0],p.at[2]-c.at[2])<=100).flatMap(p=>[c,p]));
+  // the boards ms coming to the boards P already there: their way, pins, screws
+  function join(ms,P,go,name){
+    const A=new Set(ms),js=fits.filter(f=>f.into&&(A.has(f.part)&&P.has(f.into)||P.has(f.part)&&A.has(f.into))),hs=hinges(A,P);
+    const who=`${name}: «${ms[0].name}»`+(ms.length>1?` (с ${ms.length-1} другими)`:''),pins=js.filter(f=>ASM_PIN.has(f.id));
+    if(!js.length&&!hs.length)errors.push(`${who} — не соединена ни с одной уже стоящей деталью`);
+    // a pin: the board with the end goes against n, the other with it
+    const ws=[...new Set(pins.map(f=>((A.has(f.part)?-1:1)*f.n[1]>0?'+':'-')+f.n[0]))];
+    if(ws.length>1)errors.push(`${who} — шканты и стяжки не в одну сторону: ${ws.join(', ')}`);
+    else if(ws.length&&go&&go!==ws[0])errors.push(`${who} — по шкантам ${ws[0]}, не ${go}`);
+    const g=way(ws[0]||go||'-z'),j=K.indexOf(g[0]);
+    ms.forEach(q=>{const b=box(q);b[j][g[1]>0?0:1]-=g[1]*ASM_IN;
+      P.forEach(r=>{if(over(b,box(r)))errors.push(`${who} — на пути «${r.name}»`);});});
+    return {go:g,pins,screws:[...js.filter(f=>f.id!=='dowel'),...hs]};
+  }
+  const out=units.map(([u,name])=>{
+    const mine=parts.filter(q=>q.u===u);
+    if(!order[u]){errors.push(`${name}: нет порядка сборки`);return {u,name,steps:[]};}
+    const take=s=>{const all=s.endsWith('*'),k=all?s.slice(0,-1):s,qs=mine.filter(q=>!taken.has(q)&&(all?q.name.startsWith(k):q.name===k)),r=all?qs:qs.slice(0,1);
+      if(!all&&!r.length)errors.push(`${name}: нет детали «${s}»`);r.forEach(q=>taken.add(q));return r;};
+    // the entries es onto the boards P: their steps (each board into P as it comes)
+    const run=(es,P)=>es.flatMap(e=>{
+      const put=(ms,go,o)=>{const s=Object.assign({parts:ms},o,P.size?join(ms,P,go,name):{base:true});ms.forEach(q=>P.add(q));return s;};
+      if(typeof e==='string')e={p:e};   // (not e.sub of a string: String.prototype.sub)
+      if(e.sub){const S=new Set(),sub=run(e.sub,S);return S.size?[put([...S],e.go,{sub})]:[];}
+      const {p,go}=e;
+      return take(p).map(q=>put([q],go));
+    });
+    const steps=run(order[u],new Set());
+    mine.filter(q=>!taken.has(q)).forEach(q=>errors.push(`${name}: «${q.name}» не в порядке сборки`));
+    return {u,name,steps};
+  });
+  Object.keys(order).filter(u=>!units.some(([v])=>v===u)).forEach(u=>errors.push(`порядок сборки корпуса «${u}», которого нет`));
+  return {units:out,errors};
+}
 // a count with its word in the right form: plural(21,'деталь','детали','деталей') — «21 деталь»
 const plural=(n,one,few,many)=>`${n} ${n%10===1&&n%100!==11?one:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?few:many}`;
 // a cabinet's fittings (fits) by name (FITTINGS): {name: how many}; a hinge once — by its cup (its plate is of it)

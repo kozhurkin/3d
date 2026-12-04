@@ -636,6 +636,58 @@ check('прихожая: соединения сходятся — у каждо
   set('N', 12); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 8);
 });
 
+check('прихожая: порядок сборки — каждый корпус от своей основы, детали по одной, на свои шканты и стяжки; без ошибок при любых размерах', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
+  // each carcass's steps: the way each board comes (its pins'; a sub-assembly: its own steps in []), the base stays
+  const steps = () => p.run(() => { const st = (s) => (s.base ? '' : s.go.join('') + ' ') + s.parts[0].name + (s.sub ? ' [' + s.sub.slice(1).map(st).join('; ') + ']' : '');
+    return tt.fur('hall').current.asm.units.map((u) => [u.name, ...u.steps.map(st)]); });
+  const left = ['Левая стойка', 'Бок левой фальш-панели (со стороны проёма)', ...['нижнее', 'среднее', 'верхнее'].map((r) => 'x1 Ребро левой фальш-панели — ' + r),
+    'z-1 Левая фальш-панель (лицевая, глухая)', 'x1 Задняя стойка левой фальш-панели'];
+  const right = ['Правая стойка', 'Боковина правой колонны у несущей стены', 'z-1 Задняя стенка правой колонны',
+    'z-1 Дно правой колонны [y1 Цоколь правой колонны (со стороны проёма)]', ...Array(5).fill('z-1 Полка правой колонны'), 'z-1 Крышка правой колонны',
+    'z-1 Фасадная боковина правой колонны', 'z1 Обрамление откоса правое'];
+  const fronts = ['z-1 Планка фальш-панели антресоли', 'z-1 Фальш-панель антресоли (глухая)', 'z1 Обрамление откоса верхнее', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли'];
+  const one = 'единый корпус';
+  assert.deepStrictEqual(steps(), [left, right, ['Антресоль', 'Дно антресоли — ' + one, 'y-1 Бок антресоли — ' + one, 'y-1 Перегородка антресоли',
+    'y-1 Ребро жёсткости антресоли — ' + one, 'z-1 Полка антресоли — левая секция', 'x-1 Полка антресоли — правая секция', 'y-1 Бок антресоли — ' + one,
+    `y-1 Крышка антресоли — ${one} [y1 Ребро жёсткости антресоли — ${one}]`, ...fronts, 'z-1 Фасад антресоли правый']]);
+  const box = (b) => ['Дно антресоли — ' + b, 'y-1 Ребро жёсткости антресоли — ' + b, 'x1 Бок антресоли — ' + b, 'x-1 Бок антресоли — ' + b,
+    'z-1 Полка антресоли — ' + b, `y-1 Крышка антресоли — ${b} [y1 Ребро жёсткости антресоли — ${b}]`];
+  twoBoxes(p);
+  assert.deepStrictEqual(steps().slice(2), [['Антресоль большая', ...box('центральный корпус'), ...fronts], ['Антресоль малая', ...box('правый корпус'), 'z-1 Фасад антресоли правый']]);
+  // what goes in after a board is on its place: the cams' turns, the confirmats, a door's hinges (its cups and plates)
+  assert.deepStrictEqual(p.run(() => { const u = tt.fur('hall').current.asm.units, ids = (s) => [...new Set(s.screws.map((f) => f.id))].sort();
+    return [ids(u[0].steps[5]), ids(u[3].steps[6]), ids(u[2].steps[8])]; }), [['cam', 'confirmat'], ['hingeCup', 'hingePlate'], ['cam']]);
+  // no faults however it is made (harness.js: tt.assembly)
+  const faults = () => p.run(() => tt.assembly('hall')), set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
+  [true, false].forEach((on) => {
+    const m = hq('#h-tMezzOne'); m.checked = on; m.dispatch('change'); assert.deepStrictEqual(faults(), [], `одним корпусом: ${on}`);
+    [['N', 0], ['N', 8], ['Pl', 50], ['Pl', 120], ['D', 300], ['Gw', 0], ['Gw', 10], ['Gc', 0]].forEach(([k, v]) => { set(k, v); assert.deepStrictEqual(faults(), [], `${k} ${v}`); });
+    hq('[data-thick="18"][data-for="TF"]').click(); assert.deepStrictEqual(faults(), [], 'фасады 18');
+    hq('[data-thick="16"][data-for="TF"]').click();
+  });
+  // what it finds in an order that cannot be (the cabinet's own, changed)
+  const bad = p.run(() => { const c = tt.fur('hall').current, e = (m) => { const o = JSON.parse(JSON.stringify(c.order)); m(o); return assembly(c.parts, c.fits, c.units, o).errors; };
+    return [
+      e((o) => { o.right.splice(2, 1, 'Дно правой колонны', 'Цоколь правой колонны (со стороны проёма)'); }),   // the plinth after the bottom: up into it, across into the side
+      e((o) => { o.right.splice(-2, 1); o.right.splice(3, 0, 'Фасадная боковина правой колонны'); }).slice(0, 2),   // the front side before the shelves
+      e((o) => { o.left.splice(0, 0, o.left.splice(2, 1)[0]); o.left.splice(1, 0, o.left.pop()); }).slice(0, 1),   // the back post next to the front
+      e((o) => { o.right.pop(); o.right.push('Крышка правой колонны'); }),
+      e((o) => { o.right[1] = { p: o.right[1], go: '+x' }; }),
+      e((o) => { o.foo = o.mezz; delete o.mezz; }),
+    ]; });
+  const R = 'Правая стойка: ', sh = `${R}«Полка правой колонны» — `;
+  assert.deepStrictEqual(bad, [
+    [`${R}«Цоколь правой колонны (со стороны проёма)» — шканты и стяжки не в одну сторону: -z, +y`],
+    [sh + 'шканты и стяжки не в одну сторону: -z, +z', sh + 'на пути «Фасадная боковина правой колонны»'],
+    ['Левая стойка: «Задняя стойка левой фальш-панели» — не соединена ни с одной уже стоящей деталью'],
+    [`${R}нет детали «Крышка правой колонны»`, `${R}«Обрамление откоса правое» не в порядке сборки`],
+    [`${R}«Задняя стенка правой колонны» — по шкантам -z, не +x`],
+    ['Антресоль большая: нет порядка сборки', 'порядок сборки корпуса «foo», которого нет'], // (two boxes: as the sizes above left it)
+  ]);
+});
+
 check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая к перегородке — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {
   /* the bottom and the top two confirmats in each end, 100 from the edges, the shelves 50 (one box: the right one 100 at both ends, on dowels into the partition); the rails
      one in each end, in the middle, and dowels into the bottom or the top (one box: three, where the two boxes' are); the partition on

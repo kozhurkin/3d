@@ -142,23 +142,16 @@ function setupAnims() {
   for (const a of anims) {
     const A = new THREE.Vector3(...a.n.anim.a), B = new THREE.Vector3(...a.n.anim.b);
     a.A = A; a.axis = B.clone().sub(A); a.len = a.axis.length(); a.axis.normalize();
-    if (a.n.anim.type === 1) {
-      const box = new THREE.Box3().setFromObject(a.holder); const c = box.getCenter(new THREE.Vector3());
-      a.holder.updateWorldMatrix(true, false);
-      const local = a.holder.worldToLocal(c.clone());
-      const test = local.clone().sub(A).applyAxisAngle(a.axis, 0.1).add(A);
-      const parent = a.holder.parent; parent.updateWorldMatrix(true, false);
-      const dz = test.clone().applyMatrix4(a.holder.matrixWorld).z - c.z;
-      a.sign = dz >= 0 ? 1 : -1;
-      a.max = Math.abs(a.axis.y) > 0.7 ? THREE.MathUtils.degToRad(95) : THREE.MathUtils.degToRad(45);
-    }
+    /* a turn opens by the right-hand rule about AxisEnd − AxisStart (B3D_FORMAT.md §5) — whichever way the door faces; not «toward +Z»:
+       a door facing the side (across a side wall) would open into its carcass */
+    if (a.n.anim.type === 1) a.max = Math.abs(a.axis.y) > 0.7 ? THREE.MathUtils.degToRad(95) : THREE.MathUtils.degToRad(45);
   }
 }
 function setOpen(t) {
   for (const a of anims) {
     const m = new THREE.Matrix4();
     if (a.n.anim.type === 1) {
-      m.makeTranslation(a.A.x, a.A.y, a.A.z).multiply(new THREE.Matrix4().makeRotationAxis(a.axis, a.sign * a.max * t)).multiply(new THREE.Matrix4().makeTranslation(-a.A.x, -a.A.y, -a.A.z));
+      m.makeTranslation(a.A.x, a.A.y, a.A.z).multiply(new THREE.Matrix4().makeRotationAxis(a.axis, a.max * t)).multiply(new THREE.Matrix4().makeTranslation(-a.A.x, -a.A.y, -a.A.z));
     } else m.makeTranslation(a.axis.x * a.len * t, a.axis.y * a.len * t, a.axis.z * a.len * t);
     a.holder.matrix.copy(m); a.holder.matrixAutoUpdate = false; a.holder.matrixWorldNeedsUpdate = true;
   }

@@ -847,7 +847,7 @@ check('прихожая: в «Раскладке» на месте ушедше�
   seek(40); p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(1); assert.deepStrictEqual(slots(), [], 'the layout going away');
 });
 
-check('прихожая: дорожная карта сборки в панели — ▶/⏸, ■, этапы точками на линии (к началу этапа), у каждого ползунок, под текущим — шаг, наведение — его детали; только в «Раскладке»', () => {
+check('прихожая: дорожная карта сборки в панели — ▶/⏸, ■, этапы точками на линии (к началу этапа), у каждого ползунок, под текущим — его шаги, наведение — его детали; только в «Раскладке»', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), st = () => p.run(() => VIEWS.hall.assembly.state());
   const map = hq('#h-asm'), q = (s) => map.querySelector(s), lis = () => map.querySelectorAll('.asm-stage'), now = () => lis().findIndex((l) => l.hasAttribute('data-now'));
@@ -861,8 +861,11 @@ check('прихожая: дорожная карта сборки в панел�
     [false, true, [['Сборка правой стойки', '14'], ['Установка правой стойки', '1'], ['Сборка левой стойки', '6'], ['Установка левой стойки', '2'],
       ['Сборка антресоли', '12'], ['Установка антресоли', '1'], ['Фасады антресоли', '4']]]);
   assert.strictEqual(lis()[3].querySelector('.asm-dot').getAttribute('aria-label'), 'К этапу «Установка левой стойки»');
-  assert.deepStrictEqual([now(), look().every(([d, h, v]) => !d && h === '0%' && v === '0'), lis().map((l) => l.querySelector('.asm-step').textContent)],
-    [0, true, ['Боковина правой колонны у несущей стены', '', '', '', '', '', '']]);
+  /* the steps: each stage's as many as its segments, shown under the one it is in only — + done, > it is in or about to start, - to come */
+  const steps = () => lis().map((l) => { const o = l.querySelector('.asm-steps');
+    return o.hidden ? null : o.querySelectorAll('li').map((li) => (li.hasAttribute('data-done') ? '+' : li.hasAttribute('data-now') ? '>' : '-')).join(''); });
+  assert.deepStrictEqual(lis().map((l) => l.querySelectorAll('.asm-sub').length), [14, 1, 6, 2, 12, 1, 4]);
+  assert.deepStrictEqual([now(), look().every(([d, h, v]) => !d && h === '0%' && v === '0'), steps()], [0, true, ['>' + '-'.repeat(13), null, null, null, null, null, null]]);
   // ▶: it goes, ⏸ on the button, the first slider and line with it; ⏸ — it waits
   q('.asm-play').click(); p.tick(20);
   assert.deepStrictEqual([st().play, map.hasAttribute('data-play'), q('.asm-play').getAttribute('aria-label')], [true, true, 'Пауза']);
@@ -873,7 +876,11 @@ check('прихожая: дорожная карта сборки в панел�
   lis()[3].querySelector('.asm-dot').click(); p.tick(1);
   assert.deepStrictEqual([st().t, now(), look()], [21, 3, [[true, '100%', '14'], [true, '100%', '1'], [true, '100%', '6'], [false, '0%', '0'],
     [false, '0%', '0'], [false, '0%', '0'], [false, '0%', '0']]]);
-  assert.deepStrictEqual(lis().map((l) => l.querySelector('.asm-step').textContent), ['', '', '', 'Поднять стоймя', '', '', '']);
+  assert.deepStrictEqual(steps(), [null, null, null, '>-', null, null, null]);
+  // a step: to its start
+  lis()[3].querySelectorAll('.asm-sub')[1].click(); p.tick(1);
+  assert.deepStrictEqual([st().t, st().step, now(), steps()[3]], [22, 'На место', 3, '+>']);
+  lis()[3].querySelector('.asm-dot').click(); p.tick(1);
   // a slider held while it goes: it waits there; let go — on
   q('.asm-play').click(); p.tick(1);
   const s4 = lis()[4].querySelector('.asm-t'); s4.dispatch('pointerdown'); s4.value = '6'; s4.dispatch('input'); p.tick(5);
@@ -881,7 +888,7 @@ check('прихожая: дорожная карта сборки в панел�
   s4.dispatch('change'); p.tick(10); assert.ok(st().play && st().t > 29, 'on again');
   // paused: a slider moved (the keys) — there, still paused
   q('.asm-play').click(); const s1 = lis()[1].querySelector('.asm-t'); s1.value = '0.5'; s1.dispatch('input'); s1.dispatch('change'); p.tick(1);
-  assert.deepStrictEqual([st().t, st().play, now(), lis()[1].querySelector('.asm-step').textContent], [14.5, false, 1, 'На место']);
+  assert.deepStrictEqual([st().t, st().play, now(), steps()], [14.5, false, 1, [null, '>', null, null, null, null, null]]);
   // ■: back to the start
   q('.asm-stop').click(); p.tick(1); assert.deepStrictEqual([st().t, now(), look().every(([d, h]) => !d && h === '0%')], [0, 0, true]);
   /* a stage under the cursor or in focus: its boards as they are, every other see-through (over «Рентген» too); off it — as before;

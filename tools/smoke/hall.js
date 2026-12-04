@@ -833,6 +833,20 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.deepStrictEqual([back(13.5), back(13.99), back(14), back(15)], [[true, false], [true, false], [false, false], [false, true]]);
 });
 
+check('прихожая: в «Раскладке» на месте ушедшей из кучки детали — её контур на полу', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const seek = (t) => { p.run((t) => VIEWS.hall.assembly.seek(t), t); p.tick(1); };
+  // the boards whose outlines show: name, the outline's place (mm) less where the board lies in its heap
+  const slots = () => p.run(() => tt.fur('hall').model.children.find((o) => o.userData.layout === true).children.filter((o) => o.userData.lay && o.userData.slot.visible)
+    .map((o) => { const s = o.userData.slot.position, to = o.userData.lay.to; return [o.userData.part.name, ...['x', 'y', 'z'].map((k) => tt.mm(s[k] - (k === 'y' ? 0 : to[k])))]; }));
+  p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
+  assert.deepStrictEqual(slots(), [], 'all in their heaps');
+  seek(3); assert.deepStrictEqual(slots().sort(), [['Боковина правой колонны у несущей стены', 0, 1, 0], ['Дно правой колонны', 0, 1, 0], ['Задняя стенка правой колонны', 0, 1, 0]]);
+  seek(40); assert.strictEqual(slots().length, p.run(() => tt.fur('hall').current.parts.length), 'all gone: every place outlined');
+  p.run(() => VIEWS.hall.assembly.stop()); p.tick(1); assert.deepStrictEqual(slots(), [], 'back in their heaps');
+  seek(40); p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(1); assert.deepStrictEqual(slots(), [], 'the layout going away');
+});
+
 check('прихожая: дорожная карта сборки в панели — ▶/⏸, ■, этапы точками на линии (к началу этапа), у каждого ползунок, под текущим — шаг, наведение — его детали; только в «Раскладке»', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), st = () => p.run(() => VIEWS.hall.assembly.state());

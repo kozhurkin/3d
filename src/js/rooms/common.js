@@ -328,6 +328,8 @@ function roomKit(id,cfg){
    where its carcasses are put together and its heaps; s: the flight, seconds; late: the last board starts this far into it; see: how
    opaque a see-through board is; dim: the hovered board's dimension lines off its edges */
 const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60};
+// where a board lay in its heap, once it has gone (roomLayout): its outline on the floor
+const slotMat=new THREE.LineBasicMaterial({color:0x7d8a85,transparent:true,opacity:.75});
 /* where each board lies: its biggest face down; a standing one as if the cabinet were tipped back — its bottom toward the viewer, its top
    away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
@@ -468,7 +470,11 @@ function roomLayout(id,cfg){
       const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...ax.map(a=>new THREE.Vector3(...a))));
       m.userData.size={L:b.L,B:b.B,t:b.t};
       m.userData.lay={from:V((p.x0+p.x1)/2,(p.y0+p.y1)/2,(p.z0+p.z1)/2),to:V(b.x,b.t/2,b.z),q,ax,k:i/n*LAY.late};   // k: when it starts
-      g.add(m);
+      // its place in the heap outlined, 1 mm over the floor (shown once it has gone: layFrame)
+      const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>V(x*b.B/2,0,z*b.L/2)),sl=new THREE.LineSegments(new THREE.BufferGeometry()
+        .setFromPoints(c.flatMap((v,j)=>[v,c[(j+1)%4]])),slotMat);
+      sl.position.copy(V(b.x,1,b.z));sl.visible=false;m.userData.slot=sl;
+      g.add(m,sl);
     });
     // the heaps' names on the floor in front of them
     heaps.forEach(h=>{const s=dimLabel(h.name,.12);Object.assign(s.userData,{name:h.name,u:h.u});s.position.copy(V((h.x0+h.x1)/2,20,h.z1+170));s.visible=false;
@@ -649,6 +655,8 @@ function roomLayout(id,cfg){
     if(!on)A.play=false;
     if(A.play&&lay>=1){A.t=Math.min(A.tl.n,A.t+dt/ASM.s);if(A.t>=A.tl.n)A.play=false;}
     asmPose(g,1-lay);
+    // a board gone from its heap: its outline there (laid out)
+    g.children.forEach(o=>{const L=o.userData.lay;if(L)o.userData.slot.visible=lay>=1&&['x','y','z'].some(k=>Math.abs(o.position[k]-L.to[k])>1e-6);});
     if(g.userData.hover&&asmOff(g.userData.hover.userData.of))hover(null);
     const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>.95;});
     if(g.userData.hover&&lay<1)hover(null);

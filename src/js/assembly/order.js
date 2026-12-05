@@ -2,16 +2,16 @@
    order: {u: [entries]} — each carcass (partList's unit) from its first board (its base: it lies on the floor, the others come onto it)
    on, a board a step. An entry: 'name' — the first board of the carcass so named not taken yet; 'name*' — every board left whose name
    starts so, a step each (none: none); {p: one of those, go} — with its way; {sub: [entries], go} — a sub-assembly: put together on its own
-   (its first board its base), then into its place as one; {stand: true, turn} — the carcass, put together lying, is stood up where it is
-   put together (turn: degrees about y it is turned on the floor before, rotY: 90 — its −x toward the viewer, +z): what comes after goes
-   on it standing (none: it stands up when it is put up). How a board comes there (go: [axis, ±1], the way
+   (its first board its base), then into its place as one; {stand: true, onto} — the carcass, put together lying, is stood up where it is
+   put together (onto: the name of a board of it, the base's neighbour — rolled over onto it before, then tipped up: it stands as that
+   leaves it): what comes after goes on it standing (none: it stands up when it is put up). How a board comes there (go: [axis, ±1], the way
    it moves) is what joins it to the boards already there: a dowel and a cam's stud stand in one of the two before (pins: PIN) — it
    slides onto them along their axis; a confirmat, a cam's turn, a connector bolt, a hinge go in after (screws): they leave the way free —
    then its go ('+x', '-y'…), else from the front ('-z').
    stages: the whole cabinet's, in turn — {name, build: u} (its order), {name, install: u, go} (onto its place, by the carcasses there: from
    the front unless go or their pins say; what joins them — its screws), {name, steps: [entries]} — boards that go on where all stands
    (the doors…: any carcass's, onto what is put up).
-   → {stages: [{kind: 'build', name, u, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up, turn: its°}
+   → {stages: [{kind: 'build', name, u, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up, onto: a board}
       | {kind: 'install', name, u, parts, go, pins, screws} | {kind: 'place', name, steps}], errors: [texts]}.
    The errors: a carcass with no order, not built or put up, built or put up twice, put up before built; a name no board left has, a board
    of no step; a board joined to none already there (its fittings, a door's hinges), or one going on its place joined to one not there
@@ -71,7 +71,9 @@ function scenario(parts,fits,units,order,stages){
       const B=built.get(u)||new Set(),all=order[u]?run(order[u],B,parts.filter(q=>q.u===u),n,'top'):[];built.set(u,B);
       const steps=all.filter(s=>!s.stand),i=all.findIndex(s=>s.stand);
       if(all.length-steps.length>1)errors.push(`${n}: «стоймя» дважды`);
-      return {kind,name,u,steps,stand:i<0?steps.length:i,turn:i<0?0:all[i].turn||0};
+      const k=i<0?steps.length:i,on=i<0?null:all[i].onto,onto=on?steps.slice(0,k).flatMap(s=>s.parts).find(q=>q.name===on):null;
+      if(on&&!onto)errors.push(`${n}: «стоймя» на «${on}» — нет такой детали, собранной лёжа`);
+      return {kind,name,u,steps,stand:k,onto};
     }
     if(!built.has(u)){errors.push(`${name}: изделие «${n}» ещё не собрано`);return {kind,name,u};}
     if(up.has(u)){errors.push(`изделие «${n}» установлено дважды`);return {kind,name,u};}

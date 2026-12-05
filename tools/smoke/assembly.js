@@ -177,9 +177,17 @@ check('прихожая: сборка в «Раскладке» — весь ш�
      cladding onto it there, on its dowels from behind (+z): 150 behind at 0.7 */
   seek(12.5); assert.ok(st().step === 'Поднять стоймя' && !piece(of('right').filter((b) => !b.heap), [[0, 1], [1, 1], [2, 1]]), 'turning');
   assert.ok(of('right').filter((b) => !b.heap).every((b) => b.p[1] > 0), 'over the floor');
-  /* turned on the floor first ({stand, turn: 90}: still on it half way into turning), then up: its front (−x) toward the viewer, the side
-     by the bearing wall — the cladding's (from behind: +z) — to the left: x → −z, z → x */
-  seek(12.3); assert.ok(span(of('right').filter((b) => !b.heap), 1, (b) => b.s[2])[0] === 0 && !piece(of('right').filter((b) => !b.heap), [[0, 1], [2, 1], [1, -1]]), 'turning on the floor');
+  /* rolled over onto its back panel first ({stand, onto}), then tipped up: its front (−x) toward the viewer, the side by the bearing wall —
+     the cladding's (from behind: +z) — to the left: x → −z, z → x; all the way on the floor (its lowest corner: every 0.05 s), its side
+     the lowest, then its back panel */
+  const low = () => { const bs = A(() => tt.lay('hall').children.filter((o) => o.userData.lay && o.userData.part.u === 'right' && o.position.y > 0
+    && o.userData.part.name !== 'Обрамление откоса правое').map((o) => { const q = o.userData.part, Q = o.quaternion;
+    return [q.name, o.position.y / MM, [Q.x, Q.y, Q.z, Q.w], [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0]]; }));
+    return bs.map(([n, y, q, s]) => { const Q = new Quat(...q); return [n, Math.round(y - s.reduce((t, v, j) => t + v / 2 * Math.abs(Q.rot([0, 1, 0].map((_, k) => +(k === j)))[1]), 0))]; })
+      .sort((a, b) => a[1] - b[1])[0]; };
+  const lows = [...Array(21)].map((_, k) => (seek(12 + k / 20), low()));
+  assert.ok(lows.every(([, y]) => Math.abs(y) <= 1) && lows[0][0] === 'Боковина правой колонны у несущей стены' && lows[12][0] === 'Задняя стенка правой колонны',
+    JSON.stringify(lows));
   seek(13); const S = of('right').filter((b) => !b.heap), zs = span(S, 2, (b) => b.s[0]), xr = span(S, 0, (b) => b.s[2]), turn = (v) => [v[2], v[1], -v[0]];
   assert.ok(piece(S, [[2, 1], [1, 1], [0, -1]]) && span(S, 1, (b) => b.s[1])[0] === 0 && zs[0] > front + 100 && zs[1] < heaps - 200, 'standing in its strip');
   const cl = 'Обрамление откоса правое';

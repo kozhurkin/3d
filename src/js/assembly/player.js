@@ -9,7 +9,7 @@ function player(tlNow,geoOf){
   const A={tl:null,geo:null,t:0,play:false},reset=()=>Object.assign(A,{tl:null,geo:null,t:0,play:false});
   const take=()=>{if(A.tl)return true;const tl=tlNow();if(!tl)return false;Object.assign(A,{tl,geo:geoOf(tl)});return true;};
   // how far it is put together as shown (reduce: a board at its place once its segment is over); has board m left its heap (its segment started)?
-  const shown=()=>reduce?Math.floor(A.t+1e-9):A.t,off=m=>{const a=A.tl&&A.tl.at.get(m.userData.part);return !!a&&shown()>a.i;};
+  const shown=()=>reduce?Math.floor(A.t+1e-9):A.t,off=m=>{const a=A.tl&&A.tl.at.get(m.userData.part);return !!a&&shown()>(a.bench?a.bench.i:a.i);};
   // dt seconds on, if going and lying (laid: every board in its heap); stops at the end
   const tick=(dt,laid)=>{if(A.play&&laid){A.t=Math.min(A.tl.n,A.t+dt/ASM.s);if(A.t>=A.tl.n)A.play=false;}};
   const api={

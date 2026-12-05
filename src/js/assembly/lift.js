@@ -1,8 +1,9 @@
 /* ---------- how high the arcs go (pose.js: arc), once for each timeline (pose.js: geo) — over what is there on the way ---------- */
 /* how high each board's arc goes from its heap to IN out from its place, each carcass's (its cS: the middle of its boards) to IN in front
    of its place, by what is there at its segment's start — the boards on before as they are then, the others in their heaps (boards: the
-   plan's — flat, B across, t up, L away, turned ax), not its own (hump) → Map(part → mm); each carcass's: its units' h */
-function lifts(tl,units,boards){
+   plan's — flat, B across, t up, L away, turned ax), not its own (hump) → Map(part → mm); each carcass's: its units' h; a board with a
+   bench (geo: bench): from it, and onto it from its heap — its bench's h */
+function lifts(tl,units,boards,bench){
   const bs=boards.filter(b=>tl.at.has(b.p)),at=b=>tl.at.get(b.p),Y=new Map(),by=new Map(),V=a=>new THREE.Vector3(...a);
   bs.forEach(b=>by.set(at(b).i,[...by.get(at(b).i)||[],b]));
   // what is there at segment i's start (fr: the carcasses' frames then; not the boards not)
@@ -10,8 +11,11 @@ function lifts(tl,units,boards){
     if(a.i<i){const F=fr(a.u);return {c:spot(mid(b.p),F,offAt(a,i)),e:turned(F?F.Q:I3,half(b.p))};}
     return {c:[b.x,b.t/2,b.z],e:[b.B/2,b.t/2,b.L/2]};});
   by.forEach((fly,i)=>{const fr=frames(tl,units,i),os=there(fr,i,b=>fly.includes(b));
-    fly.forEach(b=>{const a=at(b),F=fr(a.u),e=spot(mid(b.p),F,a.go?pre(a.off,a.go):a.off),q0=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(...b.ax.map(V)));
-      Y.set(b.p,hump([b.x,b.t/2,b.z],e,half(b.p),f=>axes(q0.clone().slerp(F?F.q:_q1,f)),os));});});
+    fly.forEach(b=>{const a=at(b),F=fr(a.u),e=spot(mid(b.p),F,a.go?pre(a.off,a.go):a.off),B=bench.get(b.p);
+      const q0=B?B.q:new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(...b.ax.map(V)));
+      Y.set(b.p,hump(B?B.c:[b.x,b.t/2,b.z],e,half(b.p),f=>axes(q0.clone().slerp(F?F.q:_q1,f)),os));});});
+  bench.forEach((B,p)=>{const b=bs.find(x=>x.p===p),q0=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(...b.ax.map(V)));
+    B.h=hump([b.x,b.t/2,b.z],B.c,half(p),f=>axes(q0.clone().slerp(B.q,f)),there(frames(tl,units,B.i),B.i,x=>x===b));});
   units.forEach((G,u)=>{const x=tl.units.get(u);if(x.put<0)return;
     const fr=frames(tl,units,x.put),os=there(fr,x.put,b=>at(b).u===u),h=[0,1,2].map(j=>Math.max(...x.cs.map(p=>p[j])));
     G.h=hump(fr(u).c,pre(x.cS,x.go),h,g=>cols(putQ(x,g)),os);});

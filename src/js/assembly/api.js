@@ -14,7 +14,9 @@ function attach(id,layout){
   VIEWS[id].assembly=P.api;
   const el=layout.el('asm'),map=el&&roadmap(el,P.api,layout.see);
   return {
-    foot(){const tl=tlOf();return tl&&new Map([...tl.units].map(([u,x])=>[u,[x.box[1]-x.box[0],x.box[3]-x.box[2]]]));},
+    // (and its bench beside it: benchOf)
+    foot(){const tl=tlOf();return tl&&new Map([...tl.units].map(([u,x])=>{const b=benchOf(tl,u);
+      return [u,[x.box[1]-x.box[0]+(b?b.B+ASM.bench:0),Math.max(x.box[3]-x.box[2],b?b.L:0)]];}));},
     // back to the start; each board's place in its heap outlined, 1 mm over the floor (shown once it has gone: frame)
     built(g){
       P.reset();const tl=tlOf(),c=layout.current();

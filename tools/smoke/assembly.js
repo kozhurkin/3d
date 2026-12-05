@@ -124,9 +124,9 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.ok(new Set(fly.map(([e]) => e)).size > 3 && fly.some(([, up]) => up), 'staggered, arcing: ' + JSON.stringify(fly.slice(0, 5)));
   p.tick(100);
   // the stages in turn, end to end (segments: a board, a sub-assembly coming in, standing up, onto the place — its putting up the end of its stage)
-  assert.deepStrictEqual(api('stages').map((g) => [g.name, g.t0, g.t1]), [['Правая колонна', 0, 23], ['Левая колонна', 23, 34], ['Антресоль', 34, 57],
-    ['Фасады антресоли', 57, 63]]);
-  assert.deepStrictEqual(st(), { t: 0, n: 63, play: false, stage: 0, step: 'Боковина правой колонны у несущей стены' });   // (the step about to start)
+  assert.deepStrictEqual(api('stages').map((g) => [g.name, g.t0, g.t1]), [['Правая колонна', 0, 25], ['Левая колонна', 25, 37], ['Антресоль', 37, 60],
+    ['Фасады антресоли', 60, 66]]);
+  assert.deepStrictEqual(st(), { t: 0, n: 66, play: false, stage: 0, step: 'Боковина правой колонны у несущей стены' });   // (the step about to start)
   // laid out: not cut at the walls' height (a carcass goes up standing up)
   assert.strictEqual(A(() => tt.fur('hall').clip[1].constant), 100);
   /* the camera: over the heaps; put together off the start (or going) — farther, over the strip and the cabinet's place by the wall too;
@@ -150,17 +150,19 @@ check('прихожая: сборка в «Раскладке» — весь ш�
     return d.every((v) => v.every((x, j) => Math.abs(x - d[0][j]) <= 1)); };
   const span = (bs, j, s) => [Math.min(...bs.map((b) => b.p[j] - s(b) / 2)), Math.max(...bs.map((b) => b.p[j] + s(b) / 2))];
   seek(0); assert.ok(at().every((b) => b.heap), 'at the start: every board in its heap');
-  seek(63); assert.ok(at().every(home), 'at the end: the cabinet as it stands');
+  seek(66); assert.ok(at().every(home), 'at the end: the cabinet as it stands');
   // the rows: by the wall the cabinet's place (to its front, 400), LAY.z0, the strip as deep as a carcass takes lying and standing up, LAY.strip, the heaps
   const heaps = Math.min(...at().map((b) => b.to[2] - b.L / 2)), front = A(() => tt.box(tt.fur('hall').current.parts, 'z')[1]);
   const label = (n) => A((n) => tt.mm(tt.lay('hall').userData.labels.find((s) => s.userData.name === n).position.x), n);
   /* the right column: lying on its back (its base, the side by the bearing wall, against the wall standing), its top toward the wall:
-     standing x → x, y → −z, z → y; on the floor, its front at the strip's, in the middle of its heap */
-  seek(18); const R = of('right').filter((b) => b.n !== 'Обрамление откоса правое');
+     standing x → x, y → −z, z → y; on the floor, its front at the strip's, in the middle of its heap but its bench (to its right: its front
+     side's — as wide as it lies, ASM.bench off: pose.js, geo) */
+  seek(20); const R = of('right').filter((b) => b.n !== 'Обрамление откоса правое');
   assert.ok(piece(R, [[0, 1], [2, 1], [1, -1]]) && one('Обрамление откоса правое').heap, 'lying as one; the cladding after');
   const zr = span(R, 2, (b) => b.s[1]), gap = zr[0] - front - 100;   // (gap: the strip deeper than it lies, each way — standing up it takes more: below)
-  assert.deepStrictEqual([span(R, 1, (b) => b.s[2])[0], zr[1] + 200 + gap, gap > 0, Math.round((span(R, 0, (b) => b.s[0])[0] + span(R, 0, (b) => b.s[0])[1]) / 2)],
-    [0, heaps, true, label('Правая колонна')]);
+  const cxR = (span(R, 0, (b) => b.s[0])[0] + span(R, 0, (b) => b.s[0])[1]) / 2;
+  const benchR = A(() => layDims(tt.fur('hall').current.parts.find((q) => q.name === 'Фасадная боковина правой колонны')).B) + 150;   // (ASM.bench: 150)
+  assert.deepStrictEqual([span(R, 1, (b) => b.s[2])[0], zr[1] + 200 + gap, gap > 0, Math.abs(cxR - (label('Правая колонна') - benchR / 2)) <= 1], [0, heaps, true, true]);
   assert.strictEqual(zr[1] - zr[0], R.reduce((m, b) => Math.max(m, b.from[1] + b.s[1] / 2), 0) - Math.min(...R.map((b) => b.from[1] - b.s[1] / 2)), 'lying: as deep as it is high');
   /* the back panel on its dowels and studs from the front (standing −z: lying, from above): 150 over its place at 0.7 of its segment, down after */
   const rel = (n, t, t2) => { seek(t); const a = one(n).p; seek(t2); return sub(a, one(n).p); };
@@ -185,7 +187,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.deepStrictEqual([10, 12.9, 14].map((t) => (seek(t), st().step)), ['Полка правой колонны ×5', 'Полка правой колонны ×5', 'Крышка правой колонны']);
   /* stood up where it is put together ({stand}): half way over, off the floor; up — as it stands, on the floor, where it lay; the
      cladding onto it there, on its dowels from behind (+z): 150 behind at 0.7 */
-  seek(18.5); assert.ok(st().step === 'Поднять стоймя' && !piece(of('right').filter((b) => !b.heap), [[0, 1], [1, 1], [2, 1]]), 'turning');
+  seek(20.5); assert.ok(st().step === 'Поднять стоймя' && !piece(of('right').filter((b) => !b.heap), [[0, 1], [1, 1], [2, 1]]), 'turning');
   assert.ok(of('right').filter((b) => !b.heap).every((b) => b.p[1] > 0), 'over the floor');
   /* rolled over onto its back panel first ({stand, onto}), then tipped up: its front (−x) toward the viewer, the side by the bearing wall —
      the cladding's (from behind: +z) — to the left: x → −z, z → x; all the way on the floor (its lowest corner: every 0.05 s), its side
@@ -195,24 +197,24 @@ check('прихожая: сборка в «Раскладке» — весь ш�
     return [q.name, o.position.y / MM, [Q.x, Q.y, Q.z, Q.w], [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0]]; }));
     return bs.map(([n, y, q, s]) => { const Q = new Quat(...q); return [n, Math.round(y - s.reduce((t, v, j) => t + v / 2 * Math.abs(Q.rot([0, 1, 0].map((_, k) => +(k === j)))[1]), 0))]; })
       .sort((a, b) => a[1] - b[1])[0]; };
-  const lows = [...Array(21)].map((_, k) => (seek(18 + k / 20), low()));
+  const lows = [...Array(21)].map((_, k) => (seek(20 + k / 20), low()));
   assert.ok(lows.every(([, y]) => Math.abs(y) <= 1) && lows[0][0] === 'Боковина правой колонны у несущей стены' && lows[12][0] === 'Задняя стенка правой колонны',
     JSON.stringify(lows));
-  seek(20); const S = of('right').filter((b) => !b.heap), zs = span(S, 2, (b) => b.s[0]), xr = span(S, 0, (b) => b.s[2]), turn = (v) => [v[2], v[1], -v[0]];
+  seek(22); const S = of('right').filter((b) => !b.heap), zs = span(S, 2, (b) => b.s[0]), xr = span(S, 0, (b) => b.s[2]), turn = (v) => [v[2], v[1], -v[0]];
   assert.ok(piece(S, [[2, 1], [1, 1], [0, -1]]) && span(S, 1, (b) => b.s[1])[0] === 0 && zs[0] > front + 100 && zs[1] < heaps - 200, 'standing in its strip');
   const cl = 'Обрамление откоса правое';
-  seek(20.7); assert.deepStrictEqual(sub(one(cl).p, S[0].p), turn(sub(one(cl).from, S[0].from).map((v, j) => v - (j === 2 ? 150 : 0))));
+  seek(22.7); assert.deepStrictEqual(sub(one(cl).p, S[0].p), turn(sub(one(cl).from, S[0].from).map((v, j) => v - (j === 2 ? 150 : 0))));
   // its way there: from the heaps to the column's left, nothing in its way — 300 up half way (ASM.hump)
-  const C0 = (seek(20.7), one(cl).p), Cm = (seek(20.35), one(cl));
+  const C0 = (seek(22.7), one(cl).p), Cm = (seek(22.35), one(cl));
   assert.ok([0, 1, 2].every((j) => Math.abs(Cm.p[j] - (Cm.to[j] + C0[j]) / 2 - (j === 1 ? 300 : 0)) <= 1) && C0[0] < xr[0], JSON.stringify([Cm, C0, xr]));
   // onto its place: up and over, turning back, to 150 in front of it at 0.7, in; the left column and the mezzanine still in their heaps
-  seek(22.7); assert.ok(of('right').every((b) => sub(b.p, b.from).join() === '0,0,150') && st().stage === 0 && st().step === 'На место', 'in front of its place');
-  seek(22.35); const up = of('right').map((b) => sub(b.p, b.from));
+  seek(24.7); assert.ok(of('right').every((b) => sub(b.p, b.from).join() === '0,0,150') && st().stage === 0 && st().step === 'На место', 'in front of its place');
+  seek(24.35); const up = of('right').map((b) => sub(b.p, b.from));
   assert.ok(up.every((v) => v[1] === up[0][1]) && up[0][1] > 0 && !piece(of('right'), [[0, 1], [1, 1], [2, 1]]), 'carried as one, up, turning: ' + up[0]);
-  seek(23); assert.deepStrictEqual([of('right').every(home), heap('left'), heap('mezz')], [true, true, true]);
+  seek(25); assert.deepStrictEqual([of('right').every(home), heap('left'), heap('mezz')], [true, true, true]);
   /* the left column: lying on its side (its base: the side by the opening, its outer face down), its top toward the wall: standing
      x → −y, y → −z, z → x; it stands up on its way to its place */
-  seek(32); const L = of('left');
+  seek(35); const L = of('left');
   assert.ok(piece(L, [[2, 1], [0, -1], [1, -1]]), 'lying as one');
   assert.deepStrictEqual([span(L, 1, (b) => b.s[0])[0], Math.round(one('Боковина левой колонны').p[1] - one('Боковина левой колонны').s[0] / 2),
     span(L, 2, (b) => b.s[1])[1] <= heaps - 200], [0, 0, true], 'on its base, on the floor, in the strip');
@@ -222,31 +224,31 @@ check('прихожая: сборка в «Раскладке» — весь ш�
     .map((o) => { const q = o.userData.part, Q = o.quaternion; return [o.position.z / MM, [Q.x, Q.y, Q.z, Q.w], [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0]]; }), u)
     .map(([c, q, s]) => { const Q = new Quat(...q), e = s.reduce((t, v, i) => t + v / 2 * Math.abs(Q.rot([0, 1, 2].map((m) => +(m === i)))[2]), 0); return [c - e, c + e]; })
     .reduce((r, [a, b]) => [Math.min(r[0], a), Math.max(r[1], b)], [Infinity, -Infinity]).map(Math.round);
-  const out = [['right', 18], ['left', 32]].flatMap(([u, t0]) => [...Array(21)].map((_, i) => (seek(t0 + i / 20), [u, t0 + i / 20, ext(u)])))
+  const out = [['right', 20], ['left', 35]].flatMap(([u, t0]) => [...Array(21)].map((_, i) => (seek(t0 + i / 20), [u, t0 + i / 20, ext(u)])))
     .filter(([, , [a, b]]) => a < front + 100 - 1 || b > heaps - 200 + 1);
   assert.deepStrictEqual(out, [], 'standing up: out of its strip (' + [front + 100, heaps - 200] + ')');
-  seek(32.5); assert.deepStrictEqual([st().stage, st().step], [1, 'Поднять стоймя']);
-  seek(33); assert.ok(piece(of('left'), [[0, 1], [1, 1], [2, 1]]) && span(of('left'), 1, (b) => b.s[1])[0] === 0, 'standing');
-  seek(34); assert.ok(of('left').every(home) && heap('mezz'));
+  seek(35.5); assert.deepStrictEqual([st().stage, st().step], [1, 'Поднять стоймя']);
+  seek(36); assert.ok(piece(of('left'), [[0, 1], [1, 1], [2, 1]]) && span(of('left'), 1, (b) => b.s[1])[0] === 0, 'standing');
+  seek(37); assert.ok(of('left').every(home) && heap('mezz'));
   /* the mezzanine: on its bottom, as it stands, in the strip; up onto the columns; its false panel with its strip and doors in their heap
      till they go on there (the strip first, from the front onto the box's side: then the panel onto it) */
-  seek(55); const M = of('mezz').filter((b) => !b.heap);
+  seek(58); const M = of('mezz').filter((b) => !b.heap);
   assert.ok(piece(M, [[0, 1], [1, 1], [2, 1]]) && span(M, 1, (b) => b.s[1])[0] === 0 && span(M, 2, (b) => b.s[2])[1] <= heaps - 200, 'on its bottom');
   assert.deepStrictEqual(of('mezz').filter((b) => b.heap).map((b) => b.n).sort(), ['Планка фальш-панели антресоли', 'Фальш-панель антресоли', 'Фасад антресоли', 'Фасад антресоли', 'Фасад антресоли правый']);
-  seek(57); assert.ok(M.every((b) => home(one(b.n)) || b.n.startsWith('Фасад')) && one('Фальш-панель антресоли').heap && one('Планка фальш-панели антресоли').heap, 'up');
-  assert.deepStrictEqual(sub((seek(57.7), one('Планка фальш-панели антресоли').p), one('Планка фальш-панели антресоли').from), [0, 0, 150]);
-  assert.deepStrictEqual(sub((seek(59.7), one('Фальш-панель антресоли').p), one('Фальш-панель антресоли').from), [0, 0, 150]);
+  seek(60); assert.ok(M.every((b) => home(one(b.n)) || b.n.startsWith('Фасад')) && one('Фальш-панель антресоли').heap && one('Планка фальш-панели антресоли').heap, 'up');
+  assert.deepStrictEqual(sub((seek(60.7), one('Планка фальш-панели антресоли').p), one('Планка фальш-панели антресоли').from), [0, 0, 150]);
+  assert.deepStrictEqual(sub((seek(62.7), one('Фальш-панель антресоли').p), one('Фальш-панель антресоли').from), [0, 0, 150]);
   assert.deepStrictEqual([st().stage, st().step], [3, 'Фальш-панель антресоли']);
   // the carcasses lying side by side: none over another's
   const xs = [[R, (b) => b.s[0]], [L, (b) => b.s[2]], [M, (b) => b.s[0]]].map(([bs, s]) => span(bs, 0, s)).sort((a, b) => a[0] - b[0]);
   assert.ok(xs.every((r, i) => !i || r[0] > xs[i - 1][1]), JSON.stringify(xs));
   // nothing under the floor all the way
-  for (let t = 0; t <= 63; t += .25) { seek(t); assert.ok(at().every((b) => b.p[1] > 0), 't ' + t); }
+  for (let t = 0; t <= 66; t += .25) { seek(t); assert.ok(at().every((b) => b.p[1] > 0), 't ' + t); }
   // going: ASM.s a segment; paused it stays; at the end it stops; again — from the start
   A(() => { VIEWS.hall.assembly.stop(); VIEWS.hall.assembly.play(); }); p.tick(30);
   assert.deepStrictEqual([st().play, +st().t.toFixed(3)], [true, 0.48]);
   api('pause'); p.tick(30); assert.deepStrictEqual([st().play, +st().t.toFixed(3)], [false, 0.48]);
-  api('play'); p.tick(4000); assert.deepStrictEqual([st().play, st().t, st().stage], [false, 63, 3]);
+  api('play'); p.tick(4400); assert.deepStrictEqual([st().play, st().t, st().stage], [false, 66, 3]);
   api('play'); p.tick(1); assert.ok(st().play && st().t < .1, 'from the start');
   api('stop'); p.tick(1); assert.deepStrictEqual([st().play, st().t, at().every((b) => b.heap)], [false, 0, true]);
   // the size under the cursor: only a board in its heap
@@ -257,7 +259,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   move(); assert.strictEqual(hover(), true, 'in its heap');   // (the base: its segment the first)
   seek(.5); assert.strictEqual(hover(), false, 'off it: gone'); move(); assert.strictEqual(hover(), false, 'off its heap');
   // the layout put away: the boards from where they are to their places, the assembled ones stay on them; then back to the start, cut again
-  seek(26); hq('#h-layout').click(); p.tick(1);
+  seek(28); hq('#h-layout').click(); p.tick(1);
   assert.ok(of('right').every((b) => !b.heap && sub(b.p, b.from).every((d) => Math.abs(d) <= 1)), 'on their places');
   p.tick(100); assert.deepStrictEqual(st(), { t: 0, n: 0, play: false, stage: -1, step: null });
   assert.notStrictEqual(A(() => tt.fur('hall').clip[1].constant), 100, 'cut at the walls again');
@@ -275,7 +277,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   const back = (t) => { r.run((t) => VIEWS.hall.assembly.seek(t), t); r.tick(1); return r.run(() => { const m = tt.lay('hall')
     .children.find((o) => o.userData.lay && o.userData.part.name === 'Обрамление откоса правое'), L = m.userData.lay;
     return [L.to, L.from].map((v) => ['x', 'y', 'z'].every((k) => tt.mm(m.position[k] - v[k]) === 0)); }); };
-  assert.deepStrictEqual([back(20.5), back(20.99), back(21), back(23)], [[true, false], [true, false], [false, false], [false, true]]);
+  assert.deepStrictEqual([back(22.5), back(22.99), back(23), back(25)], [[true, false], [true, false], [false, false], [false, true]]);
 });
 
 /* boards passing through each other all the way of the hall's assembly (one mezzanine box or two): every 0.05 s each laid-out board as
@@ -323,9 +325,9 @@ check('прихожая: в «Раскладке» на месте ушедше�
   p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
   assert.deepStrictEqual(slots(), [], 'all in their heaps');
   seek(6); assert.deepStrictEqual(slots().sort(), [['Боковина правой колонны у несущей стены', 0, 1, 0], ['Дно правой колонны', 0, 1, 0], ['Задняя стенка правой колонны', 0, 1, 0]]);
-  seek(63); assert.strictEqual(slots().length, p.run(() => tt.fur('hall').current.parts.length), 'all gone: every place outlined');
+  seek(66); assert.strictEqual(slots().length, p.run(() => tt.fur('hall').current.parts.length), 'all gone: every place outlined');
   p.run(() => VIEWS.hall.assembly.stop()); p.tick(1); assert.deepStrictEqual(slots(), [], 'back in their heaps');
-  seek(63); p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(1); assert.deepStrictEqual(slots(), [], 'the layout going away');
+  seek(66); p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(1); assert.deepStrictEqual(slots(), [], 'the layout going away');
 });
 
 check('прихожая: крепёж в сборке — шканты в стоящей доске до подлёта следующей, винты — когда встала, петли с дверью и боком заранее', () => {
@@ -342,7 +344,7 @@ check('прихожая: крепёж в сборке — шканты в сто
   const kinds = (xs) => [...new Set(xs.flatMap((m) => m.ks))].sort();
   assert.deepStrictEqual(kinds(ms().filter((m) => m.on)), ['arm', 'boss', 'cup', 'flange', 'insert', 'rail', 'screw', 'wings']);
   assert.ok(ms().filter((m) => m.at == null).every((m) => m.on) && ms().filter((m) => m.at != null).every((m) => !m.on));
-  seek(63); assert.ok(ms().every((m) => m.on && m.off.every((v) => v === 0)), 'all in at the end');
+  seek(66); assert.ok(ms().every((m) => m.on && m.off.every((v) => v === 0)), 'all in at the end');
   /* each fitting of a step (timeline: fits): a dowel in the board there before the coming one, a cam's screw in the board its thread is in;
      in segments of their own («Крепёж») — the pins right before the coming board's, the rest right after it */
   const r = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), bad = [], ids = {};
@@ -374,6 +376,22 @@ check('прихожая: крепёж в сборке — шканты в сто
   const sc = () => ms().filter((m) => m.at === 3 && m.ks.includes('case'));
   assert.deepStrictEqual(sc().map((m) => m.q + ': ' + m.ks.join(' ')), ['Задняя стенка правой колонны: case case case']);
   seek(2.99); assert.ok(sc().every((m) => !m.on)); seek(3.8); assert.ok(sc().every((m) => m.on && m.off.every((v) => v === 0)) && heapOf('Дно правой колонны'));
+  /* none from below (as a hand puts them in: seen, from above or from the side) — each one's way in as its board is turned then: a board
+     taking a cam's screws of its own (the front side, the face panel) lies on the bench by its carcass for them, the side they go in from up */
+  const below = [];
+  [...new Set(ms().filter((m) => m.at != null).map((m) => m.at))].forEach((t) => {
+    seek(t + .1); p.run(() => tt.lay('hall').children.filter((o) => o.userData.lay).flatMap((o) => o.children.filter((e) => e.userData.fitAt && e.visible && e.userData.fitAt.i0 <= VIEWS.hall.assembly.state().t
+      && VIEWS.hall.assembly.state().t < e.userData.fitAt.i0 + e.userData.fitAt.d).map((e) => [o.userData.part.name, [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w],
+      e.userData.fitAt.v]))).forEach(([n, q, v]) => { if (new Quat(...q).rot(v)[1] < -1) below.push(t + ' ' + n); });
+  });
+  assert.deepStrictEqual(below, []);
+  // the bench: the front side flies onto it (16), lies there flat to the carcass's right in its strip while its screws go in (17), then onto its place (18)
+  const fs = (t) => { seek(t); return p.run(() => { const o = tt.lay('hall').children.find((o) => o.userData.lay && o.userData.part.name === 'Фасадная боковина правой колонны');
+    const R = tt.lay('hall').children.filter((x) => x.userData.lay && x.userData.part.u === 'right' && x !== o && x.position.distanceTo(x.userData.lay.to) > 1e-6);
+    return { y: tt.mm(o.position.y), x: tt.mm(o.position.x), heap: o.position.distanceTo(o.userData.lay.to) < 1e-6, right: Math.max(...R.map((x) => tt.mm(x.position.x))),
+      studs: o.children.filter((e) => e.userData.fitAt && e.visible).length }; }); };
+  const [b0, b1, b2] = [15.99, 17.5, 18.99].map(fs);
+  assert.deepStrictEqual([b0.heap, b0.studs, b1.heap, b1.y, b1.x > b1.right, b1.studs > 0, b2.x === b1.x], [true, 0, false, 8, true, true, false], JSON.stringify([b0, b1, b2]));
   // put away and laid out again: anew, from the start
   p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
   p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
@@ -391,7 +409,7 @@ check('прихожая: дорожная карта сборки в панел�
   // (the names: as the sliders' labels have them — the small DOM keeps no text written as markup)
   const names = () => lis().map((l) => l.querySelector('.asm-t').getAttribute('aria-label').replace(/^Ход этапа «(.*)»$/, '$1'));
   assert.deepStrictEqual([map.hidden, map.innerHTML.startsWith('<h3>Сборка</h3>'), names().map((n, i) => [n, lis()[i].querySelector('.asm-t').getAttribute('max')])],
-    [false, true, [['Правая колонна', '23'], ['Левая колонна', '11'], ['Антресоль', '23'], ['Фасады антресоли', '6']]]);
+    [false, true, [['Правая колонна', '25'], ['Левая колонна', '12'], ['Антресоль', '23'], ['Фасады антресоли', '6']]]);
   assert.strictEqual(lis()[1].querySelector('.asm-dot').getAttribute('aria-label'), 'К этапу «Левая колонна»');
   /* the steps: each stage's as many as its segments (an item's: its building, then standing up and onto its place), shown under the one
      it is in only, once opened — + done, > it is in or about to start, - to come */
@@ -413,25 +431,25 @@ check('прихожая: дорожная карта сборки в панел�
   // ▶: it goes, open, ⏸ on the button, the first slider and line with it; ⏸ — it waits
   q('.asm-play').click(); p.tick(20);
   assert.deepStrictEqual([st().play, map.hasAttribute('data-play'), q('.asm-play').getAttribute('aria-label'), steps()[0]], [true, true, 'Пауза', '>' + '-'.repeat(10)]);
-  assert.ok(+lis()[0].querySelector('.asm-t').value === st().t && lis()[0].querySelector('.asm-fill').style.height === +(st().t / 23 * 100).toFixed(1) + '%');
+  assert.ok(+lis()[0].querySelector('.asm-t').value === st().t && lis()[0].querySelector('.asm-fill').style.height === +(st().t / 25 * 100).toFixed(1) + '%');
   q('.asm-play').click(); const t0 = st().t; p.tick(20);
   assert.deepStrictEqual([st().play, st().t, map.hasAttribute('data-play'), q('.asm-play').getAttribute('aria-label')], [false, t0, false, 'Собрать']);
   // a dot: to its stage's start — the ones before done (filled, their lines full, their sliders at the end), it marked, its first step under it
   lis()[1].querySelector('.asm-dot').click(); p.tick(1);
-  assert.deepStrictEqual([st().t, now(), look()], [23, 1, [[true, '100%', '23'], [false, '0%', '0'], [false, '0%', '0'], [false, '0%', '0']]]);
+  assert.deepStrictEqual([st().t, now(), look()], [25, 1, [[true, '100%', '25'], [false, '0%', '0'], [false, '0%', '0'], [false, '0%', '0']]]);
   assert.deepStrictEqual(steps(), [null, '>' + '-'.repeat(5), null, null]);
   // a step: to its start (the left column onto its place)
   lis()[1].querySelectorAll('.asm-sub')[5].click(); p.tick(1);
-  assert.deepStrictEqual([st().t, st().step, now(), steps()[1]], [33, 'На место', 1, '+'.repeat(5) + '>']);
+  assert.deepStrictEqual([st().t, st().step, now(), steps()[1]], [36, 'На место', 1, '+'.repeat(5) + '>']);
   lis()[1].querySelector('.asm-dot').click(); p.tick(1);
   // a slider held while it goes: it waits there; let go — on
   q('.asm-play').click(); p.tick(1);
   const s2 = lis()[2].querySelector('.asm-t'); s2.dispatch('pointerdown'); s2.value = '11.5'; s2.dispatch('input'); p.tick(5);
-  assert.deepStrictEqual([st().t, st().play, now(), s2.value, lis()[2].querySelector('.asm-fill').style.height], [45.5, false, 2, '11.5', '50%']);
-  s2.dispatch('change'); p.tick(10); assert.ok(st().play && st().t > 45.5, 'on again');
+  assert.deepStrictEqual([st().t, st().play, now(), s2.value, lis()[2].querySelector('.asm-fill').style.height], [48.5, false, 2, '11.5', '50%']);
+  s2.dispatch('change'); p.tick(10); assert.ok(st().play && st().t > 48.5, 'on again');
   // paused: a slider moved (the keys) — there, still paused (the right column going onto its place: its stage's last step)
-  q('.asm-play').click(); const s0 = lis()[0].querySelector('.asm-t'); s0.value = '22.5'; s0.dispatch('input'); s0.dispatch('change'); p.tick(1);
-  assert.deepStrictEqual([st().t, st().play, now(), steps()], [22.5, false, 0, ['+'.repeat(10) + '>', null, null, null]]);
+  q('.asm-play').click(); const s0 = lis()[0].querySelector('.asm-t'); s0.value = '24.5'; s0.dispatch('input'); s0.dispatch('change'); p.tick(1);
+  assert.deepStrictEqual([st().t, st().play, now(), steps()], [24.5, false, 0, ['+'.repeat(10) + '>', null, null, null]]);
   // ■: back to the start, none open
   q('.asm-stop').click(); p.tick(1);
   assert.deepStrictEqual([st().t, now(), look().every(([d, h]) => !d && h === '0%'), steps()], [0, 0, true, [null, null, null, null]]);

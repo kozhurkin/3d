@@ -2,13 +2,23 @@
    geo(tl, plan): by the layout's plan (common.js: layoutPlan — its boards, its heaps and their rows' strips), once for each timeline tl →
    {units: where each carcass is put together (mm): in the middle of its heap, its front at its row's strip's (behind the heap), its
    lowest on the floor — lying (cL: where its cS lies) and standing (cA); h: how high its arc to its place goes (lift.js: lifts) —
-   Map(u → {cL, cA, h}); lift: how high each board's arc goes (lifts) — Map(part → mm)} */
+   Map(u → {cL, cA, h}; cS: whole mm across); bench: where a board that takes fittings of its own lies for them (timeline.js: at's bench) — by its carcass, to
+   its right (ASM.bench off, in its strip: its heap as wide for it — api.js: foot), laid flat as in its heap, turned over (about z) when
+   they would come from below — Map(part → {i: its segment, c: its middle (mm), q: its turn, h: its arc's height}); lift: how high each
+   board's arc goes (lifts) — Map(part → mm)} */
+// the boards of carcass u that go onto its bench (timeline tl): the widest and the longest of them laid (layDims) — {B, L} (none: null)
+function benchOf(tl,u){const ds=[...tl.at].filter(([,a])=>a.u===u&&a.bench).map(([q])=>layDims(q));
+  return ds.length?{B:Math.max(...ds.map(d=>d.B)),L:Math.max(...ds.map(d=>d.L))}:null;}
 function geo(tl,plan){
-  const units=new Map();
-  plan.heaps.forEach(hp=>{const x=tl.units.get(hp.u);if(!x)return;
-    const cx=(hp.x0+hp.x1)/2-(x.box[0]+x.box[1])/2,cz=hp.zs[1]-x.box[3];
-    units.set(hp.u,{cL:[cx,-x.low,cz],cA:[cx,-Math.min(...x.cs.map(p=>p[1])),cz],h:0});});
-  return {units,lift:lifts(tl,units,plan.boards)};
+  const units=new Map(),bench=new Map();
+  plan.heaps.forEach(hp=>{const x=tl.units.get(hp.u);if(!x)return;const bw=benchOf(tl,hp.u),w=bw?bw.B+ASM.bench:0;
+    const cx=Math.round((hp.x0+hp.x1-w)/2-(x.box[0]+x.box[1])/2),cz=hp.zs[1]-x.box[3];
+    units.set(hp.u,{cL:[cx,-x.low,cz],cA:[cx,-Math.min(...x.cs.map(p=>p[1])),cz],h:0});
+    plan.boards.forEach(b=>{const a=tl.at.get(b.p);if(!a||a.u!==hp.u||!a.bench)return;
+      const up=[0,1,2].reduce((s,k)=>s+a.bench.from[k]*b.ax[k][1],0),ax=up<-.5?b.ax.map(v=>[-v[0],-v[1],v[2]]):b.ax;
+      bench.set(b.p,{i:a.bench.i,c:[hp.x1-bw.B/2,b.t/2,(hp.zs[0]+hp.zs[1])/2],h:0,
+        q:new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(...ax.map(v=>new THREE.Vector3(...v))))});});});
+  return {units,bench,lift:lifts(tl,units,plan.boards,bench)};
 }
 /* carcass x (G: its geo's units') at t: its turn Q (3×3: standing → as it is), where its cS is (c, mm). Lying (R) until it stands up:
    its rise's moves (timeline.js: riseQ), then it stands x.yaw; its middle from where it lies to where it stands, its lowest corner (of
@@ -45,12 +55,14 @@ const over=f=>smooth(Math.min(1,Math.max(0,(f-.15)/.7)));
 const arc=(s,e,y,f)=>s.map((v,j)=>j===1?v+(e[1]-v)*smooth(f)+y*Math.sin(Math.PI*f):v+(e[j]-v)*over(f));
 /* the boards of layout group g off their heaps where timeline tl (its geo W) has them at t (those in them: as the layout's flight has
    them); k: toward where they stand in the cabinet, as the layout goes away (0: as the timeline has them). A board's flight: up from its
-   heap in an arc W.lift high (arc), turning, to IN out from its place, for ASM.fly of its segment; then in */
+   heap in an arc W.lift high (arc), turning, to IN out from its place, for ASM.fly of its segment; then in. One with a bench (W.bench):
+   from its heap onto the bench first (its own segment, an arc its h high), from there later */
 function pose(g,k,tl,W,t){
   const fr=frames(tl,W.units,t),v=p=>new THREE.Vector3(p[0]*MM,p[1]*MM,p[2]*MM);
-  g.children.forEach(o=>{const L=o.userData.lay,q=o.userData.part,a=L&&tl.at.get(q);if(!a||t<=a.i)return;
-    const F=fr(a.u),qa=F?F.q:_q1,e1=Math.min(1,t-a.i),fl=a.go?ASM.fly:1,p0=a.go?pre(a.off,a.go):a.off;
-    if(e1<fl){const f=smooth(e1/fl);o.position.copy(v(arc(mm(L.to),spot(mid(q),F,p0),W.lift.get(q),f)));o.quaternion.copy(L.q).slerp(qa,over(f));}
+  g.children.forEach(o=>{const L=o.userData.lay,q=o.userData.part,a=L&&tl.at.get(q),B=a&&W.bench.get(q);if(!a||t<=(B?B.i:a.i))return;
+    if(B&&t<=a.i){const f=smooth(Math.min(1,t-B.i));o.position.copy(v(arc(mm(L.to),B.c,B.h,f)));o.quaternion.copy(L.q).slerp(B.q,over(f));return;}
+    const F=fr(a.u),qa=F?F.q:_q1,e1=Math.min(1,t-a.i),fl=a.go?ASM.fly:1,p0=a.go?pre(a.off,a.go):a.off,s0=B?B.c:mm(L.to),q0=B?B.q:L.q;
+    if(e1<fl){const f=smooth(e1/fl);o.position.copy(v(arc(s0,spot(mid(q),F,p0),W.lift.get(q),f)));o.quaternion.copy(q0).slerp(qa,over(f));}
     else{o.position.copy(v(spot(mid(q),F,e1<1?p0.map((x,j)=>x+(a.off[j]-x)*smooth((e1-fl)/(1-fl))):offAt(a,t))));o.quaternion.copy(qa);}
     if(k>0){o.position.lerp(L.from,smooth(k));o.quaternion.slerp(_q1,smooth(k));}
   });

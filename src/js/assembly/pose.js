@@ -2,9 +2,9 @@
    geo(tl, plan): by the layout's plan (common.js: layoutPlan — its boards, its heaps and their rows' strips), once for each timeline tl →
    {units: where each carcass is put together (mm): in the middle of its heap, its front at its row's strip's (behind the heap), its
    lowest on the floor — lying (cL: where its cS lies) and standing (cA); h: how high its arc to its place goes (lift.js: lifts) —
-   Map(u → {cL, cA, h}; cS: whole mm across); bench: where a board that takes fittings of its own lies for them (timeline.js: at's bench) — by its carcass, to
-   its right (ASM.bench off, in its strip: its heap as wide for it — api.js: foot), laid flat as in its heap, turned over (about z) when
-   they would come from below — Map(part → {i: its segment, c: its middle (mm), q: its turn, h: its arc's height}); lift: how high each
+   Map(u → {cL, cA, h}; cS: whole mm across); bench: where a board that takes fittings of its own lies for them (timeline.js: at's bench) —
+   by its carcass, ASM.bench off its right as it is then (lying, or stood up there; in its strip: its heap as wide for it — api.js: foot),
+   on the places its own spot in its heap; laid flat as in its heap, turned over (about z) when they would come from below — Map(part → {i: its segment, c: its middle (mm), q: its turn, h: its arc's height}); lift: how high each
    board's arc goes (lifts) — Map(part → mm)} */
 // the boards of carcass u that go onto its bench (timeline tl): the widest and the longest of them laid (layDims) — {B, L} (none: null)
 function benchOf(tl,u){const ds=[...tl.at].filter(([,a])=>a.u===u&&a.bench).map(([q])=>layDims(q));
@@ -13,11 +13,13 @@ function geo(tl,plan){
   const units=new Map(),bench=new Map();
   plan.heaps.forEach(hp=>{const x=tl.units.get(hp.u);if(!x)return;const bw=benchOf(tl,hp.u),w=bw?bw.B+ASM.bench:0;
     const cx=Math.round((hp.x0+hp.x1-w)/2-(x.box[0]+x.box[1])/2),cz=hp.zs[1]-x.box[3];
-    units.set(hp.u,{cL:[cx,-x.low,cz],cA:[cx,-Math.min(...x.cs.map(p=>p[1])),cz],h:0});
-    plan.boards.forEach(b=>{const a=tl.at.get(b.p);if(!a||a.u!==hp.u||!a.bench)return;
-      const up=[0,1,2].reduce((s,k)=>s+a.bench.from[k]*b.ax[k][1],0),ax=up<-.5?b.ax.map(v=>[-v[0],-v[1],v[2]]):b.ax;
-      bench.set(b.p,{i:a.bench.i,c:[hp.x1-bw.B/2,b.t/2,(hp.zs[0]+hp.zs[1])/2],h:0,
-        q:new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(...ax.map(v=>new THREE.Vector3(...v))))});});});
+    units.set(hp.u,{cL:[cx,-x.low,cz],cA:[cx,-Math.min(...x.cs.map(p=>p[1])),cz],h:0});});
+  plan.boards.forEach(b=>{const a=tl.at.get(b.p),hp=a&&a.u&&plan.heaps.find(h=>h.u===a.u);if(!a||!a.bench||a.u&&!hp)return;
+    const up=[0,1,2].reduce((s,k)=>s+a.bench.from[k]*b.ax[k][1],0),ax=up<-.5?b.ax.map(v=>[-v[0],-v[1],v[2]]):b.ax;
+    let c=[b.x,b.t/2,b.z];
+    if(hp){const x=tl.units.get(a.u),r=Math.max(...(a.lie?x.cl.map(p=>mv3(x.R,p)[0]):x.cs.map(p=>mv3(rotY(x.yaw),p)[0])));
+      c=[units.get(a.u).cL[0]+Math.ceil(r)+ASM.bench+Math.ceil(b.B/2),b.t/2,(hp.zs[0]+hp.zs[1])/2];}
+    bench.set(b.p,{i:a.bench.i,c,h:0,q:new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(...ax.map(v=>new THREE.Vector3(...v))))});});
   return {units,bench,lift:lifts(tl,units,plan.boards,bench)};
 }
 /* carcass x (G: its geo's units') at t: its turn Q (3×3: standing → as it is), where its cS is (c, mm). Lying (R) until it stands up:

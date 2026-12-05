@@ -4,19 +4,22 @@
    board it stands in before the coming board comes (a dowel into the board there before: the coming one slides onto it; a cam's screw into
    its own — the other board); what goes in after the board is in (a confirmat, a cam's housing, a connector's bolt, head and nut) — after
    it. Each over FIT.s of its time there, from FIT.in mm out along its axis (FIT.go).
-   A hinge is on its boards before (FIT.pre), so is a fitting no step joins (a foot's insert): with its board all along */
+   A hinge (FIT.before) goes in before its door comes, as a pin, each body into its own board along its hole (a box: along the hole of its
+   board — its cup's, its plate's screw's): the cup into the door, the plate onto the side. A fitting no step joins (a foot's insert): with
+   its board all along */
 // fittings fits of the cabinet put together on timeline tl into its laid-out boards (Map: part → its mesh), mats — the room's
 function fitMeshes(fits,tl,boards,mats){
   const by=new Map();
   fits.forEach(f=>{const a=tl.fits.get(f);
     fittingShape(f,fits).forEach(b=>{if(b.apart)return;
-      const S=FIT.stud[f.id],pin=!!a&&a.pin&&(!S||S.includes(b.k)),q=pin&&!S?a.there:f[b.on];
-      const w=a&&(pin?a.pin:a.screw),go=!w?0:pin?(q===f.part?1:-1):(FIT.go[f.id]?FIT.go[f.id](b.k):1),i0=w?w.i:null,d=w?w.d*FIT.s:0;
-      const v=[0,0,0];if(go)v['xyz'.indexOf(b.ax)]=-go*b.s*FIT.in;
+      const S=FIT.stud[f.id],own=FIT.before.has(f.id),pin=!!a&&a.pin&&(own||!S||S.includes(b.k)),q=pin&&!S&&!own?a.there:f[b.on];
+      const h=b.ax?b:b.on==='part'?f.holes[0]:f.mates[0]||f.holes[0];   // (the axis it goes in along)
+      const w=a&&(pin?a.pin:a.screw),go=!w?0:own?1:pin?(q===f.part?1:-1):(FIT.go[f.id]?FIT.go[f.id](b.k):1),i0=w?w.i:null,d=w?w.d*FIT.s:0;
+      const v=[0,0,0];if(go)v['xyz'.indexOf(h.ax)]=-go*h.s*FIT.in;
       const k=[i0,v,b.mat].join('|'),m=by.get(q)||by.set(q,new Map()).get(q);
       (m.get(k)||m.set(k,{i0,d,v,mat:b.mat,bs:[]}).get(k)).bs.push(b);});});
   by.forEach((m,q)=>{const o=boards.get(q);if(!o)return;
-    m.forEach(({i0,d,v,mat,bs})=>{const e=fitMesh(bs,mats[mat],mid(q));e.userData.fitAt=i0==null?null:{i0,d,v};e.visible=i0==null;o.add(e);});});
+    m.forEach(({i0,d,v,mat,bs})=>{const e=fitMesh(bs,mats[mat],q);e.userData.fitAt=i0==null?null:{i0,d,v};e.visible=i0==null;o.add(e);});});
 }
 // the fittings in layout group g at t (segments): not yet — hidden; going in — from v (mm off, the board's axes) to their place
 function fitPose(g,t){

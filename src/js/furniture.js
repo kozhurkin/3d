@@ -174,10 +174,9 @@ function makeMats({band=0}={}){
   mats.feet=new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:.45});   // black plastic, as a flush button
   mats.pin=new THREE.MeshStandardMaterial({color:0xc8c8c4,metalness:.9,roughness:.3});
   mats.chrome=new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.2,metalness:.9});   // the taps, the shower, the drains, the appliances' knobs and handles
-  // the cabinets' fittings (fittingShape: fitMesh): steel, beech — drawn over a face they are flush with (a confirmat's head, a cup)
-  const OVER={polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1};
-  mats.fitSteel=new THREE.MeshStandardMaterial({color:0xb9bcbf,metalness:.8,roughness:.35,...OVER});
-  mats.fitWood=new THREE.MeshStandardMaterial({color:0xd8b98c,roughness:.8,...OVER});
+  // the cabinets' fittings (fittingShape: fitMesh): steel, beech
+  mats.fitSteel=new THREE.MeshStandardMaterial({color:0xb9bcbf,metalness:.8,roughness:.35});
+  mats.fitWood=new THREE.MeshStandardMaterial({color:0xd8b98c,roughness:.8});
   // its bare edges (not banded): the chipboard itself, whatever the finish
   if(band){mats.band=band;mats.chip=new THREE.MeshStandardMaterial({map:chipTex(),roughness:.92,metalness:0});}
   return mats;
@@ -563,9 +562,14 @@ function bodyTris(b){
     quad([pt(a0,0),pt(a1,0),pt(a1,b.len),pt(a0,b.len)],[n0,n1,n1,n0],m);
     tri([top,pt(a0,b.len),pt(a1,b.len)],[up,up,up],up);tri([b.at,pt(a1,0),pt(a0,0)],[dn,dn,dn],dn);}
   return {P,N};}
-// bodies bs of one material as one mesh in a board's (c: its middle, mm); userData.fits — the bodies; no clicks on it (the board's)
-function fitMesh(bs,mat,c){
-  const P=[],N=[];bs.forEach(b=>{const t=bodyTris(b);t.P.forEach((v,i)=>P.push((v-c[i%3])*MM));N.push(...t.N);});
+/* bodies bs of one material as one mesh in board q's (from its middle); userData.fits — the bodies; no clicks on it (the board's). A point
+   on a face plane of the board FIT_OUT out of it (a confirmat's head, a cam's housing flush with it: drawn over it — as a hole's mouth, no
+   depth offset, which far off grows and lets what is inside the board show through) */
+const FIT_OUT=.5;
+function fitMesh(bs,mat,q){
+  const P=[],N=[],c=[0,1,2].map(j=>(q['xyz'[j]+'0']+q['xyz'[j]+'1'])/2);
+  const out=(v,j)=>{const lo=q['xyz'[j]+'0'],hi=q['xyz'[j]+'1'];return Math.abs(v-lo)<1e-6?v-FIT_OUT:Math.abs(v-hi)<1e-6?v+FIT_OUT:v;};
+  bs.forEach(b=>{const t=bodyTris(b);t.P.forEach((v,i)=>P.push((out(v,i%3)-c[i%3])*MM));N.push(...t.N);});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
   const m=new THREE.Mesh(g,mat);m.userData.fits=bs;m.raycast=()=>{};return m;}
 /* ---------- edge banding (кромка) of LDSP boards: BAND mm thick, within the board's size (makeMats({band})) ----------
@@ -708,7 +712,7 @@ function buildParts(c,mats,{prev=[],open=false}={}){
     meshOf.forEach(m=>m.children.forEach(o=>{if(o.userData.hole)o.visible=false;}));
     c.fits.forEach(f=>fittingShape(f,c.fits).forEach(b=>{const q=f[b.on];if(b.apart||!meshOf.has(q))return;
       const k=by.get(q)||by.set(q,new Map()).get(q);(k.get(b.mat)||k.set(b.mat,[]).get(b.mat)).push(b);}));
-    by.forEach((k,q)=>k.forEach((bs,mat)=>meshOf.get(q).add(fitMesh(bs,mats[mat],[(q.x0+q.x1)/2,(q.y0+q.y1)/2,(q.z0+q.z1)/2]))));}
+    by.forEach((k,q)=>k.forEach((bs,mat)=>meshOf.get(q).add(fitMesh(bs,mats[mat],q))));}
   return {model,doors};
 }
 /* ---------- dimension lines of a room (room axes, m): a line with ticks and its label, put into the room's group ----------

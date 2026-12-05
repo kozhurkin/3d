@@ -45,8 +45,8 @@ let current=null;
    the front onto both, the back post. The right column on its side by the bearing wall: the back panel, the bottom with the plinth in it
    (the plinth's dowels go up into the bottom and across into the sides: in the bottom first), the shelves, the top, the front side onto
    all their ends; then it is rolled over onto its back panel and tipped up — its front toward the viewer ({stand: true, onto}) — for
-   the reveal's cladding (from the left then): its cams are turned from the opening's wall, which they face where it stands. The
-   mezzanine standing on its bottom: one box — its sides and the partition, the lower rail; the left
+   the reveal's cladding (from the left then): its cams are turned from the opening's wall, which they face where it stands. The shelves
+   and the ribs: a caravan each. The mezzanine standing on its bottom: one box — its sides and the partition, the lower rail; the left
    shelf (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the upper rail with the
    top on it, from above. Two boxes — each its own: the bottom, the lower rail, the sides from the sides, the shelf, the rail with the top.
    Then (the bigger box, or the one) the top reveal's cladding: its cams from its top face, against the lintel where it stands. The false

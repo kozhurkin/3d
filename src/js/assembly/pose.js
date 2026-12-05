@@ -10,14 +10,14 @@ function geo(tl,plan){
     units.set(hp.u,{cL:[cx,-x.low,cz],cA:[cx,-Math.min(...x.cs.map(p=>p[1])),cz],h:0});});
   return {units,lift:lifts(tl,units,plan.boards)};
 }
-/* carcass x (G: its geo's units') at t: its turn Q (3×3: standing → as it is), where its cS is (c, mm). Lying (R) until it stands up: tipped over x
-   (x.tip), then turned about y (back by x.turn but x.yaw); rolled over onto a board before (x.roll, then tipped up); its middle from where
-   it lies to where it stands, its lowest corner — of the boards on lying — on the floor; onto its place: in an arc G.h high (arc), turned back as a board turns (over), to IN in
-   front of it for ASM.fly, then in */
+/* carcass x (G: its geo's units') at t: its turn Q (3×3: standing → as it is), where its cS is (c, mm). Lying (R) until it stands up:
+   tipped over x (x.tip), then turned back about y (x.turn); or rolled over first (x.roll), then tipped (it stands x.yaw then); its middle
+   from where it lies to where it stands, its lowest corner (of the boards on lying: x.cl) on the floor; onto its place: in an arc G.h
+   high (arc), turned back as a board turns (over), to IN in front of it for ASM.fly, then in */
 function frame(x,G,t){
   const e=x.up<0?0:Math.max(0,Math.min(1,t-x.up));let Q=x.R,c=G.cL.slice();
   if(e>0){const e1=smooth(Math.min(1,e/.6)),e2=smooth(Math.max(0,(e-.4)/.6)),k=x.roll?e2:e1;   // (k: tipped over — after it is rolled)
-    Q=mm3(rotY((x.yaw-x.turn)*e2),mm3(rotX(x.tip*k),mm3(rotZ(x.roll*e1),x.R)));
+    Q=mm3(rotY(-x.turn*e2),mm3(rotX(x.tip*k),mm3(rotZ(x.roll*e1),x.R)));
     c=G.cL.map((v,j)=>v+(G.cA[j]-v)*smooth(e));c[1]=-Math.min(...x.cl.map(p=>mv3(Q,p)[1]));}
   if(e>=1)Q=rotY(x.yaw);
   if(x.put>=0&&t>x.put){const s=Math.min(1,t-x.put),p=pre(x.cS,x.go);
@@ -44,7 +44,6 @@ const turned=(M,h)=>M.map(r=>r.reduce((s,v,j)=>s+Math.abs(v)*h[j],0));
    plan's — flat, B across, t up, L away, turned ax), not its own (hump) → Map(part → mm); each carcass's: its units' h */
 function lifts(tl,units,boards){
   const bs=boards.filter(b=>tl.at.has(b.p)),at=b=>tl.at.get(b.p),Y=new Map(),by=new Map(),V=a=>new THREE.Vector3(...a);
-  const cols=M=>[0,1,2].map(j=>M.map(r=>r[j]));
   bs.forEach(b=>by.set(at(b).i,[...by.get(at(b).i)||[],b]));
   // what is there at segment i's start (fr: the carcasses' frames then; not the boards not)
   const there=(fr,i,not)=>bs.filter(b=>!not(b)).map(b=>{const a=at(b);
@@ -55,7 +54,7 @@ function lifts(tl,units,boards){
       Y.set(b.p,hump([b.x,b.t/2,b.z],e,half(b.p),f=>axes(q0.clone().slerp(F?F.q:_q1,f)),os));});});
   units.forEach((G,u)=>{const x=tl.units.get(u);if(x.put<0)return;
     const fr=frames(tl,units,x.put),os=there(fr,x.put,b=>at(b).u===u),h=[0,1,2].map(j=>Math.max(...x.cs.map(p=>p[j])));
-    G.h=hump(fr(u).c,pre(x.cS,x.go),h,f=>cols(rotY(x.yaw*(1-f))),os);});
+    G.h=hump(fr(u).c,pre(x.cS,x.go),h,f=>rotY(x.yaw*(f-1)),os);});   // (its axes: rotY's columns)
   return Y;
 }
 // quaternion q's axes (where x, y, z go)

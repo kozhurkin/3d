@@ -282,21 +282,29 @@ function turnDoor(d){if(d.axis==='x')d.g.rotation.x=d.s*d.a;else if(d.axis==='z'
    along the board; or (from) in its face, «from» in from the end — from the face the fitting is worked from. mate: its holes in the
    other board, the one the end meets, from the joint into it (through: right through it). A set (of): fittings side by side, each its mm along the end toward the middle.
    gap: it may cross a gap between the end and the other board (a dowel alone: the others pull the boards together).
-   art: its article in the factory's base (the .b3d export names it «name\rart»; none yet — the name alone) */
+   art: its article in the factory's base (the .b3d export names it «name\rart»; none yet — the name alone).
+   body: the sizes of its shape its holes don't give (fittingShape, below: FIT_SHAPE), mm */
 const FITTINGS={
-  dowel:{name:'Шкант',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true},
-  cam:{name:'Эксцентриковая стяжка',holes:[{k:'screw',d:8,depth:30},{k:'cam',d:15,depth:13,from:34}],mate:[{k:'screw',d:5,depth:13}]},
+  dowel:{name:'Шкант',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true,body:{len:30}},
+  cam:{name:'Эксцентриковая стяжка',holes:[{k:'screw',d:8,depth:30},{k:'cam',d:15,depth:13,from:34}],mate:[{k:'screw',d:5,depth:13}],
+    body:{case:12,rod:5}},   // its housing in the cam's hole, 12 deep; the screw Ø5 from the mate's bottom to the housing's middle
   dowelCam:{name:'Шкант + эксцентриковая стяжка',of:[['cam',0],['dowel',32]]},
   // its head (head: across) sunk flush into the other board's far face (sink: its depth there)
-  confirmat:{name:'Конфирмат',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}]},
-  foot:{name:'Опора регулируемая',holes:[{k:'foot',d:10,depth:16}]},   // its insert, in the board's end over it (no mate)
+  confirmat:{name:'Конфирмат',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
+    body:{len:50,d:5}},   // head and all, from the other board's far face
+  // its insert, in the board's end over it (no mate); its puck (FOOT_R), its pin from the puck up to the board, the insert 15 deep
+  foot:{name:'Опора регулируемая',holes:[{k:'foot',d:10,depth:16}],body:{puck:5,pin:6,insert:15}},
   // a hinge's cup: in the door's inner face, its middle 22.5 in from the hinge-side edge (the hinge's own size: not whole mm); no mate
-  hingeCup:{name:'Петля (чашка)',holes:[{k:'cup',d:35,depth:13,from:22.5}]},
+  /* its body: the cup 11.5 deep; its flange on the door's face, 48 along the edge, 8 across, 1.5 thick; its arm 15 high, from the flange
+     to 44 behind the door's face, 12 off the plate (on it, out to the cup's middle) */
+  hingeCup:{name:'Петля (чашка)',holes:[{k:'cup',d:35,depth:13,from:22.5}],body:{cup:11.5,flange:[48,8,1.5],arm:[15,44,12]}},
   // a hinge's mounting plate: its screws in the carcass side's inner face, two a plate (hingePlates: one entry of fits); its place there (pad) takes nothing else
-  hingePlate:{name:'Петля (монтажная планка)',holes:[{k:'plate',d:3,depth:5,plate:true}]},
+  // its plate: 40 high, 20 deep about its screws, 4 off the face
+  hingePlate:{name:'Петля (монтажная планка)',holes:[{k:'plate',d:3,depth:5,plate:true}],body:{plate:[40,20,4]}},
   /* two boards face to face: a connector bolt through both (its point on the joint, n: into the board it is given for, h: half that board);
      its head and its nut (head: across) lie on their far faces — no board may stand against them there */
-  connector:{name:'Стяжка межсекционная',holes:[{k:'connector',d:5,through:true,head:10}],mate:[{k:'connector',d:5,through:true}]},
+  connector:{name:'Стяжка межсекционная',holes:[{k:'connector',d:5,through:true,head:10}],mate:[{k:'connector',d:5,through:true}],
+    body:{head:2}},   // its head and its nut, 2 thick
 };
 /* a plinth fixed to the bottom over it by a cam fitting from its top is no lower than this: the cam, 34 from its top, Ø15, keeps 8.5 mm
    off its lower edge (a room's plinth slider stops there) */
@@ -434,11 +442,74 @@ function placeFeet(parts,fits,FL,list){
         return Math.abs(a-x)>=ex+fx-1e-6||Math.abs(b-z)>=ez+fz-1e-6||Math.hypot(a-x,b-z)>=2*FOOT_R;};
       const turn=[].concat(turns).find(t=>done.every(d=>off(t,d)));
       if(turn===undefined)continue;
-      (q.holes=q.holes||[]).push(...h);fits.push({id:'foot',at:[x,FL,z],n:['y',1],holes:h,mates:[]});done.push([x,z,turn]);return [x,z,turn];
+      (q.holes=q.holes||[]).push(...h);fits.push({id:'foot',at:[x,FL,z],n:['y',1],turn,holes:h,mates:[]});done.push([x,z,turn]);return [x,z,turn];
     }
     return [x0,z0,[].concat(turns)[0]];
   });
 }
+/* ---------- the fittings' shapes: each fitting of a cabinet's list (fits) as bodies — for the scene, the assembly and the .b3d export ----------
+   A body (mm, room axes): a cylinder {kind: 'cyl', at — the middle of one end, ax, s — its way from there (as a hole's), len, d, n — its
+   sides (none: round), turn — about its axis (a hexagon's)} or a box {kind: 'box', box: [[x0,x1],[y0,y1],[z0,z1]]}; and k — what it is,
+   mat — a key of mats, on — the board it goes with: 'part' (the one the fitting is given for) or 'into' (the other), in — it sits wholly in
+   the fitting's holes (else it is out in the air, or partly: a head, a puck, a hinge's arm). Each is made from the fitting's own holes (their
+   points, ways, depths, Ø), so it sits in them; its own sizes — FITTINGS' body. tt.shapes checks them all */
+// a cylinder along hole o from t0 to t1 deep (less than 0: out of its mouth), d across
+const holeCyl=(o,t0,t1,d,x)=>Object.assign({kind:'cyl',at:holeGo(o.at,[o.ax,o.s],t0),ax:o.ax,s:o.s,len:t1-t0,d},x);
+// the box from the sorted ends of [a, b] on each axis (none: [v, v])
+const spanBox=sp=>({kind:'box',box:sp.map(([a,b])=>[Math.min(a,b),Math.max(a,b)])});
+// a foot at [x, z] under boards FL up: its hexagonal puck on the floor (turned so about the vertical), its pin from it up to the board
+const footShape=(x,z,turn,FL)=>{const B=FITTINGS.foot.body;
+  return [{kind:'cyl',k:'puck',at:[x,0,z],ax:'y',s:1,len:B.puck,d:2*FOOT_R,n:6,turn:turn||0,mat:'feet',on:'part'},
+    {kind:'cyl',k:'pin',at:[x,B.puck,z],ax:'y',s:1,len:FL-B.puck,d:B.pin,n:12,mat:'pin',on:'part'}];};
+/* a hinge's cup c (its hole in the door) → its plate in fits: on the side at the cup's height, its place from the door's face (the cup's
+   mouth) into the carcass, its face across the door no farther than 50 from the cup (as tt.joints pairs them); none — undefined */
+const hingePlateOf=(c,fits)=>{const ci='xyz'.indexOf(c.ax);
+  return fits.find(g=>{if(g.id!=='hingePlate')return false;const pad=g.holes[0].pad,i='xyz'.indexOf(g.n[0]);
+    return i!==ci&&i!==1&&(pad[1][0]+pad[1][1])/2===c.at[1]&&pad[ci].includes(c.at[ci])&&Math.abs(pad[i][0]-c.at[i])<=50;});};
+const FIT_SHAPE={
+  // beech, across the joint: its end 1 short of the mate's bottom, across the gap there is
+  dowel:f=>{const h=f.holes[0],m=f.mates[0],L=FITTINGS.dowel.body.len,t0=m?-((m.gap||0)+m.depth-1):h.depth-1-L;
+    return [holeCyl(h,t0,t0+L,h.d,{k:'dowel',mat:'wood',on:'part',in:true})];},
+  // the housing in the cam's hole; the screw from 1 short of the mate's bottom to the housing's middle, screwed into the other board first
+  cam:f=>{const [sc,cm]=f.holes,m=f.mates[0],B=FITTINGS.cam.body;
+    return [holeCyl(cm,0,B.case,cm.d,{k:'case',mat:'steel',on:'part',in:true}),
+      holeCyl(sc,m?1-m.depth:0,FITTINGS.cam.holes[1].from,B.rod,{k:'rod',mat:'steel',on:'into',in:true})];},
+  // its head sunk flush into the other board's far face, its shank from there through it into the end
+  confirmat:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,M=FITTINGS.confirmat.mate[0],B=FITTINGS.confirmat.body;
+    return [holeCyl(h,-t,M.sink-t,M.head,{k:'head',mat:'steel',on:'into',in:true}),holeCyl(h,M.sink-t,B.len-t,B.d,{k:'shank',mat:'steel',on:'into',in:true})];},
+  foot:f=>{const h=f.holes[0];
+    return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'plastic',on:'part',in:true})];},
+  /* the cup in its hole; its flange on the door's face about it; its arm (with its plate in fits: hingePlateOf) from the flange into the
+     carcass, along the side B.arm[2] off the plate and out to the cup's middle — all with the door */
+  hingeCup:(f,fits)=>{const c=f.holes[0],B=FITTINGS.hingeCup.body,ci='xyz'.indexOf(c.ax),ni='xyz'.indexOf(f.n[0]),y=c.at[1];
+    const sp=(ext)=>spanBox([0,1,2].map(j=>ext[j]));
+    const fl=[];fl[ci]=[c.at[ci],c.at[ci]-c.s*B.flange[2]];fl[ni]=[c.at[ni]-B.flange[1]/2,c.at[ni]+B.flange[1]/2];fl[1]=[y-B.flange[0]/2,y+B.flange[0]/2];
+    const out=[holeCyl(c,0,B.cup,c.d,{k:'cup',mat:'steel',on:'part',in:true}),Object.assign(sp(fl),{k:'flange',mat:'steel',on:'part'})];
+    const g=hingePlateOf(c,fits);
+    if(g){const i='xyz'.indexOf(g.n[0]),face=g.holes[0].pad[i][0],top=face-g.n[1]*FITTINGS.hingePlate.body.plate[2],off=top-g.n[1]*B.arm[2];
+      const ar=[];ar[ci]=[c.at[ci]-c.s*B.flange[2],c.at[ci]-c.s*B.arm[1]];ar[1]=[y-B.arm[0]/2,y+B.arm[0]/2];
+      ar[i]=[Math.min(top,off,c.at[i]),Math.max(top,off,c.at[i])];out.push(Object.assign(sp(ar),{k:'arm',mat:'steel',on:'part'}));}
+    return out;},
+  // its plate on the side's face about its two screws; the screws from the plate's top into their holes, 0.5 short of their bottoms
+  hingePlate:f=>{const [a,b]=f.holes,i='xyz'.indexOf(f.n[0]),B=FITTINGS.hingePlate.body,face=a.at[i],k=3-i-1,sp=[];
+    sp[i]=[face,face-f.n[1]*B.plate[2]];sp[1]=[(a.at[1]+b.at[1])/2-B.plate[0]/2,(a.at[1]+b.at[1])/2+B.plate[0]/2];sp[k]=[a.at[k]-B.plate[1]/2,a.at[k]+B.plate[1]/2];
+    return [Object.assign(spanBox(sp),{k:'plate',mat:'steel',on:'part'}),
+      ...f.holes.map(o=>holeCyl(o,-B.plate[2],o.depth-.5,o.d,{k:'screw',mat:'steel',on:'part'}))];},
+  // the bolt through both boards; its head on the far face of the board it is given for, its nut on the other's
+  connector:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,hd=FITTINGS.connector.holes[0].head,B=FITTINGS.connector.body;
+    return [holeCyl(h,-t,h.depth,h.d,{k:'bolt',mat:'steel',on:'part',in:true}),holeCyl(h,h.depth,h.depth+B.head,hd,{k:'head',mat:'steel',on:'part'}),
+      holeCyl(h,-t-B.head,-t,hd,{k:'nut',mat:'steel',on:'into'})];},
+};
+// fitting f of the list fits → its bodies (FIT_SHAPE; a kind without one — none)
+const fittingShape=(f,fits)=>FIT_SHAPE[f.id]?FIT_SHAPE[f.id](f,fits):[];
+// a body as a mesh of material mat (three.js: a cylinder stands along y — turned onto x or z)
+function bodyMesh(b,mat){
+  if(b.kind==='box'){const m=new THREE.Mesh(new THREE.BoxGeometry(...b.box.map(([a,c])=>(c-a)*MM)),mat);
+    m.position.set(...b.box.map(([a,c])=>(a+c)/2*MM));return m;}
+  const r=b.d/2*MM,m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,b.len*MM,b.n||16),mat);
+  m.position.set(...holeGo(b.at,[b.ax,b.s],b.len/2).map(v=>v*MM));
+  if(b.ax==='x')m.rotation.z=Math.PI/2;else if(b.ax==='z')m.rotation.x=Math.PI/2;else m.rotation.y=b.turn||0;
+  return m;}
 /* ---------- edge banding (кромка) of LDSP boards: BAND mm thick, within the board's size (makeMats({band})) ----------
    Along each banded edge a strip as thick as the board: at a corner with the next banded edge mitred at 45° (in the board's plane),
    at an edge left bare cut square, flush with it; its two long edges bevelled BAND_BEVEL off the faces toward the board (the trimmer's
@@ -569,13 +640,10 @@ function buildParts(c,mats,{prev=[],open=false}={}){
   });
   // adjustable feet (hexagonal, 16 mm across the flats) under floor-standing cabinets; not part of the panel cut list. A foot [x, z, turn]: its puck
   // turned that much about the vertical (radians; none — a corner toward the back and the front)
-  if(c.FL>0)(c.feet||[]).forEach(([x,z,turn])=>{
-    /* black plastic hexagonal puck 16 mm across the flats (8 from its middle: a foot 8 in from a face, turned a flat to it, stays within;
-       ≈18.5 across the corners), 5 high, on the floor + M6 steel pin screwed into the panel edge */
-    const r=FOOT_R*MM,puck=new THREE.Mesh(new THREE.CylinderGeometry(r,r,.005,6),mats.feet);
-    puck.position.set(x*MM,.0025,z*MM);puck.rotation.y=turn||0;puck.castShadow=true;model.add(puck);
-    const pin=new THREE.Mesh(new THREE.CylinderGeometry(.003,.003,c.FL*MM-.005,12),mats.pin);
-    pin.position.set(x*MM,.005+(c.FL*MM-.005)/2,z*MM);model.add(pin);});
+  /* black plastic hexagonal puck 16 mm across the flats (8 from its middle: a foot 8 in from a face, turned a flat to it, stays within;
+     ≈18.5 across the corners), 5 high, on the floor + M6 steel pin screwed into the panel edge (footShape) */
+  if(c.FL>0)(c.feet||[]).forEach(([x,z,turn])=>footShape(x,z,turn,c.FL).forEach(b=>{const m=bodyMesh(b,mats[b.mat]);
+    if(b.k==='puck')m.castShadow=true;model.add(m);}));
   return {model,doors};
 }
 /* ---------- dimension lines of a room (room axes, m): a line with ticks and its label, put into the room's group ----------

@@ -709,10 +709,10 @@ check('санузел: створки — петли (от 900 мм — три, 
   assert.deepStrictEqual(cups().map(([, h]) => h.every((o) => o[5] === 22.5 && o[8])), Array(7).fill(true));
 });
 
-check('санузел: соединения сходятся (tt.joints) — при любых компоновках, размерах и толщине фасадов', () => {
+check('санузел: соединения сходятся (tt.joints), крепёж формой в своих отверстиях (tt.shapes) — при любых компоновках, размерах и толщине фасадов', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s), set = (k, v) => { const e = bq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
-  const faults = () => p.run(() => tt.joints('bath'));
+  const faults = () => p.run(() => [...tt.joints('bath'), ...tt.shapes('bath')]);
   assert.deepStrictEqual(faults(), [], 'as it starts');
   // each layout of both cabinets, the sliders at their ends (and between), the fronts 18; back to the defaults after each layout
   const tries = [['Pl', 50], ['Pl', 55], ['Pl', 120], ['Gap', 60], ['Gap', 400], ['Du', 150], ['Du', 450], ['Dm', 100], ['Dm', 400], ['Dt', 200], ['Dt', 600],

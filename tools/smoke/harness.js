@@ -382,11 +382,48 @@ function joints(v) {
   return bad;
 }
 
+/* tt.shapes(v): the faults of the shapes of view v's cabinets' fittings (fittingShape: furniture.js; texts, none — []): each kind of FITTINGS
+   (a set aside) has its shape, each fitting of the list its bodies, each body a board of its to go with; a body that sits in the holes (in) —
+   wholly within them (its holes and mates, the gap a dowel crosses, a confirmat's sunk head), any other — within them or in no board.
+   Its points: a cylinder's axis and 8 round it (a hexagon's — at its flats) every mm along it, a box's 5 × 5 × 5. Page code */
+function shapes(v) {
+  const AX = 'xyz', e = 1e-6, bad = [], { parts, fits } = tt.fur(v).current;
+  Object.keys(FITTINGS).filter((k) => !FITTINGS[k].of && !FIT_SHAPE[k]).forEach((k) => bad.push('крепёж без формы — ' + k));
+  const inHole = (p, o) => { const i = AX.indexOf(o.ax), t = (p[i] - o.at[i]) * o.s;
+    return t >= -e && t <= o.depth + e && Math.hypot(...[0, 1, 2].filter((j) => j !== i).map((j) => p[j] - o.at[j])) <= o.d / 2 + e; };
+  const inBoard = (p, q) => [0, 1, 2].every((j) => q[AX[j] + '0'] + e < p[j] && p[j] < q[AX[j] + '1'] - e);
+  const pts = (b) => {
+    const r = [];
+    if (b.kind === 'box') { const g = ([a, c]) => [0, 0.25, 0.5, 0.75, 1].map((u) => a + (c - a) * u);
+      g(b.box[0]).forEach((x) => g(b.box[1]).forEach((y) => g(b.box[2]).forEach((z) => r.push([x, y, z])))); return r; }
+    const i = AX.indexOf(b.ax), [j0, j1] = [0, 1, 2].filter((j) => j !== i), R = b.d / 2 * (b.n ? Math.cos(Math.PI / b.n) : 1) * 0.99;
+    const n = Math.max(2, Math.ceil(b.len)), ring = [[0, 0], ...[...Array(8)].map((_, q) => [Math.cos(q * Math.PI / 4) * R, Math.sin(q * Math.PI / 4) * R])];
+    for (let a = 0; a <= n; a++) ring.forEach(([u, w]) => { const p = [...b.at]; p[i] += b.s * b.len * a / n; p[j0] += u; p[j1] += w; r.push(p); });
+    return r;
+  };
+  fits.forEach((f) => {
+    const F = FITTINGS[f.id], fname = `${F.name} в [${f.at}]`, mate = (m) => (F.mate || []).find((x) => x.k === m.k) || {};
+    const voids = [...f.holes, ...f.mates, ...f.mates.filter((m) => m.gap).map((m) => ({ at: m.at, ax: m.ax, s: -m.s, d: m.d, depth: m.gap })),
+      ...f.mates.filter((m) => mate(m).sink).map((m) => ({ at: m.at.map((c, j) => (j === AX.indexOf(m.ax) ? c + m.s * m.depth : c)), ax: m.ax, s: -m.s,
+        d: mate(m).head, depth: mate(m).sink }))];
+    const bs = fittingShape(f, fits);
+    if (!bs.length && FIT_SHAPE[f.id]) bad.push('без тел — ' + fname);
+    bs.forEach((b) => {
+      if (!f[b.on]) bad.push(`${b.k}: ни с какой доской (${b.on}) — ` + fname);
+      const out = pts(b).filter((p) => !voids.some((o) => inHole(p, o)));
+      if (b.in && out.length) { bad.push(`${b.k}: вне отверстий — ` + fname); return; }
+      const q = parts.find((q) => out.some((p) => inBoard(p, q)));
+      if (q) bad.push(`${b.k}: в доске «${q.name}» — ` + fname);
+    });
+  });
+  return bad;
+}
+
 /* ---------- helpers in the page for checks' p.run code: tt ----------
    tt.fur(v): the furniture of view v (the kitchen by default); tt.item(k, v) / tt.items(k, v): its extra groups (kitchen appl, bath sani) with userData[k] true;
    tt.meshes(g, fn) / tt.parts(g, fn): the meshes in g's subtree that have a part q passing fn(q, o) / their parts;
    tt.find(g, fn): the first object in g's subtree that passes fn; tt.box(ps, 'xzy'): [min, max] of the parts on those axes in that order;
-   tt.mm(v): metres → whole mm; tt.doors(g or [g…]): the furniture's doors on those groups; tt.joints(v): below;
+   tt.mm(v): metres → whole mm; tt.doors(g or [g…]): the furniture's doors on those groups; tt.joints(v), tt.shapes(v): above;
    tt.assembly(v): the faults of the order view v's cabinet is put together in (assembly.of: order.js; [] — none);
    tt.lay(v): the laid-out boards' group of view v's cabinet («Раскладка»: common.js, roomLayout; none — undefined);
    tt.bands(g): what is wrong with the edge banding of g's LDSP boards (furniture.js: bandGeo), [] — nothing: each has its strips, one an
@@ -418,7 +455,7 @@ const PAGE_KIT = `var tt={
       const out=[];for(let j=0;j<a.length;j+=3)if([0,1,2].some(i=>i!==t&&sd[i][a[j+i]>0?1:0]&&r(Math.abs(a[j+i]))===r(h[i])))out.push(Math.abs(a[j+t]));
       if(r(Math.max(...out))!==r(h[t]-BAND*Math.tan(BAND_BEVEL*Math.PI/180)))bad.push('скос кромки не тот — '+q.name);});
     return bad;},
-};tt.joints=${joints};`;
+};tt.joints=${joints};tt.shapes=${shapes};`;
 
 /* ---------- run a page's inline scripts in one context, like a browser does ---------- */
 function runPage(html, { hash = '', storage = new Map(), parentWin = {}, reduce = false } = {}) {

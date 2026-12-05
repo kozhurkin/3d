@@ -14,12 +14,14 @@ function geo(tl,plan){
    its rise's moves (timeline.js: riseQ), then it stands x.yaw; its middle from where it lies to where it stands, its lowest corner (of
    the boards on lying: x.cl) on the floor; onto its place: in an arc G.h high (arc), turned back as a board turns (over), to IN in front
    of it for ASM.fly, then in */
+// carcass x's turn (3×3) on its way to its place at g (0…1: over's share of it) — how it stood up (yaw) turned back
+const putQ=(x,g)=>rotY(x.yaw*(1-g));
 function frame(x,G,t){
   const e=x.up<0?0:Math.max(0,Math.min(1,t-x.up));let Q=x.R,c=G.cL.slice();
   if(e>0){Q=riseQ(x,e);c=G.cL.map((v,j)=>v+(G.cA[j]-v)*smooth(e));c[1]=-Math.min(...x.cl.map(p=>mv3(Q,p)[1]));}
   if(e>=1)Q=rotY(x.yaw);
   if(x.put>=0&&t>x.put){const s=Math.min(1,t-x.put),p=pre(x.cS,x.go);
-    if(s<ASM.fly){const f=smooth(s/ASM.fly);c=arc(c,p,G.h,f);Q=rotY(x.yaw*(1-over(f)));}
+    if(s<ASM.fly){const f=smooth(s/ASM.fly);c=arc(c,p,G.h,f);Q=putQ(x,over(f));}
     else{const f=smooth((s-ASM.fly)/(1-ASM.fly));c=p.map((v,j)=>v+(x.cS[j]-v)*f);Q=I3;}}
   return {Q,c};
 }

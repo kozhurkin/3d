@@ -14,10 +14,11 @@ function lifts(tl,units,boards){
       Y.set(b.p,hump([b.x,b.t/2,b.z],e,half(b.p),f=>axes(q0.clone().slerp(F?F.q:_q1,f)),os));});});
   units.forEach((G,u)=>{const x=tl.units.get(u);if(x.put<0)return;
     const fr=frames(tl,units,x.put),os=there(fr,x.put,b=>at(b).u===u),h=[0,1,2].map(j=>Math.max(...x.cs.map(p=>p[j])));
-    G.h=hump(fr(u).c,pre(x.cS,x.go),h,f=>rotY(x.yaw*(f-1)),os);});   // (its axes: rotY's columns)
+    G.h=hump(fr(u).c,pre(x.cS,x.go),h,g=>cols(putQ(x,g)),os);});
   return Y;
 }
-/* how high an arc from s to e (arc) goes for a box h (half sizes along its axes A(f), f: over's) to go ASM.clear over the boxes os ({c, e}:
+/* how high an arc from s to e (arc) goes for a box h (half sizes along its axes A(g): rows — where its x, y, z go, as axes, cols; g: over's
+   share) to go ASM.clear over the boxes os ({c, e}:
    middle, half sizes along x, y, z) — ASM.hump at least. At ASM.at points of it: how far up it would be in each (along each separating
    axis an interval, their common one; 1 mm into each other — touching), [sin(πf), from, to]; the least height out of all of them */
 function hump(s,e,h,A,os){

@@ -46,18 +46,19 @@ const turned=(M,h)=>M.map(r=>r.reduce((s,v,j)=>s+Math.abs(v)*h[j],0));
 function lifts(tl,units,boards){
   const bs=boards.filter(b=>tl.at.has(b.p)),at=b=>tl.at.get(b.p),Y=new Map(),by=new Map();
   bs.forEach(b=>by.set(at(b).i,[...by.get(at(b).i)||[],b]));
-  // what is there at segment i's start (not the boards fly) and how high it is under the way from s to e (r wider: [x, z])
-  const there=(i,not)=>{const fr=frames(tl,units,i);return bs.filter(b=>!not(b)).map(b=>{const a=at(b);
+  // what is there at segment i's start (fr: the carcasses' frames then; not the boards not) and how high it is under the way from s to e
+  // (r wider: [x, z])
+  const there=(fr,i,not)=>bs.filter(b=>!not(b)).map(b=>{const a=at(b);
     if(a.i<i){const F=fr(a.u);return {c:spot(mid(b.p),F,offAt(a,i)),e:turned(F?F.Q:I3,half(b.p))};}
-    return {c:[b.x,b.t/2,b.z],e:[b.B/2,b.t/2,b.L/2]};});};
+    return {c:[b.x,b.t/2,b.z],e:[b.B/2,b.t/2,b.L/2]};});
   const top=(os,s,e,r)=>Math.max(0,...os.filter(o=>[0,2].every((j,k)=>o.c[j]+o.e[j]>Math.min(s[j],e[j])-r[k]&&o.c[j]-o.e[j]<Math.max(s[j],e[j])+r[k]))
     .map(o=>o.c[1]+o.e[1]));
   const over=ASM.clear+ASM.round;
-  by.forEach((fly,i)=>{const os=there(i,b=>fly.includes(b)),fr=frames(tl,units,i);
+  by.forEach((fly,i)=>{const fr=frames(tl,units,i),os=there(fr,i,b=>fly.includes(b));
     fly.forEach(b=>{const a=at(b),s=[b.x,b.t/2,b.z],e=spot(mid(b.p),fr(a.u),a.go?pre(a.off,a.go):a.off),R=Math.hypot(...half(b.p));
       Y.set(b.p,Math.max(s[1],e[1],R+over+top(os,s,e,[R,R])));});});
   units.forEach((G,u)=>{const x=tl.units.get(u);if(x.put<0)return;
-    const os=there(x.put,b=>at(b).u===u),s=frames(tl,units,x.put)(u).c,e=pre(x.cS,x.go),w=j=>Math.max(...x.cs.map(p=>Math.abs(p[j])));
+    const fr=frames(tl,units,x.put),os=there(fr,x.put,b=>at(b).u===u),s=fr(u).c,e=pre(x.cS,x.go),w=j=>Math.max(...x.cs.map(p=>Math.abs(p[j])));
     G.h=Math.max(s[1],e[1],w(1)+over+top(os,s,e,[w(0),w(2)]));});
   return Y;
 }

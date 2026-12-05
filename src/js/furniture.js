@@ -174,6 +174,11 @@ function makeMats({band=0}={}){
   mats.feet=new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:.45});   // black plastic, as a flush button
   mats.pin=new THREE.MeshStandardMaterial({color:0xc8c8c4,metalness:.9,roughness:.3});
   mats.chrome=new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.2,metalness:.9});   // the taps, the shower, the drains, the appliances' knobs and handles
+  // the cabinets' fittings (fittingShape: fitMesh): steel, beech, plastic — drawn over a face they are flush with (a confirmat's head, a cup)
+  const OVER={polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1};
+  mats.fitSteel=new THREE.MeshStandardMaterial({color:0xb9bcbf,metalness:.8,roughness:.35,...OVER});
+  mats.fitWood=new THREE.MeshStandardMaterial({color:0xd8b98c,roughness:.8,...OVER});
+  mats.fitPlastic=new THREE.MeshStandardMaterial({color:0xe9e7e2,roughness:.6,...OVER});
   // its bare edges (not banded): the chipboard itself, whatever the finish
   if(band){mats.band=band;mats.chip=new THREE.MeshStandardMaterial({map:chipTex(),roughness:.92,metalness:0});}
   return mats;
@@ -450,17 +455,18 @@ function placeFeet(parts,fits,FL,list){
 /* ---------- the fittings' shapes: each fitting of a cabinet's list (fits) as bodies — for the scene, the assembly and the .b3d export ----------
    A body (mm, room axes): a cylinder {kind: 'cyl', at — the middle of one end, ax, s — its way from there (as a hole's), len, d, n — its
    sides (none: round), turn — about its axis (a hexagon's)} or a box {kind: 'box', box: [[x0,x1],[y0,y1],[z0,z1]]}; and k — what it is,
-   mat — a key of mats, on — the board it goes with: 'part' (the one the fitting is given for) or 'into' (the other), in — it sits wholly in
-   the fitting's holes (else it is out in the air, or partly: a head, a puck, a hinge's arm). Each is made from the fitting's own holes (their
-   points, ways, depths, Ø), so it sits in them; its own sizes — FITTINGS' body. tt.shapes checks them all */
+   mat — a key of mats, apart — drawn apart (a foot's puck and pin: buildParts, from the feet), on — the board it goes with: 'part' (the
+   one the fitting is given for) or 'into' (the other), in — it sits wholly in the fitting's holes (else it is out in the air, or partly:
+   a head, a puck, a hinge's arm). Each is made from the fitting's own holes (their points, ways, depths, Ø), so it sits in them; its own
+   sizes — FITTINGS' body. tt.shapes checks them all; buildParts draws them in their boards (fitMesh) */
 // a cylinder along hole o from t0 to t1 deep (less than 0: out of its mouth), d across
 const holeCyl=(o,t0,t1,d,x)=>Object.assign({kind:'cyl',at:holeGo(o.at,[o.ax,o.s],t0),ax:o.ax,s:o.s,len:t1-t0,d},x);
 // the box from the sorted ends of [a, b] on each axis (none: [v, v])
 const spanBox=sp=>({kind:'box',box:sp.map(([a,b])=>[Math.min(a,b),Math.max(a,b)])});
 // a foot at [x, z] under boards FL up: its hexagonal puck on the floor (turned so about the vertical), its pin from it up to the board
 const footShape=(x,z,turn,FL)=>{const B=FITTINGS.foot.body;
-  return [{kind:'cyl',k:'puck',at:[x,0,z],ax:'y',s:1,len:B.puck,d:2*FOOT_R,n:6,turn:turn||0,mat:'feet',on:'part'},
-    {kind:'cyl',k:'pin',at:[x,B.puck,z],ax:'y',s:1,len:FL-B.puck,d:B.pin,n:12,mat:'pin',on:'part'}];};
+  return [{kind:'cyl',k:'puck',at:[x,0,z],ax:'y',s:1,len:B.puck,d:2*FOOT_R,n:6,turn:turn||0,mat:'feet',on:'part',apart:true},
+    {kind:'cyl',k:'pin',at:[x,B.puck,z],ax:'y',s:1,len:FL-B.puck,d:B.pin,n:12,mat:'pin',on:'part',apart:true}];};
 /* a hinge's cup c (its hole in the door) → its plate in fits: on the side at the cup's height, its place from the door's face (the cup's
    mouth) into the carcass, its face across the door no farther than 50 from the cup (as tt.joints pairs them); none — undefined */
 const hingePlateOf=(c,fits)=>{const ci='xyz'.indexOf(c.ax);
@@ -469,36 +475,36 @@ const hingePlateOf=(c,fits)=>{const ci='xyz'.indexOf(c.ax);
 const FIT_SHAPE={
   // beech, across the joint: its end 1 short of the mate's bottom, across the gap there is
   dowel:f=>{const h=f.holes[0],m=f.mates[0],L=FITTINGS.dowel.body.len,t0=m?-((m.gap||0)+m.depth-1):h.depth-1-L;
-    return [holeCyl(h,t0,t0+L,h.d,{k:'dowel',mat:'wood',on:'part',in:true})];},
+    return [holeCyl(h,t0,t0+L,h.d,{k:'dowel',mat:'fitWood',on:'part',in:true})];},
   // the housing in the cam's hole; the screw from 1 short of the mate's bottom to the housing's middle, screwed into the other board first
   cam:f=>{const [sc,cm]=f.holes,m=f.mates[0],B=FITTINGS.cam.body;
-    return [holeCyl(cm,0,B.case,cm.d,{k:'case',mat:'steel',on:'part',in:true}),
-      holeCyl(sc,m?1-m.depth:0,FITTINGS.cam.holes[1].from,B.rod,{k:'rod',mat:'steel',on:'into',in:true})];},
+    return [holeCyl(cm,0,B.case,cm.d,{k:'case',mat:'fitSteel',on:'part',in:true}),
+      holeCyl(sc,m?1-m.depth:0,FITTINGS.cam.holes[1].from,B.rod,{k:'rod',mat:'fitSteel',on:'into',in:true})];},
   // its head sunk flush into the other board's far face, its shank from there through it into the end
   confirmat:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,M=FITTINGS.confirmat.mate[0],B=FITTINGS.confirmat.body;
-    return [holeCyl(h,-t,M.sink-t,M.head,{k:'head',mat:'steel',on:'into',in:true}),holeCyl(h,M.sink-t,B.len-t,B.d,{k:'shank',mat:'steel',on:'into',in:true})];},
+    return [holeCyl(h,-t,M.sink-t,M.head,{k:'head',mat:'fitSteel',on:'into',in:true}),holeCyl(h,M.sink-t,B.len-t,B.d,{k:'shank',mat:'fitSteel',on:'into',in:true})];},
   foot:f=>{const h=f.holes[0];
-    return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'plastic',on:'part',in:true})];},
+    return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'fitPlastic',on:'part',in:true})];},
   /* the cup in its hole; its flange on the door's face about it; its arm (with its plate in fits: hingePlateOf) from the flange into the
      carcass, along the side B.arm[2] off the plate and out to the cup's middle — all with the door */
   hingeCup:(f,fits)=>{const c=f.holes[0],B=FITTINGS.hingeCup.body,ci='xyz'.indexOf(c.ax),ni='xyz'.indexOf(f.n[0]),y=c.at[1];
     const sp=(ext)=>spanBox([0,1,2].map(j=>ext[j]));
     const fl=[];fl[ci]=[c.at[ci],c.at[ci]-c.s*B.flange[2]];fl[ni]=[c.at[ni]-B.flange[1]/2,c.at[ni]+B.flange[1]/2];fl[1]=[y-B.flange[0]/2,y+B.flange[0]/2];
-    const out=[holeCyl(c,0,B.cup,c.d,{k:'cup',mat:'steel',on:'part',in:true}),Object.assign(sp(fl),{k:'flange',mat:'steel',on:'part'})];
+    const out=[holeCyl(c,0,B.cup,c.d,{k:'cup',mat:'fitSteel',on:'part',in:true}),Object.assign(sp(fl),{k:'flange',mat:'fitSteel',on:'part'})];
     const g=hingePlateOf(c,fits);
     if(g){const i='xyz'.indexOf(g.n[0]),face=g.holes[0].pad[i][0],top=face-g.n[1]*FITTINGS.hingePlate.body.plate[2],off=top-g.n[1]*B.arm[2];
       const ar=[];ar[ci]=[c.at[ci]-c.s*B.flange[2],c.at[ci]-c.s*B.arm[1]];ar[1]=[y-B.arm[0]/2,y+B.arm[0]/2];
-      ar[i]=[Math.min(top,off,c.at[i]),Math.max(top,off,c.at[i])];out.push(Object.assign(sp(ar),{k:'arm',mat:'steel',on:'part'}));}
+      ar[i]=[Math.min(top,off,c.at[i]),Math.max(top,off,c.at[i])];out.push(Object.assign(sp(ar),{k:'arm',mat:'fitSteel',on:'part'}));}
     return out;},
   // its plate on the side's face about its two screws; the screws from the plate's top into their holes, 0.5 short of their bottoms
   hingePlate:f=>{const [a,b]=f.holes,i='xyz'.indexOf(f.n[0]),B=FITTINGS.hingePlate.body,face=a.at[i],k=3-i-1,sp=[];
     sp[i]=[face,face-f.n[1]*B.plate[2]];sp[1]=[(a.at[1]+b.at[1])/2-B.plate[0]/2,(a.at[1]+b.at[1])/2+B.plate[0]/2];sp[k]=[a.at[k]-B.plate[1]/2,a.at[k]+B.plate[1]/2];
-    return [Object.assign(spanBox(sp),{k:'plate',mat:'steel',on:'part'}),
-      ...f.holes.map(o=>holeCyl(o,-B.plate[2],o.depth-.5,o.d,{k:'screw',mat:'steel',on:'part'}))];},
+    return [Object.assign(spanBox(sp),{k:'plate',mat:'fitSteel',on:'part'}),
+      ...f.holes.map(o=>holeCyl(o,-B.plate[2],o.depth-.5,o.d,{k:'screw',mat:'fitSteel',on:'part'}))];},
   // the bolt through both boards; its head on the far face of the board it is given for, its nut on the other's
   connector:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,hd=FITTINGS.connector.holes[0].head,B=FITTINGS.connector.body;
-    return [holeCyl(h,-t,h.depth,h.d,{k:'bolt',mat:'steel',on:'part',in:true}),holeCyl(h,h.depth,h.depth+B.head,hd,{k:'head',mat:'steel',on:'part'}),
-      holeCyl(h,-t-B.head,-t,hd,{k:'nut',mat:'steel',on:'into'})];},
+    return [holeCyl(h,-t,h.depth,h.d,{k:'bolt',mat:'fitSteel',on:'part',in:true}),holeCyl(h,h.depth,h.depth+B.head,hd,{k:'head',mat:'fitSteel',on:'part'}),
+      holeCyl(h,-t-B.head,-t,hd,{k:'nut',mat:'fitSteel',on:'into'})];},
 };
 // fitting f of the list fits → its bodies (FIT_SHAPE; a kind without one — none)
 const fittingShape=(f,fits)=>FIT_SHAPE[f.id]?FIT_SHAPE[f.id](f,fits):[];
@@ -510,6 +516,31 @@ function bodyMesh(b,mat){
   m.position.set(...holeGo(b.at,[b.ax,b.s],b.len/2).map(v=>v*MM));
   if(b.ax==='x')m.rotation.z=Math.PI/2;else if(b.ax==='z')m.rotation.x=Math.PI/2;else m.rotation.y=b.turn||0;
   return m;}
+/* a body's triangles (fitMesh): positions and normals, flat lists (mm, room axes) — a box flat, a cylinder round on its sides (a hexagon,
+   any of 8 sides or fewer, flat); each triangle turned to face its normal */
+function bodyTris(b){
+  const P=[],N=[],J=[0,1,2];
+  const tri=(ps,ns,f)=>{const [a,c,d]=ps,u=J.map(j=>c[j]-a[j]),v=J.map(j=>d[j]-a[j]),x=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    (x[0]*f[0]+x[1]*f[1]+x[2]*f[2]<0?[0,2,1]:[0,1,2]).forEach(i=>{P.push(...ps[i]);N.push(...ns[i]);});};
+  const quad=(ps,ns,f)=>{tri([ps[0],ps[1],ps[2]],[ns[0],ns[1],ns[2]],f);tri([ps[0],ps[2],ps[3]],[ns[0],ns[2],ns[3]],f);};
+  if(b.kind==='box'){const B=b.box;
+    J.forEach(i=>[0,1].forEach(e=>{const j=(i+1)%3,k=(i+2)%3,n=[0,0,0];n[i]=e?1:-1;
+      const c=(u,v)=>{const p=[0,0,0];p[i]=B[i][e];p[j]=B[j][u];p[k]=B[k][v];return p;};
+      quad([c(0,0),c(1,0),c(1,1),c(0,1)],[n,n,n,n],n);}));
+    return {P,N};}
+  const i='xyz'.indexOf(b.ax),j=(i+1)%3,k=(i+2)%3,n=b.n||16,r=b.d/2,flat=n<=8,up=[0,0,0];up[i]=b.s;
+  const dn=up.map(v=>-v),top=holeGo(b.at,[b.ax,b.s],b.len);
+  const rad=a=>{const v=[0,0,0];v[j]=Math.cos(a);v[k]=Math.sin(a);return v;};
+  const pt=(a,h)=>{const v=rad(a),p=holeGo(b.at,[b.ax,b.s],h);p[j]+=r*v[j];p[k]+=r*v[k];return p;};
+  for(let q=0;q<n;q++){const a0=(b.turn||0)+2*Math.PI*q/n,a1=a0+2*Math.PI/n,m=rad((a0+a1)/2),n0=flat?m:rad(a0),n1=flat?m:rad(a1);
+    quad([pt(a0,0),pt(a1,0),pt(a1,b.len),pt(a0,b.len)],[n0,n1,n1,n0],m);
+    tri([top,pt(a0,b.len),pt(a1,b.len)],[up,up,up],up);tri([b.at,pt(a1,0),pt(a0,0)],[dn,dn,dn],dn);}
+  return {P,N};}
+// bodies bs of one material as one mesh in a board's (c: its middle, mm); userData.fits — the bodies; no clicks on it (the board's)
+function fitMesh(bs,mat,c){
+  const P=[],N=[];bs.forEach(b=>{const t=bodyTris(b);t.P.forEach((v,i)=>P.push((v-c[i%3])*MM));N.push(...t.N);});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+  const m=new THREE.Mesh(g,mat);m.userData.fits=bs;m.raycast=()=>{};return m;}
 /* ---------- edge banding (кромка) of LDSP boards: BAND mm thick, within the board's size (makeMats({band})) ----------
    Along each banded edge a strip as thick as the board: at a corner with the next banded edge mitred at 45° (in the board's plane),
    at an edge left bare cut square, flush with it; its two long edges bevelled BAND_BEVEL off the faces toward the board (the trimmer's
@@ -611,12 +642,12 @@ function partMesh(p,mats,seed){
 /* c: computeParts() of a room; prev: the doors of the previous build (by key they keep how open they were);
    open: how new doors start. Returns the group (room axes, mm → m) and its doors */
 function buildParts(c,mats,{prev=[],open=false}={}){
-  const model=new THREE.Group(),doors=[],slideHolders={},partSeed=partSeeder(),prevDoors={};
+  const model=new THREE.Group(),doors=[],slideHolders={},partSeed=partSeeder(),prevDoors={},meshOf=new Map();
   prev.forEach(d=>prevDoors[d.key]=d);
   const door=(g,extra)=>{const key=extra.key,pd=prevDoors[key];
     const d=Object.assign({g,a:pd?pd.a:0,t:pd?pd.t:(open?DMAX:0),last:pd&&pd.last,max:DMAX},extra);turnDoor(d);doors.push(d);};
   c.parts.forEach(p=>{
-    const cx=(p.x0+p.x1)/2*MM,cy=(p.y0+p.y1)/2*MM,cz=(p.z0+p.z1)/2*MM,mesh=partMesh(p,mats,partSeed(p));
+    const cx=(p.x0+p.x1)/2*MM,cy=(p.y0+p.y1)/2*MM,cz=(p.z0+p.z1)/2*MM,mesh=partMesh(p,mats,partSeed(p));meshOf.set(p,mesh);
     if(p.mat==='front'){
       const holder=new THREE.Group(),key=p.name+'|'+doors.length,ax=doorAxis(p);
       if(ax&&ax.kind==='slide'){
@@ -644,6 +675,13 @@ function buildParts(c,mats,{prev=[],open=false}={}){
      ≈18.5 across the corners), 5 high, on the floor + M6 steel pin screwed into the panel edge (footShape) */
   if(c.FL>0)(c.feet||[]).forEach(([x,z,turn])=>footShape(x,z,turn,c.FL).forEach(b=>{const m=bodyMesh(b,mats[b.mat]);
     if(b.k==='puck')m.castShadow=true;model.add(m);}));
+  /* the fittings (c.fits: fittingShape) in the boards their bodies go with (a door's with it), a mesh of each material; every hole of the
+     boards is a fitting's (tt.joints) — hidden: the fitting is there instead (the laid-out boards keep theirs: roomLayout) */
+  if(c.fits){const by=new Map();
+    meshOf.forEach(m=>m.children.forEach(o=>{if(o.userData.hole)o.visible=false;}));
+    c.fits.forEach(f=>fittingShape(f,c.fits).forEach(b=>{const q=f[b.on];if(b.apart||!meshOf.has(q))return;
+      const k=by.get(q)||by.set(q,new Map()).get(q);(k.get(b.mat)||k.set(b.mat,[]).get(b.mat)).push(b);}));
+    by.forEach((k,q)=>k.forEach((bs,mat)=>meshOf.get(q).add(fitMesh(bs,mats[mat],[(q.x0+q.x1)/2,(q.y0+q.y1)/2,(q.z0+q.z1)/2]))));}
   return {model,doors};
 }
 /* ---------- dimension lines of a room (room axes, m): a line with ticks and its label, put into the room's group ----------

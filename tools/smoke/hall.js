@@ -679,6 +679,45 @@ check('прихожая: крепёж формой (fittingShape) — из св�
   ['dowel: вне отверстий — Шкант', 'pin: в доске «…» — Опора регулируемая', 'puck: в доске «…» — Опора регулируемая', 'крепёж без формы — connector']);
 });
 
+check('прихожая: крепёж в сцене — тела у своих досок (петля — в створке), отверстия под ним скрыты, в «Рентгене» не просвечивает; в «Раскладке» доски без крепежа', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
+  /* every body but the feet's pucks and pins (drawn apart) in a mesh of its material in the board it goes with (on); the mesh's points —
+     the bodies' own (a dowel's: its box, in the board's axes); every hole of the boards hidden */
+  const r = p.run(() => {
+    const f = tt.fur('hall'), c = f.current, want = new Map(), have = new Map(), fm = (m) => m.children.filter((o) => o.userData.fits);
+    c.fits.forEach((x) => fittingShape(x, c.fits).filter((b) => !b.apart).forEach((b) => want.set(x[b.on], (want.get(x[b.on]) || 0) + 1)));
+    const ms = tt.meshes(f.model, () => true);
+    ms.forEach((m) => fm(m).forEach((o) => have.set(m.userData.part, (have.get(m.userData.part) || 0) + o.userData.fits.length)));
+    // each mesh's points span what its bodies do (a cylinder: along its axis, ±d/2 across), in the board's axes from its middle
+    const ext = (b) => (b.kind === 'box' ? b.box : [0, 1, 2].map((j) => (j === 'xyz'.indexOf(b.ax) ? [b.at[j], b.at[j] + b.s * b.len].sort((u, v) => u - v)
+      : [b.at[j] - b.d / 2, b.at[j] + b.d / 2])));
+    const r2 = (v) => Math.round(v * 100) / 100, spans = ms.every((m) => fm(m).every((o) => {
+      const q = m.userData.part, a = o.geometry.attributes.position.array, es = o.userData.fits.map(ext);
+      return [0, 1, 2].every((j) => { const c = (q['xyz'[j] + '0'] + q['xyz'[j] + '1']) / 2, vs = a.filter((_, i) => i % 3 === j).map((v) => r2(v * 1000 + c));
+        return Math.min(...vs) === r2(Math.min(...es.map((e) => e[j][0]))) && Math.max(...vs) === r2(Math.max(...es.map((e) => e[j][1]))); }); }));
+    return { same: want.size === have.size && [...want].every(([k, n]) => have.get(k) === n), n: [...have.values()].reduce((s, v) => s + v, 0),
+      spans,
+      door: [...new Set(ms.filter((m) => doorAxis(m.userData.part)).flatMap(fm).flatMap((o) => o.userData.fits.map((x) => x.k)))].sort(),
+      // one material each mat, all a mesh's bodies of it
+      mats: (() => { const of = new Map(); return ms.flatMap(fm).every((o) => { const k = o.userData.fits[0].mat; if (!of.has(k)) of.set(k, o.material);
+        return of.get(k) === o.material && o.userData.fits.every((x) => x.mat === k); }) && [...of.keys()].sort(); })(),
+      over: ms.flatMap(fm).every((o) => o.material.polygonOffset && o.material.polygonOffsetFactor < 0),
+      holes: ms.flatMap((m) => m.children.filter((o) => o.userData.hole)).filter((o) => o.visible).length };
+  });
+  assert.deepStrictEqual(r, { same: true, n: 255, spans: true, door: ['arm', 'cup', 'flange'], mats: ['fitPlastic', 'fitSteel', 'fitWood'], over: true, holes: 0 });
+  // «Рентген»: the boards see-through (their own copies of the finish), the fittings as they are — their materials the same
+  const fitMats = () => p.run(() => tt.meshes(tt.fur('hall').model, () => true).flatMap((m) => m.children.filter((o) => o.userData.fits)).map((o) => o.material));
+  const was = fitMats();
+  hq('#h-xray').click(); p.tick();
+  assert.deepStrictEqual([p.run(() => tt.meshes(tt.fur('hall').model, () => true).every((m) => m.userData.solid)), fitMats().every((m, i) => m === was[i])], [true, true]);
+  hq('#h-xray').click(); p.tick();
+  // laid out: the boards on the floor have their holes and no fittings (they come in the assembly)
+  hq('#h-layout').click(); p.tick(200);
+  assert.deepStrictEqual(p.run(() => { const bs = tt.lay('hall').children.filter((o) => o.userData.lay);
+    return [bs.some((o) => o.children.some((c) => c.userData.fits)), bs.some((o) => o.children.some((c) => c.userData.hole && c.visible))]; }), [false, true]);
+});
+
 check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая к перегородке — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {
   /* the bottom and the top two confirmats in each end, 100 from the edges, the shelves 50 (one box: the right one 100 at both ends, on dowels into the partition); the rails
      one in each end, in the middle, and dowels into the bottom or the top (one box: three, where the two boxes' are); the partition on

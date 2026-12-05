@@ -6,7 +6,8 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'standing', 'riseQ', 'putQ', 'timeline',
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
-    'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'GLYPH', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitHeapBox', 'fitHeapHover', 'glyphGeo'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+    'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'GLYPH', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitHeapBox', 'fitHeapHover',
+    'glyphGeo', 'reach', 'inHole', 'holesOff'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
   assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);
@@ -442,6 +443,37 @@ check('прихожая: крепёж в сборке — шканты в сто
   p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
   p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
   assert.ok(ms().filter((m) => m.at != null).every((m) => !m.on) && ms().length > 0);
+});
+
+check('прихожая: отверстие в «Раскладке» прячется, когда в него входит крепёж (не мерцает с ним), — шкант в стоящую доску, доска на шкант', () => {
+  const { p, seek } = laidHall();
+  // the hole meshes of the laid-out boards (partMesh): board, kind, when hidden (fits.js: holesOff), shown ('всегда': all along)
+  const hs = () => p.run(() => tt.boards('hall').flatMap((o) => o.children.filter((e) => e.userData.hole)
+    .map((e) => ({ q: o.userData.part.name, k: e.userData.hole.k, off: e.userData.holeOff === -Infinity ? 'всегда' : e.userData.holeOff, on: e.visible }))));
+  // each hole has its fitting's body come into it; at the start all shown but the feet's (their inserts in all along), at the end none
+  const n = p.run(() => VIEWS.hall.assembly.state().n);
+  assert.deepStrictEqual(hs().filter((h) => h.off === undefined), []);
+  seek(0); assert.deepStrictEqual([...new Set(hs().filter((h) => !h.on).map((h) => h.k))], ['foot']);
+  assert.ok(hs().filter((h) => h.k === 'foot').every((h) => h.off === 'всегда'));
+  seek(n); assert.deepStrictEqual(hs().filter((h) => h.on), []);
+  /* the right column's side takes dowels at 1…1.8 (40 out → in): its holes hidden as each dowel's end reaches the mouth, not before;
+     the back (segment 2: flies for .7, slides in from 150 out) — its holes as it comes onto the dowels, before it is in */
+  const side = 'Боковина правой колонны у несущей стены', back = 'Задняя стенка правой колонны';
+  // (their dowels: of the others joints those boards have — later)
+  const dw = (q, lo, hi) => hs().filter((h) => h.q === q && h.k === 'dowel' && h.off > lo && h.off < hi).map((h) => h.on);
+  assert.deepStrictEqual([dw(side, 1, 1.8).length, dw(back, 2.7, 3).length], [3, 3]);
+  seek(1.05); assert.ok(dw(side, 1, 1.8).every(Boolean)); seek(1.8); assert.ok(dw(side, 1, 1.8).every((v) => !v));
+  assert.ok(dw(back, 2.7, 3).every(Boolean)); seek(3); assert.ok(dw(back, 2.7, 3).every((v) => !v));
+  // every fitting mesh in, at its place: none of the holes it is in shown with it (in its own board)
+  const ends = [...new Set(p.run(() => tt.boards('hall').flatMap((o) => o.children.filter((e) => e.userData.fitAt)
+    .map((e) => e.userData.fitAt.i0 + e.userData.fitAt.d))))].sort((a, b) => a - b);
+  const bad = ends.flatMap((t) => { seek(t + 1e-3); return p.run((t) => tt.boards('hall').flatMap((o) => {
+    const hs = o.children.filter((e) => e.userData.hole && e.visible).map((e) => e.userData.hole), sp = (p, s, l) => [p, p + s * l].sort((x, y) => x - y);
+    const inHole = (b, h) => { const j = 'xyz'.indexOf(h.ax); if (b.kind !== 'cyl' || b.ax !== h.ax || b.at.some((v, i) => i !== j && Math.abs(v - h.at[i]) > .01)) return 0;
+      const [a0, a1] = sp(b.at[j], b.s, b.len), [h0, h1] = sp(h.at[j], h.s, h.depth); return Math.min(a1, h1) - Math.max(a0, h0); };
+    return o.children.filter((e) => e.userData.fitAt && e.userData.fitAt.i0 + e.userData.fitAt.d <= t)
+      .flatMap((e) => hs.filter((h) => e.userData.fits.some((b) => inHole(b, h) > .01)).map((h) => t.toFixed(2) + ' ' + o.userData.part.name + ': ' + h.k)); }), t); });
+  assert.deepStrictEqual(bad, []);
 });
 
 check('прихожая: дорожная карта сборки в панели — ▶/⏸, ■, этапы точками на линии (к началу этапа), у каждого ползунок, под текущим — его шаги, наведение — его детали; только в «Раскладке»', () => {

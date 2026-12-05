@@ -735,7 +735,7 @@ check('прихожая: крепёж в сцене — тела у своих �
   /* laid out: the boards on the floor have their holes; of the fittings only the feet's inserts (on them before) — the rest come in the
      assembly (assembly.js), the hinges as the doors are hung */
   hq('#h-layout').click(); p.tick(200);
-  assert.deepStrictEqual(p.run(() => { const bs = tt.lay('hall').children.filter((o) => o.userData.lay), fs = bs.flatMap((o) => o.children.filter((c) => c.userData.fits));
+  assert.deepStrictEqual(p.run(() => { const bs = tt.boards('hall'), fs = bs.flatMap((o) => o.children.filter((c) => c.userData.fits));
     return [[...new Set(fs.filter((c) => c.visible).flatMap((c) => c.userData.fits.map((b) => b.k)))].sort().join(' '),
       bs.some((o) => o.children.some((c) => c.userData.hole && c.visible))]; }), ['insert', true]);
 });

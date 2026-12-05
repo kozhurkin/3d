@@ -52,7 +52,7 @@ function fitHeapPlan(tl,plan){
   tl.fits.forEach((a,f)=>{if(!FIT.glyph[f.id])return;(by.get(f.id)||by.set(f.id,[]).get(f.id)).push([f,Math.min(...[a.pin,a.screw].filter(Boolean).map(w=>w.i))]);});
   let x=plan.box[0];const z0=plan.box[3]+FIT.heapZ;
   return Object.keys(FIT.glyph).filter(id=>by.has(id)).map(id=>{const G=FIT.glyph[id],us=by.get(id).sort((a,b)=>b[1]-a[1]),n=us.length;
-    const cols=Math.ceil(Math.sqrt(n*G.l/G.w)),w=cols*G.w,d=Math.ceil(n/cols)*G.l,h={id,n,left:n,cols,x0:x,z0,w,d,units:us};x+=w+FIT.apart;return h;});
+    const cols=Math.ceil(Math.sqrt(n*G.l/G.w)),w=cols*G.w,d=Math.ceil(n/cols)*G.l,h={id,n,cols,x0:x,z0,w,d,units:us};x+=w+FIT.apart;return h;});
 }
 // what the heaps take on the floor (mm, [x0, x1, z0, z1]: the camera over the layout takes it in — roomLayout's layBox); none: null
 const fitHeapBox=(tl,plan)=>{const hs=fitHeapPlan(tl,plan);
@@ -74,13 +74,13 @@ function fitHeaps(g,tl,plan,mats){
     g.add(grp);});
   g.userData.fitHeaps=hs;
 }
-// the heaps of layout group g at t (segments): each one there till it starts going in; their labels as many as are left
-function fitHeapsPose(g,t){
-  (g.userData.fitHeaps||[]).forEach(h=>{let n=0;h.items.forEach(x=>{const on=t<=x.t0+1e-9;x.it.visible=on;n+=on;});h.left=n;
-    if(h.label.visible)relabel(h.label,`${n} из ${h.n} шт`,LAY.ink);});
+// the heaps of layout group g at t (segments), lay — how far laid out: each one there till it starts going in; their labels — as many as
+// are left (drawn anew only when that changes: relabel), none while it is not all laid out
+function fitHeapsPose(g,t,lay){
+  const hs=g.userData.fitHeaps||[];
+  hs.forEach(h=>{let n=0;h.items.forEach(x=>{const on=t<=x.t0+1e-9;x.it.visible=on;n+=on;});relabel(h.label,`${n} из ${h.n} шт`,LAY.ink);
+    if(lay<1)h.label.visible=false;});
+  fitLabels(hs.map(h=>h.label).filter(s=>s.visible));
 }
 // under the cursor (o: the object hit; none: nothing): its heap's label, the others' hidden
-function fitHeapHover(g,o){
-  const h=o&&o.userData.fitHeap;(g.userData.fitHeaps||[]).forEach(x=>{x.label.visible=x===h;});
-  if(h)relabel(h.label,`${h.left} из ${h.n} шт`,LAY.ink);
-}
+function fitHeapHover(g,o){const h=o&&o.userData.fitHeap;(g.userData.fitHeaps||[]).forEach(x=>{x.label.visible=x===h;});}

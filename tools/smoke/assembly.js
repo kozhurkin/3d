@@ -6,7 +6,7 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'standing', 'riseQ', 'putQ', 'timeline',
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
-    'asmLie'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+    'asmLie', 'FIT', 'fitMeshes', 'fitPose'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
   assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);
@@ -326,6 +326,48 @@ check('прихожая: в «Раскладке» на месте ушедше�
   seek(37); assert.strictEqual(slots().length, p.run(() => tt.fur('hall').current.parts.length), 'all gone: every place outlined');
   p.run(() => VIEWS.hall.assembly.stop()); p.tick(1); assert.deepStrictEqual(slots(), [], 'back in their heaps');
   seek(37); p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(1); assert.deepStrictEqual(slots(), [], 'the layout going away');
+});
+
+check('прихожая: крепёж в сборке — шканты в стоящей доске до подлёта следующей, винты — когда встала, петли с дверью и боком заранее', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const seek = (t) => { p.run((t) => VIEWS.hall.assembly.seek(t), t); p.tick(1); };
+  p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
+  /* each fitting mesh of the laid-out boards (fits.js): its board, its bodies' kinds, when it goes in (none: all along), shown, mm off its place */
+  const ms = () => p.run(() => tt.lay('hall').children.filter((o) => o.userData.lay).flatMap((o) => o.children.filter((e) => e.userData.fits)
+    .map((e) => ({ q: o.userData.part.name, ks: e.userData.fits.map((b) => b.k), at: e.userData.fitAt && e.userData.fitAt.i0, on: e.visible,
+      off: ['x', 'y', 'z'].map((k) => tt.mm(e.position[k])) }))));
+  // every body of the cabinet's fittings is in one (but a foot's puck and pin: drawn apart), as in the scene
+  assert.strictEqual(ms().reduce((s, m) => s + m.ks.length, 0), 342);
+  // at the start: only the hinges (the door with its cups, the side with the plate) and the feet's inserts; at the end: all, in place
+  const kinds = (xs) => [...new Set(xs.flatMap((m) => m.ks))].sort();
+  assert.deepStrictEqual(kinds(ms().filter((m) => m.on)), ['arm', 'boss', 'cup', 'flange', 'insert', 'rail', 'screw', 'wings']);
+  assert.ok(ms().filter((m) => m.at == null).every((m) => m.on) && ms().filter((m) => m.at != null).every((m) => !m.on));
+  seek(37); assert.ok(ms().every((m) => m.on && m.off.every((v) => v === 0)), 'all in at the end');
+  /* each fitting of a step (timeline: fits): a dowel in the board there before the coming one, a cam's screw in the board its thread is in;
+     the pins at its segment's start, the rest at its end (the next one's start; the last segment's: in its end) */
+  const r = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), bad = [], ids = {};
+    tl.fits.forEach((a, f) => { ids[f.id] = (ids[f.id] || 0) + 1; const A = tl.at.get(a.there), B = tl.at.get(a.there === f.part ? f.into : f.part);
+      if (!A || !B) bad.push('нет на шкале — ' + f.id); else if (A.i > B.i) bad.push('«там» позже — ' + f.id);
+      if (a.pin !== (f.id === 'dowel' || f.id === 'cam') || a.screw !== (f.id !== 'dowel')) bad.push('шкант и винт — ' + f.id); });
+    return { bad, ids, n: tl.n }; });
+  assert.deepStrictEqual(r.bad, []);
+  assert.deepStrictEqual(Object.keys(r.ids).sort(), ['cam', 'confirmat', 'connector', 'dowel']);
+  /* the right column's back (segment 1) onto its side (the base, 0) on dowels with cam fittings: the dowels and the cams' screws into the
+     side over 0.3 of the segment, from 40 out along their axes (from the side's face, toward the back), the back slides onto them; the
+     cams' housings into the back at the segment's end (2…2.3) */
+  const at1 = () => ms().filter((m) => m.at === 1);
+  assert.deepStrictEqual([...new Set(at1().map((m) => m.q + ': ' + m.ks.join(' ')))], ['Боковина правой колонны у несущей стены: thread rod thread rod thread rod',
+    'Боковина правой колонны у несущей стены: dowel dowel dowel']);
+  seek(.99); assert.ok(at1().every((m) => !m.on));
+  seek(1.15); assert.ok(at1().every((m) => m.on && m.off.filter((v) => v).length === 1 && Math.abs(m.off.find((v) => v)) === 20), JSON.stringify(at1()));
+  seek(1.3); assert.ok(at1().every((m) => m.on && m.off.every((v) => v === 0)));
+  const sc = () => ms().filter((m) => m.at === 2 && m.ks.includes('case'));
+  assert.deepStrictEqual(sc().map((m) => m.q + ': ' + m.ks.join(' ')), ['Задняя стенка правой колонны: case case case']);
+  seek(1.99); assert.ok(sc().every((m) => !m.on)); seek(2.3); assert.ok(sc().every((m) => m.on && m.off.every((v) => v === 0)));
+  // put away and laid out again: anew, from the start
+  p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
+  p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
+  assert.ok(ms().filter((m) => m.at != null).every((m) => !m.on) && ms().length > 0);
 });
 
 check('прихожая: дорожная карта сборки в панели — ▶/⏸, ■, этапы точками на линии (к началу этапа), у каждого ползунок, под текущим — его шаги, наведение — его детали; только в «Раскладке»', () => {

@@ -1,6 +1,6 @@
 /* ---------- into the room's «Раскладка» (common.js: roomLayout, cfg.layout.ext), and what the module gives out ----------
    attach(id, layout) — the room's cabinet put together while laid out. layout: what «Раскладка» gives — on() (asked for), lay() (how far
-   laid out, 0…1), current() (the room's cabinet: computeParts), plan() (layoutPlan: where it lays the boards), see() (its see-through
+   laid out, 0…1), mats (the room's: the fittings'), current() (the room's cabinet: computeParts), plan() (layoutPlan: where it lays the boards), see() (its see-through
    anew), el(name) (#px-name in its panel). → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
    (none: no room kept for them), built(g) — a new layout group, reset() — the layout away, frame(g, dt) — every frame it lies, after its
    flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), lit() — the boards to show solid
@@ -17,7 +17,8 @@ function attach(id,layout){
     foot(){const tl=tlOf();return tl&&new Map([...tl.units].map(([u,x])=>[u,[x.box[1]-x.box[0],x.box[3]-x.box[2]]]));},
     // back to the start; each board's place in its heap outlined, 1 mm over the floor (shown once it has gone: frame)
     built(g){
-      P.reset();
+      P.reset();const tl=tlOf(),c=layout.current();
+      if(tl&&c.fits)fitMeshes(c.fits,tl,new Map(g.children.filter(m=>m.userData.lay).map(m=>[m.userData.part,m])),layout.mats);
       g.children.filter(m=>m.userData.lay).forEach(m=>{const {to}=m.userData.lay,{B,L}=m.userData.size;
         const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>new THREE.Vector3(x*B/2*MM,0,z*L/2*MM));
         const sl=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(c.flatMap((v,j)=>[v,c[(j+1)%4]])),slotMat);
@@ -28,7 +29,7 @@ function attach(id,layout){
     frame(g,dt){
       const lay=layout.lay();if(!layout.on())P.api.pause();
       P.tick(dt,lay>=1);
-      if(A.tl)pose(g,1-lay,A.tl,A.geo,P.shown());
+      if(A.tl){pose(g,1-lay,A.tl,A.geo,P.shown());fitPose(g,P.shown());}
       g.children.forEach(o=>{if(o.userData.slot)o.userData.slot.visible=lay>=1&&P.off(o);});
     },
     sync(){if(map)map.sync(layout.on()&&P.take()?A.tl:null);},

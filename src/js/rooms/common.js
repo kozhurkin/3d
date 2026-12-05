@@ -406,7 +406,7 @@ function roomLayout(id,cfg){
     return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,foot?Math.max(...c.parts.map(q=>q.z1))+LAY.z0:LAY.z0,foot);};
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // what the extension is given (assembly: api.js, attach); none — the layout on its own
-  const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,current:()=>fur().current,plan,see:()=>syncSee(),el:pq}):null;
+  const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,see:()=>syncSee(),el:pq}):null;
   // the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
   function build(model){
     const parts=fur().current.parts,g=new THREE.Group(),seed=partSeeder(),seeds=new Map(parts.map(p=>[p,seed(p)])),{boards,heaps}=plan();

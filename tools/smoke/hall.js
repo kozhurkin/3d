@@ -729,10 +729,12 @@ check('прихожая: крепёж в сцене — тела у своих �
   hq('#h-xray').click(); p.tick();
   assert.deepStrictEqual([p.run(() => tt.meshes(tt.fur('hall').model, () => true).every((m) => m.userData.solid)), fitMats().every((m, i) => m === was[i])], [true, true]);
   hq('#h-xray').click(); p.tick();
-  // laid out: the boards on the floor have their holes and no fittings (they come in the assembly)
+  /* laid out: the boards on the floor have their holes; of the fittings only those on them before (the hinges, the feet's inserts) — the
+     rest come in the assembly (assembly.js) */
   hq('#h-layout').click(); p.tick(200);
-  assert.deepStrictEqual(p.run(() => { const bs = tt.lay('hall').children.filter((o) => o.userData.lay);
-    return [bs.some((o) => o.children.some((c) => c.userData.fits)), bs.some((o) => o.children.some((c) => c.userData.hole && c.visible))]; }), [false, true]);
+  assert.deepStrictEqual(p.run(() => { const bs = tt.lay('hall').children.filter((o) => o.userData.lay), fs = bs.flatMap((o) => o.children.filter((c) => c.userData.fits));
+    return [[...new Set(fs.filter((c) => c.visible).flatMap((c) => c.userData.fits.map((b) => b.k)))].sort().join(' '),
+      bs.some((o) => o.children.some((c) => c.userData.hole && c.visible))]; }), ['arm boss cup flange insert rail screw wings', true]);
 });
 
 check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая к перегородке — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {

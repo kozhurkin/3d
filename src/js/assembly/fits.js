@@ -1,0 +1,25 @@
+/* ---------- the fittings put in as the cabinet is put together (FITTINGS-PLAN.md, step 3) ----------
+   Each fitting's bodies (fittingShape) in the laid-out boards (a mesh of each board, material, time and way: fitMesh), shown as the timeline
+   has them (timeline.js: fits). A pin (a dowel; a cam's screw — its thread and rod: FIT.stud) slides into the board it stands in at its
+   step's segment's start, before the coming board is there (a dowel into the board there before: the coming one slides onto it; a cam's
+   screw into its own — the other board); what goes in after the board is in (a confirmat, a cam's housing, a connector's bolt, head and
+   nut) — as its segment is over (the last one's: in its end), each for FIT.s of a segment, from FIT.in mm out along its axis (FIT.go).
+   A hinge is on its boards before (FIT.pre), so is a fitting no step joins (a foot's insert): with its board all along */
+// fittings fits of the cabinet put together on timeline tl into its laid-out boards (Map: part → its mesh), mats — the room's
+function fitMeshes(fits,tl,boards,mats){
+  const by=new Map();
+  fits.forEach(f=>{const a=tl.fits.get(f);
+    fittingShape(f,fits).forEach(b=>{if(b.apart)return;
+      const S=FIT.stud[f.id],pin=!!a&&a.pin&&(!S||S.includes(b.k)),q=pin&&!S?a.there:f[b.on];
+      const go=!a?0:pin?(q===f.part?1:-1):(FIT.go[f.id]?FIT.go[f.id](b.k):1),i0=!a?null:pin?a.i:Math.min(a.i+1,tl.n-FIT.s);
+      const v=[0,0,0];if(go)v['xyz'.indexOf(b.ax)]=-go*b.s*FIT.in;
+      const k=[i0,v,b.mat].join('|'),m=by.get(q)||by.set(q,new Map()).get(q);
+      (m.get(k)||m.set(k,{i0,v,mat:b.mat,bs:[]}).get(k)).bs.push(b);});});
+  by.forEach((m,q)=>{const o=boards.get(q);if(!o)return;
+    m.forEach(({i0,v,mat,bs})=>{const e=fitMesh(bs,mats[mat],mid(q));e.userData.fitAt=i0==null?null:{i0,v};e.visible=i0==null;o.add(e);});});
+}
+// the fittings in layout group g at t (segments): not yet — hidden; going in — from v (mm off, the board's axes) to their place
+function fitPose(g,t){
+  g.children.forEach(o=>o.children.forEach(e=>{const a=e.userData.fitAt;if(!a)return;
+    const s=Math.min(1,(t-a.i0)/FIT.s),k=(1-smooth(Math.max(0,s)))*MM;e.visible=s>0;e.position.set(a.v[0]*k,a.v[1]*k,a.v[2]*k);}));
+}

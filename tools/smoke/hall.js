@@ -619,7 +619,7 @@ check('прихожая: створки антресоли — по две пе�
       return [h.k, h.d, h.depth, h.ax, h.s, e, h.at[1] - q.y0, q.y1 - h.at[1], h.at[2] - Dc]; })]); });
   const two = (y) => [['cup', 35, 13, 'z', 1, 22.5, 100, y - 100, 0], ['cup', 35, 13, 'z', 1, 22.5, y - 100, 100, 0]];
   const H = p.run(() => { const f = tt.fur('hall'); return f.P.H - f.current.Hb - 2; });   // the door's height (2: the gap under it)
-  const want = [['Фальш-панель антресоли (глухая)', null, []], ['Фасад антресоли', 'L', two(H)], ['Фасад антресоли', 'R', two(H)],
+  const want = [['Фальш-панель антресоли', null, []], ['Фасад антресоли', 'L', two(H)], ['Фасад антресоли', 'R', two(H)],
     ['Фасад антресоли правый', 'R', two(H)]];
   const have = () => cups().filter(([n]) => /антресоли/.test(n));
   assert.deepStrictEqual(have(), want);
@@ -947,7 +947,7 @@ check('прихожая: петли антресоли — монтажные п
     [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1, q.band.includes('z0'), q.holes.filter((h) => h.k === 'connector').map((h) => [h.at[1], h.at[2]]),
       ...['screw', 'dowel'].map((k) => q.holes.filter((h) => h.k === k).map((h) => h.at[1]))]));
   assert.deepStrictEqual(strip(), [[56, 72, 1998, 2590, 332, 382, false, [[2148, 357], [2440, 357]], [], [2294, 2098, 2490]]]);
-  const mates = () => p.run(() => tt.fur('hall').current.parts.find((q) => q.name === 'Фальш-панель антресоли (глухая)').holes
+  const mates = () => p.run(() => tt.fur('hall').current.parts.find((q) => q.name === 'Фальш-панель антресоли').holes
     .map((h) => [h.k, h.at[1], h.at[2], h.s, h.gap]));
   assert.deepStrictEqual(mates(), [2294, 2098, 2490].map((y) => ['dowel', y, 384, 1, 2]));
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
@@ -958,7 +958,7 @@ check('прихожая: петли антресоли — монтажные п
   // the middle dowel made a cam fitting's screw (its mate too, across the gap as it was; in the cabinet's list of fittings a dowel still)
   assert.deepStrictEqual(p.run(() => { const ps = tt.fur('hall').current.parts, at = (h) => h.at[1] === 2294;
     Object.assign(ps.find((q) => q.name === 'Планка фальш-панели антресоли').holes.find((h) => h.k === 'dowel' && at(h)), { k: 'screw', depth: 30 });
-    Object.assign(ps.find((q) => q.name === 'Фальш-панель антресоли (глухая)').holes.find(at), { k: 'screw', d: 5 });
+    Object.assign(ps.find((q) => q.name === 'Фальш-панель антресоли').holes.find(at), { k: 'screw', d: 5 });
     return tt.joints('hall').map((s) => s.split(' — ')[0]); }), ['отверстия не по FITTINGS', 'ответные не по FITTINGS', 'через зазор 2 мм']);
   // one box: the middle door on the partition (920…936, half overlay), the right one on the box's right side
   const one = p.document.querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');

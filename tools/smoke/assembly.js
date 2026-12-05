@@ -35,7 +35,7 @@ check('прихожая: сценарий сборки — изделие от �
     'z-1 Лицевая панель левой колонны', 'x1 Задняя стойка левой колонны'];
   const cols = [right, ['Установка правой колонны', 'z-1', ''], left, ['Установка левой колонны', 'z-1', '']];
   const trim = ['z-1 Планка фальш-панели антресоли', 'z1 Обрамление откоса верхнее'];
-  const fronts = ['Фасады антресоли', 'z-1 Фальш-панель антресоли (глухая)', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли правый'];
+  const fronts = ['Фасады антресоли', 'z-1 Фальш-панель антресоли', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли правый'];
   const one = 'единый корпус';
   assert.deepStrictEqual(stages(), [...cols, ['Антресоль', 'Дно антресоли — ' + one, 'y-1 Бок антресоли — ' + one, 'y-1 Перегородка антресоли',
     'y-1 Ребро жёсткости антресоли — ' + one, 'z-1 Полка антресоли — левая секция', 'x-1 Полка антресоли — правая секция', 'y-1 Бок антресоли — ' + one,
@@ -80,7 +80,7 @@ check('прихожая: сценарий сборки — изделие от �
       e(null, (g) => { g[6].steps.push({ stand: true }); }),
       e(null, (g) => { g[5].go = '+y'; }),   // the mezzanine from below: the columns in its way
     ]; }), below = bad.pop();
-  const R = 'Правая колонна: ', sh = `${R}«Полка правой колонны» — `, F = 'Фасады антресоли: «Фальш-панель антресоли (глухая)» — ';
+  const R = 'Правая колонна: ', sh = `${R}«Полка правой колонны» — `, F = 'Фасады антресоли: «Фальш-панель антресоли» — ';
   assert.deepStrictEqual(bad, [
     [`${R}«Цоколь правой колонны» — шканты и стяжки не в одну сторону: -z, +y`],
     [sh + 'шканты и стяжки не в одну сторону: -z, +z', sh + 'на пути «Фасадная боковина правой колонны»'],
@@ -188,10 +188,10 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   // the mezzanine: on its bottom, as it stands, in the strip; up onto the columns; its false panel and doors in their heap till they go on there
   seek(35); const M = of('mezz').filter((b) => !b.heap);
   assert.ok(piece(M, [[0, 1], [1, 1], [2, 1]]) && span(M, 1, (b) => b.s[1])[0] === 0 && span(M, 2, (b) => b.s[2])[1] <= heaps - 200, 'on its bottom');
-  assert.deepStrictEqual(of('mezz').filter((b) => b.heap).map((b) => b.n).sort(), ['Фальш-панель антресоли (глухая)', 'Фасад антресоли', 'Фасад антресоли', 'Фасад антресоли правый']);
-  seek(36); assert.ok(M.every((b) => home(one(b.n)) || b.n.startsWith('Фасад')) && one('Фальш-панель антресоли (глухая)').heap, 'up');
-  assert.deepStrictEqual(sub((seek(36.7), one('Фальш-панель антресоли (глухая)').p), one('Фальш-панель антресоли (глухая)').from), [0, 0, 150]);
-  assert.deepStrictEqual([st().stage, st().step], [3, 'Фальш-панель антресоли (глухая)']);
+  assert.deepStrictEqual(of('mezz').filter((b) => b.heap).map((b) => b.n).sort(), ['Фальш-панель антресоли', 'Фасад антресоли', 'Фасад антресоли', 'Фасад антресоли правый']);
+  seek(36); assert.ok(M.every((b) => home(one(b.n)) || b.n.startsWith('Фасад')) && one('Фальш-панель антресоли').heap, 'up');
+  assert.deepStrictEqual(sub((seek(36.7), one('Фальш-панель антресоли').p), one('Фальш-панель антресоли').from), [0, 0, 150]);
+  assert.deepStrictEqual([st().stage, st().step], [3, 'Фальш-панель антресоли']);
   // the carcasses lying side by side: none over another's
   const xs = [[R, (b) => b.s[0]], [L, (b) => b.s[2]], [M, (b) => b.s[0]]].map(([bs, s]) => span(bs, 0, s)).sort((a, b) => a[0] - b[0]);
   assert.ok(xs.every((r, i) => !i || r[0] > xs[i - 1][1]), JSON.stringify(xs));
@@ -312,7 +312,7 @@ check('прихожая: дорожная карта сборки в панел�
   F.dispatch('focusin'); p.tick(1);
   assert.deepStrictEqual(p.run(() => tt.lay('hall').children
     .filter((o) => o.userData.lay && !o.userData.solid).map((o) => o.userData.part.name).sort()),
-  ['Фальш-панель антресоли (глухая)', 'Фасад антресоли', 'Фасад антресоли', 'Фасад антресоли правый'], 'the fronts: only they');
+  ['Фальш-панель антресоли', 'Фасад антресоли', 'Фасад антресоли', 'Фасад антресоли правый'], 'the fronts: only they');
   F.dispatch('focusout'); hq('#h-xray').click(); p.tick(1); assert.deepStrictEqual(see(), ['left:see', 'mezz:see', 'right:see'], '«Рентген»');
   L.dispatch('pointerenter', { pointerType: 'mouse' }); p.tick(1); assert.deepStrictEqual(see(), ['left', 'mezz:see', 'right:see'], 'over «Рентген»');
   L.dispatch('pointerleave', { pointerType: 'mouse' }); hq('#h-xray').click(); p.tick(1);

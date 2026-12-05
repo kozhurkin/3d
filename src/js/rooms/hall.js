@@ -72,7 +72,7 @@ const STAGES=p=>{const m=p.mezzOne?'антресоли':'большой антр
     {name:'Левая колонна',build:'left'},{name:'Установка левой колонны',install:'left'},
     {name:p.mezzOne?'Антресоль':'Большая антресоль',build:'mezz'},{name:'Установка '+m,install:'mezz'},
     ...p.mezzOne?[]:[{name:'Малая антресоль',build:'mezzR'},{name:'Установка малой антресоли',install:'mezzR'}],
-    {name:'Фасады антресоли',steps:['Фальш-панель антресоли (глухая)','Фасад антресоли','Фасад антресоли','Фасад антресоли правый']}];
+    {name:'Фасады антресоли',steps:['Фальш-панель антресоли','Фасад антресоли','Фасад антресоли','Фасад антресоли правый']}];
 };
 
 /* ---------- parts (mm) ---------- */
@@ -226,7 +226,7 @@ function computeParts(p){
     const ys=hingeHang(parts,fits,sd,s>0?[sd.x1,'x0']:[sd.x0,'x1'],['x',-s],['z',z],['z',-1],y0,p.H);
     add(nm,'front',x0,x1,y0,p.H,z,z+TF,{hinge,holes:hingeCups([x,z+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2,ys,fits})});};
   unit('mezz');
-  const fp=add('Фальш-панель антресоли (глухая)','front',xa,p.Lw,Hb+G,p.H,Dm+DOOR_OUT,Dm+DOOR_OUT+TF);   // flush with the doors
+  const fp=add('Фальш-панель антресоли','front',xa,p.Lw,Hb+G,p.H,Dm+DOOR_OUT,Dm+DOOR_OUT+TF);   // flush with the doors
   door('Фасад антресоли',p.Lw+G,mid-G/2,'L',hangs[0]);
   door('Фасад антресоли',mid+G/2,rx-G,'R',hangs[1]);
   /* the false panel on its strip, as the bathroom's cladding: on the left box's left side, the side's height (on the left column's side,

@@ -82,11 +82,12 @@ const idle = async (p, id) => {
   const dl = p.document.getElementById(ROOMS[id].px + '-dl');
   for (let k = 0; k < 200 && dl.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
 };
+// названия плиты и кромки декора (код со структурой, название) — как пишет выгрузка (b3dMat, b3dBand)
+const named = (code, name) => ({ mat: `${code} 16 мм ДСП ${name}`, band: `${code} 19х0,8 мм КРОМКА ABS ${name}` });
+const CASELLA = named('H1386 ST40', 'Дуб Каселла коричневый');
 const ROOMS = {
-  bath: { name: 'Санузел', px: 'b', mats: { carcass: 'U963 ST9 16 мм ДСП Диамант серый', front: 'H1386 ST40 16 мм ДСП Дуб Каселла коричневый' },
-    bands: { carcass: 'U963 ST9 19х0,8 мм КРОМКА ABS Диамант серый', front: 'H1386 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла коричневый' } },
-  hall: { name: 'Прихожая', px: 'h', mats: { carcass: 'H1386 ST40 16 мм ДСП Дуб Каселла коричневый', front: 'H1386 ST40 16 мм ДСП Дуб Каселла коричневый' },
-    bands: { carcass: 'H1386 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла коричневый', front: 'H1386 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла коричневый' } },
+  bath: { name: 'Санузел', px: 'b', fin: { carcass: named('U963 ST9', 'Диамант серый'), front: CASELLA } },
+  hall: { name: 'Прихожая', px: 'h', fin: { carcass: CASELLA, front: CASELLA } },
 };
 Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «3D-модель (.b3d)»: панель на деталь, по корпусам, габарит, материал и кромка как у детали`, async () => {
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
@@ -120,13 +121,13 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «3D-модел
     assert.deepStrictEqual([n.type, n.name], [4002, q.name]);
     assert.deepStrictEqual(panelBox(n), box, `габарит панели — деталь после сдвига: ${q.name}`);
     assert.strictEqual(n.thick, Math.min(...s), q.name);
-    assert.strictEqual(n.mat, R.mats[q.mat], `материал: ${q.name}`);
+    assert.strictEqual(n.mat, R.fin[q.mat].mat, `материал: ${q.name}`);
     // рисунок — как в приложении: у фасада (не цоколя) вверх, у остальных вдоль длинной стороны; ширина контура — вдоль отрезка 0
     const grain = q.mat === 'front' && !/Цоколь/.test(q.name) ? 1 : s.indexOf(Math.max(...s));
     const a = place(n, [...n.segs[0].a, 0]), b = place(n, [...n.segs[0].b, 0]), wAx = [0, 1, 2].find((k) => a[k] !== b[k]);
     assert.strictEqual(tex[j], grain === wAx ? 1 : 2, `направление рисунка: ${q.name}`);
     assert.deepStrictEqual(n.butts.map((b) => segEdge(n, n.segs[b.elem], box)).sort(), [...q.band].sort(), `кромка на тех же торцах: ${q.name}`);
-    n.butts.forEach((b) => assert.deepStrictEqual([b.mat, b.sign, b.thick, b.width], [R.bands[q.mat], '0,8х19', 1, 19], q.name));   // Thick 1.0 у 0,8, как у Базиса
+    n.butts.forEach((b) => assert.deepStrictEqual([b.mat, b.sign, b.thick, b.width], [R.fin[q.mat].band, '0,8х19', 1, 19], q.name));   // Thick 1.0 у 0,8, как у Базиса
   });
 }));
 
@@ -264,7 +265,7 @@ check('b3d: миниатюра — кадр вида (b3dThumb), без него
 });
 
 /* ---------- кнопка «Скачать» наверху панели и её меню ---------- */
-Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — наверху панели кнопка «Скачать» (в санузле квадратная в углу, в прихожей со словом у «Шкаф»), в меню «3D-модель (.b3d)», «Для раскроя (.b3d)» и «Деталировка (.csv)» — файлом`, () => {
+Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — кнопка «Скачать» наверху панели (в санузле квадратная, в прихожей со словом у «Шкаф»), в меню: .b3d, для раскроя, .csv`, () => {
   const px = R.px, html = PAGES.app, h1 = html.indexOf(`<h1>${R.name}</h1>`), top = html.slice(h1, html.indexOf('<h2>Вид</h2>', h1));
   ['dl', 'dlMenu', 'b3d', 'b3dCut', 'csvFile', 'dlMsg'].forEach((k) => assert.ok(top.includes(`id="${px}-${k}"`), `${k} — в первом блоке панели, до «Вида»`));
   const at = (k) => top.indexOf(`id="${px}-${k}"`);
@@ -277,7 +278,7 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — наверху 
     assert.ok(matches(head, '.dl-head') && head.children[0].tagName === 'H2' && head.children[1] === dl.parentElement, 'справа от «Шкаф»');
     assert.ok(top.includes('<h2 class="item">Шкаф</h2>'), '«Шкаф»');
     assert.deepStrictEqual([dl.attrs.class, dl.attrs['aria-haspopup']], ['dl-btn wide', 'menu']);
-    assert.ok(/id="h-dl"[^>]*>.*?<span>Скачать<\/span><\/button>/.test(top), 'слово «Скачать» на кнопке');
+    assert.ok(/id="h-dl"[^>]*>[\s\S]*?<span>Скачать<\/span><\/button>/.test(top), 'слово «Скачать» на кнопке');
   } else {   // в санузле — квадратная, в углу первого блока
     assert.ok(matches(dl.parentElement.parentElement, '.has-dl'), 'в углу первого блока');
     assert.deepStrictEqual([dl.attrs.class, dl.attrs['aria-haspopup'], dl.attrs['aria-label']], ['dl-btn', 'menu', 'Скачать']);

@@ -268,7 +268,8 @@ function roomKit(id,cfg){
     syncIds();syncThick();syncDoorMode();syncFinish();syncEc();updatePanel();applyVisibility();
   }
 
-  /* ---------- the files (cfg.b3d): the button «Скачать», its menu — the cabinets → Bazis-Mebelshchik (js/b3d.js), the cut list → .csv.
+  /* ---------- the files (cfg.b3d): the button «Скачать», its menu — the cabinets → Bazis-Mebelshchik (js/b3d.js; for cutting — without
+     blocks), the cut list → .csv.
      The menu closes on a pick, Esc (the focus back on the button), Tab, a press elsewhere; ↑ ↓ go through it ---------- */
   if(cfg.b3d){
     const dl=pq('dl'),menu=pq('dlMenu'),msg=pq('dlMsg'),items=[pq('b3d'),pq('b3dCut'),pq('csvFile')];

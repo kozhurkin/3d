@@ -52,7 +52,7 @@ function b3dDecor(fin){
   throw new Error(`Нет кода декора для названия материала: ${finName(fin)}`);
 }
 const B3D_KIND='ДСП';   // the kind of a board in its name: the cabinets' boards are ЛДСП
-// a board: «H1385 ST40 16 мм ДСП Дуб Каселла натуральный»; the back — not in the base yet: «ХДФ 4 мм»
+// a board: «H1385 ST40 16 мм ДСП Дуб Каселла натуральный»; an HDF back (none in the bathroom and the hall) — «ХДФ 4 мм», not from the base
 const b3dMat=(fin,mat,t)=>{if(mat==='back')return `ХДФ ${t} мм`;const d=b3dDecor(fin);return `${d.code} ${t} мм ${B3D_KIND} ${d.name}`;};
 const b3dBandWidth=t=>({16:19,18:22})[t]||t+4;   // the band's width for a board t thick, mm
 const b3dComma=v=>String(v).replace('.',',');

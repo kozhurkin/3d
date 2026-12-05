@@ -465,7 +465,7 @@ function roomLayout(id,cfg){
     if(was){disposeGroup(was);g.userData.hover=null;}
     // its name, grey, under its heap's name (the heap's label, a line more); the others' — their name only
     const hl=m&&g.userData.labels.find(s=>s.userData.u===m.userData.part.u);
-    g.userData.labels.forEach(s=>{const n=s===hl?m.userData.part.name:null;if((s.userData.note||null)!==n)relabel(s,n,LAY.ink);});
+    g.userData.labels.forEach(s=>relabel(s,s===hl&&m.userData.part.name,LAY.ink));
     if(m)g.add(g.userData.hover=boardDims(m));
     syncSee();
   }

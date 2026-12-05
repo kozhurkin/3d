@@ -446,11 +446,11 @@ function labelPlate(text,ink,note,noteInk){
   if(note){g.font=labelFont(nf);g.fillStyle=noteInk;g.fillText(note,w/2,l+nf/2-6);}
   return {c,w,l};
 }
-/* sprite s drawn as plate P: its texture (the one before let go), ar — its width per first line's height, k — its height in those;
+/* sprite s drawn as plate P: its texture (the one before, if any, let go), ar — its width per first line's height, k — its height in those;
    anchored at its first line's middle: a note under it leaves the text where it was */
 function labelSkin(s,P){
   const t=new THREE.CanvasTexture(P.c);t.encoding=THREE.sRGBEncoding;
-  if(s.userData.skin)s.material.map.dispose();s.material.map=t;s.material.needsUpdate=true;s.userData.skin=true;
+  if(s.material.map)s.material.map.dispose();s.material.map=t;s.material.needsUpdate=true;
   s.userData.ar=P.w/P.l;s.userData.k=P.c.height/P.l;s.center.set(.5,1-P.l/2/P.c.height);
   s.scale.set(s.userData.h*s.userData.ar,s.userData.h*s.userData.k,1);
 }
@@ -459,8 +459,8 @@ function dimLabel(text,h,depth=false){
   s.renderOrder=20;s.userData.h=h;s.userData.text=text;s.userData.ink=text.includes('?')?'#9a4d16':'#1f4a3f';
   labelSkin(s,labelPlate(text,s.userData.ink));return s;
 }
-// label s with a second line, note (smaller, in ink), or without it (none)
-function relabel(s,note,ink){s.userData.note=note||null;labelSkin(s,labelPlate(s.userData.text,s.userData.ink,note,ink));}
+// label s with a second line, note (smaller, in ink), or without it (none); drawn anew only when it changes
+function relabel(s,note,ink){note=note||null;if((s.userData.note||null)===note)return;s.userData.note=note;labelSkin(s,labelPlate(s.userData.text,s.userData.ink,note,ink));}
 const _lv=new THREE.Vector3();
 function fitLabels(list){
   const k=2*Math.tan(camera.fov*Math.PI/360)/(viewer.clientHeight||1);   // m per px at 1 m

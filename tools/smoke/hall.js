@@ -499,8 +499,7 @@ check('прихожая: «Раскладка» — детали на полу �
   /* the heap's name not moved by its board's under it (wider): across, its middle as far from the label's place as before — both lines
      in the plate's middle (canvas: what is drawn where, harness.js) */
   const mid = () => p.run(() => { const s = tt.lay('hall').userData.labels.find((l) => l.userData.name === 'Правая стойка'), c = s.material.map.image;
-    const t = c.drawn.find((d) => d.text === 'Правая стойка'), x = t.align === 'center' ? t.x : t.x + t.text.length * 10;
-    return [c.drawn.length, x - c.width * s.center.x]; });   // (px of the plate: its first line as high either way)
+    return [c.drawn.length, c.drawn.find((d) => d.text === 'Правая стойка').x - c.width * s.center.x]; });   // (px of the plate: its first line as high either way)
   const m1 = mid(); p.run(() => { ray.intersectObjects = () => []; }); move(); const m0 = mid();
   assert.deepStrictEqual([m1[0], m0[0], m1[1]], [2, 1, m0[1]], 'the heap\'s name where it was');
   point('Задняя стенка правой колонны'); move();

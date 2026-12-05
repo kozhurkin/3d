@@ -292,7 +292,7 @@ function turnDoor(d){if(d.axis==='x')d.g.rotation.x=d.s*d.a;else if(d.axis==='z'
 const FITTINGS={
   dowel:{name:'Шкант',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true,body:{len:30}},
   cam:{name:'Эксцентриковая стяжка',holes:[{k:'screw',d:8,depth:30},{k:'cam',d:15,depth:13,from:34}],mate:[{k:'screw',d:5,depth:13}],
-    body:{case:12,rod:5}},   // its housing in the cam's hole, 12 deep; the screw Ø5 from the mate's bottom to the housing's middle
+    body:{case:12}},   // its housing in the cam's hole, 12 deep (its screw: as its holes, Ø5 in the mate, Ø8 in the end)
   dowelCam:{name:'Шкант + эксцентриковая стяжка',of:[['cam',0],['dowel',32]]},
   // its head (head: across) sunk flush into the other board's far face (sink: its depth there)
   confirmat:{name:'Конфирмат',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
@@ -476,10 +476,11 @@ const FIT_SHAPE={
   // beech, across the joint: its end 1 short of the mate's bottom, across the gap there is
   dowel:f=>{const h=f.holes[0],m=f.mates[0],L=FITTINGS.dowel.body.len,t0=m?-((m.gap||0)+m.depth-1):h.depth-1-L;
     return [holeCyl(h,t0,t0+L,h.d,{k:'dowel',mat:'fitWood',on:'part',in:true})];},
-  // the housing in the cam's hole; the screw from 1 short of the mate's bottom to the housing's middle, screwed into the other board first
-  cam:f=>{const [sc,cm]=f.holes,m=f.mates[0],B=FITTINGS.cam.body;
+  /* the housing in the cam's hole; the screw, screwed into the other board first: its thread in the mate from 1 short of its bottom
+     (the mate's Ø), its rod in the end up to the housing's middle (the end's hole's Ø) */
+  cam:f=>{const [sc,cm]=f.holes,m=f.mates[0],B=FITTINGS.cam.body,rod=holeCyl(sc,0,FITTINGS.cam.holes[1].from,sc.d,{k:'rod',mat:'fitSteel',on:'into',in:true});
     return [holeCyl(cm,0,B.case,cm.d,{k:'case',mat:'fitSteel',on:'part',in:true}),
-      holeCyl(sc,m?1-m.depth:0,FITTINGS.cam.holes[1].from,B.rod,{k:'rod',mat:'fitSteel',on:'into',in:true})];},
+      ...(m?[holeCyl(sc,1-m.depth,0,m.d,{k:'thread',mat:'fitSteel',on:'into',in:true})]:[]),rod];},
   // its head sunk flush into the other board's far face, its shank from there through it into the end
   confirmat:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,M=FITTINGS.confirmat.mate[0],B=FITTINGS.confirmat.body;
     return [holeCyl(h,-t,M.sink-t,M.head,{k:'head',mat:'fitSteel',on:'into',in:true}),holeCyl(h,M.sink-t,B.len-t,B.d,{k:'shank',mat:'fitSteel',on:'into',in:true})];},

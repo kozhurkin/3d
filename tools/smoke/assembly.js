@@ -177,17 +177,19 @@ check('прихожая: сборка в «Раскладке» — весь ш�
      cladding onto it there, on its dowels from behind (+z): 150 behind at 0.7 */
   seek(12.5); assert.ok(st().step === 'Поднять стоймя' && !piece(of('right').filter((b) => !b.heap), [[0, 1], [1, 1], [2, 1]]), 'turning');
   assert.ok(of('right').filter((b) => !b.heap).every((b) => b.p[1] > 0), 'over the floor');
-  seek(13); const S = of('right').filter((b) => !b.heap), zs = span(S, 2, (b) => b.s[2]);
-  assert.ok(piece(S, [[0, 1], [1, 1], [2, 1]]) && span(S, 1, (b) => b.s[1])[0] === 0 && zs[0] > front + 100 && zs[1] < heaps - 200, 'standing in its strip');
-  seek(13.7); assert.deepStrictEqual(sub(sub(one('Обрамление откоса правое').p, one('Обрамление откоса правое').from), sub(S[0].p, S[0].from)), [0, 0, -150]);
-  /* its way there: behind the column's front side (as tall as it, it on the far side of it) — round it, up and aside (pose.js: hump,
-     ASM.aside), not over it: half way off half way between, to the left, up less than half its height */
-  const cl = 'Обрамление откоса правое', C0 = (seek(13.7), one(cl).p), Cm = (seek(13.35), one(cl)), off = sub(Cm.p, C0.map((v, j) => (v + Cm.to[j]) / 2));
-  assert.ok(off[0] < -200 && off[1] > 200 && off[1] < Cm.s[1] / 2, 'round the column: ' + off);
-  // onto its place: up and over, to 150 in front of it at 0.7, in; the left column and the mezzanine still in their heaps
+  /* standing turned about y (timeline.js: yaw) — the side by the bearing wall, the cladding's (from behind: +z), toward the viewer: x → −x,
+     z → −z */
+  seek(13); const S = of('right').filter((b) => !b.heap), zs = span(S, 2, (b) => b.s[2]), turn = (v) => [-v[0], v[1], -v[2]];
+  assert.ok(piece(S, [[0, -1], [1, 1], [2, -1]]) && span(S, 1, (b) => b.s[1])[0] === 0 && zs[0] > front + 100 && zs[1] < heaps - 200, 'standing in its strip');
+  const cl = 'Обрамление откоса правое';
+  seek(13.7); assert.deepStrictEqual(sub(one(cl).p, S[0].p), turn(sub(one(cl).from, S[0].from).map((v, j) => v - (j === 2 ? 150 : 0))));
+  // its way there: from the front (the heaps), nothing in its way — 300 up half way (ASM.hump); in front of the column
+  const C0 = (seek(13.7), one(cl).p), Cm = (seek(13.35), one(cl));
+  assert.ok([0, 1, 2].every((j) => Math.abs(Cm.p[j] - (Cm.to[j] + C0[j]) / 2 - (j === 1 ? 300 : 0)) <= 1) && C0[2] > zs[1], JSON.stringify([Cm, C0, zs]));
+  // onto its place: up and over, turning back, to 150 in front of it at 0.7, in; the left column and the mezzanine still in their heaps
   seek(14.7); assert.ok(of('right').every((b) => sub(b.p, b.from).join() === '0,0,150') && st().stage === 0 && st().step === 'На место', 'in front of its place');
   seek(14.35); const up = of('right').map((b) => sub(b.p, b.from));
-  assert.ok(up.every((v) => v.join() === up[0].join()) && up[0][1] > 0, 'carried as one, up: ' + up[0]);
+  assert.ok(up.every((v) => v[1] === up[0][1]) && up[0][1] > 0 && !piece(of('right'), [[0, 1], [1, 1], [2, 1]]), 'carried as one, up, turning: ' + up[0]);
   seek(15); assert.deepStrictEqual([of('right').every(home), heap('left'), heap('mezz')], [true, true, true]);
   /* the left column: lying on its side (its base: the side by the opening, its outer face down), its top toward the wall: standing
      x → −y, y → −z, z → x; it stands up on its way to its place */

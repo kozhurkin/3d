@@ -44,8 +44,8 @@ let current=null;
    dowels and cams' studs, the confirmats, the cams' turns, the bolts and the hinges after). The left column on its side: the ribs into it,
    the front onto both, the back post. The right column on its side by the bearing wall: the back panel, the bottom with the plinth in it
    (the plinth's dowels go up into the bottom and across into the sides: in the bottom first), the shelves, the top, the front side onto
-   all their ends; then it is stood up ({stand: true}) for the reveal's cladding: its cams are turned from the opening's wall, which
-   they face where it stands. The mezzanine standing on its bottom: one box — its sides and the partition, the lower rail; the left
+   all their ends; then it is turned on the floor, its front toward the viewer, and stood up ({stand: true, turn: 90}) for the reveal's
+   cladding (from the left then): its cams are turned from the opening's wall, which they face where it stands. The mezzanine standing on its bottom: one box — its sides and the partition, the lower rail; the left
    shelf (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the upper rail with the
    top on it, from above. Two boxes — each its own: the bottom, the lower rail, the sides from the sides, the shelf, the rail with the top.
    Then (the bigger box, or the one) the top reveal's cladding: its cams from its top face, against the lintel where it stands. The false
@@ -57,7 +57,7 @@ const ORDER=p=>{
   return {
     left:['Боковина левой колонны','Ребро левой колонны*','Лицевая панель левой колонны','Задняя стойка левой колонны'],
     right:['Боковина правой колонны у несущей стены','Задняя стенка правой колонны',{sub:['Дно правой колонны','Цоколь правой колонны']},
-      'Полка правой колонны*','Крышка правой колонны','Фасадная боковина правой колонны',{stand:true},'Обрамление откоса правое'],
+      'Полка правой колонны*','Крышка правой колонны','Фасадная боковина правой колонны',{stand:true,turn:90},'Обрамление откоса правое'],
     ...p.mezzOne?{mezz:['Дно антресоли — единый корпус','Бок антресоли — единый корпус','Перегородка антресоли','Ребро жёсткости антресоли — единый корпус',
       'Полка антресоли — левая секция','Полка антресоли — правая секция','Бок антресоли — единый корпус',top('единый корпус'),...trim]}
       :{mezz:[...box('центральный корпус'),...trim],mezzR:box('правый корпус')}

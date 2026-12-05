@@ -442,6 +442,17 @@ check('прихожая: дорожная карта сборки в панел�
   q('.asm-stop').click(); p.tick(1); assert.deepStrictEqual(steps(), [null, null, null, null], '■: none open');
   lis()[0].querySelector('.asm-name').click(); p.tick(1); assert.deepStrictEqual([st().t, steps()[0]], [0, '>' + '-'.repeat(10)], 'its name');
   q('.asm-stop').click(); p.tick(1);
+  /* ▶| — the next step: from the start the first one (the base, its fittings' segment with it: 0…2), it waits at its end; again — the next
+     (the back panel: 2…4); from the middle of a step — to its end; a caravan's segments, a step of three (the bench) and its screws — one step */
+  assert.deepStrictEqual(q('.asm-next').getAttribute('aria-label'), 'Следующий шаг');
+  q('.asm-next').click(); p.tick(20); assert.deepStrictEqual([st().play, map.hasAttribute('data-play'), steps()[0][0]], [true, true, '>']);
+  p.tick(200); assert.deepStrictEqual([st().play, st().t, st().step], [false, 2, 'Задняя стенка правой колонны']);
+  q('.asm-next').click(); p.tick(200); assert.deepStrictEqual([st().play, st().t], [false, 4]);
+  p.run(() => VIEWS.hall.assembly.seek(10.5)); p.tick(1); q('.asm-next').click(); p.tick(300); assert.deepStrictEqual([st().play, st().t, st().step], [false, 14, 'Крышка правой колонны']);
+  p.run(() => VIEWS.hall.assembly.seek(16)); p.tick(1); q('.asm-next').click(); p.tick(300); assert.deepStrictEqual([st().play, st().t], [false, 20]);
+  // ▶ after it: on to the end, as ever
+  q('.asm-play').click(); p.tick(30); assert.ok(st().play && st().t > 20.4);
+  q('.asm-stop').click(); p.tick(1);
   // ▶: it goes, open, ⏸ on the button, the first slider and line with it; ⏸ — it waits
   q('.asm-play').click(); p.tick(20);
   assert.deepStrictEqual([st().play, map.hasAttribute('data-play'), q('.asm-play').getAttribute('aria-label'), steps()[0]], [true, true, 'Пауза', '>' + '-'.repeat(10)]);

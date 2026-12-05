@@ -1,18 +1,19 @@
 /* ---------- the roadmap in the room's panel (its element el: #px-asm; a room with a scenario, while laid out) ----------
-   ▶/⏸, ■, the stages — each a dot on a line (a button: to its start; its name too), its name, its slider (its segments), under the one
+   ▶/⏸, ▶| (the next step: the one it is in or about to start, to its end), ■, the stages — each a dot on a line (a button: to its start; its name too), its name, its slider (its segments), under the one
    it is in its steps (each a button: to its start — a caravan's one for all its segments; the ones done marked, the one it is in or about
    to start too), once opened: by ▶, a
    stage or step clicked, a slider, or off the start (■ — none open). The line under a dot fills as its stage goes, the dots of the
    stages done are filled, the one it is in marked. A slider held: it waits; let go — on, as it was. A stage under the cursor or in focus
    (its dot, its slider): its boards as they are, the others see-through (lit; onLit — the layout shows it).
    All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: hidden), lit() → its boards | null} */
-const ICON={play:'M2 1l9 5-9 5z',pause:'M2 1h3v10H2zM7 1h3v10H7z',stop:'M2 2h8v8H2z'};
+const ICON={play:'M2 1l9 5-9 5z',pause:'M2 1h3v10H2zM7 1h3v10H7z',stop:'M2 2h8v8H2z',next:'M1 1l7 5-7 5zM9 1h2v10H9z'};
 const svg=(k,c='')=>`<svg viewBox="0 0 12 12" class="${c}" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
 function roadmap(el,api,onLit){
   let shown=null,key0='',drag=null,lis=[],lit=null,playBtn=null,open=false;
   function build(tl){
     shown=tl;key0='';lis=[];drag=null;lit=null;open=false;
     el.innerHTML=!tl?'':`<h3>Сборка</h3><div class="asm-ctl"><button type="button" class="asm-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
+      <button type="button" class="asm-next" aria-label="Следующий шаг">${svg('next')}</button>
       <button type="button" class="asm-stop" aria-label="В начало">${svg('stop')}</button></div><ol class="asm-stages">${tl.stages.map(g=>`<li class="asm-stage">
       <span class="asm-line"><span class="asm-fill"></span></span><button type="button" class="asm-dot" aria-label="К этапу «${g.name}»"></button>
       <div class="asm-body"><div class="asm-name">${g.name}</div><input class="asm-t" type="range" min="0" max="${g.t1-g.t0}" step="any" value="0"
@@ -20,6 +21,7 @@ function roadmap(el,api,onLit){
       <button type="button" class="asm-sub" data-k="${g.t0+j}">${nm}</button></li>`).join('')}</ol></div></li>`).join('')}</ol>`;
     if(!tl)return;
     playBtn=el.querySelector('.asm-play');playBtn.addEventListener('click',()=>{open=true;if(api.state().play)api.pause();else api.play();});
+    el.querySelector('.asm-next').addEventListener('click',()=>{open=true;api.next();});
     el.querySelector('.asm-stop').addEventListener('click',()=>{open=false;api.stop();});
     const to=k=>{open=true;api.seek(k);};
     lis=[...el.querySelectorAll('.asm-stage')].map((li,i)=>{   // (a NodeList: no map)

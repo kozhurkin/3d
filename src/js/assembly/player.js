@@ -2,20 +2,24 @@
    tlNow() — the timeline to put together now (none: nothing — not laid out, a room with no scenario), geoOf(tl) — where each carcass
    is put together, how high each board flies (pose.js: geo). A: the timeline taken, its geo, how far (t: segments), going. Back to the
    start (reset): a new layout group (a rebuilt cabinet), away from the room, the layout put away.
-   api — VIEWS[id].assembly: play() — from where it is (from the start at the end), pause(), stop() — back to the start, seek(t) — t
+   api — VIEWS[id].assembly: play() — from where it is (from the start at the end), next() — the step it is in or about to start (the
+   timeline's lead: a step's segments) to its end, then it waits (at the end: the first one), pause(), stop() — back to the start, seek(t) — t
    segments in, stages() → [{name, t0, t1}] (segments), state() → {t, n, play, step: the name of the segment t is in or starts (the last
    at the end), stage: the one that segment is in}. Nothing to put together: false, [] */
 function player(tlNow,geoOf){
-  const A={tl:null,geo:null,t:0,play:false},reset=()=>Object.assign(A,{tl:null,geo:null,t:0,play:false});
+  const A={tl:null,geo:null,t:0,play:false,until:null},reset=()=>Object.assign(A,{tl:null,geo:null,t:0,play:false,until:null});
   const take=()=>{if(A.tl)return true;const tl=tlNow();if(!tl)return false;Object.assign(A,{tl,geo:geoOf(tl)});return true;};
   // how far it is put together as shown (reduce: a board at its place once its segment is over); has board m left its heap (its segment started)?
   const shown=()=>reduce?Math.floor(A.t+1e-9):A.t,off=m=>{const a=A.tl&&A.tl.at.get(m.userData.part);return !!a&&shown()>(a.bench?a.bench.i:a.i);};
-  // dt seconds on, if going and lying (laid: every board in its heap); stops at the end
-  const tick=(dt,laid)=>{if(A.play&&laid){A.t=Math.min(A.tl.n,A.t+dt/ASM.s);if(A.t>=A.tl.n)A.play=false;}};
+  // dt seconds on, if going and lying (laid: every board in its heap); stops at the end (going a step: at its end — until)
+  const tick=(dt,laid)=>{if(A.play&&laid){const e=A.until??A.tl.n;A.t=Math.min(e,A.t+dt/ASM.s);if(A.t>=e){A.play=false;A.until=null;}}};
+  // where the step it is in or about to start ends (segments): the first whose end is ahead of t
+  const stepEnd=t=>{const L=A.tl.lead;let e=1;while(e<A.tl.n&&(L[e]!==e||e<=t+1e-9))e++;return e;};
   const api={
-    play(){if(!take())return false;if(A.t>=A.tl.n)A.t=0;A.play=true;return true;},
-    pause(){A.play=false;},
-    stop(){A.play=false;A.t=0;},
+    play(){if(!take())return false;if(A.t>=A.tl.n)A.t=0;A.play=true;A.until=null;return true;},
+    next(){if(!take())return false;if(A.t>=A.tl.n-1e-9)A.t=0;A.until=stepEnd(A.t);A.play=true;return true;},
+    pause(){A.play=false;A.until=null;},
+    stop(){A.play=false;A.until=null;A.t=0;},
     seek(t){if(!take())return false;A.t=Math.max(0,Math.min(A.tl.n,t));return true;},
     stages:()=>take()?A.tl.stages.map(({name,t0,t1})=>({name,t0,t1})):[],
     state(){take();const tl=A.tl,t=A.t;if(!tl)return {t,n:0,play:A.play,stage:-1,step:null};

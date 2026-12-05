@@ -1,5 +1,5 @@
 // Сборка шкафа в «Раскладке» (src/js/assembly/): граница модуля, сценарий прихожей, ход по этапам, контуры мест, дорожная карта.
-const { runPage, PAGES, check, twoBoxes, assert } = require('./harness');
+const { runPage, PAGES, check, twoBoxes, Quat, assert } = require('./harness');
 
 check('сборка — одним модулем (src/js/assembly/): в странице от него только assembly; санузел без него — без сборки', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
@@ -238,7 +238,50 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.deepStrictEqual([back(13.5), back(13.99), back(14), back(15)], [[true, false], [true, false], [false, false], [false, true]]);
 });
 
-check('прихожая: в «Раскладке» на месте ушедшей из кучки детали — её контур на полу', () => {
+/* boards passing through each other all the way of the hall's assembly (one mezzanine box or two): every 0.05 s each laid-out board as
+   a box turned (its middle, turn, half sizes standing, mm); a pair deeper in each other than 2 mm along every separating axis (each
+   one's own three, their crosses) → Map('a × b' → {t0, t1, step: where it starts, deep: mm at most}) */
+function clashes(two) {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  if (two) twoBoxes(p);
+  p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(200);
+  const n = p.run(() => VIEWS.hall.assembly.state().n), out = new Map(), TOL = 2;
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const deep = (a, b) => {   // (how deep along the axis they go least into each other)
+    const d = b.c.map((v, j) => v - a.c[j]), r = (o, L) => o.h.reduce((s, h, j) => s + h * Math.abs(dot(o.A[j], L)), 0);
+    const axes = [...a.A, ...b.A, ...a.A.flatMap((u) => b.A.map((v) => cross(u, v)))].map((L) => [L, Math.hypot(...L)]).filter(([, l]) => l > 1e-6);
+    let m = Infinity; for (const [L, l] of axes) { const u = L.map((v) => v / l); m = Math.min(m, r(a, u) + r(b, u) - Math.abs(dot(d, u))); if (m < TOL) break; }
+    return m;
+  };
+  for (let i = 0; i <= n * 20; i++) {
+    const t = i / 20; p.run((t) => VIEWS.hall.assembly.seek(t), t); p.tick(1);
+    const [step, bs] = p.run(() => [VIEWS.hall.assembly.state().step, tt.lay('hall').children.filter((o) => o.userData.lay).map((o) => { const q = o.userData.part, Q = o.quaternion;
+      return { n: q.name, c: ['x', 'y', 'z'].map((k) => o.position[k] / MM), q: [Q.x, Q.y, Q.z, Q.w], h: [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0].map((v) => v / 2) }; })]);
+    bs.forEach((b) => { const Q = new Quat(...b.q); b.A = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => Q.rot(v)); b.R = Math.hypot(...b.h); });
+    bs.forEach((a, j) => bs.slice(j + 1).forEach((b) => {
+      if (Math.hypot(...a.c.map((v, k) => v - b.c[k])) > a.R + b.R) return;
+      const m = deep(a, b); if (m < TOL) return;
+      const k = [a.n, b.n].sort().join(' × '), o = out.get(k) || { t0: t, step, deep: 0 }; o.t1 = t; o.deep = Math.max(o.deep, Math.round(m)); out.set(k, o);
+    }));
+  }
+  return out;
+}
+
+check('прихожая: сборка — ни одна деталь не проходит сквозь другую (кроме ещё не исправленных: ASSEMBLY-PLAYER.md, С2, С3), обе антресоли', () => {
+  const show = (m) => [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n');
+  /* the steps it goes through another in, in turn (the boards from their heaps; a carcass onto its place — «На место»); none once
+     С2 and С3 are done */
+  const R = ['Дно', 'Полка', 'Крышка', 'Фасадная боковина'].map((n) => n + ' правой колонны').concat('Обрамление откоса правое');
+  const rib = (b) => 'Ребро жёсткости антресоли — ' + b, shelf = (b) => 'Полка антресоли — ' + b;
+  const known = [[...R, rib('единый корпус'), shelf('левая секция'), 'Бок антресоли — единый корпус', 'Обрамление откоса верхнее', 'На место'],
+    [...R, shelf('центральный корпус'), rib('центральный корпус'), 'Обрамление откоса верхнее', 'На место', shelf('правый корпус'), rib('правый корпус')]];
+  [false, true].forEach((two, i) => {
+    const m = clashes(two);
+    assert.deepStrictEqual([...new Set([...m.values()].map((o) => o.step))], known[i], (two ? 'две антресоли' : 'одна') + ':\n' + show(m));
+  });
+});
+
+check('прихожая: в «Раскладке» на месте ушедшей из кучки детали —её контур на полу', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const seek = (t) => { p.run((t) => VIEWS.hall.assembly.seek(t), t); p.tick(1); };
   // the boards whose outlines show: name, the outline's place (mm) less where the board lies in its heap

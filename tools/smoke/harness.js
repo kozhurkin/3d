@@ -46,7 +46,7 @@ function stub(name = 'stub') {
       if (name === 'THREE.ExtrudeGeometry') o.attributes = { position: { count: 0, getY: () => 0 } };
       if (['THREE.Mesh', 'THREE.LineSegments', 'THREE.Line', 'THREE.Sprite', 'THREE.Group', 'THREE.Scene'].includes(name)) {
         // userData plain and no parent till added, as THREE's: what is not put there is not there, and a walk up the parents ends
-        Object.assign(o, { position: new Vec3(), scale: new Vec3(1, 1, 1), children: [], userData: {}, parent: null });
+        Object.assign(o, { position: new Vec3(), quaternion: new Quat(), scale: new Vec3(1, 1, 1), children: [], userData: {}, parent: null });
         o.add = (...c) => { c.forEach((x) => { x.parent = o; o.children.push(x); }); return o; };
         o.remove = (...c) => { o.children = o.children.filter((x) => !c.includes(x)); c.forEach((x) => { if (x.parent === o) x.parent = null; }); return o; };
       }
@@ -71,6 +71,46 @@ class Vec3 {
   normalize() { return this.multiplyScalar(1 / (this.length() || 1)); }
   distanceTo(v) { return Math.hypot(this.x - v.x, this.y - v.y, this.z - v.z); }
   setFromMatrixColumn() { return this; } applyMatrix4() { return this; } applyQuaternion() { return this; } project() { return this; }
+}
+/* a real turn, as THREE's (the methods the page uses), so checks can see how a board is turned (the assembly: no board through another);
+   rot(v) — [x, y, z] turned */
+class Quat {
+  constructor(x = 0, y = 0, z = 0, w = 1) { this.set(x, y, z, w); }
+  set(x, y, z, w) { this.x = x; this.y = y; this.z = z; this.w = w; return this; }
+  identity() { return this.set(0, 0, 0, 1); }
+  copy(q) { return this.set(q.x, q.y, q.z, q.w); }
+  clone() { return new Quat().copy(this); }
+  normalize() { const l = Math.hypot(this.x, this.y, this.z, this.w) || 1; return this.set(this.x / l, this.y / l, this.z / l, this.w / l); }
+  setFromRotationMatrix(m) {
+    const [a, d, g, , b, e, h, , c, f, i] = m.elements, tr = a + e + i;   // (by columns: a b c / d e f / g h i)
+    if (tr > 0) { const s = 0.5 / Math.sqrt(tr + 1); return this.set((h - f) * s, (c - g) * s, (d - b) * s, 0.25 / s); }
+    if (a > e && a > i) { const s = 2 * Math.sqrt(1 + a - e - i); return this.set(0.25 * s, (b + d) / s, (c + g) / s, (h - f) / s); }
+    if (e > i) { const s = 2 * Math.sqrt(1 + e - a - i); return this.set((b + d) / s, 0.25 * s, (f + h) / s, (c - g) / s); }
+    const s = 2 * Math.sqrt(1 + i - a - e); return this.set((c + g) / s, (f + h) / s, 0.25 * s, (d - b) / s);
+  }
+  setFromUnitVectors(u, v) {
+    const r = u.x * v.x + u.y * v.y + u.z * v.z + 1;
+    if (r < 1e-9) return Math.abs(u.x) > Math.abs(u.z) ? this.set(-u.y, u.x, 0, 0).normalize() : this.set(0, -u.z, u.y, 0).normalize();
+    return this.set(u.y * v.z - u.z * v.y, u.z * v.x - u.x * v.z, u.x * v.y - u.y * v.x, r).normalize();
+  }
+  slerp(q, t) {
+    if (t <= 0) return this; if (t >= 1) return this.copy(q);
+    let c = this.w * q.w + this.x * q.x + this.y * q.y + this.z * q.z, b = [q.x, q.y, q.z, q.w];
+    if (c < 0) { c = -c; b = b.map((v) => -v); }
+    if (c >= 1) return this;
+    const a = [this.x, this.y, this.z, this.w], h = Math.acos(Math.min(1, c)), sn = Math.sin(h);
+    const [ka, kb] = sn < 1e-6 ? [1 - t, t] : [Math.sin((1 - t) * h) / sn, Math.sin(t * h) / sn];
+    return this.set(...a.map((v, j) => v * ka + b[j] * kb)).normalize();
+  }
+  rot([px, py, pz]) {
+    const { x, y, z, w } = this, ix = w * px + y * pz - z * py, iy = w * py + z * px - x * pz, iz = w * pz + x * py - y * px, iw = -x * px - y * py - z * pz;
+    return [ix * w - iw * x - iy * z + iz * y, iy * w - iw * y - iz * x + ix * z, iz * w - iw * z - ix * y + iy * x];
+  }
+}
+// a matrix as far as a turn is made of it: makeBasis (elements by columns, as THREE's)
+class Mat4 {
+  constructor() { this.elements = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }
+  makeBasis(a, b, c) { this.elements = [a.x, a.y, a.z, 0, b.x, b.y, b.z, 0, c.x, c.y, c.z, 0, 0, 0, 0, 1]; return this; }
 }
 // a real colour, linear r, g, b as THREE's: made of a number 0xrrggbb, a '#rrggbb' string (any other string: black), a colour or r, g, b
 class Color {
@@ -396,7 +436,7 @@ function runPage(html, { hash = '', storage = new Map(), parentWin = {}, reduce 
     getItem: (k) => (storage.has(k) ? storage.get(k) : null), setItem: (k, v) => storage.set(k, String(v)),
     removeItem: (k) => storage.delete(k),
   };
-  const THREE = stub('THREE'); THREE.Vector3 = Vec3; THREE.Box3 = Box3; THREE.Color = Color;
+  const THREE = stub('THREE'); THREE.Vector3 = Vec3; THREE.Box3 = Box3; THREE.Color = Color; THREE.Quaternion = Quat; THREE.Matrix4 = Mat4;
   const win = {
     THREE, document, localStorage, console, setTimeout, clearTimeout, Math, JSON,
     performance: { now: () => clock.t },   // page time moves only with tick(): 16 ms a frame
@@ -464,5 +504,5 @@ const hallWalls = 'wallLines.map(l=>({id:l.w.id,r:l.w.r,fade:fadeSide(l.w,VIEWS.
 // the hall's mezzanine in two boxes (one is what it starts with), for what checks them (page p)
 const twoBoxes = (p) => { const e = p.document.querySelector('#h-tMezzOne'); e.checked = false; e.dispatch('change'); };
 
-module.exports = { fs, stub, Vec3, Box3, round, VOID, kebab, parseAttrs, el, parseHTML, all, matchesOne, matches, runPage, root, decorsCtx, DECOR_PARENT,
+module.exports = { fs, stub, Vec3, Box3, Quat, round, VOID, kebab, parseAttrs, el, parseHTML, all, matchesOne, matches, runPage, root, decorsCtx, DECOR_PARENT,
   html, pi, PAGES, checks, check, run, times, pending, slide, kitchenWalls, vec, piece, near, bathWalls, hallWalls, twoBoxes, path, vm, assert };

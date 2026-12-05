@@ -1,8 +1,9 @@
 /* ---------- the roadmap in the room's panel (its element el: #px-asm; a room with a scenario, while laid out) ----------
    ▶/⏸, ■, the stages — each a dot on a line (a button: to its start; its name too), its name, its slider (its segments), under the one
    it is in its steps (each a button: to its start; the ones done marked, the one it is in or about to start too), once opened: by ▶, a
-   stage or step clicked, a slider, or off the start (■ — none open). The line under a dot fills as its stage goes, the dots of the stages done are filled, the one it is in marked. A slider held: it waits; let go — on, as it was. A stage
-   under the cursor or in focus (its dot, its slider): its boards as they are, the others see-through (lit; onLit — the layout shows it).
+   stage or step clicked, a slider, or off the start (■ — none open). The line under a dot fills as its stage goes, the dots of the
+   stages done are filled, the one it is in marked. A slider held: it waits; let go — on, as it was. A stage under the cursor or in focus
+   (its dot, its slider): its boards as they are, the others see-through (lit; onLit — the layout shows it).
    All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: hidden), lit() → its boards | null} */
 const ICON={play:'M2 1l9 5-9 5z',pause:'M2 1h3v10H2zM7 1h3v10H7z',stop:'M2 2h8v8H2z'};
 const svg=(k,c='')=>`<svg viewBox="0 0 12 12" class="${c}" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;

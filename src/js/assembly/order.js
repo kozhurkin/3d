@@ -14,7 +14,8 @@
       | {kind: 'install', name, u, parts, go, pins, screws} | {kind: 'place', name, steps}], errors: [texts]}.
    The errors: a carcass with no order, not built or put up, built or put up twice, put up before built; a name no board left has, a board
    of no step; a board joined to none already there (its fittings, a door's hinges), or one going on its place joined to one not there
-   by the end of its stage (one after it there comes onto it: the false panel onto its strip); its pins along two ways (or both ways along one), or not its go; a board already there in its way (IN mm out from its place) */
+   by the end of its stage (one after it there comes onto it: the false panel onto its strip); its pins along two ways (or both ways
+   along one), or not its go; a board already there in its way (IN mm out from its place) */
 function scenario(parts,fits,units,order,stages){
   const errors=[],K='xyz',taken=new Set(),way=s=>[s[1],s[0]==='-'?-1:1],box=q=>[0,1,2].map(j=>[q[K[j]+'0'],q[K[j]+'1']]);
   const over=(a,b)=>[0,1,2].every(j=>Math.min(a[j][1],b[j][1])-Math.max(a[j][0],b[j][0])>.5);   // (touching: not in the way)

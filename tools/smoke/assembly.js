@@ -39,10 +39,10 @@ check('прихожая: сценарий сборки — изделие от �
   const one = 'единый корпус';
   assert.deepStrictEqual(stages(), [...cols, ['Антресоль', 'Дно антресоли — ' + one, 'y-1 Бок антресоли — ' + one, 'y-1 Перегородка антресоли',
     'y-1 Ребро жёсткости антресоли — ' + one, 'z-1 Полка антресоли — левая секция', 'x-1 Полка антресоли — правая секция', 'y-1 Бок антресоли — ' + one,
-    `y-1 Крышка антресоли — ${one} [y1 Ребро жёсткости антресоли — ${one}]`, ...trim],
+    `y-1 Ребро жёсткости антресоли — ${one} [y-1 Крышка антресоли — ${one}]`, ...trim],
   ['Установка антресоли', 'z-1', 'confirmat'], fronts]);   // (its bottom's confirmats into the left column's side)
   const box = (b) => ['Дно антресоли — ' + b, 'y-1 Ребро жёсткости антресоли — ' + b, 'x1 Бок антресоли — ' + b, 'x-1 Бок антресоли — ' + b,
-    'z-1 Полка антресоли — ' + b, `y-1 Крышка антресоли — ${b} [y1 Ребро жёсткости антресоли — ${b}]`];
+    'z-1 Полка антресоли — ' + b, `y-1 Ребро жёсткости антресоли — ${b} [y-1 Крышка антресоли — ${b}]`];
   twoBoxes(p);
   assert.deepStrictEqual(stages().slice(4), [['Большая антресоль', ...box('центральный корпус'), ...trim],
     ['Установка большой антресоли', 'z-1', ''],
@@ -271,18 +271,14 @@ function clashes(two) {
   return out;
 }
 
-check('прихожая: сборка — ни одна деталь не проходит сквозь другую (кроме ещё не исправленных: ASSEMBLY-PLAYER.md, С4), обе антресоли', () => {
-  const show = (m) => [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n');
-  /* the steps it goes through another in, in turn: a sub-assembly's rib up into its top hanging over it (С4); none once it is done */
-  const rib = (b) => 'Ребро жёсткости антресоли — ' + b;
-  const known = [[rib('единый корпус')], [rib('центральный корпус'), rib('правый корпус')]];
-  [false, true].forEach((two, i) => {
+check('прихожая: сборка — ни одна деталь не проходит сквозь другую, обе антресоли', () => {
+  [false, true].forEach((two) => {
     const m = clashes(two);
-    assert.deepStrictEqual([...new Set([...m.values()].map((o) => o.step))], known[i], (two ? 'две антресоли' : 'одна') + ':\n' + show(m));
+    assert.strictEqual(m.size, 0, (two ? 'две антресоли' : 'одна') + ':\n' + [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n'));
   });
 });
 
-check('прихожая: в «Раскладке» на месте ушедшей из кучки детали —её контур на полу', () => {
+check('прихожая: в «Раскладке» на месте ушедшей из кучки детали — её контур на полу', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const seek = (t) => { p.run((t) => VIEWS.hall.assembly.seek(t), t); p.tick(1); };
   // the boards whose outlines show: name, the outline's place (mm) less where the board lies in its heap

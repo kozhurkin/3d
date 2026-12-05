@@ -46,12 +46,12 @@ let current=null;
    (the plinth's dowels go up into the bottom and across into the sides: in the bottom first), the shelves, the top, the front side onto
    all their ends; then it is stood up ({stand: true}) for the reveal's cladding: its cams are turned from the opening's wall, which
    they face where it stands. The mezzanine standing on its bottom: one box — its sides and the partition, the lower rail; the left
-   shelf (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the top with the upper
-   rail in it from above. Two boxes — each its own: the bottom, the lower rail, the sides from the sides, the shelf, the top with the rail.
+   shelf (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the upper rail with the
+   top on it, from above. Two boxes — each its own: the bottom, the lower rail, the sides from the sides, the shelf, the rail with the top.
    Then (the bigger box, or the one) the top reveal's cladding: its cams from its top face, against the lintel where it stands. The false
    panel's strip goes on with the panel (STAGES) */
 const ORDER=p=>{
-  const top=b=>({sub:['Крышка антресоли — '+b,'Ребро жёсткости антресоли — '+b],go:'-y'});
+  const top=b=>({sub:['Ребро жёсткости антресоли — '+b,'Крышка антресоли — '+b],go:'-y'});   // (the rail first: the top onto it from above)
   const box=b=>['Дно антресоли — '+b,'Ребро жёсткости антресоли — '+b,{p:'Бок антресоли — '+b,go:'+x'},{p:'Бок антресоли — '+b,go:'-x'},'Полка антресоли — '+b,top(b)];
   const trim=['Обрамление откоса верхнее'];
   return {

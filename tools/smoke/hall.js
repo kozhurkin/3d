@@ -650,23 +650,32 @@ check('прихожая: соединения сходятся — у каждо
   set('N', 12); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 8);
 });
 
-check('прихожая: крепёж формой (fittingShape) — из своих отверстий: шкант через стык, у петли чашка, фланец и плечо до планки; tt.shapes ловит лишнее', () => {
+check('прихожая: крепёж формой (fittingShape) — из своих отверстий: шкант через стык, петля с изгибом по заходу двери; tt.shapes ловит лишнее', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   // each kind its bodies (k), in order; every fitting of the list has them
   const kinds = p.run(() => { const { fits } = tt.fur('hall').current, o = {};
     fits.forEach((f) => { o[f.id] = o[f.id] || new Set(); o[f.id].add(fittingShape(f, fits).map((b) => b.k).join(' ')); });
     return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v]])); });
-  assert.deepStrictEqual(kinds, { cam: ['case thread rod'], dowel: ['dowel'], confirmat: ['head shank'], hingePlate: ['plate screw screw'],
-    hingeCup: ['cup flange arm'], connector: ['bolt head nut'], foot: ['puck pin insert'] });
+  assert.deepStrictEqual(kinds, { cam: ['case thread rod'], dowel: ['dowel'], confirmat: ['head shank'], hingePlate: ['wings screw screw rail arm'],
+    hingeCup: ['cup flange boss'], connector: ['bolt head nut'], foot: ['puck pin insert'] });
   // a dowel: Ø8 × 30 from 1 short of its mate's bottom, toward the end (across the gap at the false panel too)
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
     return [...new Set(fits.filter((f) => f.id === 'dowel').map((f) => { const [b] = fittingShape(f, fits), m = f.mates[0];
       return JSON.stringify([b.at, b.ax, b.s, b.len, b.d]) === JSON.stringify([holeGo(m.at, [m.ax, m.s], m.depth - 1), m.ax, -m.s, 30, 8]); }))]; }), [true]);
-  /* the left door's lower hinge: the cup at its hole (22.5 off the door's edge, Ø35 × 11.5), the flange on the door's inner face (384), the arm
-     from it 44 into the carcass, out from the plate (4 off the side's face, 88) 12 to the cup's middle */
-  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((f) => f.id === 'hingeCup');
-    return fittingShape(f, fits).map((b) => [b.k, b.box || [...b.at, b.ax + b.s, b.len, b.d]]); }),
-  [['cup', [96.5, 2100, 384, 'z1', 11.5, 35]], ['flange', [[92.5, 100.5], [2076, 2124], [382.5, 384]]], ['arm', [[92, 104], [2092.5, 2107.5], [340, 382.5]]]]);
+  /* the left door's lower hinge (the door laps 14 over the side, whose face is at 88: the cup's middle 8.5 off it). With the door: the cup at its
+     hole (22.5 off the door's edge, Ø35 × 11.5), the flange on the door's inner face (384), 4 toward the edge, 8 in; the boss on it, 10 behind
+     the face, from the cup across to the arm's line (16 off the side). On the side: the wings about the screws (37 behind the door: 347),
+     3 off the face; the rail 16…58 behind the door, 6 off; the arm on it, 10…56 behind, 6…16 off */
+  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((f) => f.id === 'hingeCup'), g = hingePlateOf(f.holes[0], fits);
+    return [f, g].map((x) => fittingShape(x, fits).filter((b) => b.k !== 'screw').map((b) => [b.k, b.box || [...b.at, b.ax + b.s, b.len, b.d]])); }),
+  [[['cup', [96.5, 2100, 384, 'z1', 11.5, 35]], ['flange', [[92.5, 104.5], [2076, 2124], [382.5, 384]]], ['boss', [[92.5, 104], [2092, 2108], [374, 382.5]]]],
+    [['wings', [[88, 91], [2080, 2120], [341, 353]]], ['rail', [[88, 94], [2093, 2107], [326, 368]]], ['arm', [[94, 104], [2092, 2108], [328, 374]]]]]);
+  /* the hinge's crank: the boss from the cup out to the arm's line — an overlay door's (14, 16 over the side) little, a half-overlay one's
+     (6, on the partition) more */
+  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
+    return [...new Set(fits.filter((f) => f.id === 'hingeCup').map((f) => { const g = hingePlateOf(f.holes[0], fits), i = 'xyz'.indexOf(g.n[0]), F = g.holes[0].at[i];
+      return fittingShape(f, fits).find((b) => b.k === 'boss').box[i].map((x) => (x - F) * -g.n[1]).sort((a, b) => a - b).join('…'); }))].sort(); }),
+  ['2.5…16', '4.5…16', '6…20.5']);
   // the feet drawn from their shape: a puck and a pin each
   assert.strictEqual(p.run(() => tt.fur('hall').model.children.filter((o) => o.geometry && o.geometry.kind === 'THREE.CylinderGeometry').length),
     2 * p.run(() => tt.fur('hall').current.feet.length));
@@ -679,7 +688,7 @@ check('прихожая: крепёж формой (fittingShape) — из св�
   ['dowel: вне отверстий — Шкант', 'pin: в доске «…» — Опора регулируемая', 'puck: в доске «…» — Опора регулируемая', 'крепёж без формы — connector']);
 });
 
-check('прихожая: крепёж в сцене — тела у своих досок (петля — в створке), отверстия под ним скрыты, в «Рентгене» не просвечивает; в «Раскладке» доски без крепежа', () => {
+check('прихожая: крепёж в сцене — тела у своих досок (у петли чашка — в створке, плечо — на боку), отверстия под ним скрыты, в «Рентгене» не просвечивает; в «Раскладке» доски без крепежа', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
   /* every body but the feet's pucks and pins (drawn apart) in a mesh of its material in the board it goes with (on); the mesh's points —
@@ -705,7 +714,7 @@ check('прихожая: крепёж в сцене — тела у своих �
       over: ms.flatMap(fm).every((o) => o.material.polygonOffset && o.material.polygonOffsetFactor < 0),
       holes: ms.flatMap((m) => m.children.filter((o) => o.userData.hole)).filter((o) => o.visible).length };
   });
-  assert.deepStrictEqual(r, { same: true, n: 291, spans: true, door: ['arm', 'cup', 'flange'], mats: ['fitPlastic', 'fitSteel', 'fitWood'], over: true, holes: 0 });
+  assert.deepStrictEqual(r, { same: true, n: 303, spans: true, door: ['boss', 'cup', 'flange'], mats: ['fitPlastic', 'fitSteel', 'fitWood'], over: true, holes: 0 });
   // «Рентген»: the boards see-through (their own copies of the finish), the fittings as they are — their materials the same
   const fitMats = () => p.run(() => tt.meshes(tt.fur('hall').model, () => true).flatMap((m) => m.children.filter((o) => o.userData.fits)).map((o) => o.material));
   const was = fitMats();

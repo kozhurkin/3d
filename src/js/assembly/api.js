@@ -4,7 +4,8 @@
    anew), el(name) (#px-name in its panel). → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
    (none: no room kept for them), built(g) — a new layout group, reset() — the layout away, frame(g, dt) — every frame it lies, after its
    flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), lit() — the boards to show solid
-   (none: as «Рентген» has them), busy() — being put together (off the start, or going: the camera over the cabinet's place too) */
+   (none: as «Рентген» has them), busy() — being put together (off the start, or going: the camera over the cabinet's place too); more() —
+   what else it lays on the floor ([x0, x1, z0, z1] mm: the fittings' heaps; none: null), hover(g, o) — o under the cursor (none: nothing) */
 // where a board lay in its heap, once it has gone: its outline on the floor
 const slotMat=new THREE.LineBasicMaterial({color:0x7d8a85,transparent:true,opacity:.75});
 function attach(id,layout){
@@ -20,7 +21,8 @@ function attach(id,layout){
     // back to the start; each board's place in its heap outlined, 1 mm over the floor (shown once it has gone: frame)
     built(g){
       P.reset();const tl=tlOf(),c=layout.current();
-      if(tl&&c.fits)fitMeshes(c.fits,tl,new Map(g.children.filter(m=>m.userData.lay).map(m=>[m.userData.part,m])),layout.mats);
+      if(tl&&c.fits){fitMeshes(c.fits,tl,new Map(g.children.filter(m=>m.userData.lay).map(m=>[m.userData.part,m])),layout.mats);
+        fitHeaps(g,tl,layout.plan(),layout.mats);}
       g.children.filter(m=>m.userData.lay).forEach(m=>{const {to}=m.userData.lay,{B,L}=m.userData.size;
         const c=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>new THREE.Vector3(x*B/2*MM,0,z*L/2*MM));
         const sl=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(c.flatMap((v,j)=>[v,c[(j+1)%4]])),slotMat);
@@ -32,10 +34,15 @@ function attach(id,layout){
       const lay=layout.lay();if(!layout.on())P.api.pause();
       P.tick(dt,lay>=1);
       if(A.tl){pose(g,1-lay,A.tl,A.geo,P.shown());fitPose(g,P.shown());}
+      fitHeapsPose(g,A.tl?P.shown():0);(g.userData.fitHeaps||[]).forEach(h=>{if(lay<1)h.label.visible=false;});
+      fitLabels((g.userData.fitHeaps||[]).map(h=>h.label).filter(s=>s.visible));
       g.children.forEach(o=>{if(o.userData.slot)o.userData.slot.visible=lay>=1&&P.off(o);});
     },
     sync(){if(map)map.sync(layout.on()&&P.take()?A.tl:null);},
     off:P.off,
+    // the fittings' heaps: what they take on the floor (none: null), the one under the cursor (o: the object hit)
+    more(){const tl=tlOf();return tl?fitHeapBox(tl,layout.plan()):null;},
+    hover(g,o){fitHeapHover(g,o);},
     lit:()=>map?map.lit():null,
     busy:()=>!!A.tl&&(A.t>0||A.play)
   };

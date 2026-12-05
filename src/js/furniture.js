@@ -285,18 +285,19 @@ function turnDoor(d){if(d.axis==='x')d.g.rotation.x=d.s*d.a;else if(d.axis==='z'
    along the board; or (from) in its face, «from» in from the end — from the face the fitting is worked from. mate: its holes in the
    other board, the one the end meets, from the joint into it (through: right through it). A set (of): fittings side by side, each its mm along the end toward the middle.
    gap: it may cross a gap between the end and the other board (a dowel alone: the others pull the boards together).
-   art: its article in the factory's base (the .b3d export names it «name\rart»; none yet — the name alone).
+   art: its article in the factory's base (the .b3d export names it «name\rart»; none yet — the name alone). many: its name for many
+   (the layout's heaps of them: assembly/fits.js).
    body: the sizes of its shape its holes don't give (fittingShape, below: FIT_SHAPE), mm */
 const FITTINGS={
-  dowel:{name:'Шкант',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true,body:{len:30}},
-  cam:{name:'Эксцентриковая стяжка',holes:[{k:'screw',d:8,depth:30},{k:'cam',d:15,depth:13,from:34}],mate:[{k:'screw',d:5,depth:13}],
+  dowel:{name:'Шкант',many:'Шканты',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true,body:{len:30}},
+  cam:{name:'Эксцентриковая стяжка',many:'Эксцентриковые стяжки',holes:[{k:'screw',d:8,depth:30},{k:'cam',d:15,depth:13,from:34}],mate:[{k:'screw',d:5,depth:13}],
     body:{case:12}},   // its housing in the cam's hole, 12 deep (its screw: as its holes, Ø5 in the mate, Ø8 in the end)
   dowelCam:{name:'Шкант + эксцентриковая стяжка',of:[['cam',0],['dowel',32]]},
   // its head (head: across) sunk flush into the other board's far face (sink: its depth there)
-  confirmat:{name:'Конфирмат',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
+  confirmat:{name:'Конфирмат',many:'Конфирматы',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
     body:{len:50}},   // head and all, from the other board's far face (its neck and its thread: as its holes, Ø8 and Ø5)
   // its insert, in the board's end over it (no mate); its puck (FOOT_R), its pin from the puck up to the board, the insert (steel, M6) 15 deep
-  foot:{name:'Опора регулируемая',holes:[{k:'foot',d:10,depth:16}],body:{puck:5,pin:6,insert:15}},
+  foot:{name:'Опора регулируемая',many:'Опоры регулируемые',holes:[{k:'foot',d:10,depth:16}],body:{puck:5,pin:6,insert:15}},
   /* a hinge — one entry, as Bazis keeps one (viewer/B3D_FORMAT.md §7.5): its cup's hole in the door (the board it is given for), its middle
      22.5 in from the hinge-side edge (the hinge's own size: not whole mm), 13 deep; its two screws (Ø3 × 3) 28 in from that edge, 24 up and
      down from the cup's middle (u: along the edge); its mounting plate's two screws in the side the door hangs on
@@ -306,13 +307,13 @@ const FITTINGS={
      w across from the cup's middle (4 toward the edge, 8 into the carcass), t thick; its boss on it, h high, d behind the door's face, from
      the cup across to the arm. On the side: the plate's wings about its screws (h high, d deep, t off the face); its rail and the arm on
      it — h high, d from the door's inner face into the carcass, off — from the side's face */
-  hinge:{name:'Петля',holes:[{k:'cup',d:35,depth:13,from:22.5},...[-24,24].map(u=>({k:'cupScrew',d:3,depth:3,from:28,u}))],
+  hinge:{name:'Петля',many:'Петли',holes:[{k:'cup',d:35,depth:13,from:22.5},...[-24,24].map(u=>({k:'cupScrew',d:3,depth:3,from:28,u}))],
     mate:[0,1].map(()=>({k:'plate',d:3,depth:3,plate:true})),plate:'Монтажная планка петли',
     types:{overlay:{name:'накладная',cup:6.5},half:{name:'полунакладная',cup:16.5},inset:{name:'вкладная',cup:23.5}},
     body:{cup:11.5,flange:{h:54,w:[-4,8],t:1.5},boss:{h:16,d:10},wings:{h:40,d:12,t:3},rail:{h:14,d:[16,58],off:[0,6]},arm:{h:16,d:[10,56],off:[6,16]}}},
   /* two boards face to face: a connector bolt through both (its point on the joint, n: into the board it is given for, h: half that board);
      its head and its nut (head: across) lie on their far faces — no board may stand against them there */
-  connector:{name:'Стяжка межсекционная',holes:[{k:'connector',d:5,through:true,head:10}],mate:[{k:'connector',d:5,through:true}],
+  connector:{name:'Стяжка межсекционная',many:'Стяжки межсекционные',holes:[{k:'connector',d:5,through:true,head:10}],mate:[{k:'connector',d:5,through:true}],
     body:{head:2}},   // its head and its nut, 2 thick
 };
 /* a plinth fixed to the bottom over it by a cam fitting from its top is no lower than this: the cam, 34 from its top, Ø15, keeps 8.5 mm

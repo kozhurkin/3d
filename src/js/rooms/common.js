@@ -432,7 +432,8 @@ function roomLayout(id,cfg){
   let camAll=false;
   // what it shows (mm, [x0, x1, z0, z1])
   function layBox(all){
-    const c=fur().current,{box,boards}=plan();
+    const c=fur().current,{box:b0,boards}=plan(),mb=ext&&ext.more&&ext.more();   // (and what the extension lays: its more)
+    const box=mb?[Math.min(b0[0],mb[0]),Math.max(b0[1],mb[1]),b0[2],Math.max(b0[3],mb[3])]:b0;
     if(!all)return [box[0],box[1],Math.min(...boards.map(b=>b.z-b.L/2)),box[3]];
     return [Math.min(box[0],...c.parts.map(q=>q.x0)),Math.max(box[1],...c.parts.map(q=>q.x1)),0,box[3]];
   }
@@ -463,6 +464,7 @@ function roomLayout(id,cfg){
   function hover(e){
     const g=group();if(!g)return;
     const h=e&&lay>=1&&!ownMouse()?hitAt(e):null,m=h&&h.object.userData.lay&&!away(h.object)?h.object:null,was=g.userData.hover;
+    if(ext&&ext.hover)ext.hover(g,h&&h.object);
     if(was&&was.userData.of===m)return;
     if(was){disposeGroup(was);g.userData.hover=null;}
     // its name, grey, under its heap's name (the heap's label, a line more); the others' — their name only

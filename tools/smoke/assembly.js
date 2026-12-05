@@ -6,7 +6,7 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'standing', 'riseQ', 'putQ', 'timeline',
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
-    'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+    'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'GLYPH', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitHeapBox', 'fitHeapHover', 'glyphGeo'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
   assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);
@@ -415,6 +415,26 @@ check('прихожая: крепёж в сборке — шканты в сто
     return { spot: ['x', 'z'].map((k) => tt.mm(o.position[k] - o.userData.lay.to[k])).join(), y: tt.mm(o.position.y), hinge: o.children.filter((e) => e.userData.fitAt && e.visible).length }; }); };
   assert.deepStrictEqual([62.99, 64.5, 64.99].map(door).map((d) => [d.spot, d.hinge > 0]), [['0,0', false], ['0,0', true], ['0,0', true]]);
   assert.ok(door(65.99).spot !== '0,0', 'hung');
+  /* the fittings' heaps (fits.js: fitHeaps) in a row in front of the boards' heaps: one of a kind for each that goes in, each gone as it
+     starts going in; under the cursor its name for many and how many are left */
+  const heaps = () => p.run(() => (tt.lay('hall').userData.fitHeaps || []).map((h) => [h.id, h.n, h.items.filter((x) => x.it.visible).length]));
+  const want = Object.entries(r.ids).sort();
+  seek(0); assert.deepStrictEqual(heaps().map(([id, n, k]) => [id, n, k]).sort(), want.map(([id, n]) => [id, n, n]));
+  assert.ok(p.run(() => { const hs = tt.lay('hall').userData.fitHeaps, z = Math.max(...tt.lay('hall').children.filter((o) => o.userData.lay).map((o) => o.userData.lay.to.z));
+    return hs.every((h) => h.z0 * MM > z && h.items.every((x) => x.it.position.y === 0)) && hs.every((h, i) => !i || h.x0 >= hs[i - 1].x0 + hs[i - 1].w); }), 'in a row, in front');
+  const leftAt = (t) => p.run((t) => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), n = {};
+    tl.fits.forEach((a, f) => { if (Math.min(...[a.pin, a.screw].filter(Boolean).map((w) => w.i)) >= t - 1e-9) n[f.id] = (n[f.id] || 0) + 1; }); return n; }, t);
+  [3.5, 20, 40, 66].forEach((t) => { seek(t); const n = leftAt(t); assert.deepStrictEqual(heaps().map(([id, , k]) => [id, k]).sort(), want.map(([id]) => [id, n[id] || 0]), 't ' + t); });
+  seek(72); assert.ok(heaps().every(([, , k]) => k === 0), 'all gone');
+  // under the cursor: «Шканты», how many left of how many; off it — none
+  const c = p.document.getElementById('c'), move = () => c.dispatch('pointermove', { pointerId: 1, clientX: 300, clientY: 200, pointerType: 'mouse' });
+  seek(20); const nd = leftAt(20).dowel;
+  p.run(() => { const h = tt.lay('hall').userData.fitHeaps.find((h) => h.id === 'dowel'), m = h.items[0].it.children[0]; m.isLine = m.isSprite = false;
+    ray.intersectObjects = () => [{ object: m, point: m.position }]; });
+  move(); p.tick(1);
+  const lab = () => p.run(() => tt.lay('hall').userData.fitHeaps.filter((h) => h.label.visible).map((h) => [h.label.userData.text, h.label.userData.note]));
+  assert.deepStrictEqual(lab(), [['Шканты', `${nd} из ${r.ids.dowel} шт`]]);
+  p.run(() => { ray.intersectObjects = () => []; }); move(); p.tick(1); assert.deepStrictEqual(lab(), []);
   // put away and laid out again: anew, from the start
   p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
   p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);

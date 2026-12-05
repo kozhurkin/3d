@@ -24,26 +24,54 @@ function frame(x,G,t){
     else{const f=smooth((s-ASM.fly)/(1-ASM.fly));c=p.map((v,j)=>v+(x.cS[j]-v)*f);}}
   return {Q,c};
 }
-/* the boards of layout group g off their heaps where timeline tl (its geo G) has them at t (those in them: as the layout's flight has
-   them); k: toward where they stand in the cabinet, as the layout goes away (0: as the timeline has them) */
-const _q1=new THREE.Quaternion(),_m4=new THREE.Matrix4(),add=(a,b)=>a.map((v,j)=>v+b[j]);
-function pose(g,k,tl,G,t){
+const _q1=new THREE.Quaternion(),_m4=new THREE.Matrix4(),add=(a,b)=>a.map((v,j)=>v+b[j]),mm=v=>[v.x/MM,v.y/MM,v.z/MM];
+// each carcass's frame at t (u → its frame, once; its turn as a quaternion too; none: on the places — null)
+function frames(tl,G,t){
   const fs=new Map();
-  // each carcass's frame at t, its turn as a quaternion (the places' — as they stand)
-  const fr=u=>{if(!fs.has(u)){const x=tl.units.get(u),F=frame(x,G.get(u),t),Q=F.Q,col=j=>new THREE.Vector3(Q[0][j],Q[1][j],Q[2][j]);
+  return u=>{if(!u)return null;if(!fs.has(u)){const x=tl.units.get(u),F=frame(x,G.get(u),t),Q=F.Q,col=j=>new THREE.Vector3(Q[0][j],Q[1][j],Q[2][j]);
     F.cS=x.cS;F.q=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(col(0),col(1),col(2)));fs.set(u,F);}return fs.get(u);};
+}
+// where a board is (mm) off its place by off (from: its place's middle, mm): in its carcass as frame F has it, or on its place (none)
+const spot=(from,F,off)=>{const p=add(from,off);return F?add(F.c,mv3(F.Q,p.map((v,j)=>v-F.cS[j]))):p;};
+// its off at t: its sub-assemblies moved as far as t has them
+const offAt=(a,t)=>{let off=a.off;a.moves.forEach(m=>{const s=Math.min(1,t-m.i);if(s>0)off=m.from.map((v,j)=>v+(m.to[j]-v)*smooth(s));});return off;};
+// a board's half sizes (mm), along x, y, z standing; turned by M (3×3, rows) — along the scene's
+const half=o=>{const q=o.userData.part;return [(q.x1-q.x0)/2,(q.y1-q.y0)/2,(q.z1-q.z0)/2];},turned=(M,h)=>M.map(r=>r.reduce((s,v,j)=>s+Math.abs(v)*h[j],0));
+/* how high each board of layout group g flies from its heap to where it slides in (its middle, mm): over all that is there at its
+   segment's start under the way (its heap's and that point's rectangle on the floor, as wide as it is long both ways) — the boards on
+   before it as they are then, the others in their heaps — by its half diagonal (it turns there) and ASM.clear → Map(board → mm) */
+function lifts(g,tl,G){
+  const bs=g.children.filter(o=>o.userData.lay&&tl.at.has(o.userData.part)),at=o=>tl.at.get(o.userData.part),Y=new Map(),by=new Map();
+  bs.forEach(o=>by.set(at(o).i,[...by.get(at(o).i)||[],o]));
+  by.forEach((fly,i)=>{const fr=frames(tl,G,i);
+    const boxes=bs.filter(o=>!fly.includes(o)).map(o=>{const a=at(o),L=o.userData.lay;
+      if(a.i<i){const F=fr(a.u);return {c:spot(mm(L.from),F,offAt(a,i)),e:turned(F?F.Q:I3,half(o))};}
+      return {c:mm(L.to),e:turned([0,1,2].map(r=>L.ax.map(v=>v[r])),half(o))};});
+    fly.forEach(o=>{const a=at(o),L=o.userData.lay,s=mm(L.to),e=spot(mm(L.from),fr(a.u),a.go?pre(a.off,a.go):a.off),R=Math.hypot(...half(o));
+      const over=(b,j)=>b.c[j]+b.e[j]>Math.min(s[j],e[j])-R&&b.c[j]-b.e[j]<Math.max(s[j],e[j])+R;
+      Y.set(o,Math.max(s[1],e[1],R+ASM.clear+Math.max(0,...boxes.filter(b=>over(b,0)&&over(b,2)).map(b=>b.c[1]+b.e[1]))));});
+  });
+  return Y;
+}
+/* a flight from s up to y, over to e's, down to e (mm), at u (0…1) → {p: where, w: how far over (0…1: its turn with it)}; over
+   begins before up ends and ends after down begins, as long as it is no more than ASM.clear / 2 under y there */
+function flight(s,e,y,u){
+  const d1=y-s[1],d2=Math.hypot(e[0]-s[0],e[2]-s[2]),d3=y-e[1],D=d1+d2+d3||1,a=d1/D,b=(d1+d2)/D;
+  const o=d=>Math.min(.5,Math.sqrt(ASM.clear/6/Math.max(d,1e-9))),w0=a*(1-o(d1)),w1=b+(1-b)*o(d3);   // (smooth: 3v² at most lost v from its end)
+  const w=smooth(Math.max(0,Math.min(1,(u-w0)/(w1-w0||1))));
+  return {p:[s[0]+(e[0]-s[0])*w,u<a?s[1]+d1*smooth(u/a):u>b?y-d3*smooth((u-b)/(1-b)):y,s[2]+(e[2]-s[2])*w],w};
+}
+/* the boards of layout group g off their heaps where timeline tl (its geo G) has them at t (those in them: as the layout's flight has
+   them); k: toward where they stand in the cabinet, as the layout goes away (0: as the timeline has them). A board's flight: up from its
+   heap, over (turning) and down to IN out from its place (lifts, flight), for ASM.fly of its segment; then in */
+const LIFTS=new WeakMap();
+function pose(g,k,tl,G,t){
+  let Y=LIFTS.get(g);if(!Y||Y.tl!==tl||Y.G!==G)LIFTS.set(g,Y={tl,G,y:lifts(g,tl,G)});
+  const fr=frames(tl,G,t),v=p=>new THREE.Vector3(p[0]*MM,p[1]*MM,p[2]*MM);
   g.children.forEach(o=>{const L=o.userData.lay,a=L&&tl.at.get(o.userData.part);if(!a||t<=a.i)return;
-    // where it is with its place off (mm) — in its carcass as it is, or on its place — in m
-    const from=[L.from.x/MM,L.from.y/MM,L.from.z/MM],F=a.u?fr(a.u):null,qa=F?F.q:_q1;
-    const at=off=>{const p=add(from,off),r=F?add(F.c,mv3(F.Q,p.map((v,j)=>v-F.cS[j]))):p;return new THREE.Vector3(r[0]*MM,r[1]*MM,r[2]*MM);};
-    const e1=Math.min(1,t-a.i),fl=a.go?ASM.fly:1,p0=a.go?pre(a.off,a.go):a.off;
-    if(e1<fl){const s=smooth(e1/fl);o.position.copy(L.to).lerp(at(p0),s);o.position.y+=Math.sin(Math.PI*s)*.3;o.quaternion.copy(L.q).slerp(qa,s);}
-    else{
-      let off=a.off;
-      if(e1<1)o.position.copy(at(p0)).lerp(at(off),smooth((e1-fl)/(1-fl)));
-      else{a.moves.forEach(m=>{const s=Math.min(1,t-m.i);if(s>0)off=m.from.map((v,j)=>v+(m.to[j]-v)*smooth(s));});o.position.copy(at(off));}
-      o.quaternion.copy(qa);
-    }
+    const F=fr(a.u),qa=F?F.q:_q1,from=mm(L.from),e1=Math.min(1,t-a.i),fl=a.go?ASM.fly:1,p0=a.go?pre(a.off,a.go):a.off;
+    if(e1<fl){const f=flight(mm(L.to),spot(from,F,p0),Y.y.get(o),e1/fl);o.position.copy(v(f.p));o.quaternion.copy(L.q).slerp(qa,f.w);}
+    else{o.position.copy(v(spot(from,F,e1<1?p0.map((x,j)=>x+(a.off[j]-x)*smooth((e1-fl)/(1-fl))):offAt(a,t))));o.quaternion.copy(qa);}
     if(k>0){o.position.lerp(L.from,smooth(k));o.quaternion.slerp(_q1,smooth(k));}
   });
 }

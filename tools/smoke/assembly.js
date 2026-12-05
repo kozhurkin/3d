@@ -159,6 +159,9 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   /* the back panel on its dowels and studs from the front (standing −z: lying, from above): 150 over its place at 0.7 of its segment, down after */
   const rel = (n, t, t2) => { seek(t); const a = one(n).p; seek(t2); return sub(a, one(n).p); };
   assert.deepStrictEqual(rel('Задняя стенка правой колонны', 1.7, 2), [0, 150, 0]);
+  // its flight there: straight up from its heap, over (pose.js: lifts — over what is under its way), straight down to 150 over its place
+  const bp = 'Задняя стенка правой колонны', P = (seek(1.7), one(bp).p), U = (seek(1.03), one(bp)), Dn = (seek(1.67), one(bp).p);
+  assert.ok(U.p[0] === U.to[0] && U.p[2] === U.to[2] && U.p[1] > U.to[1] && Dn[0] === P[0] && Dn[2] === P[2] && Dn[1] > P[1], JSON.stringify([U, Dn, P]));
   seek(1.85); const d = sub(one('Задняя стенка правой колонны').p, (seek(2), one('Задняя стенка правой колонны').p));
   assert.ok(d[1] > 0 && d[1] < 150 && d[0] === 0 && d[2] === 0, 'sliding in: ' + d);
   /* the bottom with the plinth: put together 150 over its place (it comes in from the front: lying, from above), the plinth into it from
@@ -267,14 +270,12 @@ function clashes(two) {
   return out;
 }
 
-check('прихожая: сборка — ни одна деталь не проходит сквозь другую (кроме ещё не исправленных: ASSEMBLY-PLAYER.md, С2, С3), обе антресоли', () => {
+check('прихожая: сборка — ни одна деталь не проходит сквозь другую (кроме ещё не исправленных: ASSEMBLY-PLAYER.md, С3, С4), обе антресоли', () => {
   const show = (m) => [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n');
-  /* the steps it goes through another in, in turn (the boards from their heaps; a carcass onto its place — «На место»); none once
-     С2 and С3 are done */
-  const R = ['Дно', 'Полка', 'Крышка', 'Фасадная боковина'].map((n) => n + ' правой колонны').concat('Обрамление откоса правое');
-  const rib = (b) => 'Ребро жёсткости антресоли — ' + b, shelf = (b) => 'Полка антресоли — ' + b;
-  const known = [[...R, rib('единый корпус'), shelf('левая секция'), 'Бок антресоли — единый корпус', 'Обрамление откоса верхнее', 'На место'],
-    [...R, shelf('центральный корпус'), rib('центральный корпус'), 'Обрамление откоса верхнее', 'На место', shelf('правый корпус'), rib('правый корпус')]];
+  /* the steps it goes through another in, in turn: a sub-assembly's rib up into its top hanging over it (С4), a carcass onto its place
+     (С3); none once they are done */
+  const rib = (b) => 'Ребро жёсткости антресоли — ' + b;
+  const known = [[rib('единый корпус'), 'На место'], [rib('центральный корпус'), 'На место', rib('правый корпус')]];
   [false, true].forEach((two, i) => {
     const m = clashes(two);
     assert.deepStrictEqual([...new Set([...m.values()].map((o) => o.step))], known[i], (two ? 'две антресоли' : 'одна') + ':\n' + show(m));

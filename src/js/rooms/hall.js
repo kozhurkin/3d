@@ -55,7 +55,7 @@ const ORDER=p=>{
   const box=b=>['Дно антресоли — '+b,'Ребро жёсткости антресоли — '+b,{p:'Бок антресоли — '+b,go:'+x'},{p:'Бок антресоли — '+b,go:'-x'},'Полка антресоли — '+b,top(b)];
   const trim=['Планка фальш-панели антресоли','Обрамление откоса верхнее'];
   return {
-    left:['Бок левой фальш-панели','Ребро левой фальш-панели*','Левая фальш-панель (лицевая, глухая)','Задняя стойка левой фальш-панели'],
+    left:['Боковина левой колонны','Ребро левой колонны*','Лицевая панель левой колонны','Задняя стойка левой колонны'],
     right:['Боковина правой колонны у несущей стены','Задняя стенка правой колонны',{sub:['Дно правой колонны','Цоколь правой колонны']},
       'Полка правой колонны*','Крышка правой колонны','Фасадная боковина правой колонны',{stand:true},'Обрамление откоса правое'],
     ...p.mezzOne?{mezz:['Дно антресоли — единый корпус','Бок антресоли — единый корпус','Перегородка антресоли','Ребро жёсткости антресоли — единый корпус',
@@ -68,8 +68,8 @@ const ORDER=p=>{
    confirmats into the left column's side; two boxes: the bigger one, then the smaller — the connector bolts as it goes up); the false
    panel and the doors last, on their place: their gaps are set there. The hall is 1200 × 1900: no room for three carcasses on the floor */
 const STAGES=p=>{const m=p.mezzOne?'антресоли':'большой антресоли';   // (a build by the item: its putting up after it is the end of it)
-  return [{name:'Правая стойка',build:'right'},{name:'Установка правой стойки',install:'right'},
-    {name:'Левая стойка',build:'left'},{name:'Установка левой стойки',install:'left'},
+  return [{name:'Правая колонна',build:'right'},{name:'Установка правой колонны',install:'right'},
+    {name:'Левая колонна',build:'left'},{name:'Установка левой колонны',install:'left'},
     {name:p.mezzOne?'Антресоль':'Большая антресоль',build:'mezz'},{name:'Установка '+m,install:'mezz'},
     ...p.mezzOne?[]:[{name:'Малая антресоль',build:'mezzR'},{name:'Установка малой антресоли',install:'mezzR'}],
     {name:'Фасады антресоли',steps:['Фальш-панель антресоли (глухая)','Фасад антресоли','Фасад антресоли','Фасад антресоли правый']}];
@@ -82,33 +82,33 @@ function computeParts(p){
   // a fitting of a board's end: its holes in the board (returned), its mates in the board «into» (furniture.js: fitter, spreadMm)
   const fit=fitter(T,()=>TF,fits),spread=spreadMm;
   // each board belongs to what is made and put up as one piece (unit: its u): the columns, the mezzanine boxes («Раскладка»)
-  unit('left','Левая стойка');
+  unit('left','Левая колонна');
   // left column is a false panel: inner side + fixed front, no outer side, no back. Its side lines the opening's left reveal too:
   // it goes on past the bearing wall's face, Rv into the opening, up to the door frame
   // (banded all round: its front edge too, behind the front panel — bandSet)
-  const sideL=add('Бок левой фальш-панели','carcass',p.Lw-T,p.Lw,FL,Hb,-p.Rv,Dc,{bandSet:['y0','y1','z0','z1'],holes:[]});
+  const sideL=add('Боковина левой колонны','carcass',p.Lw-T,p.Lw,FL,Hb,-p.Rv,Dc,{bandSet:['y0','y1','z0','z1'],holes:[]});
   // (the columns' fronts reach the opening's edge, flush with their carcasses)
-  const frontL=add('Левая фальш-панель (лицевая, глухая)','front',xa,p.Lw,FL,Hb,Dc,Dc+TF,{holes:[]});   // (up to Hb: G under the mezzanine's fronts, from Hb+G)
+  const frontL=add('Лицевая панель левой колонны','front',xa,p.Lw,FL,Hb,Dc,Dc+TF,{holes:[]});   // (up to Hb: G under the mezzanine's fronts, from Hb+G)
   /* the side into the front by its front end: four dowels with cam fittings, LEFT_IN from its bottom and top and two evenly between,
      the cams from inside the panel (unseen), the dowels 32 toward the middle of the side */
   sideL.holes.push(...spread(FL+LEFT_IN,Hb-LEFT_IN,4).flatMap((y,i)=>fit('dowelCam',[p.Lw-T/2,y,Dc],{n:['z',-1],m:['y',i<2?1:-1],f:['x',-1]},frontL)));
   /* three ribs between the back post and the side, one length (the post goes the side's height behind them): at the bottom, in the middle
      and at the top, on dowels — two in the long edge into the side, LEFT_IN from its ends, one in the middle of the short one into the front */
   const xm=Math.round((xa+p.Lw-T)/2),yr=Math.round((FL+Hb-T)/2);
-  const ribs=[['нижнее',FL],['среднее',yr],['верхнее',Hb-T]].map(([nm,y])=>add('Ребро левой фальш-панели — '+nm,'carcass',
+  const ribs=[['нижнее',FL],['среднее',yr],['верхнее',Hb-T]].map(([nm,y])=>add('Ребро левой колонны — '+nm,'carcass',
     xa,p.Lw-T,y,y+T,T,Dc,{holes:[...[[T+LEFT_IN,1],[Dc-LEFT_IN,-1]].flatMap(([z,i])=>fit('dowel',[p.Lw-T,y+T/2,z],{n:['x',-1],m:['z',i],f:['y',1]},sideL)),
       ...fit('dowel',[xm,y+T/2,Dc],{n:['z',-1],m:['x',1],f:['y',1]},frontL)]}));
   /* the back post by the bearing wall, the side's height (on the feet up to the column's top), as wide as the ribs: into the side on four
      dowels with cam fittings, LEFT_IN from its ends and two evenly between (as the side into the front), the cams from inside the panel
      (unseen), the dowels 32 toward the post's middle; through it into each rib's back end a confirmat in the middle (its head on the post's
      back, against the wall) */
-  const post=add('Задняя стойка левой фальш-панели','carcass',xa,p.Lw-T,FL,Hb,0,T,{holes:[]});
+  const post=add('Задняя стойка левой колонны','carcass',xa,p.Lw-T,FL,Hb,0,T,{holes:[]});
   post.holes.push(...spread(FL+LEFT_IN,Hb-LEFT_IN,4).flatMap((y,i)=>fit('dowelCam',[p.Lw-T,y,T/2],{n:['x',-1],m:['y',i<2?1:-1],f:['z',1]},sideL)));
   ribs.forEach(r=>r.holes.push(...fit('confirmat',[xm,r.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},post)));
   /* right column: open toward the opening, its back to the right wall. Its two sides — by the bearing wall and the front one (in
      the fronts' finish, blind) — lap over the ends of the back panel alike, the back panel stands between them; so do the bottom,
      the shelves, the top and the plinth (ends: where those boards meet the sides, and the way into the board from there) */
-  unit('right','Правая стойка');const rx=W-p.Rw,ends=[[T,1],[Dc,-1]];
+  unit('right','Правая колонна');const rx=W-p.Rw,ends=[[T,1],[Dc,-1]];
   // (the column's top edges banded, under the mezzanine's bottom too — bandAdd; the reveal's cladding's: below)
   const backP=add('Задняя стенка правой колонны','carcass',xb-T,xb,FL,Hb,T,Dc,{bandAdd:['y1'],holes:[]});
   const sideB=add('Боковина правой колонны у несущей стены','carcass',rx,xb,FL,Hb,0,T,{bandAdd:['y1'],holes:[]});

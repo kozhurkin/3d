@@ -27,13 +27,13 @@ check('прихожая: сценарий сборки — изделие от �
     const ids = (s) => [...new Set(s.screws.map((f) => f.id))].join(',');
     return assembly.of(tt.fur('hall').current).stages.map((g) => g.kind === 'install' ? [g.name, g.go.join(''), ids(g)]
       : [g.name, ...g.steps.map((s, i) => (g.kind === 'build' && i === g.stand ? '↑ ' : '') + st(s))]); });
-  const right = ['Правая стойка', 'Боковина правой колонны у несущей стены', 'z-1 Задняя стенка правой колонны',
+  const right = ['Правая колонна', 'Боковина правой колонны у несущей стены', 'z-1 Задняя стенка правой колонны',
     'z-1 Дно правой колонны [y1 Цоколь правой колонны]', ...Array(5).fill('z-1 Полка правой колонны'), 'z-1 Крышка правой колонны',
     'z-1 Фасадная боковина правой колонны', '↑ z1 Обрамление откоса правое'];
-  const left = ['Левая стойка', 'Бок левой фальш-панели',
-    ...['нижнее', 'среднее', 'верхнее'].map((r) => 'x1 Ребро левой фальш-панели — ' + r),
-    'z-1 Левая фальш-панель (лицевая, глухая)', 'x1 Задняя стойка левой фальш-панели'];
-  const cols = [right, ['Установка правой стойки', 'z-1', ''], left, ['Установка левой стойки', 'z-1', '']];
+  const left = ['Левая колонна', 'Боковина левой колонны',
+    ...['нижнее', 'среднее', 'верхнее'].map((r) => 'x1 Ребро левой колонны — ' + r),
+    'z-1 Лицевая панель левой колонны', 'x1 Задняя стойка левой колонны'];
+  const cols = [right, ['Установка правой колонны', 'z-1', ''], left, ['Установка левой колонны', 'z-1', '']];
   const trim = ['z-1 Планка фальш-панели антресоли', 'z1 Обрамление откоса верхнее'];
   const fronts = ['Фасады антресоли', 'z-1 Фальш-панель антресоли (глухая)', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли', 'z-1 Фасад антресоли правый'];
   const one = 'единый корпус';
@@ -80,25 +80,25 @@ check('прихожая: сценарий сборки — изделие от �
       e(null, (g) => { g[6].steps.push({ stand: true }); }),
       e(null, (g) => { g[5].go = '+y'; }),   // the mezzanine from below: the columns in its way
     ]; }), below = bad.pop();
-  const R = 'Правая стойка: ', sh = `${R}«Полка правой колонны» — `, F = 'Фасады антресоли: «Фальш-панель антресоли (глухая)» — ';
+  const R = 'Правая колонна: ', sh = `${R}«Полка правой колонны» — `, F = 'Фасады антресоли: «Фальш-панель антресоли (глухая)» — ';
   assert.deepStrictEqual(bad, [
     [`${R}«Цоколь правой колонны» — шканты и стяжки не в одну сторону: -z, +y`],
     [sh + 'шканты и стяжки не в одну сторону: -z, +z', sh + 'на пути «Фасадная боковина правой колонны»'],
-    ['Левая стойка: «Задняя стойка левой фальш-панели» — не соединена ни с одной уже стоящей деталью'],
+    ['Левая колонна: «Задняя стойка левой колонны» — не соединена ни с одной уже стоящей деталью'],
     [`${R}нет детали «Крышка правой колонны»`, `${R}«Обрамление откоса правое» не в порядке сборки`],
     [`${R}«Задняя стенка правой колонны» — по шкантам -z, не +x`],
     ['Антресоль: «стоймя» дважды'],
     ['Антресоль: нет порядка сборки', 'порядок сборки корпуса «foo», которого нет'],
-    ['Установка правой стойки: изделие «Правая стойка» ещё не собрано', 'изделие «Правая стойка» не установлено'],
-    ['изделие «Правая стойка» установлено дважды'],
-    ['изделие «Левая стойка» не установлено'],
-    ['Правая стойка: корпуса «foo» нет'],
+    ['Установка правой колонны: изделие «Правая колонна» ещё не собрано', 'изделие «Правая колонна» не установлено'],
+    ['изделие «Правая колонна» установлено дважды'],
+    ['изделие «Левая колонна» не установлено'],
+    ['Правая колонна: корпуса «foo» нет'],
     [F + 'соединена с «Планка фальш-панели антресоли», которой ещё нет', F + 'не соединена ни с одной уже стоящей деталью'],
     ['Фасады антресоли: «стоймя» не в порядке корпуса'],
   ]);
   // the mezzanine from below: the columns' boards in its way, each once
   assert.ok(below.every((t) => /^Установка антресоли — на пути «.+»$/.test(t)) && new Set(below).size === below.length
-    && ['Крышка правой колонны', 'Бок левой фальш-панели'].every((r) => below.includes(`Установка антресоли — на пути «${r}»`)), below.join('\n'));
+    && ['Крышка правой колонны', 'Боковина левой колонны'].every((r) => below.includes(`Установка антресоли — на пути «${r}»`)), below.join('\n'));
 });
 
 check('прихожая: сборка в «Раскладке» — весь шкаф по этапам: изделие за своей кучкой от своей основы, стоймя, к стене спереди; фасады по месту; пуск, пауза, сбросы', () => {
@@ -115,7 +115,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.ok(new Set(fly.map(([e]) => e)).size > 3 && fly.some(([, up]) => up), 'staggered, arcing: ' + JSON.stringify(fly.slice(0, 5)));
   p.tick(100);
   // the stages in turn, end to end (segments: a board, a sub-assembly coming in, standing up, onto the place — its putting up the end of its stage)
-  assert.deepStrictEqual(api('stages').map((g) => [g.name, g.t0, g.t1]), [['Правая стойка', 0, 15], ['Левая стойка', 15, 23], ['Антресоль', 23, 36],
+  assert.deepStrictEqual(api('stages').map((g) => [g.name, g.t0, g.t1]), [['Правая колонна', 0, 15], ['Левая колонна', 15, 23], ['Антресоль', 23, 36],
     ['Фасады антресоли', 36, 40]]);
   assert.deepStrictEqual(st(), { t: 0, n: 40, play: false, stage: 0, step: 'Боковина правой колонны у несущей стены' });   // (the step about to start)
   // laid out: not cut at the walls' height (a carcass goes up standing up)
@@ -151,7 +151,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.ok(piece(R, [[0, 1], [2, 1], [1, -1]]) && one('Обрамление откоса правое').heap, 'lying as one; the cladding after');
   const zr = span(R, 2, (b) => b.s[1]);
   assert.deepStrictEqual([span(R, 1, (b) => b.s[2])[0], zr[0], zr[1] + 200, Math.round((span(R, 0, (b) => b.s[0])[0] + span(R, 0, (b) => b.s[0])[1]) / 2)],
-    [0, front + 100, heaps, label('Правая стойка')]);
+    [0, front + 100, heaps, label('Правая колонна')]);
   assert.strictEqual(zr[1] - zr[0], R.reduce((m, b) => Math.max(m, b.from[1] + b.s[1] / 2), 0) - Math.min(...R.map((b) => b.from[1] - b.s[1] / 2)), 'the strip: as deep as it is high');
   /* the back panel on its dowels and studs from the front (standing −z: lying, from above): 150 over its place at 0.7 of its segment, down after */
   const rel = (n, t, t2) => { seek(t); const a = one(n).p; seek(t2); return sub(a, one(n).p); };
@@ -180,7 +180,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
      x → −y, y → −z, z → x; it stands up on its way to its place */
   seek(21); const L = of('left');
   assert.ok(piece(L, [[2, 1], [0, -1], [1, -1]]), 'lying as one');
-  assert.deepStrictEqual([span(L, 1, (b) => b.s[0])[0], Math.round(one('Бок левой фальш-панели').p[1] - one('Бок левой фальш-панели').s[0] / 2),
+  assert.deepStrictEqual([span(L, 1, (b) => b.s[0])[0], Math.round(one('Боковина левой колонны').p[1] - one('Боковина левой колонны').s[0] / 2),
     span(L, 2, (b) => b.s[1])[1] <= heaps - 200], [0, 0, true], 'on its base, on the floor, in the strip');
   seek(21.5); assert.deepStrictEqual([st().stage, st().step], [1, 'Поднять стоймя']);
   seek(22); assert.ok(piece(of('left'), [[0, 1], [1, 1], [2, 1]]) && span(of('left'), 1, (b) => b.s[1])[0] === 0, 'standing');
@@ -258,8 +258,8 @@ check('прихожая: дорожная карта сборки в панел�
   // (the names: as the sliders' labels have them — the small DOM keeps no text written as markup)
   const names = () => lis().map((l) => l.querySelector('.asm-t').getAttribute('aria-label').replace(/^Ход этапа «(.*)»$/, '$1'));
   assert.deepStrictEqual([map.hidden, map.innerHTML.startsWith('<h3>Сборка</h3>'), names().map((n, i) => [n, lis()[i].querySelector('.asm-t').getAttribute('max')])],
-    [false, true, [['Правая стойка', '15'], ['Левая стойка', '8'], ['Антресоль', '13'], ['Фасады антресоли', '4']]]);
-  assert.strictEqual(lis()[1].querySelector('.asm-dot').getAttribute('aria-label'), 'К этапу «Левая стойка»');
+    [false, true, [['Правая колонна', '15'], ['Левая колонна', '8'], ['Антресоль', '13'], ['Фасады антресоли', '4']]]);
+  assert.strictEqual(lis()[1].querySelector('.asm-dot').getAttribute('aria-label'), 'К этапу «Левая колонна»');
   /* the steps: each stage's as many as its segments (an item's: its building, then standing up and onto its place), shown under the one
      it is in only, once opened — + done, > it is in or about to start, - to come */
   const steps = () => lis().map((l) => { const o = l.querySelector('.asm-steps');

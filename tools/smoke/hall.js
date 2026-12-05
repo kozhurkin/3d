@@ -127,8 +127,8 @@ check('прихожая: ЛДСП-детали шкафа в кромке 0,8 п
      (the mezzanine 2 over it); its side by the opening: set, all four (the front panel would hide its front edge); the right column's back panel
      and its side by the bearing wall: underneath by the rule (the feet; the side its ends too), the top added (bandAdd: under the mezzanine) */
   const band = (n) => p.run((n) => tt.fur('hall').current.parts.find((q) => q.name === n).band, n);
-  assert.deepStrictEqual(['Полка правой колонны', 'Обрамление откоса правое', 'Ребро левой фальш-панели — среднее', 'Бок антресоли — центральный корпус',
-    'Левая фальш-панель (лицевая, глухая)', 'Фасад антресоли', 'Бок левой фальш-панели', 'Задняя стенка правой колонны',
+  assert.deepStrictEqual(['Полка правой колонны', 'Обрамление откоса правое', 'Ребро левой колонны — среднее', 'Бок антресоли — центральный корпус',
+    'Лицевая панель левой колонны', 'Фасад антресоли', 'Боковина левой колонны', 'Задняя стенка правой колонны',
     'Боковина правой колонны у несущей стены'].map(band), [['x0'], ['y0', 'y1', 'z0', 'z1'], ['x0'], ['y0', 'y1', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1'],
     ['x0', 'x1', 'y0', 'y1'], ['y0', 'y1', 'z0', 'z1'], ['y0', 'y1'], ['x0', 'x1', 'y0', 'y1']]);
   // the mezzanine's shelves: their ends bare (bandOff) — in one box the one at the partition too (it starts 16 off the wall: the end's back open)
@@ -474,7 +474,7 @@ check('прихожая: «Раскладка» — детали на полу �
   const one = p.document.querySelector('[data-panel="hall"]').querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
   btn.click(); p.tick(100);
   assert.deepStrictEqual(p.run(() => tt.lay('hall').userData.labels.map((s) => s.userData.name)),
-    ['Левая стойка', 'Правая стойка', 'Антресоль']);
+    ['Левая колонна', 'Правая колонна', 'Антресоль']);
   // the cursor over a board, once all of them lie: its name and sizes over it, as in the cut list; off it — gone
   const c = p.document.getElementById('c'), move = (type = 'pointermove', pointerType = 'mouse') => c.dispatch(type, { pointerId: 1, clientX: 300, clientY: 200, pointerType });
   // the board's name, the texts of its dimension lines and where they are: their labels, mm from the board's middle on the floor
@@ -494,17 +494,17 @@ check('прихожая: «Раскладка» — детали на полу �
      — their names only; another heap's board — under that one's; off the boards — none */
   const notes = () => p.run(() => tt.lay('hall').userData.labels.filter((s) => s.userData.note)
     .map((s) => [s.userData.text, s.userData.note, tt.mm(s.position.z), +(1 - s.center.y).toFixed(3)]));
-  const z = p.run(() => tt.mm(tt.lay('hall').userData.labels.find((s) => s.userData.name === 'Правая стойка').position.z));
-  assert.deepStrictEqual(notes(), [['Правая стойка', 'Задняя стенка правой колонны', z, 0.33]]);   // (anchored: its first line's middle, 70 / 106 down)
+  const z = p.run(() => tt.mm(tt.lay('hall').userData.labels.find((s) => s.userData.name === 'Правая колонна').position.z));
+  assert.deepStrictEqual(notes(), [['Правая колонна', 'Задняя стенка правой колонны', z, 0.33]]);   // (anchored: its first line's middle, 70 / 106 down)
   /* the heap's name not moved by its board's under it (wider): across, its middle as far from the label's place as before — both lines
      in the plate's middle (canvas: what is drawn where, harness.js) */
-  const mid = () => p.run(() => { const s = tt.lay('hall').userData.labels.find((l) => l.userData.name === 'Правая стойка'), c = s.material.map.image;
-    return [c.drawn.length, c.drawn.find((d) => d.text === 'Правая стойка').x - c.width * s.center.x]; });   // (px of the plate: its first line as high either way)
+  const mid = () => p.run(() => { const s = tt.lay('hall').userData.labels.find((l) => l.userData.name === 'Правая колонна'), c = s.material.map.image;
+    return [c.drawn.length, c.drawn.find((d) => d.text === 'Правая колонна').x - c.width * s.center.x]; });   // (px of the plate: its first line as high either way)
   const m1 = mid(); p.run(() => { ray.intersectObjects = () => []; }); move(); const m0 = mid();
   assert.deepStrictEqual([m1[0], m0[0], m1[1]], [2, 1, m0[1]], 'the heap\'s name where it was');
   point('Задняя стенка правой колонны'); move();
-  point('Задняя стойка левой фальш-панели'); move();
-  assert.deepStrictEqual(notes().map((n) => n.slice(0, 2)), [['Левая стойка', 'Задняя стойка левой фальш-панели']]);
+  point('Задняя стойка левой колонны'); move();
+  assert.deepStrictEqual(notes().map((n) => n.slice(0, 2)), [['Левая колонна', 'Задняя стойка левой колонны']]);
   point('Задняя стенка правой колонны'); move();
   // the board itself shows through (its own copies of the finish, the others' stay); off it — solid again, the same finish as before
   const look = () => p.run(() => { const g = tt.lay('hall'), ms = g.children.filter((o) => o.userData.lay);
@@ -722,7 +722,7 @@ check('прихожая: антресоль — дно, крышка и полк
      60 from its front (322: its head, Ø10, 5 off the strip over it, from 332) — clear of the top rib's dowels there (116, 284); through the bottom Ø8 */
   const ledge = p.run(() => { const ps = tt.fur('hall').current.parts, f = (n) => ps.find((q) => q.name.startsWith(n));
     const at = (q, k) => q.holes.filter((h) => h.k === k && h.ax === 'y' && h.at[0] === 64);
-    return [at(f('Бок левой фальш-панели'), 'confirmat').map((h) => [...h.at, h.d, h.depth, h.s]), at(f('Дно антресоли'), 'confirmat').map((h) => [...h.at, h.d, h.through, h.s])]; });
+    return [at(f('Боковина левой колонны'), 'confirmat').map((h) => [...h.at, h.d, h.depth, h.s]), at(f('Дно антресоли'), 'confirmat').map((h) => [...h.at, h.d, h.through, h.s])]; });
   assert.deepStrictEqual(ledge, [[191, 322].map((z) => [64, 1998, z, 5, 40, -1]), [191, 322].map((z) => [64, 1998, z, 8, true, 1])]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
   /* the partition, 100 from its front and back: into the bottom on a dowel and a cam fitting (the screw up its end, the cam in its
@@ -790,26 +790,26 @@ check('прихожая: два корпуса антресоли стянуты
   assert.deepStrictEqual(bolts(), []);
 });
 
-check('прихожая: левая стойка — три ребра на шкантах, задняя стойка на конфирматах и шкантах со стяжками, бок к лицевой панели на шкантах со стяжками', () => {
+check('прихожая: левая колонна — три ребра на шкантах, задняя стойка на конфирматах и шкантах со стяжками, бок к лицевой панели на шкантах со стяжками', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   twoBoxes(p);
   const r = p.run(() => {
     const f = tt.fur('hall'), ps = f.current.parts, one = (n) => ps.find((q) => q.name === n);
     return { T: 16, Lw: f.P.Lw, Dc: f.current.Dc, Hb: f.current.Hb, FL: f.current.FL,
       ribs: ps.filter((q) => /^Ребро левой/.test(q.name)).map((q) => ({ name: q.name, box: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], holes: q.holes })),
-      side: one('Бок левой фальш-панели').holes, front: one('Левая фальш-панель (лицевая, глухая)').holes,
-      post: (q => ({ box: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], holes: q.holes }))(one('Задняя стойка левой фальш-панели')),
+      side: one('Боковина левой колонны').holes, front: one('Лицевая панель левой колонны').holes,
+      post: (q => ({ box: [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1], holes: q.holes }))(one('Задняя стойка левой колонны')),
       // in the scene: a dark cylinder for each hole of the column's board
-      meshes: tt.meshes(f.model, (q) => q.holes && /левой фальш-панели|Левая фальш-панель/.test(q.name)).map((m) => m.children.filter((o) => o.userData.hole).length) };
+      meshes: tt.meshes(f.model, (q) => q.holes && /левой колонны/.test(q.name)).map((m) => m.children.filter((o) => o.userData.hole).length) };
   });
   const { T, Lw, Dc, Hb, FL } = r, xs = Lw - T, xm = Math.round((4 + xs) / 2), ys = [FL, Math.round((FL + Hb - T) / 2), Hb - T];
   // the side lines the opening's reveal too: from the door frame (Rv into the opening) to the front, on the feet; no board of its own
-  assert.deepStrictEqual(p.run(() => tt.box(tt.fur('hall').current.parts.filter((q) => /^Бок левой/.test(q.name)), 'xzy')), [xs, Lw, -100, Dc, FL, Hb]);
+  assert.deepStrictEqual(p.run(() => tt.box(tt.fur('hall').current.parts.filter((q) => /^Боковина левой/.test(q.name)), 'xzy')), [xs, Lw, -100, Dc, FL, Hb]);
   assert.ok(!p.run(() => tt.fur('hall').current.parts.some((q) => q.name === 'Обрамление откоса левое')));
   /* between the wall (4 mm off it) and the side: at the bottom (on the feet), in the middle, at the top — all one length, in front of the
      back post (by the bearing wall, the side's height, as wide as they are) */
   assert.deepStrictEqual(r.ribs.map((q) => [q.name, q.box]),
-    ['нижнее', 'среднее', 'верхнее'].map((n, i) => ['Ребро левой фальш-панели — ' + n, [4, xs, ys[i], ys[i] + T, T, Dc]]));
+    ['нижнее', 'среднее', 'верхнее'].map((n, i) => ['Ребро левой колонны — ' + n, [4, xs, ys[i], ys[i] + T, T, Dc]]));
   assert.deepStrictEqual(r.post.box, [4, xs, FL, Hb, 0, T]);
   // Ø8 × 22 in the rib, 100 from its ends; Ø8 × 13 in the side (from its inner face) and in the front (from its back)
   const d = (at, ax, s, depth) => ({ k: 'dowel', at, ax, s, d: 8, depth });
@@ -839,7 +839,7 @@ check('прихожая: левая стойка — три ребра на шк
   assert.deepStrictEqual(r.meshes, [28, 11, 4, 4, 4, 15]);
 });
 
-check('прихожая: крепёж правой стойки — шканты, шканты со стяжками, конфирматы и ответные отверстия', () => {
+check('прихожая: крепёж правой колонны — шканты, шканты со стяжками, конфирматы и ответные отверстия', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const r = p.run(() => {
     const f = tt.fur('hall'), ps = f.current.parts.filter((q) => /правой колонны/.test(q.name) && /^(Дно|Полка|Крышка|Цоколь)/.test(q.name));

@@ -5,7 +5,8 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'timeline',
-    'player', 'geo', 'frame', 'pose', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN', 'asmLie'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+    'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
+    'asmLie'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
   assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);

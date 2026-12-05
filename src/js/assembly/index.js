@@ -1,10 +1,11 @@
 /* ---------- the cabinet put together in «Раскладка» (ASSEMBLY-PLAYER.md): one module, out of it only `assembly` (api.js) ----------
    order.js — the scenario: the room's order and stages, checked by its fittings (scenario); timeline.js — the scenario on one timeline;
-   player.js — how far it is put together, going or not (VIEWS[id].assembly); pose.js — the boards where the timeline has them;
-   roadmap.js — the roadmap in the room's panel; api.js — attach: into the room's «Раскладка» (common.js: roomLayout, cfg.layout.ext) */
+   player.js — how far it is put together, going or not (VIEWS[id].assembly); pose.js — the boards where the timeline has them; lift.js —
+   how high their arcs go; roadmap.js — the roadmap in the room's panel; api.js — attach: into the room's «Раскладка» (common.js:
+   roomLayout, cfg.layout.ext) */
 // IN: mm out from its place a board is before it slides in; PIN: the fittings standing in a board before the next comes (it slides onto them)
 const IN=150,PIN=new Set(['dowel','cam']);
-// s: a segment of the timeline, seconds; fly: the part of it a board or a carcass flies in (to IN from its place); its arc (pose.js: hump):
+// s: a segment of the timeline, seconds; fly: the part of it a board or a carcass flies in (to IN from its place); its arc (lift.js: hump):
 // hump — mm up at least, clear — mm over what it would go into, at — at how many points of it that is looked at; train: segments
 // between the boards of a caravan (order.js) — each off after the one before
 const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3};
@@ -14,5 +15,8 @@ const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.ab
 const mv3=(M,v)=>M.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]),mm3=(A,B)=>A.map(r=>[0,1,2].map(j=>r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j]));
 const rotX=a=>{const c=Math.cos(a),s=Math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]];},rotY=a=>{const c=Math.cos(a),s=Math.sin(a);return [[c,0,s],[0,1,0],[-s,0,c]];};
 const rotZ=a=>{const c=Math.cos(a),s=Math.sin(a);return [[c,-s,0],[s,c,0],[0,0,1]];};
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+// quaternion q's axes (where x, y, z go)
+const axes=({x,y,z,w})=>[[1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w)],[2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w)],[2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y)]];
 // o less IN along the way g ([axis, ±1]) a board comes: where it is before it slides in
 const pre=(o,g)=>{const p=o.slice();p['xyz'.indexOf(g[0])]-=g[1]*IN;return p;};

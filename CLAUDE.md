@@ -38,7 +38,7 @@
   и ответные), по нему `fittingCount` и выгрузка в Базис (`b3d.js`). Отверстие не из списка — ошибка выгрузки и `tt.joints`.
 - Сборка шкафа в «Раскладке» — модуль `src/js/assembly/` (наружу только `assembly`): `index` — постоянные, матричные помощники; `order` — сценарий
   (`scenario`; `assembly.of(current)` — по `order`, `stages` из `computeParts` комнаты); `timeline` — шкала; `player` — `VIEWS[id].assembly`; `pose` — где
-  детали в момент t; `roadmap` — дорожная карта; `api` — `attach`. В раскладку (`roomLayout`, `common.js`) — только через её `ext`: у комнаты
+  детали в момент t; `lift` — высота дуг полёта (раз на шкалу); `roadmap` — дорожная карта; `api` — `attach`. В раскладку (`roomLayout`, `common.js`) — только через её `ext`: у комнаты
   `layout.ext: assembly.attach` в `roomKit(…)`; сценарий — `ORDER`, `STAGES` в её файле. Сборки нет в `furniture.js` и `common.js`.
 - `rooms/hall.js` — прихожая одним файлом. Не в комнатах: стены, двери (наличники, добор), ступенька, окно — `walls.js`; общее у шкафов — `furniture.js`.
 

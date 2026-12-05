@@ -714,7 +714,7 @@ check('прихожая: крепёж в сцене — тела у своих �
       over: ms.flatMap(fm).every((o) => o.material.polygonOffset && o.material.polygonOffsetFactor < 0),
       holes: ms.flatMap((m) => m.children.filter((o) => o.userData.hole)).filter((o) => o.visible).length };
   });
-  assert.deepStrictEqual(r, { same: true, n: 303, spans: true, door: ['boss', 'cup', 'flange'], mats: ['fitPlastic', 'fitSteel', 'fitWood'], over: true, holes: 0 });
+  assert.deepStrictEqual(r, { same: true, n: 303, spans: true, door: ['boss', 'cup', 'flange'], mats: ['fitSteel', 'fitWood'], over: true, holes: 0 });
   // «Рентген»: the boards see-through (their own copies of the finish), the fittings as they are — their materials the same
   const fitMats = () => p.run(() => tt.meshes(tt.fur('hall').model, () => true).flatMap((m) => m.children.filter((o) => o.userData.fits)).map((o) => o.material));
   const was = fitMats();

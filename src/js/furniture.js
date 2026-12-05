@@ -174,11 +174,10 @@ function makeMats({band=0}={}){
   mats.feet=new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:.45});   // black plastic, as a flush button
   mats.pin=new THREE.MeshStandardMaterial({color:0xc8c8c4,metalness:.9,roughness:.3});
   mats.chrome=new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.2,metalness:.9});   // the taps, the shower, the drains, the appliances' knobs and handles
-  // the cabinets' fittings (fittingShape: fitMesh): steel, beech, plastic — drawn over a face they are flush with (a confirmat's head, a cup)
+  // the cabinets' fittings (fittingShape: fitMesh): steel, beech — drawn over a face they are flush with (a confirmat's head, a cup)
   const OVER={polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1};
   mats.fitSteel=new THREE.MeshStandardMaterial({color:0xb9bcbf,metalness:.8,roughness:.35,...OVER});
   mats.fitWood=new THREE.MeshStandardMaterial({color:0xd8b98c,roughness:.8,...OVER});
-  mats.fitPlastic=new THREE.MeshStandardMaterial({color:0xe9e7e2,roughness:.6,...OVER});
   // its bare edges (not banded): the chipboard itself, whatever the finish
   if(band){mats.band=band;mats.chip=new THREE.MeshStandardMaterial({map:chipTex(),roughness:.92,metalness:0});}
   return mats;
@@ -297,7 +296,7 @@ const FITTINGS={
   // its head (head: across) sunk flush into the other board's far face (sink: its depth there)
   confirmat:{name:'Конфирмат',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
     body:{len:50,d:5}},   // head and all, from the other board's far face
-  // its insert, in the board's end over it (no mate); its puck (FOOT_R), its pin from the puck up to the board, the insert 15 deep
+  // its insert, in the board's end over it (no mate); its puck (FOOT_R), its pin from the puck up to the board, the insert (steel, M6) 15 deep
   foot:{name:'Опора регулируемая',holes:[{k:'foot',d:10,depth:16}],body:{puck:5,pin:6,insert:15}},
   // a hinge's cup: in the door's inner face, its middle 22.5 in from the hinge-side edge (the hinge's own size: not whole mm); no mate
   /* its body (hingeShape), with the door: the cup 11.5 deep; its flange on the door's face, h along the edge, w across from the cup's middle
@@ -510,7 +509,7 @@ const FIT_SHAPE={
   confirmat:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,M=FITTINGS.confirmat.mate[0],B=FITTINGS.confirmat.body;
     return [holeCyl(h,-t,M.sink-t,M.head,{k:'head',mat:'fitSteel',on:'into',in:true}),holeCyl(h,M.sink-t,B.len-t,B.d,{k:'shank',mat:'fitSteel',on:'into',in:true})];},
   foot:f=>{const h=f.holes[0];
-    return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'fitPlastic',on:'part',in:true})];},
+    return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'fitSteel',on:'part',in:true})];},
   hingeCup:(f,fits)=>hingeShape(f,hingePlateOf(f.holes[0],fits)).door,
   hingePlate:(f,fits)=>hingeShape(fits.find(g=>g.id==='hingeCup'&&hingePlateOf(g.holes[0],fits)===f),f).side,
   // the bolt through both boards; its head on the far face of the board it is given for, its nut on the other's

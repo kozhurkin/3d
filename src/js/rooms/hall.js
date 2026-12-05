@@ -48,12 +48,12 @@ let current=null;
    they face where it stands. The mezzanine standing on its bottom: one box — its sides and the partition, the lower rail; the left
    shelf (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the top with the upper
    rail in it from above. Two boxes — each its own: the bottom, the lower rail, the sides from the sides, the shelf, the top with the rail.
-   Then (the bigger box, or the one) the false panel's strip and the top reveal's cladding: its cams from its top face, against the lintel
-   where it stands */
+   Then (the bigger box, or the one) the top reveal's cladding: its cams from its top face, against the lintel where it stands. The false
+   panel's strip goes on with the panel (STAGES) */
 const ORDER=p=>{
   const top=b=>({sub:['Крышка антресоли — '+b,'Ребро жёсткости антресоли — '+b],go:'-y'});
   const box=b=>['Дно антресоли — '+b,'Ребро жёсткости антресоли — '+b,{p:'Бок антресоли — '+b,go:'+x'},{p:'Бок антресоли — '+b,go:'-x'},'Полка антресоли — '+b,top(b)];
-  const trim=['Планка фальш-панели антресоли','Обрамление откоса верхнее'];
+  const trim=['Обрамление откоса верхнее'];
   return {
     left:['Боковина левой колонны','Ребро левой колонны*','Лицевая панель левой колонны','Задняя стойка левой колонны'],
     right:['Боковина правой колонны у несущей стены','Задняя стенка правой колонны',{sub:['Дно правой колонны','Цоколь правой колонны']},
@@ -72,7 +72,7 @@ const STAGES=p=>{const m=p.mezzOne?'антресоли':'большой антр
     {name:'Левая колонна',build:'left'},{name:'Установка левой колонны',install:'left'},
     {name:p.mezzOne?'Антресоль':'Большая антресоль',build:'mezz'},{name:'Установка '+m,install:'mezz'},
     ...p.mezzOne?[]:[{name:'Малая антресоль',build:'mezzR'},{name:'Установка малой антресоли',install:'mezzR'}],
-    {name:'Фасады антресоли',steps:['Фальш-панель антресоли','Фасад антресоли','Фасад антресоли','Фасад антресоли правый']}];
+    {name:'Фасады антресоли',steps:['Планка фальш-панели антресоли','Фальш-панель антресоли','Фасад антресоли','Фасад антресоли','Фасад антресоли правый']}];
 };
 
 /* ---------- parts (mm) ---------- */

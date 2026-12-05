@@ -14,7 +14,7 @@
       | {kind: 'install', name, u, parts, go, pins, screws} | {kind: 'place', name, steps}], errors: [texts]}.
    The errors: a carcass with no order, not built or put up, built or put up twice, put up before built; a name no board left has, a board
    of no step; a board joined to none already there (its fittings, a door's hinges), or one going on its place joined to one not there
-   yet; its pins along two ways (or both ways along one), or not its go; a board already there in its way (IN mm out from its place) */
+   by the end of its stage (one after it there comes onto it: the false panel onto its strip); its pins along two ways (or both ways along one), or not its go; a board already there in its way (IN mm out from its place) */
 function scenario(parts,fits,units,order,stages){
   const errors=[],K='xyz',taken=new Set(),way=s=>[s[1],s[0]==='-'?-1:1],box=q=>[0,1,2].map(j=>[q[K[j]+'0'],q[K[j]+'1']]);
   const over=(a,b)=>[0,1,2].every(j=>Math.min(a[j][1],b[j][1])-Math.max(a[j][0],b[j][0])>.5);   // (touching: not in the way)
@@ -42,12 +42,14 @@ function scenario(parts,fits,units,order,stages){
   const take=(pool,s,name)=>{const all=s.endsWith('*'),k=all?s.slice(0,-1):s,qs=pool.filter(q=>!taken.has(q)&&(all?q.name.startsWith(k):q.name===k)),r=all?qs:qs.slice(0,1);
     if(!all&&!r.length)errors.push(`${name}: нет детали «${s}»`);r.forEach(q=>taken.add(q));return r;};
   /* the entries es onto the boards B (each board into B as it comes): their steps. at: 'top' — a carcass's own (a stand mark there),
-     'sub' — a sub-assembly's, 'place' — onto what is put up (B: all of it; every board it is joined to there already) */
+     'sub' — a sub-assembly's, 'place' — onto what is put up (B: all of it; every board it is joined to there by the end of the stage:
+     the ones not there yet — into late, [who, board]) */
+  const late=[];
   const run=(es,B,pool,name,at)=>es.flatMap(e=>{
     const put=(ms,go,o)=>{const A=new Set(ms),who=`${name}: «${ms[0].name}»`+(ms.length>1?` (с ${ms.length-1} другими)`:'');
       if(at==='place'){const X=new Set(parts.filter(q=>!B.has(q)&&!A.has(q)));
         new Set([...links(A,X).map(f=>A.has(f.part)?f.into:f.part),...hinges(A,X).map(f=>f.part).filter(q=>!A.has(q))])
-          .forEach(q=>errors.push(`${who} — соединена с «${q.name}», которой ещё нет`));}
+          .forEach(q=>late.push([who,q]));}
       const s=Object.assign({parts:ms},o,B.size||at==='place'?join(ms,B,go,who):{base:true});ms.forEach(q=>B.add(q));return s;};
     if(typeof e==='string')e={p:e};   // (not e.sub of a string: String.prototype.sub)
     if(e.stand){if(at!=='top')errors.push(`${name}: «стоймя» не в порядке корпуса`);return at==='top'?[e]:[];}   // (a mark, taken out below)
@@ -56,7 +58,9 @@ function scenario(parts,fits,units,order,stages){
   });
   const stg=stages.map(st=>{
     const u=st.build||st.install,name=st.name,n=nm[u];
-    if(st.steps)return {kind:'place',name,steps:run(st.steps,P,parts,name,'place')};
+    if(st.steps){const steps=run(st.steps,P,parts,name,'place');
+      late.splice(0).filter(([,q])=>!P.has(q)).forEach(([who,q])=>errors.push(`${who} — соединена с «${q.name}», которой ещё нет`));
+      return {kind:'place',name,steps};}
     const kind=st.build?'build':'install';
     if(!n){errors.push(`${name}: корпуса «${u}» нет`);return {kind,name,u};}
     if(st.build){

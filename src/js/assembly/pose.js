@@ -39,7 +39,8 @@ const offAt=(a,t)=>{let off=a.off;a.moves.forEach(m=>{const s=Math.min(1,t-m.i);
 const half=o=>{const q=o.userData.part;return [(q.x1-q.x0)/2,(q.y1-q.y0)/2,(q.z1-q.z0)/2];},turned=(M,h)=>M.map(r=>r.reduce((s,v,j)=>s+Math.abs(v)*h[j],0));
 /* how high each board of layout group g flies from its heap to where it slides in (its middle, mm): over all that is there at its
    segment's start under the way (its heap's and that point's rectangle on the floor, as wide as it is long both ways) — the boards on
-   before it as they are then, the others in their heaps — by its half diagonal (it turns there) and ASM.clear → Map(board → mm) */
+   before it as they are then, the others in their heaps — by its half diagonal (it turns there), ASM.clear and ASM.round (its flight's
+   corners go that much lower) → Map(board → mm) */
 function lifts(g,tl,G){
   const bs=g.children.filter(o=>o.userData.lay&&tl.at.has(o.userData.part)),at=o=>tl.at.get(o.userData.part),Y=new Map(),by=new Map();
   bs.forEach(o=>by.set(at(o).i,[...by.get(at(o).i)||[],o]));
@@ -49,17 +50,21 @@ function lifts(g,tl,G){
       return {c:mm(L.to),e:turned([0,1,2].map(r=>L.ax.map(v=>v[r])),half(o))};});
     fly.forEach(o=>{const a=at(o),L=o.userData.lay,s=mm(L.to),e=spot(mm(L.from),fr(a.u),a.go?pre(a.off,a.go):a.off),R=Math.hypot(...half(o));
       const over=(b,j)=>b.c[j]+b.e[j]>Math.min(s[j],e[j])-R&&b.c[j]-b.e[j]<Math.max(s[j],e[j])+R;
-      Y.set(o,Math.max(s[1],e[1],R+ASM.clear+Math.max(0,...boxes.filter(b=>over(b,0)&&over(b,2)).map(b=>b.c[1]+b.e[1]))));});
+      Y.set(o,Math.max(s[1],e[1],R+ASM.clear+ASM.round+Math.max(0,...boxes.filter(b=>over(b,0)&&over(b,2)).map(b=>b.c[1]+b.e[1]))));});
   });
   return Y;
 }
-/* a flight from s up to y, over to e's, down to e (mm), at u (0…1) → {p: where, w: how far over (0…1: its turn with it)}; over
-   begins before up ends and ends after down begins, as long as it is no more than ASM.clear / 2 under y there */
+/* a flight from s up to y, over to e's, down to e (mm), at u (0…1), as one curve: its corners turned ASM.round mm round (no lower than
+   y less that), sped up at its start and slowed down at its end only → {p: where, w: how far over (0…1: its turn with it)} */
 function flight(s,e,y,u){
-  const d1=y-s[1],d2=Math.hypot(e[0]-s[0],e[2]-s[2]),d3=y-e[1],D=d1+d2+d3||1,a=d1/D,b=(d1+d2)/D;
-  const o=d=>Math.min(.5,Math.sqrt(ASM.clear/6/Math.max(d,1e-9))),w0=a*(1-o(d1)),w1=b+(1-b)*o(d3);   // (smooth: 3v² at most lost v from its end)
-  const w=smooth(Math.max(0,Math.min(1,(u-w0)/(w1-w0||1))));
-  return {p:[s[0]+(e[0]-s[0])*w,u<a?s[1]+d1*smooth(u/a):u>b?y-d3*smooth((u-b)/(1-b)):y,s[2]+(e[2]-s[2])*w],w};
+  const d1=y-s[1],d3=y-e[1],dx=e[0]-s[0],dz=e[2]-s[2],d2=Math.hypot(dx,dz),r1=Math.min(ASM.round,d1,d2/2),r3=Math.min(ASM.round,d3,d2/2);
+  const arc=(r,f)=>[Math.PI/2*r,l=>f(r?l/r:0)];
+  // its pieces, [length, l → [how far over, how high]]: up, a quarter round, over, a quarter round, down
+  const P=[[d1-r1,l=>[0,s[1]+l]],arc(r1,a=>[r1*(1-Math.cos(a)),y-r1+r1*Math.sin(a)]),[d2-r1-r3,l=>[r1+l,y]],
+    arc(r3,a=>[d2-r3+r3*Math.sin(a),y-r3+r3*Math.cos(a)]),[d3-r3,l=>[d2,y-r3-l]]];
+  let l=smooth(u)*P.reduce((t,q)=>t+q[0],0),k=0;while(k<4&&l>P[k][0]){l-=P[k][0];k++;}
+  const [x,h]=P[k][1](Math.min(l,P[k][0]));
+  return {p:[s[0]+(d2?dx/d2*x:0),h,s[2]+(d2?dz/d2*x:0)],w:smooth(d2?x/d2:u)};
 }
 /* the boards of layout group g off their heaps where timeline tl (its geo G) has them at t (those in them: as the layout's flight has
    them); k: toward where they stand in the cabinet, as the layout goes away (0: as the timeline has them). A board's flight: up from its

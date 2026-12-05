@@ -161,7 +161,8 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.deepStrictEqual(rel('Задняя стенка правой колонны', 1.7, 2), [0, 150, 0]);
   // its flight there: straight up from its heap, over (pose.js: lifts — over what is under its way), straight down to 150 over its place
   const bp = 'Задняя стенка правой колонны', P = (seek(1.7), one(bp).p), U = (seek(1.03), one(bp)), Dn = (seek(1.67), one(bp).p);
-  assert.ok(U.p[0] === U.to[0] && U.p[2] === U.to[2] && U.p[1] > U.to[1] && Dn[0] === P[0] && Dn[2] === P[2] && Dn[1] > P[1], JSON.stringify([U, Dn, P]));
+  const on = (a, b) => [0, 2].every((j) => Math.abs(a[j] - b[j]) <= 1);   // (whole mm: ±1)
+  assert.ok(on(U.p, U.to) && U.p[1] > U.to[1] && on(Dn, P) && Dn[1] > P[1], JSON.stringify([U, Dn, P]));
   seek(1.85); const d = sub(one('Задняя стенка правой колонны').p, (seek(2), one('Задняя стенка правой колонны').p));
   assert.ok(d[1] > 0 && d[1] < 150 && d[0] === 0 && d[2] === 0, 'sliding in: ' + d);
   /* the bottom with the plinth: put together 150 over its place (it comes in from the front: lying, from above), the plinth into it from

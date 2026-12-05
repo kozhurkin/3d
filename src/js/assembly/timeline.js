@@ -39,11 +39,9 @@ function standing(g){
   const roll=v[0]>.5?-Math.PI/2:v[0]<-.5?Math.PI/2:0,P=mm3(rotZ(roll),R),tip=P[2][1]<-.5?Math.PI/2:P[1][1]<-.5?Math.PI:0;
   const F=mm3(rotX(tip),P),a=Math.atan2(-F[2][0],F[0][0]),ms=roll?[['z',roll],['x',tip]]:[['x',tip],['y',-a]];
   const rise=ms.map(([ax,v],k)=>({ax,a:v,e0:k*.4,e1:.6+k*.4})).filter(m=>m.a),yaw=roll?a:0,Y=rotY(yaw);
-  const up=after(rise,R).some((r,i)=>r.some((v,j)=>Math.abs(v-Y[i][j])>1e-9));
-  return {R,rise,yaw,fault:g.onto&&!roll?'onto':up?'stood':null};
+  const off=riseQ({R,rise},1).some((r,i)=>r.some((v,j)=>Math.abs(v-Y[i][j])>1e-9));   // (up: not as yaw has it)
+  return {R,rise,yaw,fault:g.onto&&!roll?'onto':off?'stood':null};
 }
-// turn M after the moves ms in full
-const after=(ms,M)=>ms.reduce((Q,m)=>mm3(rot[m.ax](m.a),Q),M);
 // carcass x's turn at e (0…1) of its standing up (3×3: standing → as it is): its rise's moves in turn, each smooth over its share
 const riseQ=(x,e)=>x.rise.reduce((Q,m)=>mm3(rot[m.ax](m.a*smooth(Math.max(0,Math.min(1,(e-m.e0)/(m.e1-m.e0))))),Q),x.R);
 function timeline(sc){
@@ -77,9 +75,8 @@ function timeline(sc){
   units.forEach((x,u)=>{
     const es=[...at].filter(([,a])=>a.u===u&&a.lie),c1=mv3(x.R,x.cS)[1];
     x.low=Math.min(...es.flatMap(([q,a])=>[a.off,...a.go?[pre(a.off,a.go)]:[],...a.moves.map(m=>m.from)].map(o=>lowAt(x.R,q,o))))-c1;
-    // lying, and standing up there (where it is put together, or before it goes onto its place): at each 1/20 of it, half way turned too
-    const Ms=x.spot||x.up>=0?[...Array(21)].map((_,k)=>riseQ(x,k/20)):[];
-    const all=[x.R,...Ms].flatMap(M=>x.cs.map(p=>mv3(M,p))),r=j=>[Math.min(...all.map(p=>p[j])),Math.max(...all.map(p=>p[j]))];
+    // lying, and standing up there (where it is put together, or before it goes onto its place): at each 1/20 of it (none: lying)
+    const all=[...Array(21)].flatMap((_,k)=>x.cs.map(p=>mv3(riseQ(x,k/20),p))),r=j=>[Math.min(...all.map(p=>p[j])),Math.max(...all.map(p=>p[j]))];
     x.box=[...r(0),...r(2)];
   });
   return {n:names.length,names,lead,stages,at,units};

@@ -17,10 +17,10 @@ function lifts(tl,units,boards){
     G.h=hump(fr(u).c,pre(x.cS,x.go),h,g=>cols(putQ(x,g)),os);});
   return Y;
 }
-/* how high an arc from s to e (arc) goes for a box h (half sizes along its axes A(g): rows — where its x, y, z go, as axes, cols; g: over's
-   share) to go ASM.clear over the boxes os ({c, e}:
-   middle, half sizes along x, y, z) — ASM.hump at least. At ASM.at points of it: how far up it would be in each (along each separating
-   axis an interval, their common one; 1 mm into each other — touching), [sin(πf), from, to]; the least height out of all of them */
+/* how high an arc from s to e (arc) goes for a box h (half sizes along its axes A(g) at g, over's share: rows — where its x, y, z go, as
+   axes, cols give them) to go ASM.clear over the boxes os ({c, e}: middle, half sizes along x, y, z) — ASM.hump at least. At ASM.at
+   points of it: how far up it would be in each (along each separating axis an interval, their common one; 1 mm into each other —
+   touching), [sin(πf), from, to]; the least height out of all of them */
 function hump(s,e,h,A,os){
   const R=Math.hypot(...h),no=[];
   for(let k=1;k<ASM.at;k++){const f=k/ASM.at,c=arc(s,e,0,f),a=A(over(f)),n=Math.sin(Math.PI*f);

@@ -295,7 +295,7 @@ const FITTINGS={
   dowelCam:{name:'Шкант + эксцентриковая стяжка',of:[['cam',0],['dowel',32]]},
   // its head (head: across) sunk flush into the other board's far face (sink: its depth there)
   confirmat:{name:'Конфирмат',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
-    body:{len:50,d:5}},   // head and all, from the other board's far face
+    body:{len:50}},   // head and all, from the other board's far face (its neck and its thread: as its holes, Ø8 and Ø5)
   // its insert, in the board's end over it (no mate); its puck (FOOT_R), its pin from the puck up to the board, the insert (steel, M6) 15 deep
   foot:{name:'Опора регулируемая',holes:[{k:'foot',d:10,depth:16}],body:{puck:5,pin:6,insert:15}},
   // a hinge's cup: in the door's inner face, its middle 22.5 in from the hinge-side edge (the hinge's own size: not whole mm); no mate
@@ -505,9 +505,12 @@ const FIT_SHAPE={
   cam:f=>{const [sc,cm]=f.holes,m=f.mates[0],B=FITTINGS.cam.body,rod=holeCyl(sc,0,FITTINGS.cam.holes[1].from,sc.d,{k:'rod',mat:'fitSteel',on:'into',in:true});
     return [holeCyl(cm,0,B.case,cm.d,{k:'case',mat:'fitSteel',on:'part',in:true}),
       ...(m?[holeCyl(sc,1-m.depth,0,m.d,{k:'thread',mat:'fitSteel',on:'into',in:true})]:[]),rod];},
-  // its head sunk flush into the other board's far face, its shank from there through it into the end
-  confirmat:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,M=FITTINGS.confirmat.mate[0],B=FITTINGS.confirmat.body;
-    return [holeCyl(h,-t,M.sink-t,M.head,{k:'head',mat:'fitSteel',on:'into',in:true}),holeCyl(h,M.sink-t,B.len-t,B.d,{k:'shank',mat:'fitSteel',on:'into',in:true})];},
+  /* its head sunk flush into the other board's far face; its neck from there through that board (its through hole's Ø), its thread on
+     into the end (the end's hole's Ø) */
+  confirmat:f=>{const h=f.holes[0],m=f.mates[0],t=m?m.depth:0,M=FITTINGS.confirmat.mate[0],B=FITTINGS.confirmat.body;
+    return [holeCyl(h,-t,M.sink-t,M.head,{k:'head',mat:'fitSteel',on:'into',in:true}),
+      ...(m?[holeCyl(h,M.sink-t,0,m.d,{k:'neck',mat:'fitSteel',on:'into',in:true})]:[]),
+      holeCyl(h,m?0:M.sink,B.len-t,h.d,{k:'thread',mat:'fitSteel',on:'into',in:true})];},
   foot:f=>{const h=f.holes[0];
     return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'fitSteel',on:'part',in:true})];},
   hingeCup:(f,fits)=>hingeShape(f,hingePlateOf(f.holes[0],fits)).door,

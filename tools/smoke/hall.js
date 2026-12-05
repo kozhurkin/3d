@@ -656,7 +656,7 @@ check('прихожая: крепёж формой (fittingShape) — из св�
   const kinds = p.run(() => { const { fits } = tt.fur('hall').current, o = {};
     fits.forEach((f) => { o[f.id] = o[f.id] || new Set(); o[f.id].add(fittingShape(f, fits).map((b) => b.k).join(' ')); });
     return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v]])); });
-  assert.deepStrictEqual(kinds, { cam: ['case thread rod'], dowel: ['dowel'], confirmat: ['head shank'], hingePlate: ['wings screw screw rail arm'],
+  assert.deepStrictEqual(kinds, { cam: ['case thread rod'], dowel: ['dowel'], confirmat: ['head neck thread'], hingePlate: ['wings screw screw rail arm'],
     hingeCup: ['cup flange boss'], connector: ['bolt head nut'], foot: ['puck pin insert'] });
   // a dowel: Ø8 × 30 from 1 short of its mate's bottom, toward the end (across the gap at the false panel too)
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
@@ -714,7 +714,7 @@ check('прихожая: крепёж в сцене — тела у своих �
       over: ms.flatMap(fm).every((o) => o.material.polygonOffset && o.material.polygonOffsetFactor < 0),
       holes: ms.flatMap((m) => m.children.filter((o) => o.userData.hole)).filter((o) => o.visible).length };
   });
-  assert.deepStrictEqual(r, { same: true, n: 303, spans: true, door: ['boss', 'cup', 'flange'], mats: ['fitSteel', 'fitWood'], over: true, holes: 0 });
+  assert.deepStrictEqual(r, { same: true, n: 330, spans: true, door: ['boss', 'cup', 'flange'], mats: ['fitSteel', 'fitWood'], over: true, holes: 0 });
   // «Рентген»: the boards see-through (their own copies of the finish), the fittings as they are — their materials the same
   const fitMats = () => p.run(() => tt.meshes(tt.fur('hall').model, () => true).flatMap((m) => m.children.filter((o) => o.userData.fits)).map((o) => o.material));
   const was = fitMats();

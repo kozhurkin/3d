@@ -10,7 +10,7 @@ const slotMat=new THREE.LineBasicMaterial({color:0x7d8a85,transparent:true,opaci
 function attach(id,layout){
   // the cabinet's timeline, once for each scenario (none: a room with none)
   const tls=new WeakMap(),tlOf=()=>{const a=of(layout.current());if(a&&!tls.has(a))tls.set(a,timeline(a));return a?tls.get(a):null;};
-  const P=player(()=>layout.on()&&tlOf(),tl=>geo(tl,layout.plan().heaps)),A=P.A;
+  const P=player(()=>layout.on()&&tlOf(),tl=>geo(tl,layout.plan())),A=P.A;
   VIEWS[id].assembly=P.api;
   const el=layout.el('asm'),map=el&&roadmap(el,P.api,layout.see);
   return {

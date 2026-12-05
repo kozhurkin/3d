@@ -1,7 +1,7 @@
 /* ---------- how far the cabinet is put together, going or not ----------
    tlNow() — the timeline to put together now (none: nothing — not laid out, a room with no scenario), geoOf(tl) — where each carcass
-   is put together (pose.js: geo). A: the timeline taken, its geo, how far (t: segments), going. Back to the start (reset): a new layout
-   group (a rebuilt cabinet), away from the room, the layout put away.
+   is put together, how high each board flies (pose.js: geo). A: the timeline taken, its geo, how far (t: segments), going. Back to the
+   start (reset): a new layout group (a rebuilt cabinet), away from the room, the layout put away.
    api — VIEWS[id].assembly: play() — from where it is (from the start at the end), pause(), stop() — back to the start, seek(t) — t
    segments in, stages() → [{name, t0, t1}] (segments), state() → {t, n, play, step: the name of the segment t is in or starts (the last
    at the end), stage: the one that segment is in}. Nothing to put together: false, [] */

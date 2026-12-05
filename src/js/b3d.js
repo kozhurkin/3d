@@ -41,18 +41,26 @@ function b3dFile(name,build,{deflate,...o}={}){
    its FastID its own (b3dFittings).
    A door — a block 1005 of its panel and the fittings given for it (its hinges' cups) in its carcass's, in its place among the parts,
    its Anim as the app opens it (doorAxis, furniture.js: a turning one — 1 about its axis, a sliding one — 2 along it, as far).
-   The names of the boards and the bands in the factory's base — B3D_MAT, B3D_BAND (key: the decor or the colour of the finish / thickness);
-   not in them — made up of the finish's name. For now the names are made up (B3D_EXPORT.md: open questions) */
-const B3D_MAT={'H1386/16':'ЛДСП EGGER H1386 ST40 16 мм','#6E7173/16':'ЛДСП EGGER U963 ST9 Диамант серый 16 мм'};
-const B3D_BAND={'H1386/0.8':'Кромка ПВХ 0,8 H1386 ST40','#6E7173/0.8':'Кромка ПВХ 0,8 U963 ST9'};
-const b3dFinKey=f=>f.type==='wood'?f.decor:f.color;
-const b3dMat=(fin,mat,t)=>mat==='back'?B3D_MAT['back/'+t]||'ХДФ '+t+' мм':B3D_MAT[b3dFinKey(fin)+'/'+t]||`ЛДСП ${t} мм · ${finName(fin)}`;
+   The names of the boards and the bands — as the factory's base has them (CUTTING.md, step 5): b3dMat, b3dBand */
+/* a finish → {code, name} of its decor: a wood one — its DECORS entry (a stand-in with no code, as H1386 «Базовый коричневый декор» —
+   the decor coded by its key: C1386 «Дуб Каселла коричневый», H1386 ST40); a plain colour — its PALETTE_UNI entry. None — an error */
+function b3dDecor(fin){
+  if(fin.type==='wood'){let d=DECORS[fin.decor];
+    if(d&&!d.code)d=Object.values(DECORS).find(e=>e.code&&e.code.split(' ')[0]===fin.decor);
+    if(d&&d.code)return {code:d.code,name:d.name};}
+  else{const u=PALETTE_UNI.find(e=>e.name===fin.name)||PALETTE_UNI.find(e=>e.c===fin.color);if(u)return {code:u.code,name:u.label};}
+  throw new Error(`Нет кода декора для названия материала: ${finName(fin)}`);
+}
+const B3D_KIND='ДСП';   // the kind of a board in its name: the cabinets' boards are ЛДСП
+// a board: «H1385 ST40 16 мм ДСП Дуб Каселла натуральный»; the back — not in the base yet: «ХДФ 4 мм»
+const b3dMat=(fin,mat,t)=>{if(mat==='back')return `ХДФ ${t} мм`;const d=b3dDecor(fin);return `${d.code} ${t} мм ${B3D_KIND} ${d.name}`;};
 const b3dBandWidth=t=>({16:19,18:22})[t]||t+4;   // the band's width for a board t thick, mm
 const b3dComma=v=>String(v).replace('.',',');
 // Thick of a band in the file: as Bazis has it (its sample: «0,8х19» — 1.0, and so it must be), not the band's own
 const B3D_BAND_THICK={0.8:1};
-const b3dBand=(fin,band,t)=>{const w=b3dBandWidth(t),sign=`${b3dComma(band)}х${w}`;
-  return {mat:B3D_BAND[b3dFinKey(fin)+'/'+band]||`Кромка ${sign} · ${finName(fin)}`,sign,thick:B3D_BAND_THICK[band]??band,width:w};};
+// a band: «H1385 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла натуральный» (Sign — «0,8х19», as in Bazis's sample)
+const b3dBand=(fin,band,t)=>{const w=b3dBandWidth(t),d=b3dDecor(fin);
+  return {mat:`${d.code} ${w}х${b3dComma(band)} мм КРОМКА ABS ${d.name}`,sign:`${b3dComma(band)}х${w}`,thick:B3D_BAND_THICK[band]??band,width:w};};
 /* how a board lies, by the axis across it (its thickness; B3D_FORMAT.md §5): x — a side, y — a horizontal, z — a frontal. q — its turn
    (bzMaker), at — Trans (mm) from its box, wh — the room axes of the contour's width and height, seg — the edge of the box each
    segment of the contour (rectContour: 0 bottom, 1 right, 2 top, 3 left) lies on */

@@ -83,10 +83,10 @@ const idle = async (p, id) => {
   for (let k = 0; k < 200 && dl.getAttribute('aria-busy') === 'true'; k++) await new Promise((ok) => setImmediate(ok));
 };
 const ROOMS = {
-  bath: { name: 'Санузел', px: 'b', mats: { carcass: 'ЛДСП EGGER U963 ST9 Диамант серый 16 мм', front: 'ЛДСП EGGER H1386 ST40 16 мм' },
-    bands: { carcass: 'Кромка ПВХ 0,8 U963 ST9', front: 'Кромка ПВХ 0,8 H1386 ST40' } },
-  hall: { name: 'Прихожая', px: 'h', mats: { carcass: 'ЛДСП EGGER H1386 ST40 16 мм', front: 'ЛДСП EGGER H1386 ST40 16 мм' },
-    bands: { carcass: 'Кромка ПВХ 0,8 H1386 ST40', front: 'Кромка ПВХ 0,8 H1386 ST40' } },
+  bath: { name: 'Санузел', px: 'b', mats: { carcass: 'U963 ST9 16 мм ДСП Диамант серый', front: 'H1386 ST40 16 мм ДСП Дуб Каселла коричневый' },
+    bands: { carcass: 'U963 ST9 19х0,8 мм КРОМКА ABS Диамант серый', front: 'H1386 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла коричневый' } },
+  hall: { name: 'Прихожая', px: 'h', mats: { carcass: 'H1386 ST40 16 мм ДСП Дуб Каселла коричневый', front: 'H1386 ST40 16 мм ДСП Дуб Каселла коричневый' },
+    bands: { carcass: 'H1386 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла коричневый', front: 'H1386 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла коричневый' } },
 };
 Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «3D-модель (.b3d)»: панель на деталь, по корпусам, габарит, материал и кромка как у детали`, async () => {
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
@@ -129,6 +129,20 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «3D-модел
     n.butts.forEach((b) => assert.deepStrictEqual([b.mat, b.sign, b.thick, b.width], [R.bands[q.mat], '0,8х19', 1, 19], q.name));   // Thick 1.0 у 0,8, как у Базиса
   });
 }));
+
+// названия плиты и кромки — как в базе производства: «код структура толщина мм ДСП название», «код структура ширинахтолщина мм КРОМКА ABS название»
+check('b3d: названия материалов — как в базе: декор (заглушка — по своему коду), однотонный цвет; декор без кода — ошибка выгрузки', () => {
+  const p = runPage(PAGES.app);
+  const names = p.run(() => [[{ type: 'wood', decor: 'C1385' }, 16], [{ type: 'wood', decor: 'H1385' }, 16], [{ type: 'wood', decor: 'H1180' }, 18],
+    [{ type: 'uni', color: '#F1F0EA', name: 'Белый премиум W1000 ST9' }, 16]].map(([f, t]) => [b3dMat(f, 'carcass', t), b3dBand(f, 0.8, t).mat, b3dBand(f, 0.8, t).sign]));
+  assert.deepStrictEqual(names, [
+    ['H1385 ST40 16 мм ДСП Дуб Каселла натуральный', 'H1385 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла натуральный', '0,8х19'],
+    ['H1385 ST40 16 мм ДСП Дуб Каселла натуральный', 'H1385 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла натуральный', '0,8х19'],
+    ['H1180 ST37 18 мм ДСП Дуб Галифакс натуральный', 'H1180 ST37 22х0,8 мм КРОМКА ABS Дуб Галифакс натуральный', '0,8х22'],
+    ['W1000 ST9 16 мм ДСП Белый премиум', 'W1000 ST9 19х0,8 мм КРОМКА ABS Белый премиум', '0,8х19']]);
+  assert.strictEqual(p.run(() => { try { return b3dMat({ type: 'uni', color: '#123456', name: 'Свой' }, 'carcass', 16); } catch (e) { return e.message; } }),
+    'Нет кода декора для названия материала: Свой');
+});
 
 /* ---------- крепёж: экземпляр FITTINGS → фурнитура 3001 с отверстиями ---------- */
 Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук по именам как в fittingCount, каждое отверстие деталей — в своём крепеже файла, в блоке его корпуса`, async () => {

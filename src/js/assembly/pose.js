@@ -11,14 +11,12 @@ function geo(tl,plan){
   return {units,lift:lifts(tl,units,plan.boards)};
 }
 /* carcass x (G: its geo's units') at t: its turn Q (3×3: standing → as it is), where its cS is (c, mm). Lying (R) until it stands up:
-   tipped over x (x.tip), then turned back about y (x.turn); or rolled over first (x.roll), then tipped (it stands x.yaw then); its middle
-   from where it lies to where it stands, its lowest corner (of the boards on lying: x.cl) on the floor; onto its place: in an arc G.h
-   high (arc), turned back as a board turns (over), to IN in front of it for ASM.fly, then in */
+   its rise's moves (timeline.js: riseQ), then it stands x.yaw; its middle from where it lies to where it stands, its lowest corner (of
+   the boards on lying: x.cl) on the floor; onto its place: in an arc G.h high (arc), turned back as a board turns (over), to IN in front
+   of it for ASM.fly, then in */
 function frame(x,G,t){
   const e=x.up<0?0:Math.max(0,Math.min(1,t-x.up));let Q=x.R,c=G.cL.slice();
-  if(e>0){const e1=smooth(Math.min(1,e/.6)),e2=smooth(Math.max(0,(e-.4)/.6)),k=x.roll?e2:e1;   // (k: tipped over — after it is rolled)
-    Q=mm3(rotY(-x.turn*e2),mm3(rotX(x.tip*k),mm3(rotZ(x.roll*e1),x.R)));
-    c=G.cL.map((v,j)=>v+(G.cA[j]-v)*smooth(e));c[1]=-Math.min(...x.cl.map(p=>mv3(Q,p)[1]));}
+  if(e>0){Q=riseQ(x,e);c=G.cL.map((v,j)=>v+(G.cA[j]-v)*smooth(e));c[1]=-Math.min(...x.cl.map(p=>mv3(Q,p)[1]));}
   if(e>=1)Q=rotY(x.yaw);
   if(x.put>=0&&t>x.put){const s=Math.min(1,t-x.put),p=pre(x.cS,x.go);
     if(s<ASM.fly){const f=smooth(s/ASM.fly);c=arc(c,p,G.h,f);Q=rotY(x.yaw*(1-over(f)));}

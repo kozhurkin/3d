@@ -12,8 +12,8 @@
    stages: [{name, t0, t1, parts: its boards, u: the carcass built (none: null)}], at: Map(part → {i: its segment, u: its carcass (null: on the places), off: [mm]
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, cl: its
-   lying boards' box's, up: its standing up's segment (−1: none), spot: it stands up where it is put together, standing up (radians):
-   roll — rolled over its long way (z), tip — tipped over x, turn — turned back about y; yaw — how it stands then (about y), put: its
+   lying boards' box's, up: its standing up's segment (−1: none), spot: it stands up where it is put together, rise: its standing up —
+   [{ax, a: radians, e0, e1: its share of it}] in turn (riseQ), yaw — how it stands then (about y; turned back onto its place), put: its
    putting up's segment, go, low: its lowest lying (from cS, mm), box: [x0, x1, z0, z1] it takes there lying or standing (from cS)})} */
 // how low board q goes at off o from its place in frame M (its y up; M a turn by right angles), mm
 const lowAt=(M,q,o)=>{const r=M[1],j=r.findIndex(v=>Math.abs(v)>.5),k='xyz'[j];return r[j]>0?q[k+'0']+o[j]:-(q[k+'1']+o[j]);};
@@ -30,6 +30,16 @@ function lying(steps){
   if(n[1])return n[1]<0?I3:[[1,0,0],[0,-1,0],[0,0,-1]];
   return [[-n[2],0,n[0]],n.map(v=>-v),[0,-1,0]];   // n → −y, y → −z, n × y → x
 }
+/* a carcass x standing up from lying (x.R) — rolled over onto its onto's outer face (about z), tipped over x (its up from the wall up),
+   turned about y as it stands on its place, the ones needed → its rise ([{ax, a, e0, e1}]: each over its share of it, the next starting
+   before the one before is over) and yaw (how it stands then): rolled over — left as it stands, turned back on its way to its place */
+function rise(R,onto){
+  const roll=onto?(onto[0]>.5?-Math.PI/2:onto[0]<-.5?Math.PI/2:0):0,P=mm3(rotZ(roll),R),tip=P[2][1]<-.5?Math.PI/2:P[1][1]<-.5?Math.PI:0;
+  const F=mm3(rotX(tip),P),a=Math.atan2(-F[2][0],F[0][0]),ms=roll?[['z',roll],['x',tip]]:[['x',tip],['y',-a]];
+  return {rise:ms.map(([ax,v],k)=>({ax,a:v,e0:k*.4,e1:.6+k*.4})).filter(m=>m.a),yaw:roll?a:0};
+}
+// carcass x's turn at e (0…1) of its standing up (3×3: standing → as it is): its rise's moves in turn, each smooth over its share
+const riseQ=(x,e)=>x.rise.reduce((Q,m)=>mm3(rot[m.ax](m.a*smooth(Math.max(0,Math.min(1,(e-m.e0)/(m.e1-m.e0))))),Q),x.R);
 function timeline(sc){
   const at=new Map(),names=[],lead=[],stages=[],units=new Map(),O=[0,0,0],seg=(s,l)=>(lead.push(l??names.length),names.push(s)-1);
   // the steps es onto frame M of carcass u (null: the places), each board off from its place; fl: how low a sub-assembly may go in M
@@ -47,11 +57,8 @@ function timeline(sc){
     if(g.kind==='build'){
       const ps=g.steps.flatMap(s=>s.parts),lie=g.steps.slice(0,g.stand),lp=lie.flatMap(s=>s.parts),R=lying(g.steps);
       const b=corners(ps,O),cS=b[0].map((v,j)=>(v+b[7][j])/2);   // (corner 0: the least, 7: the most)
-      // rolled over onto its onto (its outer face down), tipped over x (its up from the wall up); then turned back about y as it stands
-      // on its place (turn) — rolled over: left as it is (yaw)
-      const v=g.onto?mv3(R,outer(g.onto,lp.filter(q=>q!==g.onto))):[0],roll=v[0]>.5?-Math.PI/2:v[0]<-.5?Math.PI/2:0;
-      const P=mm3(rotZ(roll),R),tip=P[2][1]<-.5?Math.PI/2:P[1][1]<-.5?Math.PI:0,F=mm3(rotX(tip),P),a=Math.atan2(-F[2][0],F[0][0]);
-      const x={R,cS,cs:corners(ps,cS),cl:corners(lp,cS),roll,tip,turn:roll?0:a,yaw:roll?a:0,up:-1,spot:false,put:-1,go:null};units.set(g.u,x);
+      const x={R,cS,cs:corners(ps,cS),cl:corners(lp,cS),...rise(R,g.onto&&mv3(R,outer(g.onto,lp.filter(q=>q!==g.onto)))),up:-1,spot:false,put:-1,go:null};
+      units.set(g.u,x);
       run(lie,g.u,R,Math.min(...lp.map(q=>lowAt(R,q,O))),O,true);
       if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))x.up=seg('Поднять стоймя');
         run(g.steps.slice(g.stand),g.u,I3,b[0][1],O,false);}
@@ -65,8 +72,9 @@ function timeline(sc){
   units.forEach((x,u)=>{
     const es=[...at].filter(([,a])=>a.u===u&&a.lie),c1=mv3(x.R,x.cS)[1];
     x.low=Math.min(...es.flatMap(([q,a])=>[a.off,...a.go?[pre(a.off,a.go)]:[],...a.moves.map(m=>m.from)].map(o=>lowAt(x.R,q,o))))-c1;
-    const L=x.cs.map(p=>mv3(x.R,p)),T=rotY(x.yaw),P=mm3(rotZ(x.roll),x.R);
-    const all=x.spot?[...L,...x.cs.map(p=>mv3(P,p)),...x.cs.map(p=>mv3(T,p))]:L,r=j=>[Math.min(...all.map(p=>p[j])),Math.max(...all.map(p=>p[j]))];
+    // lying, and standing up there: as each move of its rise leaves it
+    const Ms=x.spot?x.rise.map((_,k)=>x.rise.slice(0,k+1).reduce((Q,n)=>mm3(rot[n.ax](n.a),Q),x.R)):[];
+    const all=[x.R,...Ms].flatMap(M=>x.cs.map(p=>mv3(M,p))),r=j=>[Math.min(...all.map(p=>p[j])),Math.max(...all.map(p=>p[j]))];
     x.box=[...r(0),...r(2)];
   });
   return {n:names.length,names,lead,stages,at,units};

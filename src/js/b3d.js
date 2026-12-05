@@ -60,14 +60,18 @@ const B3D_LIE=[
   {q:'Q_HORIZ',at:p=>[p.x0,p.y0,p.z1],wh:['x','z'],seg:['z1','x1','z0','x0']},
   {q:'Q_FRONT',at:p=>[p.x0,p.y0,p.z0],wh:['x','y'],seg:['y0','x1','y1','x0']}];
 // a fitting's name in the file: «name\rarticle» as Bazis has them (FITTINGS: art), none — the name alone
-const b3dFitName=id=>{const F=FITTINGS[id];return F.art?F.name+'\r'+F.art:F.name;};
-/* the cabinet's fittings (fits) → [{id, at, part: the board it is given for, u: its carcass, holes: its holes and its mates}];
-   a hole of the parts in none of them, or a fitting in no board — an error (fitter, hingeCups… make the holes: furniture.js) */
+const b3dFitName=f=>{const F=FITTINGS[f.id],n=fittingName(f);return F.art?n+'\r'+F.art:n;};
+/* the cabinet's fittings (fits) → [{name, at, part: the board it is given for, u: its carcass, holes: its holes and its mates}];
+   a hole of the parts in none of them, or a fitting in no board — an error (fitter, hingeCups… make the holes: furniture.js).
+   A hinge — for now two: its cup (its name and type) with the door, its plate's screws (FITTINGS.hinge.plate) with the side */
 function b3dFittings(parts,fits){
   const all=new Set(fits.flatMap(f=>[...f.holes,...f.mates]));
   parts.forEach(q=>(q.holes||[]).forEach(h=>{if(!all.has(h))throw new Error(`Отверстие без крепежа: ${q.name}, ${h.k} в точке ${h.at}`);}));
-  return fits.map(f=>{if(!f.part)throw new Error(`${FITTINGS[f.id].name} в точке ${f.at}: ни в одной детали`);
-    return {id:f.id,at:f.at,part:f.part,u:f.part.u,holes:[...f.holes,...f.mates]};});
+  return fits.flatMap(f=>{if(!f.part)throw new Error(`${FITTINGS[f.id].name} в точке ${f.at}: ни в одной детали`);
+    const one={name:b3dFitName(f),at:f.at,part:f.part,u:f.part.u};
+    if(f.id!=='hinge'||!f.into)return [{...one,holes:[...f.holes,...f.mates]}];
+    const at=[0,1,2].map(k=>f.mates.reduce((a,h)=>a+h.at[k],0)/f.mates.length);
+    return [{...one,holes:f.holes},{name:FITTINGS.hinge.plate,at,part:f.into,u:f.into.u,holes:f.mates}];});
 }
 // the objects of the article: A — bzMaker.article
 function b3dModel(A,{parts,fits:list,units,FIN,band}){
@@ -85,7 +89,7 @@ function b3dModel(A,{parts,fits:list,units,FIN,band}){
   /* a fitting: placed at its point, not turned — its holes from it in the article's axes: the mouth, the way in (Dir), Ø/2, the depth,
      DrillMode 1 — through, 2 — not */
   const hardware=e=>{const at=e.at.map((v,k)=>v-lo[k]);
-    return A.hardware(b3dFitName(e.id),at,[],e.holes.map(h=>{const d=[0,0,0];d[K.indexOf(h.ax)]=h.s;
+    return A.hardware(e.name,at,[],e.holes.map(h=>{const d=[0,0,0];d[K.indexOf(h.ax)]=h.s;
       return [h.at.map((v,k)=>v-lo[k]-at[k]),d,h.d/2,h.depth,h.through?1:2];}));};
   const fits=b3dFittings(parts,list),model=[A.frame(...[0,1,2].map(k=>hi[k]-lo[k]))],known=new Set(units.map(([u])=>u));
   // a part: a panel, a door — its block, its Anim on its axis (doorAxis: from a to b, in the article's axes)

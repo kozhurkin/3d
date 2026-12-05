@@ -134,11 +134,11 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «3D-модел
 Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук по именам как в fittingCount, каждое отверстие деталей — в своём крепеже файла, в блоке его корпуса`, async () => {
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
   const bytes = new Uint8Array(await later(p, (id) => b3dRoom(id), id));
-  const { parts, count, plates, names } = p.run((id) => {
+  const { parts, count, plates, plate } = p.run((id) => {
     const { parts: ps, fits } = VIEWS[id].b3d(), hs = ps.flatMap((q) => q.holes || []), mate = new Set(fits.flatMap((f) => f.mates));
     // (ответное ли отверстие — по списку крепежа шкафа: в JSON отверстия этого нет)
     return { parts: ps.map((q) => ({ ...q, mates: (q.holes || []).map((h) => mate.has(h)) })), count: fittingCount(fits), plates: hs.filter((h) => h.k === 'plate').length / 2,
-      names: Object.fromEntries(Object.entries(FITTINGS).map(([k, F]) => [k, F.name])) };
+      plate: FITTINGS.hinge.plate };
   }, id);
   const { parseBazis, describe } = await viewer('parser.js');
   const objs = describe(await parseBazis(bytes, inflate)), lo = [0, 1, 2].map((k) => Math.min(...parts.map((q) => q['xyz'[k] + '0'])));
@@ -146,7 +146,7 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
   assert.ok(objs.slice(1).every((o) => o.type === 1005), 'весь крепёж — в блоках корпусов');
   const byName = {};
   hw.forEach(({ n }) => { byName[n.name] = (byName[n.name] || 0) + 1; });
-  assert.deepStrictEqual(byName, { ...count, ...(plates ? { [names.hingePlate]: plates } : {}) }, 'штук по именам');
+  assert.deepStrictEqual(byName, { ...count, ...(plates ? { [plate]: plates } : {}) }, 'штук по именам (петля — чашка и планка отдельно, пока)');
   assert.ok(Object.keys(count).length >= 3, 'крепёж разный: ' + Object.keys(count));
   hw.forEach(({ n }) => assert.deepStrictEqual([n.trans.qx, n.trans.qy, n.trans.qz, n.trans.qw], [0, 0, 0, 1], 'крепёж не повёрнут'));
 
@@ -167,7 +167,8 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
   const unitName = Object.fromEntries(p.run((id) => VIEWS[id].b3d().units, id));
   hw.forEach(({ n, block }) => {
     const mine = (w) => n.holes.some((h) => w.k === key(h.p.map((v, j) => v + [n.trans.x, n.trans.y, n.trans.z][j]), h.d, h.r, h.depth));
-    const us = new Set(want.filter((w) => !w.mate && mine(w)).map(({ q }) => unitName[q.u]));
+    // (a hinge's plate: its screws — the hinge's mates — alone; its board: theirs)
+    const ws = want.filter(mine), us = new Set((ws.some((w) => !w.mate) ? ws.filter((w) => !w.mate) : ws).map(({ q }) => unitName[q.u]));
     assert.deepStrictEqual([...us], [block.name], `${n.name}: в блоке «${block.name}», а плита, которой он дан, — в ${[...us]}`);
   });
 
@@ -193,8 +194,8 @@ const press = async (p, id) => {
 Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — двери блоками с поворотом: ось на кромке двери по её высоте, открывается наружу, чашки петель в блоке двери`, async () => {
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
   const [bytes] = await press(p, id);
-  const doors = p.run((id) => VIEWS[id].b3d().parts.filter((q) => q.hinge || q.pivot)
-    .map((q) => ({ name: q.name, cups: q.holes.filter((h) => h.k === 'cup').length })), id);
+  const doors = p.run((id) => { const { parts, fits } = VIEWS[id].b3d();
+    return parts.filter((q) => q.hinge || q.pivot).map((q) => ({ name: q.name, cups: fits.filter((f) => f.id === 'hinge' && f.part === q).map(fittingName) })); }, id);
   const { parseBazis, describe, animAt, animMove } = await viewer('parser.js');
   const objs = describe(await parseBazis(bytes, inflate));
   const blocks = objs.slice(1).flatMap((o) => o.children.filter((n) => n.type === 1005));
@@ -203,7 +204,7 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — двери блокам
   blocks.forEach((n, j) => {
     const [panel, ...rest] = n.children;
     assert.deepStrictEqual([panel.type, panel.name], [4002, doors[j].name], 'сначала панель двери');
-    assert.deepStrictEqual(rest.map((c) => c.name), Array(doors[j].cups).fill('Петля (чашка)'), 'дальше — чашки её петель');
+    assert.deepStrictEqual(rest.map((c) => c.name), doors[j].cups, 'дальше — чашки её петель, по их типу');
     assert.deepStrictEqual([n.trans.x, n.trans.y, n.trans.z, n.trans.qw], [0, 0, 0, 1], 'блок двери не сдвинут');
     assert.ok(n.anim && n.anim.type === 1, 'поворот');
     const box = panelBox(panel), { a, b } = n.anim;

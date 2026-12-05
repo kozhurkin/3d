@@ -485,7 +485,7 @@ check('санузел: петли — монтажные планки на бо�
   const lost = () => p.run(() => tt.joints('bath').map((s) => s.split(' — ')[0]));
   p.run(() => tt.fur('bath').current.parts.find((q) => q.name === 'Бок нижнего корпуса пенала').holes.filter((h) => h.k === 'plate' && Math.abs(h.at[1] - 645) === 16)
     .forEach((h) => { h.at = [h.at[0], h.at[1] + 55, h.at[2]]; h.pad = [h.pad[0], [675, 725], h.pad[2]]; }));
-  assert.deepStrictEqual(lost(), ['монтажных планок у чашки: 0', 'чашек у монтажной планки: 0']);
+  assert.deepStrictEqual(lost(), ['монтажных планок у чашки: 0', 'чашек у монтажной планки: 0', 'монтажная планка не у своей чашки']);
   bq('#b-resetDef').click();
   p.run(() => { const d = tt.fur('bath').current.parts.find((q) => q.name === 'Фасад пенала'); d.holes = d.holes.filter((h) => h.at[1] !== 645); });
   assert.deepStrictEqual(lost(), ['чашек у монтажной планки: 0']);
@@ -684,7 +684,7 @@ check('санузел: опоры — по углам корпусов, в 24 м
   assert.deepStrictEqual(p.run(() => [2 * FOOT_FLAT, Math.round(FOOT_R * 20) / 10]), [16, 18.5]);
 });
 
-check('санузел: створки — петли (от 900 мм — три, выше 1600 — четыре), чашки Ø35 × 13 во внутренней стороне, в 22,5 от края, крайние в 100 от верха и низа', () => {
+check('санузел: створки — петли (от 900 мм — три, выше 1600 — четыре), чашки Ø35 × 12 во внутренней стороне, в 22,5 от края, крайние в 100 от верха и низа', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
   /* each door: its holes — what, the way in, mm off its hinge-side edge, off its bottom and its top, whether on its inner face. The tall
@@ -695,7 +695,7 @@ check('санузел: створки — петли (от 900 мм — три, 
     return [q.name, q.holes.map((h) => [h.k, h.d, h.depth, h.ax, h.s, Math.abs(h.at[i] - e), h.at[1] - q.y0, q.y1 - h.at[1], h.at[j] === f])];
   }));
   // the cups at these heights off the door's bottom (H high)
-  const at = (ax, H, ys) => ys.map((y) => ['cup', 35, 13, ax, 1, 22.5, y, H - y, true]);
+  const at = (ax, H, ys) => ys.map((y) => ['cup', 35, 12, ax, 1, 22.5, y, H - y, true]);
   /* the tall cabinet's (1108 and 1398 high: on the plinth up to the installation's top, from there to the ceiling), the upper cabinet's (1099):
      all from 900 — three, the middle one between the outer ones (554, 550); on the tall cabinet's upper one that is on its middle shelf
      (1892…1908: 691…707 off its bottom) — off it, 735 */
@@ -707,6 +707,14 @@ check('санузел: створки — петли (от 900 мм — три, 
   // thicker fronts: the same, on their inner faces
   bq('[data-thick="18"][data-for="TF"]').click();
   assert.deepStrictEqual(cups().map(([, h]) => h.every((o) => o[5] === 22.5 && o[8])), Array(7).fill(true));
+});
+
+check('санузел: тип петли — по месту чашки: накладные, у верхнего шкафа на инсталляции (вкладные двери) — вкладные', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  const hinges = () => p.run(() => Object.fromEntries(Object.entries(fittingCount(tt.fur('bath').current.fits)).filter(([k]) => /^Петля/.test(k))));
+  assert.deepStrictEqual(hinges(), { 'Петля накладная': 18 });
+  p.document.querySelector('[data-panel="bath"]').querySelector('[data-for="LayU"][data-lay="2"]').click(); p.tick();
+  assert.deepStrictEqual(hinges(), { 'Петля накладная': 12, 'Петля вкладная': 6 });
 });
 
 check('санузел: соединения сходятся (tt.joints), крепёж формой в своих отверстиях (tt.shapes) — при любых компоновках, размерах и толщине фасадов', () => {

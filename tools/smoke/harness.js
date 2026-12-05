@@ -258,7 +258,8 @@ function matches(e, sel) {
    (a foot's insert); across a gap — a dowel alone. Every hole within its board, at whole mm (a cup aside: 22.5 off the door's edge is the hinge's own size); each in an end
    has one mate in the board it meets; a bolt through two boards has its pair and its head is clear of other boards; a cam reaches its screw;
    one insert under each foot; no two holes of a board nearer than 3 mm; a hinge's place on a side (its plate's screws carry it: pad)
-   takes no board against that face and no bolt's head (3 mm off); each cup in a door has its plate on the side, each plate its cup.
+   takes no board against that face and no bolt's head (3 mm off); each cup in a door has its plate on the side, each plate its cup;
+   a hinge is one entry (its cup and its plate's screws), of the type its cup's place says (FITTINGS.hinge.types, 2 mm off at most).
    Each hole is one fitting's of the cabinet's list (current.fits: partList): its own in the board it is given for (part), its mates in the
    other (into); its holes as FITTINGS has them.
    Page code: it goes to the page as its text */
@@ -266,8 +267,10 @@ function joints(v) {
   const AX = 'xyz', ends = [], faces = [], solo = [], thru = [], plates = [], bad = [], eq = (a, b) => Math.abs(a - b) < 1e-6;
   Object.values(FITTINGS).filter((f) => f.holes).forEach((f) => f.holes.forEach((h) => {
     const m = (f.mate || []).find((x) => x.k === h.k);
-    (h.plate ? plates : h.through ? thru : h.from != null ? faces : m ? ends : solo).push(h.from == null && m && !h.through ? { h, m, gap: f.gap } : h);
+    (h.through ? thru : h.from != null ? faces : m ? ends : solo).push(h.from == null && m && !h.through ? { h, m, gap: f.gap } : h);
   }));
+  // (a hinge's plate's screws: its mates, each with the hinge's place — pad)
+  Object.values(FITTINGS).forEach((f) => (f.mate || []).filter((m) => m.plate).forEach((m) => plates.push(m)));
   const isPlate = (o) => o.pad && plates.find((h) => h.k === o.k && h.d === o.d && h.depth === o.depth);
   const isEnd = (o) => ends.find((e) => e.h.k === o.k && e.h.d === o.d && e.h.depth === o.depth && !o.through);
   const isSolo = (o) => !o.pad && solo.find((h) => h.k === o.k && h.d === o.d && h.depth === o.depth && !o.through);
@@ -281,7 +284,6 @@ function joints(v) {
   fits.forEach((f) => {
     const F = FITTINGS[f.id];
     if (!F || F.of) { bad.push('в списке крепежа не крепёж: ' + f.id); return; }
-    // (a plate: FITTINGS' screw twice — hingePlates)
     if (!f.holes.length || f.holes.length % F.holes.length || f.holes.some((o, j) => o.k !== F.holes[j % F.holes.length].k)) bad.push('отверстия не по FITTINGS — ' + fname(f));
     if (f.mates.length && (f.mates.length !== (F.mate || []).length || f.mates.some((o, j) => o.k !== F.mate[j].k))) bad.push('ответные не по FITTINGS — ' + fname(f));
     if (f.mates.length !== (f.into ? (F.mate || []).length : 0)) bad.push('ответных не столько, сколько у FITTINGS — ' + fname(f));
@@ -349,6 +351,18 @@ function joints(v) {
     if (ps.length !== 1) bad.push(`монтажных планок у чашки: ${ps.length} — ` + name(c)); else cupsOf.set(ps[0], cupsOf.get(ps[0]) + 1);
   });
   cupsOf.forEach((n, { q, o }) => { if (n !== 1) bad.push(`чашек у монтажной планки: ${n} — место петли ${q.name} на ${o.pad[1].join('–')}`); });
+  /* a hinge — one entry of the list: its cup and its plate's screws, the plate at its cup as above; its type (FITTINGS.hinge.types) the
+     nearest to where its cup is (its middle off the side's face), no farther than 2 (what a hinge's adjustment takes) */
+  fits.filter((f) => f.id === 'hinge').forEach((f) => {
+    const c = f.holes[0], o = f.mates[0];
+    if (!c || !o) { bad.push(`петля без ${c ? 'монтажной планки' : 'чашки'} — ` + fname(f)); return; }
+    const ci = AX.indexOf(c.ax), gi = AX.indexOf(o.ax), off = (c.at[gi] - o.pad[gi][0]) * -o.s, T = FITTINGS.hinge.types;
+    if (gi === ci || gi === 1 || !eq((o.pad[1][0] + o.pad[1][1]) / 2, c.at[1]) || !o.pad[ci].some((v) => eq(v, c.at[ci])) || off <= 0 || off > 50) {
+      bad.push('монтажная планка не у своей чашки — ' + fname(f)); return; }
+    const k = Object.keys(T).sort((a, b) => Math.abs(T[a].cup - off) - Math.abs(T[b].cup - off))[0];
+    if (Math.abs(T[k].cup - off) > 2 + 1e-6) bad.push(`петля ни одного типа: чашка в ${off} от бока — ` + fname(f));
+    else if (f.type !== k) bad.push(`тип петли «${f.type}», а по чашке — «${k}» — ` + fname(f));
+  });
   // a foot's insert: up into the board standing on it, right over it; one under each foot
   const { feet, FL } = tt.fur(v).current, over = (o, [fx, fz]) => o.ax === 'y' && o.s === 1 && eq(o.at[0], fx) && eq(o.at[1], FL) && eq(o.at[2], fz);
   hs.filter((x) => isSolo(x.o) && !feet.some((ft) => over(x.o, ft))).forEach((x) => bad.push('не над ножкой — ' + name(x)));

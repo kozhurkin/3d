@@ -22,16 +22,12 @@
 function scenario(parts,fits,units,order,stages){
   const errors=[],K='xyz',taken=new Set(),way=s=>[s[1],s[0]==='-'?-1:1],box=q=>[0,1,2].map(j=>[q[K[j]+'0'],q[K[j]+'1']]);
   const over=(a,b)=>[0,1,2].every(j=>Math.min(a[j][1],b[j][1])-Math.max(a[j][0],b[j][0])>.5);   // (touching: not in the way)
-  // a door's hinges between A and B: its cups, the plates at their heights on the side by its edge (100 mm across at most)
-  const cups=fits.filter(f=>f.id==='hingeCup'),plates=fits.filter(f=>f.id==='hingePlate');
-  const hinges=(A,B)=>cups.flatMap(c=>plates.filter(p=>(A.has(c.part)&&B.has(p.part)||B.has(c.part)&&A.has(p.part))&&p.at[1]===c.at[1]
-    &&Math.hypot(p.at[0]-c.at[0],p.at[2]-c.at[2])<=100).flatMap(p=>[c,p]));
   const links=(A,B)=>fits.filter(f=>f.into&&(A.has(f.part)&&B.has(f.into)||B.has(f.part)&&A.has(f.into)));
   /* the boards ms coming to the boards P already there (who: whose, in the errors): their way, pins, screws; free — joined to none
      is no fault (a carcass put up on the floor) */
   function join(ms,P,go,who,free){
-    const A=new Set(ms),js=links(A,P),hs=hinges(A,P),pins=js.filter(f=>PIN.has(f.id));
-    if(!free&&!js.length&&!hs.length)errors.push(`${who} — не соединена ни с одной уже стоящей деталью`);
+    const A=new Set(ms),js=links(A,P),pins=js.filter(f=>PIN.has(f.id));
+    if(!free&&!js.length)errors.push(`${who} — не соединена ни с одной уже стоящей деталью`);
     // a pin: the board with the end goes against n, the other with it
     const ws=[...new Set(pins.map(f=>((A.has(f.part)?-1:1)*f.n[1]>0?'+':'-')+f.n[0]))];
     if(ws.length>1)errors.push(`${who} — шканты и стяжки не в одну сторону: ${ws.join(', ')}`);
@@ -39,7 +35,7 @@ function scenario(parts,fits,units,order,stages){
     const g=way(ws[0]||go||'-z'),j=K.indexOf(g[0]);
     new Set([...P].filter(r=>ms.some(q=>{const b=box(q);b[j][g[1]>0?0:1]-=g[1]*IN;return over(b,box(r));})).map(r=>r.name))
       .forEach(r=>errors.push(`${who} — на пути «${r}»`));
-    return {go:g,pins,screws:[...js.filter(f=>f.id!=='dowel'),...hs]};
+    return {go:g,pins,screws:js.filter(f=>f.id!=='dowel')};
   }
   const nm=Object.fromEntries(units),built=new Map(),up=new Set(),P=new Set();
   // the boards of pool an entry names (name: whose, in the errors)
@@ -52,7 +48,7 @@ function scenario(parts,fits,units,order,stages){
   const run=(es,B,pool,name,at)=>es.flatMap(e=>{
     const put=(ms,go,o)=>{const A=new Set(ms),who=`${name}: «${ms[0].name}»`+(ms.length>1?` (с ${ms.length-1} другими)`:'');
       if(at==='place'){const X=new Set(parts.filter(q=>!B.has(q)&&!A.has(q)));
-        new Set([...links(A,X).map(f=>A.has(f.part)?f.into:f.part),...hinges(A,X).map(f=>f.part).filter(q=>!A.has(q))])
+        new Set(links(A,X).map(f=>A.has(f.part)?f.into:f.part))
           .forEach(q=>late.push([who,q]));}
       const s=Object.assign({parts:ms},o,B.size||at==='place'?join(ms,B,go,who):{base:true});ms.forEach(q=>B.add(q));return s;};
     if(typeof e==='string')e={p:e};   // (not e.sub of a string: String.prototype.sub)

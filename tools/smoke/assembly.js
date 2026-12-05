@@ -53,7 +53,7 @@ check('прихожая: сценарий сборки — изделие от �
   assert.deepStrictEqual(p.run(() => { const a = assembly.of(tt.fur('hall').current), ids = (s) => [...new Set(s.screws.map((f) => f.id))].sort();
     const b = a.stages.filter((g) => g.kind === 'build');
     return [b.map((g) => g.u), ids(b[1].steps[3]), ids(b[2].steps[6]), ids(a.stages[8].steps[4]), ids(a.stages[8].steps[0])]; }),
-  [['right', 'left', 'mezz', 'mezzR'], ['cam', 'confirmat'], ['cam'], ['hingeCup', 'hingePlate'], ['connector']]);   // (the false panel's strip: bolted to the box on its place)
+  [['right', 'left', 'mezz', 'mezzR'], ['cam', 'confirmat'], ['cam'], ['hinge'], ['connector']]);   // (the false panel's strip: bolted to the box on its place)
   // no faults however it is made (harness.js: tt.assembly)
   const faults = () => p.run(() => tt.assembly('hall')), set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
   [true, false].forEach((on) => {

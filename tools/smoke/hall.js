@@ -21,9 +21,10 @@ check('прихожая: несущая стена с входной дверь�
   assert.strictEqual(hq('#h-cabSize').textContent, '1192 × 2590 × 400 мм');
   assert.strictEqual(hq('#h-cab').textContent, 'Базовый коричневый декор · 33 детали · 158 ед. фурнитуры · ЛДСП 16: 6.82 м²');
   assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Базовый коричневый декор: 6.82 м²'), 'the same area as under the cut list');
-  // the fittings, each unit once (a dowel+cam pair: a dowel and a cam fitting; a connector bolt: through two boards)
-  assert.deepStrictEqual(p.run(() => fittingCount(tt.fur('hall').current.fits)),
-    { 'Шкант': 81, 'Эксцентриковая стяжка': 36, 'Конфирмат': 27, 'Опора регулируемая': 6, 'Петля (чашка)': 6, 'Стяжка межсекционная': 2 });
+  /* the fittings, each unit once (a dowel+cam pair: a dowel and a cam fitting; a connector bolt: through two boards; a hinge: its cup and
+     its plate, by its type — the door on the partition half-overlay) */
+  assert.deepStrictEqual(p.run(() => fittingCount(tt.fur('hall').current.fits)), { 'Шкант': 81, 'Эксцентриковая стяжка': 36, 'Конфирмат': 27,
+    'Опора регулируемая': 6, 'Петля накладная': 4, 'Петля полунакладная': 2, 'Стяжка межсекционная': 2 });
   assert.deepStrictEqual(p.run(() => [1, 2, 5, 11, 12, 21, 22, 25, 111, 112].map((n) => plural(n, 'деталь', 'детали', 'деталей'))),
     ['1 деталь', '2 детали', '5 деталей', '11 деталей', '12 деталей', '21 деталь', '22 детали', '25 деталей', '111 деталей', '112 деталей']);
   // the opening left between the claddings (2 off the reveals), said as it is; no warnings
@@ -608,7 +609,7 @@ check('прихожая: «Антресоль одним корпусом» ос
   assert.deepStrictEqual([one().checked, p.run(() => tt.fur('hall').P.mezzOne)], [true, true]);
 });
 
-check('прихожая: створки антресоли — по две петли, чашки Ø35 × 13 во внутренней стороне, в 22,5 от края у петель, в 100 от верха и низа', () => {
+check('прихожая: створки антресоли — по две петли, чашки Ø35 × 12 во внутренней стороне, в 22,5 от края у петель, в 100 от верха и низа', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   twoBoxes(p);
   /* each front: its hinge side and its hinges' cups — what, the way in, mm off its hinge-side edge (into it), off its bottom and its top,
@@ -617,7 +618,7 @@ check('прихожая: створки антресоли — по две пе�
     return f.current.parts.filter((q) => q.mat === 'front').map((q) => [q.name, q.hinge || null, (q.holes || []).filter((h) => h.k === 'cup').map((h) => {
       const e = q.hinge === 'L' ? h.at[0] - q.x0 : q.x1 - h.at[0];
       return [h.k, h.d, h.depth, h.ax, h.s, e, h.at[1] - q.y0, q.y1 - h.at[1], h.at[2] - Dc]; })]); });
-  const two = (y) => [['cup', 35, 13, 'z', 1, 22.5, 100, y - 100, 0], ['cup', 35, 13, 'z', 1, 22.5, y - 100, 100, 0]];
+  const two = (y) => [['cup', 35, 12, 'z', 1, 22.5, 100, y - 100, 0], ['cup', 35, 12, 'z', 1, 22.5, y - 100, 100, 0]];
   const H = p.run(() => { const f = tt.fur('hall'); return f.P.H - f.current.Hb - 2; });   // the door's height (2: the gap under it)
   const want = [['Фальш-панель антресоли', null, []], ['Фасад антресоли', 'L', two(H)], ['Фасад антресоли', 'R', two(H)],
     ['Фасад антресоли правый', 'R', two(H)]];
@@ -626,7 +627,7 @@ check('прихожая: створки антресоли — по две пе�
   // the mezzanine in one box: the same doors, the same hinges
   const one = p.document.querySelector('[data-panel="hall"]').querySelector('#h-tMezzOne'); one.checked = true; one.dispatch('change');
   assert.deepStrictEqual(have(), want);
-  assert.deepStrictEqual(p.run(() => (({ name, holes }) => ({ name, holes }))(FITTINGS.hingeCup)), { name: 'Петля (чашка)', holes: [{ k: 'cup', d: 35, depth: 13, from: 22.5 }] });
+  assert.deepStrictEqual(p.run(() => (({ name, holes }) => ({ name, holes }))(FITTINGS.hinge)), { name: 'Петля', holes: [{ k: 'cup', d: 35, depth: 12, from: 22.5 }] });
 });
 
 check('прихожая: соединения сходятся — у каждого отверстия в торце ответное в прилегающей доске, под каждой ножкой своё, всё внутри своих досок и в целых мм; форма крепежа (tt.shapes)', () => {
@@ -656,8 +657,8 @@ check('прихожая: крепёж формой (fittingShape) — из св�
   const kinds = p.run(() => { const { fits } = tt.fur('hall').current, o = {};
     fits.forEach((f) => { o[f.id] = o[f.id] || new Set(); o[f.id].add(fittingShape(f, fits).map((b) => b.k).join(' ')); });
     return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v]])); });
-  assert.deepStrictEqual(kinds, { cam: ['case thread rod'], dowel: ['dowel'], confirmat: ['head neck thread'], hingePlate: ['wings screw screw rail arm'],
-    hingeCup: ['cup flange boss'], connector: ['bolt head nut'], foot: ['puck pin insert'] });
+  assert.deepStrictEqual(kinds, { cam: ['case thread rod'], dowel: ['dowel'], confirmat: ['head neck thread'],
+    hinge: ['cup flange boss wings screw screw rail arm'], connector: ['bolt head nut'], foot: ['puck pin insert'] });
   // a dowel: Ø8 × 30 from 1 short of its mate's bottom, toward the end (across the gap at the false panel too)
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
     return [...new Set(fits.filter((f) => f.id === 'dowel').map((f) => { const [b] = fittingShape(f, fits), m = f.mates[0];
@@ -666,16 +667,17 @@ check('прихожая: крепёж формой (fittingShape) — из св�
      hole (22.5 off the door's edge, Ø35 × 11.5), the flange on the door's inner face (384), 4 toward the edge, 8 in; the boss on it, 10 behind
      the face, from the cup across to the arm's line (16 off the side). On the side: the wings about the screws (37 behind the door: 347),
      3 off the face; the rail 16…58 behind the door, 6 off; the arm on it, 10…56 behind, 6…16 off */
-  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((f) => f.id === 'hingeCup'), g = hingePlateOf(f.holes[0], fits);
-    return [f, g].map((x) => fittingShape(x, fits).filter((b) => b.k !== 'screw').map((b) => [b.k, b.box || [...b.at, b.ax + b.s, b.len, b.d]])); }),
+  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((f) => f.id === 'hinge');
+    const bs = fittingShape(f, fits).filter((b) => b.k !== 'screw').map((b) => [b.k, b.on, b.box || [...b.at, b.ax + b.s, b.len, b.d]]);
+    return [bs.filter((b) => b[1] === 'part').map(([k, , x]) => [k, x]), bs.filter((b) => b[1] === 'into').map(([k, , x]) => [k, x])]; }),
   [[['cup', [96.5, 2100, 384, 'z1', 11.5, 35]], ['flange', [[92.5, 104.5], [2076, 2124], [382.5, 384]]], ['boss', [[92.5, 104], [2092, 2108], [374, 382.5]]]],
     [['wings', [[88, 91], [2080, 2120], [341, 353]]], ['rail', [[88, 94], [2093, 2107], [326, 368]]], ['arm', [[94, 104], [2092, 2108], [328, 374]]]]]);
-  /* the hinge's crank: the boss from the cup out to the arm's line — an overlay door's (14, 16 over the side) little, a half-overlay one's
-     (6, on the partition) more */
+  /* the hinge's type by its cup (its middle off the side's face: 8.5, 6.5 — overlay, 6.5 off; 16.5 — half-overlay) and its crank: the boss
+     from the cup out to the arm's line — an overlay door's (14, 16 over the side) little, a half-overlay one's (6, on the partition) more */
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
-    return [...new Set(fits.filter((f) => f.id === 'hingeCup').map((f) => { const g = hingePlateOf(f.holes[0], fits), i = 'xyz'.indexOf(g.n[0]), F = g.holes[0].at[i];
-      return fittingShape(f, fits).find((b) => b.k === 'boss').box[i].map((x) => (x - F) * -g.n[1]).sort((a, b) => a - b).join('…'); }))].sort(); }),
-  ['2.5…16', '4.5…16', '6…20.5']);
+    return [...new Set(fits.filter((f) => f.id === 'hinge').map((f) => { const o = f.mates[0], i = 'xyz'.indexOf(o.ax), F = o.at[i], g = { n: [o.ax, o.s] };
+      return f.type + ' ' + fittingShape(f, fits).find((b) => b.k === 'boss').box[i].map((x) => (x - F) * -g.n[1]).sort((a, b) => a - b).join('…'); }))].sort(); }),
+  ['half 6…20.5', 'overlay 2.5…16', 'overlay 4.5…16']);
   // the feet drawn from their shape: a puck and a pin each
   assert.strictEqual(p.run(() => tt.fur('hall').model.children.filter((o) => o.geometry && o.geometry.kind === 'THREE.CylinderGeometry').length),
     2 * p.run(() => tt.fur('hall').current.feet.length));

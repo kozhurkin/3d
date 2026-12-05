@@ -7,7 +7,9 @@
    IN in front of it (the stage's go), and in. A stage's boards on the places go on where they stand. A sub-assembly is put together
    IN out from its place, raised so nothing of it goes lower than the base's outer face (standing: the carcass's bottom, the floor).
    A carcass put up right after it is built: no stage of its own — the end of that one.
-   → {n, names: each segment's, stages: [{name, t0, t1, parts: its boards, u: the carcass built (none: null)}], at: Map(part → {i: its segment, u: its carcass (null: on the places), off: [mm]
+   A caravan's step: its boards each ASM.train of a segment after the one before, as many whole segments as that takes.
+   → {n, names: each segment's, lead: each segment's step's first segment,
+   stages: [{name, t0, t1, parts: its boards, u: the carcass built (none: null)}], at: Map(part → {i: its segment, u: its carcass (null: on the places), off: [mm]
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, up: its
    standing up's segment (−1: none), spot: it stands up where it is put together, standing up: rolled over its long way (z) roll, tipped over
@@ -26,10 +28,12 @@ function lying(steps){
   return [[-n[2],0,n[0]],n.map(v=>-v),[0,-1,0]];   // n → −y, y → −z, n × y → x
 }
 function timeline(sc){
-  const at=new Map(),names=[],stages=[],units=new Map(),K='xyz',seg=s=>names.push(s)-1,O=[0,0,0];
+  const at=new Map(),names=[],lead=[],stages=[],units=new Map(),K='xyz',O=[0,0,0],seg=(s,l)=>(lead.push(l??names.length),names.push(s)-1);
   // the steps es onto frame M of carcass u (null: the places), each board off from its place; fl: how low a sub-assembly may go in M
   const run=(es,u,M,fl,off,lie)=>es.forEach(s=>{
-    if(!s.sub){const i=seg(s.parts[0].name);s.parts.forEach(q=>at.set(q,{i,u,off,go:s.base?null:s.go,lie,moves:[]}));return;}
+    if(!s.sub){const n=s.parts.length,c=s.caravan?ASM.train:0,i=seg(s.parts[0].name+(n>1?' ×'+n:''));
+      s.parts.forEach((q,k)=>at.set(q,{i:i+k*c,u,off,go:s.base?null:s.go,lie,moves:[]}));
+      for(let k=1;k<Math.ceil(1+(n-1)*c-1e-9);k++)seg(names[i],i);return;}
     const o=s.go?pre(off,s.go):off.slice();
     const low=Math.min(...s.sub.flatMap(t=>t.parts.map(q=>Math.min(lowAt(M,q,o),t.go?lowAt(M,q,pre(o,t.go)):Infinity))));
     if(low<fl){const r=M[1],j=r.findIndex(v=>Math.abs(v)>.5);o[j]+=Math.sign(r[j])*(fl-low);}
@@ -64,5 +68,5 @@ function timeline(sc){
     const all=x.spot?[...L,...x.cs.map(p=>mv3(P,p)),...x.cs.map(p=>mv3(T,p))]:L,r=j=>[Math.min(...all.map(p=>p[j])),Math.max(...all.map(p=>p[j]))];
     x.box=[...r(0),...r(2)];
   });
-  return {n:names.length,names,stages,at,units};
+  return {n:names.length,names,lead,stages,at,units};
 }

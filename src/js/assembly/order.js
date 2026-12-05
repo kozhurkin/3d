@@ -1,7 +1,8 @@
 /* ---------- the scenario: the order a cabinet is put together in (ASSEMBLY-PLAYER.md) ----------
    order: {u: [entries]} — each carcass (partList's unit) from its first board (its base: it lies on the floor, the others come onto it)
    on, a board a step. An entry: 'name' — the first board of the carcass so named not taken yet; 'name*' — every board left whose name
-   starts so, a step each (none: none); {p: one of those, go} — with its way; {sub: [entries], go} — a sub-assembly: put together on its own
+   starts so, a step each (none: none); {p: one of those, go} — with its way, caravan: true — the boards so named one step, each off after
+   the one before (timeline.js); {sub: [entries], go} — a sub-assembly: put together on its own
    (its first board its base), then into its place as one; {stand: true, onto} — the carcass, put together lying, is stood up where it is
    put together (onto: the name of a board of it, the base's neighbour — rolled over onto it before, then tipped up: it stands as that
    leaves it): what comes after goes on it standing (none: it stands up when it is put up). How a board comes there (go: [axis, ±1], the way
@@ -56,7 +57,10 @@ function scenario(parts,fits,units,order,stages){
     if(typeof e==='string')e={p:e};   // (not e.sub of a string: String.prototype.sub)
     if(e.stand){if(at!=='top')errors.push(`${name}: «стоймя» не в порядке корпуса`);return at==='top'?[e]:[];}   // (a mark, taken out below)
     if(e.sub){const S=new Set(),sub=run(e.sub,S,pool,name,'sub');return S.size?[put([...S],e.go,{sub})]:[];}
-    return take(pool,e.p,name).map(q=>put([q],e.go));
+    const ss=take(pool,e.p,name).map(q=>put([q],e.go));if(!e.caravan||ss.length<2)return ss;
+    // a caravan: each checked on its own, one step (one way)
+    if(ss.some(s=>String(s.go)!==String(ss[0].go)))errors.push(`${name}: «${e.p}» — караваном, но не в одну сторону`);
+    return [{...ss[0],parts:ss.flatMap(s=>s.parts),pins:ss.flatMap(s=>s.pins),screws:ss.flatMap(s=>s.screws),caravan:true}];
   });
   const stg=stages.map(st=>{
     const u=st.build||st.install,name=st.name,n=nm[u];

@@ -5,8 +5,9 @@
 // IN: mm out from its place a board is before it slides in; PIN: the fittings standing in a board before the next comes (it slides onto them)
 const IN=150,PIN=new Set(['dowel','cam']);
 // s: a segment of the timeline, seconds; fly: the part of it a board or a carcass flies in (to IN from its place); its arc (pose.js: hump):
-// hump — mm up at least, clear — mm over what it would go into, at — at how many points of it that is looked at
-const ASM={s:1,fly:.7,hump:300,clear:50,at:24};
+// hump — mm up at least, clear — mm over what it would go into, at — at how many points of it that is looked at; train: segments
+// between the boards of a caravan (order.js) — each off after the one before
+const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows
 const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));

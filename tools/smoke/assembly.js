@@ -271,12 +271,11 @@ function clashes(two) {
   return out;
 }
 
-check('прихожая: сборка — ни одна деталь не проходит сквозь другую (кроме ещё не исправленных: ASSEMBLY-PLAYER.md, С3, С4), обе антресоли', () => {
+check('прихожая: сборка — ни одна деталь не проходит сквозь другую (кроме ещё не исправленных: ASSEMBLY-PLAYER.md, С4), обе антресоли', () => {
   const show = (m) => [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n');
-  /* the steps it goes through another in, in turn: a sub-assembly's rib up into its top hanging over it (С4), a carcass onto its place
-     (С3); none once they are done */
+  /* the steps it goes through another in, in turn: a sub-assembly's rib up into its top hanging over it (С4); none once it is done */
   const rib = (b) => 'Ребро жёсткости антресоли — ' + b;
-  const known = [[rib('единый корпус'), 'На место'], [rib('центральный корпус'), 'На место', rib('правый корпус')]];
+  const known = [[rib('единый корпус')], [rib('центральный корпус'), rib('правый корпус')]];
   [false, true].forEach((two, i) => {
     const m = clashes(two);
     assert.deepStrictEqual([...new Set([...m.values()].map((o) => o.step))], known[i], (two ? 'две антресоли' : 'одна') + ':\n' + show(m));

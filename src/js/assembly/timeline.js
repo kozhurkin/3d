@@ -10,7 +10,7 @@
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, up: its
    standing up's segment (−1: none), spot: it stands up where it is put together, put: its putting up's segment, go, low: its lowest lying
-   (from cS, mm), box: [x0, x1, z0, z1] it takes there lying or standing (from cS), hy: how high it is there})} */
+   (from cS, mm), box: [x0, x1, z0, z1] it takes there lying or standing (from cS)})} */
 // how low board q goes at off o from its place in frame M (its y up; M a turn by right angles), mm
 const lowAt=(M,q,o)=>{const r=M[1],j=r.findIndex(v=>Math.abs(v)>.5),k='xyz'[j];return r[j]>0?q[k+'0']+o[j]:-(q[k+'1']+o[j]);};
 /* a carcass on its base (its steps' first board): standing → lying — the base's outer face (away from the other boards) down, the carcass's
@@ -50,7 +50,7 @@ function timeline(sc){
     const es=[...at].filter(([,a])=>a.u===u&&a.lie),c1=mv3(x.R,x.cS)[1];
     x.low=Math.min(...es.flatMap(([q,a])=>[a.off,...a.go?[pre(a.off,a.go)]:[],...a.moves.map(m=>m.from)].map(o=>lowAt(x.R,q,o))))-c1;
     const L=x.cs.map(p=>mv3(x.R,p)),all=x.spot?[...L,...x.cs]:L,r=j=>[Math.min(...all.map(p=>p[j])),Math.max(...all.map(p=>p[j]))];
-    x.box=[...r(0),...r(2)];x.hy=Math.max(...[L,...x.spot?[x.cs]:[]].map(P=>Math.max(...P.map(p=>p[1]))-Math.min(...P.map(p=>p[1]))));
+    x.box=[...r(0),...r(2)];
   });
   return {n:names.length,names,stages,at,units};
 }

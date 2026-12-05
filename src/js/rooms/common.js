@@ -335,11 +335,15 @@ const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:6
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
    foot (roomLayout's ext: its carcasses put together where they lie): u → [w, d] its carcass takes put together — its heap as wide at least (its boards in the middle), and
    in each row a strip that deep for the deepest, LAY.strip behind its heaps.
-   → boards {p, o: its sides [away, across, up], L, B, t (their sizes), x, z — the middle, mm}, heaps {u, name, row, x0, x1, z1, zs: its row's
+   → boards {p, o: its sides [away, across, up], ax: its turn, L, B, t (their sizes), x, z — the middle, mm}, heaps {u, name, row, x0, x1, z1, zs: its row's
    strip [z0, z1]}, box [x0, x1, z0, z1] */
 function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0,foot){
   const bs=parts.map(p=>{const {s:d,t}=board(p);
-    const o=t!==1?[1,t===0?2:0,t]:d[0]>=d[2]?[0,2,1]:[2,0,1];return {p,o,L:d[o[0]],B:d[o[1]],t:d[o[2]]};});
+    const o=t!==1?[1,t===0?2:0,t]:d[0]>=d[2]?[0,2,1]:[2,0,1];
+    // its sides turned (ax: where its x, y, z go): o[0] along z (a standing board's up away from the viewer: −z), o[1] across (x), o[2]
+    // up (y); a turn, not a mirror: the way across goes with the sides' order and the way along z
+    const sz=o[0]===1?-1:1,ax=[];ax[o[0]]=[0,0,sz];ax[o[2]]=[0,1,0];ax[o[1]]=[(((o[0]>o[1])+(o[0]>o[2])+(o[1]>o[2]))%2?-1:1)*sz,0,0];
+    return {p,o,ax,L:d[o[0]],B:d[o[1]],t:d[o[2]]};});
   const deep=Math.max(...bs.map(b=>b.L)),hs=[];
   // each heap on its own: its boards from its left back corner, its width and depth
   units.forEach(([u,name])=>{
@@ -410,10 +414,7 @@ function roomLayout(id,cfg){
     const V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),n=boards.length;
     boards.forEach((b,i)=>{
       const p=b.p,m=partMesh(p,mats,seeds.get(p));
-      // its sides turned: o[0] along z (a standing board's up away from the viewer: −z), o[1] across (x), o[2] up (y); a turn, not a
-      // mirror: the way across goes with the sides' order and the way along z
-      const o=b.o,sz=o[0]===1?-1:1,ax=[];ax[o[0]]=[0,0,sz];ax[o[2]]=[0,1,0];ax[o[1]]=[(((o[0]>o[1])+(o[0]>o[2])+(o[1]>o[2]))%2?-1:1)*sz,0,0];
-      const q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...ax.map(a=>new THREE.Vector3(...a))));
+      const ax=b.ax,q=new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(...ax.map(a=>new THREE.Vector3(...a))));
       m.userData.size={L:b.L,B:b.B,t:b.t};
       m.userData.lay={from:V((p.x0+p.x1)/2,(p.y0+p.y1)/2,(p.z0+p.z1)/2),to:V(b.x,b.t/2,b.z),q,ax,k:i/n*LAY.late};   // k: when it starts
       g.add(m);

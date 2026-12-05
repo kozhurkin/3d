@@ -159,10 +159,12 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   /* the back panel on its dowels and studs from the front (standing −z: lying, from above): 150 over its place at 0.7 of its segment, down after */
   const rel = (n, t, t2) => { seek(t); const a = one(n).p; seek(t2); return sub(a, one(n).p); };
   assert.deepStrictEqual(rel('Задняя стенка правой колонны', 1.7, 2), [0, 150, 0]);
-  // its flight there: straight up from its heap, over (pose.js: lifts — over what is under its way), straight down to 150 over its place
-  const bp = 'Задняя стенка правой колонны', P = (seek(1.7), one(bp).p), U = (seek(1.03), one(bp)), Dn = (seek(1.67), one(bp).p);
+  /* its flight there, one arc (pose.js: arc): straight up off its heap, half way 300 (ASM.hump: nothing in its way) over half way between,
+     straight down onto 150 over its place */
+  const bp = 'Задняя стенка правой колонны', P = (seek(1.7), one(bp).p), U = (seek(1.1), one(bp)), Mid = (seek(1.35), one(bp).p), Dn = (seek(1.6), one(bp).p);
   const on = (a, b) => [0, 2].every((j) => Math.abs(a[j] - b[j]) <= 1);   // (whole mm: ±1)
   assert.ok(on(U.p, U.to) && U.p[1] > U.to[1] && on(Dn, P) && Dn[1] > P[1], JSON.stringify([U, Dn, P]));
+  assert.ok([0, 1, 2].every((j) => Math.abs(Mid[j] - (U.to[j] + P[j]) / 2 - (j === 1 ? 300 : 0)) <= 1), JSON.stringify([U.to, Mid, P]));
   seek(1.85); const d = sub(one('Задняя стенка правой колонны').p, (seek(2), one('Задняя стенка правой колонны').p));
   assert.ok(d[1] > 0 && d[1] < 150 && d[0] === 0 && d[2] === 0, 'sliding in: ' + d);
   /* the bottom with the plinth: put together 150 over its place (it comes in from the front: lying, from above), the plinth into it from
@@ -178,6 +180,10 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   seek(13); const S = of('right').filter((b) => !b.heap), zs = span(S, 2, (b) => b.s[2]);
   assert.ok(piece(S, [[0, 1], [1, 1], [2, 1]]) && span(S, 1, (b) => b.s[1])[0] === 0 && zs[0] > front + 100 && zs[1] < heaps - 200, 'standing in its strip');
   seek(13.7); assert.deepStrictEqual(sub(sub(one('Обрамление откоса правое').p, one('Обрамление откоса правое').from), sub(S[0].p, S[0].from)), [0, 0, -150]);
+  /* its way there: behind the column's front side (as tall as it, it on the far side of it) — round it, up and aside (pose.js: hump,
+     ASM.aside), not over it: half way off half way between, to the left, up less than half its height */
+  const cl = 'Обрамление откоса правое', C0 = (seek(13.7), one(cl).p), Cm = (seek(13.35), one(cl)), off = sub(Cm.p, C0.map((v, j) => (v + Cm.to[j]) / 2));
+  assert.ok(off[0] < -200 && off[1] > 200 && off[1] < Cm.s[1] / 2, 'round the column: ' + off);
   // onto its place: up and over, to 150 in front of it at 0.7, in; the left column and the mezzanine still in their heaps
   seek(14.7); assert.ok(of('right').every((b) => sub(b.p, b.from).join() === '0,0,150') && st().stage === 0 && st().step === 'На место', 'in front of its place');
   seek(14.35); const up = of('right').map((b) => sub(b.p, b.from));

@@ -4,9 +4,10 @@
    roadmap.js — the roadmap in the room's panel; api.js — attach: into the room's «Раскладка» (common.js: roomLayout, cfg.layout.ext) */
 // IN: mm out from its place a board is before it slides in; PIN: the fittings standing in a board before the next comes (it slides onto them)
 const IN=150,PIN=new Set(['dowel','cam']);
-// s: a segment of the timeline, seconds; fly: the part of it a board or a carcass flies in (to IN from its place); clear: mm, how high
-// it flies over what is under its way (pose.js: lifts), round: mm, how round its flight's corners are (pose.js: flight)
-const ASM={s:1,fly:.7,clear:50,round:150};
+// s: a segment of the timeline, seconds; fly: the part of it a board or a carcass flies in (to IN from its place); its arc (pose.js: hump):
+// hump — mm up at least, clear — mm clear of what it would go into, at — at how many points of it that is looked at, aside — degrees
+// off up it may go round that instead (across its way)
+const ASM={s:1,fly:.7,hump:300,clear:50,at:24,aside:[45,-45]};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows
 const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));

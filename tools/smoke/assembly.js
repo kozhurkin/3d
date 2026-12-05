@@ -151,17 +151,17 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   const span = (bs, j, s) => [Math.min(...bs.map((b) => b.p[j] - s(b) / 2)), Math.max(...bs.map((b) => b.p[j] + s(b) / 2))];
   seek(0); assert.ok(at().every((b) => b.heap), 'at the start: every board in its heap');
   seek(37); assert.ok(at().every(home), 'at the end: the cabinet as it stands');
-  // the rows: by the wall the cabinet's place (to its front, 400), LAY.z0, the strip as deep as the highest carcass lying, LAY.strip, the heaps
+  // the rows: by the wall the cabinet's place (to its front, 400), LAY.z0, the strip as deep as a carcass takes lying and standing up, LAY.strip, the heaps
   const heaps = Math.min(...at().map((b) => b.to[2] - b.L / 2)), front = A(() => tt.box(tt.fur('hall').current.parts, 'z')[1]);
   const label = (n) => A((n) => tt.mm(tt.lay('hall').userData.labels.find((s) => s.userData.name === n).position.x), n);
   /* the right column: lying on its back (its base, the side by the bearing wall, against the wall standing), its top toward the wall:
      standing x → x, y → −z, z → y; on the floor, its front at the strip's, in the middle of its heap */
   seek(10); const R = of('right').filter((b) => b.n !== 'Обрамление откоса правое');
   assert.ok(piece(R, [[0, 1], [2, 1], [1, -1]]) && one('Обрамление откоса правое').heap, 'lying as one; the cladding after');
-  const zr = span(R, 2, (b) => b.s[1]);
-  assert.deepStrictEqual([span(R, 1, (b) => b.s[2])[0], zr[0], zr[1] + 200, Math.round((span(R, 0, (b) => b.s[0])[0] + span(R, 0, (b) => b.s[0])[1]) / 2)],
-    [0, front + 100, heaps, label('Правая колонна')]);
-  assert.strictEqual(zr[1] - zr[0], R.reduce((m, b) => Math.max(m, b.from[1] + b.s[1] / 2), 0) - Math.min(...R.map((b) => b.from[1] - b.s[1] / 2)), 'the strip: as deep as it is high');
+  const zr = span(R, 2, (b) => b.s[1]), gap = zr[0] - front - 100;   // (gap: the strip deeper than it lies, each way — standing up it takes more: below)
+  assert.deepStrictEqual([span(R, 1, (b) => b.s[2])[0], zr[1] + 200 + gap, gap > 0, Math.round((span(R, 0, (b) => b.s[0])[0] + span(R, 0, (b) => b.s[0])[1]) / 2)],
+    [0, heaps, true, label('Правая колонна')]);
+  assert.strictEqual(zr[1] - zr[0], R.reduce((m, b) => Math.max(m, b.from[1] + b.s[1] / 2), 0) - Math.min(...R.map((b) => b.from[1] - b.s[1] / 2)), 'lying: as deep as it is high');
   /* the back panel on its dowels and studs from the front (standing −z: lying, from above): 150 over its place at 0.7 of its segment, down after */
   const rel = (n, t, t2) => { seek(t); const a = one(n).p; seek(t2); return sub(a, one(n).p); };
   assert.deepStrictEqual(rel('Задняя стенка правой колонны', 1.7, 2), [0, 150, 0]);
@@ -216,6 +216,15 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.ok(piece(L, [[2, 1], [0, -1], [1, -1]]), 'lying as one');
   assert.deepStrictEqual([span(L, 1, (b) => b.s[0])[0], Math.round(one('Боковина левой колонны').p[1] - one('Боковина левой колонны').s[0] / 2),
     span(L, 2, (b) => b.s[1])[1] <= heaps - 200], [0, 0, true], 'on its base, on the floor, in the strip');
+  /* standing up there (the right column where it is put together, the left one before it goes onto its place): all the way in its strip
+     (its box: lying and at each 1/20 of standing up — timeline.js), every 0.05 s; its boards off their heaps, along z turned as they are */
+  const ext = (u) => A((u) => tt.lay('hall').children.filter((o) => o.userData.lay && o.userData.part.u === u && o.position.distanceTo(o.userData.lay.to) > 1e-6)
+    .map((o) => { const q = o.userData.part, Q = o.quaternion; return [o.position.z / MM, [Q.x, Q.y, Q.z, Q.w], [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0]]; }), u)
+    .map(([c, q, s]) => { const Q = new Quat(...q), e = s.reduce((t, v, i) => t + v / 2 * Math.abs(Q.rot([0, 1, 2].map((m) => +(m === i)))[2]), 0); return [c - e, c + e]; })
+    .reduce((r, [a, b]) => [Math.min(r[0], a), Math.max(r[1], b)], [Infinity, -Infinity]).map(Math.round);
+  const out = [['right', 10], ['left', 18]].flatMap(([u, t0]) => [...Array(21)].map((_, i) => (seek(t0 + i / 20), [u, t0 + i / 20, ext(u)])))
+    .filter(([, , [a, b]]) => a < front + 100 - 1 || b > heaps - 200 + 1);
+  assert.deepStrictEqual(out, [], 'standing up: out of its strip (' + [front + 100, heaps - 200] + ')');
   seek(18.5); assert.deepStrictEqual([st().stage, st().step], [1, 'Поднять стоймя']);
   seek(19); assert.ok(piece(of('left'), [[0, 1], [1, 1], [2, 1]]) && span(of('left'), 1, (b) => b.s[1])[0] === 0, 'standing');
   seek(20); assert.ok(of('left').every(home) && heap('mezz'));

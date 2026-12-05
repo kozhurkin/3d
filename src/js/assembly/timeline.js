@@ -14,7 +14,7 @@
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, cl: its
    lying boards' box's, up: its standing up's segment (−1: none), spot: it stands up where it is put together, rise: its standing up —
    [{ax, a: radians, e0, e1: its share of it}] in turn (standing, riseQ), yaw — how it stands then (about y; turned back onto its place), put: its
-   putting up's segment, go, low: its lowest lying (from cS, mm), box: [x0, x1, z0, z1] it takes there lying or standing (from cS)})} */
+   putting up's segment, go, low: its lowest lying (from cS, mm), box: [x0, x1, z0, z1] it takes there lying and standing up (from cS)})} */
 // how low board q goes at off o from its place in frame M (its y up; M a turn by right angles), mm
 const lowAt=(M,q,o)=>{const r=M[1],j=r.findIndex(v=>Math.abs(v)>.5),k='xyz'[j];return r[j]>0?q[k+'0']+o[j]:-(q[k+'1']+o[j]);};
 // the corners of the box of boards qs, from c (mm)
@@ -77,8 +77,8 @@ function timeline(sc){
   units.forEach((x,u)=>{
     const es=[...at].filter(([,a])=>a.u===u&&a.lie),c1=mv3(x.R,x.cS)[1];
     x.low=Math.min(...es.flatMap(([q,a])=>[a.off,...a.go?[pre(a.off,a.go)]:[],...a.moves.map(m=>m.from)].map(o=>lowAt(x.R,q,o))))-c1;
-    // lying, and standing up there: as each move of its rise leaves it
-    const Ms=x.spot?x.rise.map((_,k)=>after(x.rise.slice(0,k+1),x.R)):[];
+    // lying, and standing up there (where it is put together, or before it goes onto its place): at each 1/20 of it, half way turned too
+    const Ms=x.spot||x.up>=0?[...Array(21)].map((_,k)=>riseQ(x,k/20)):[];
     const all=[x.R,...Ms].flatMap(M=>x.cs.map(p=>mv3(M,p))),r=j=>[Math.min(...all.map(p=>p[j])),Math.max(...all.map(p=>p[j]))];
     x.box=[...r(0),...r(2)];
   });

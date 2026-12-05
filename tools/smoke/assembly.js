@@ -6,7 +6,7 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'standing', 'riseQ', 'putQ', 'timeline',
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
-    'asmLie', 'FIT', 'fitMeshes', 'fitPose'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+    'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
   assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);
@@ -374,6 +374,15 @@ check('прихожая: крепёж в сборке — шканты в сто
   seek(1.4); assert.ok(at1().every((m) => m.on && m.off.filter((v) => v).length === 1 && Math.abs(m.off.find((v) => v)) === 20) && heapOf('Задняя стенка правой колонны'),
     JSON.stringify(at1()));
   seek(1.8); assert.ok(at1().every((m) => m.on && m.off.every((v) => v === 0)));
+  /* their axes while they go in (1…1.8): a line along each — over its way and 10 more each side (a dowel 30 long from 40 out: 90), seen
+     through the boards; not before, not after */
+  const axes = () => p.run(() => { const o = tt.lay('hall').children.find((o) => o.userData.lay && o.userData.part.name === 'Боковина правой колонны у несущей стены');
+    return o.children.filter((e) => e.userData.fitAxis && e.userData.fitAxis.i0 === 1).map((e) => { const a = e.geometry.attributes.position.array, n = a.length / 6;
+      const len = [...Array(n)].map((_, i) => Math.round(Math.hypot(...[0, 1, 2].map((j) => a[i * 6 + 3 + j] - a[i * 6 + j])) / MM));
+      return { on: e.visible, len, over: e.material.depthTest === false }; }); });
+  assert.deepStrictEqual(axes().map((x) => x.on), [false, false]);
+  seek(1.4); assert.ok(axes().every((x) => x.on && x.over) && axes().some((x) => x.len.length === 3 && x.len.every((l) => l === 90)), JSON.stringify(axes()));
+  seek(.99); assert.ok(axes().every((x) => !x.on));
   const sc = () => ms().filter((m) => m.at === 3 && m.ks.includes('case'));
   assert.deepStrictEqual(sc().map((m) => m.q + ': ' + m.ks.join(' ')), ['Задняя стенка правой колонны: case case case']);
   seek(2.99); assert.ok(sc().every((m) => !m.on)); seek(3.8); assert.ok(sc().every((m) => m.on && m.off.every((v) => v === 0)) && heapOf('Дно правой колонны'));

@@ -4,7 +4,7 @@ const { runPage, PAGES, check, twoBoxes, Quat, assert } = require('./harness');
 check('сборка — одним модулем (src/js/assembly/): в странице от него только assembly; санузел без него — без сборки', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
-  assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'rise', 'riseQ', 'timeline',
+  assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'standing', 'after', 'riseQ', 'timeline',
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
     'asmLie'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
@@ -73,6 +73,8 @@ check('прихожая: сценарий сборки — изделие от �
       e((o) => { o.right.pop(); o.right.push('Крышка правой колонны'); }),
       e((o) => { o.right[1] = { p: o.right[1], go: '+x' }; }),
       e((o) => { o.mezz.splice(1, 0, { stand: true }); o.mezz.push({ stand: true }); }),
+      e((o) => { o.right.find((s) => s.stand).onto = 'Крышка правой колонны'; }),   // its top: a roll about its long way lays it on its back or side only
+      e((o) => { o.mezz.splice(3, 0, { stand: true, onto: 'Бок антресоли — единый корпус' }); }),   // standing on its bottom: rolled — on its side
       e((o) => { o.foo = o.mezz; delete o.mezz; }).filter((t) => !t.startsWith('Фасады')),   // (and so the fronts have nothing to go on)
       e(null, (g) => { g.unshift(g.splice(1, 1)[0]); }),   // put up before built
       e(null, (g) => { g.push(g[1]); }),
@@ -92,6 +94,8 @@ check('прихожая: сценарий сборки — изделие от �
     [`${R}нет детали «Крышка правой колонны»`, `${R}«Обрамление откоса правое» не в порядке сборки`],
     [`${R}«Задняя стенка правой колонны» — по шкантам -z, не +x`],
     ['Антресоль: «стоймя» дважды'],
+    [`${R}«стоймя» на «Крышка правой колонны» — перекатом её вниз не положить`],
+    ['Антресоль: поднять стоймя нельзя — встав, повёрнуто не только вокруг вертикали'],
     ['Антресоль: нет порядка сборки', 'порядок сборки корпуса «foo», которого нет'],
     ['Установка правой колонны: изделие «Правая колонна» ещё не собрано', 'изделие «Правая колонна» не установлено'],
     ['изделие «Правая колонна» установлено дважды'],

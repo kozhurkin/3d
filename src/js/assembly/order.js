@@ -17,7 +17,8 @@
    The errors: a carcass with no order, not built or put up, built or put up twice, put up before built; a name no board left has, a board
    of no step; a board joined to none already there (its fittings, a door's hinges), or one going on its place joined to one not there
    by the end of its stage (one after it there comes onto it: the false panel onto its strip); its pins along two ways (or both ways
-   along one), or not its go; a board already there in its way (IN mm out from its place) */
+   along one), or not its go; a board already there in its way (IN mm out from its place); a carcass standing up onto a board no roll
+   lays it on, or so that it is turned not only about y then (timeline.js: standing) */
 function scenario(parts,fits,units,order,stages){
   const errors=[],K='xyz',taken=new Set(),way=s=>[s[1],s[0]==='-'?-1:1],box=q=>[0,1,2].map(j=>[q[K[j]+'0'],q[K[j]+'1']]);
   const over=(a,b)=>[0,1,2].every(j=>Math.min(a[j][1],b[j][1])-Math.max(a[j][0],b[j][0])>.5);   // (touching: not in the way)
@@ -77,6 +78,9 @@ function scenario(parts,fits,units,order,stages){
       if(all.length-steps.length>1)errors.push(`${n}: «стоймя» дважды`);
       const k=i<0?steps.length:i,on=i<0?null:all[i].onto,onto=on?steps.slice(0,k).flatMap(s=>s.parts).find(q=>q.name===on):null;
       if(on&&!onto)errors.push(`${n}: «стоймя» на «${on}» — нет такой детали, собранной лёжа`);
+      const f=steps.length?standing({steps,stand:k,onto}).fault:null;   // (timeline.js)
+      if(f==='onto')errors.push(`${n}: «стоймя» на «${on}» — перекатом её вниз не положить`);
+      if(f==='stood')errors.push(`${n}: поднять стоймя нельзя — встав, повёрнуто не только вокруг вертикали`);
       return {kind,name,u,steps,stand:k,onto};
     }
     if(!built.has(u)){errors.push(`${name}: изделие «${n}» ещё не собрано`);return {kind,name,u};}

@@ -28,7 +28,8 @@
      view      {frame(show), fade, sun, defaults},
      layout    {mid()→x mm, rows} — «Раскладка» and «Рентген» (roomLayout, below): the heaps — computeParts' units (partList: unit),
      b3d       — the button «Скачать» (#px-dl) at the panel's top (the panel's html places it), its menu (#px-dlMenu): «3D-модель (.b3d)» (#px-b3d) — the
-               cabinets as an article, a block a carcass of its units (js/b3d.js), «Деталировка (.csv)» (#px-csvFile) — the cut list
+               cabinets as an article, a block a carcass of its units (js/b3d.js), «Для раскроя (.b3d)» (#px-b3dCut) — the same
+               without blocks, «Деталировка (.csv)» (#px-csvFile) — the cut list
                as a file; what came of it — #px-dlMsg */
 
 /* a cabinet's gaps (P.Gc, P.Gw: panel sliders; to start with as the room's P has them), 0…GAP_MAX mm (a room's own max: max[k]):
@@ -270,7 +271,7 @@ function roomKit(id,cfg){
   /* ---------- the files (cfg.b3d): the button «Скачать», its menu — the cabinets → Bazis-Mebelshchik (js/b3d.js), the cut list → .csv.
      The menu closes on a pick, Esc (the focus back on the button), Tab, a press elsewhere; ↑ ↓ go through it ---------- */
   if(cfg.b3d){
-    const dl=pq('dl'),menu=pq('dlMenu'),msg=pq('dlMsg'),items=[pq('b3d'),pq('csvFile')];
+    const dl=pq('dl'),menu=pq('dlMenu'),msg=pq('dlMsg'),items=[pq('b3d'),pq('b3dCut'),pq('csvFile')];
     const shut=(back)=>{if(menu.hidden)return;menu.hidden=true;dl.setAttribute('aria-expanded','false');if(back)dl.focus();};
     dl.addEventListener('click',()=>{if(!menu.hidden)return shut(false);menu.hidden=false;dl.setAttribute('aria-expanded','true');items[0].focus();});
     menu.addEventListener('keydown',e=>{
@@ -280,15 +281,16 @@ function roomKit(id,cfg){
       else if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();items[(i+(e.key==='ArrowDown'?1:items.length-1))%items.length].focus();}
     });
     document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!dl.parentElement.contains(e.target))shut(false);});
-    items[0].addEventListener('click',()=>{
+    // the article: with blocks (its carcasses, its doors opening), or for cutting — without them (flat: CUTTING.md)
+    [[items[0],'',false],[items[1],' — раскрой',true]].forEach(([el,tail,flat])=>el.addEventListener('click',()=>{
       shut(true);if(dl.getAttribute('aria-busy')==='true')return;
       dl.setAttribute('aria-busy','true');msg.textContent='Готовлю файл…';
-      const name=b3dName(id)+'.b3d';
-      b3dThumb().then(thumb=>b3dRoom(id,thumb?{thumb}:{})).then(u8=>{saveFile(u8,name);msg.textContent='Сохранено: '+name;},e=>{console.error(e);msg.textContent='Не удалось собрать файл';})
+      const name=b3dName(id)+tail+'.b3d',fail=e=>{console.error(e);msg.textContent='Не удалось собрать файл';};
+      b3dThumb().then(thumb=>b3dRoom(id,{flat,...(thumb?{thumb}:{})})).then(u8=>{saveFile(u8,name);msg.textContent='Сохранено: '+name;},fail)
         .finally(()=>dl.removeAttribute('aria-busy'));
-    });
+    }));
     // the cut list as the panel has it (its CSV: «;», Excel's way here), UTF-8 with the BOM so Excel reads the Cyrillic
-    items[1].addEventListener('click',()=>{shut(true);const name=b3dName(id)+'.csv';
+    items[2].addEventListener('click',()=>{shut(true);const name=b3dName(id)+'.csv';
       saveFile('\ufeff'+pq('csv').value,name,'text/csv;charset=utf-8');msg.textContent='Сохранено: '+name;});
   }
 

@@ -33,7 +33,8 @@ function b3dFile(name,build,{deflate,...o}={}){
   return bzFile.write(b3dTree(name,build,o),deflate||bzFile.deflateBrowser);
 }
 
-/* ---------- a room's cabinets → an article: «3D-модель (.b3d)» in the menu «Скачать» of the bathroom and the hall (roomKit, cfg.b3d) ----------
+/* ---------- a room's cabinets → an article: «3D-модель (.b3d)» in the menu «Скачать» of the bathroom and the hall (roomKit, cfg.b3d),
+   «Для раскроя (.b3d)» — the same without blocks (flat) ----------
    VIEWS[id].b3d() — what the kit gives: parts (mm, room axes), fits (the cabinet's fittings: partList), units ([[u, name]] of «Раскладка»), FIN, band (mm).
    Each part — a panel 4002 in the block 1005 of its carcass (u); the article's frame 1001 round them all, its corner at the parts' least corner.
    Each fitting (fits) — hardware 3001 with its holes and its mates, no mesh, in the block of the board it is given for, after the panels;
@@ -73,8 +74,9 @@ function b3dFittings(parts,fits){
     const at=[0,1,2].map(k=>f.mates.reduce((a,h)=>a+h.at[k],0)/f.mates.length);
     return [{...one,holes:f.holes},{name:FITTINGS.hinge.plate,at,part:f.into,u:f.into.u,holes:f.mates}];});
 }
-// the objects of the article: A — bzMaker.article
-function b3dModel(A,{parts,fits:list,units,FIN,band}){
+/* the objects of the article: A — bzMaker.article. flat — for cutting (CUTTING.md: the blocks broken): the same panels and fittings
+   in the same order, but no blocks — of a carcass, of a door (its Anim with it); they stand at the origin, nothing moves */
+function b3dModel(A,{parts,fits:list,units,FIN,band},{flat=false}={}){
   const K='xyz',lo=[0,1,2].map(k=>Math.min(...parts.map(p=>p[K[k]+'0']))),hi=[0,1,2].map(k=>Math.max(...parts.map(p=>p[K[k]+'1'])));
   const panel=p=>{
     const q={};[0,1,2].forEach(k=>{q[K[k]+'0']=p[K[k]+'0']-lo[k];q[K[k]+'1']=p[K[k]+'1']-lo[k];});
@@ -92,22 +94,23 @@ function b3dModel(A,{parts,fits:list,units,FIN,band}){
     return A.hardware(e.name,at,[],e.holes.map(h=>{const d=[0,0,0];d[K.indexOf(h.ax)]=h.s;
       return [h.at.map((v,k)=>v-lo[k]-at[k]),d,h.d/2,h.depth,h.through?1:2];}));};
   const fits=b3dFittings(parts,list),model=[A.frame(...[0,1,2].map(k=>hi[k]-lo[k]))],known=new Set(units.map(([u])=>u));
-  // a part: a panel, a door — its block, its Anim on its axis (doorAxis: from a to b, in the article's axes)
+  // a part → its objects: a panel; a door — its block of its panel and its fittings, its Anim on its axis (doorAxis: from a to b, in the article's axes)
   const item=p=>{
-    const d=doorAxis(p);if(!d)return panel(p);
-    const at=v=>v.map((c,k)=>c-lo[k]);
-    return A.block(p.name,[panel(p),...fits.filter(e=>e.part===p).map(hardware)],{anim:A.anim(d.kind==='turn'?1:2,at(d.a),at(d.b))});
+    const d=doorAxis(p);if(!d)return [panel(p)];
+    const at=v=>v.map((c,k)=>c-lo[k]),objs=[panel(p),...fits.filter(e=>e.part===p).map(hardware)];
+    return flat?objs:[A.block(p.name,objs,{anim:A.anim(d.kind==='turn'?1:2,at(d.a),at(d.b))})];
   };
-  const loose=e=>!doorAxis(e.part);   // (a door's fittings: in its block)
-  units.forEach(([u,name])=>{const ps=parts.filter(p=>p.u===u);
-    if(ps.length)model.push(A.block(name,[...ps.map(item),...fits.filter(e=>e.u===u&&loose(e)).map(hardware)]));});
+  const loose=e=>!doorAxis(e.part);   // (a door's fittings: with it)
+  units.forEach(([u,name])=>{const ps=parts.filter(p=>p.u===u);if(!ps.length)return;
+    const objs=[...ps.flatMap(item),...fits.filter(e=>e.u===u&&loose(e)).map(hardware)];
+    model.push(...(flat?objs:[A.block(name,objs)]));});
   // (a part or a fitting of no carcass: on its own)
-  model.push(...parts.filter(p=>!known.has(p.u)).map(item),...fits.filter(e=>!known.has(e.u)&&loose(e)).map(hardware));
+  model.push(...parts.filter(p=>!known.has(p.u)).flatMap(item),...fits.filter(e=>!known.has(e.u)&&loose(e)).map(hardware));
   return model;
 }
 const b3dName=id=>ROOMS.find(r=>r.id===id).name;
-// → Promise of the room's .b3d bytes; o — as b3dFile's (deflate, rand, saved)
-const b3dRoom=(id,o)=>b3dFile(b3dName(id),A=>b3dModel(A,VIEWS[id].b3d()),o);
+// → Promise of the room's .b3d bytes; flat — for cutting, no blocks (b3dModel); o — as b3dFile's (deflate, rand, saved, thumb)
+const b3dRoom=(id,{flat,...o}={})=>b3dFile(b3dName(id),A=>b3dModel(A,VIEWS[id].b3d(),{flat}),o);
 /* the thumbnail: the scene as it is on screen, the middle square of it, 256 × 256 → Promise of the PNG's bytes; null — no picture
    (no WebGL, no canvas): the file keeps B3D_TPL's */
 function b3dThumb(){

@@ -306,11 +306,12 @@ const FITTINGS={
      (the .b3d export, for now). Its body (hingeShape), with the door: the cup 11.5 deep; its flange on the door's face, h along the edge,
      w across from the cup's middle (4 toward the edge, 8 into the carcass), t thick; its boss on it, h high, d behind the door's face, from
      the cup across to the arm. On the side: the plate's wings about its screws (h high, d deep, t off the face); its rail and the arm on
-     it — h high, d from the door's inner face into the carcass, off — from the side's face */
+     it — h high, d from the door's inner face into the carcass, off — from the side's face. Its four screws alike, screw long: each 0.5
+     short of its hole's bottom, the rest out of the board (over the flange, within the wings) */
   hinge:{name:'Петля',many:'Петли',holes:[{k:'cup',d:35,depth:13,from:22.5},...[-24,24].map(u=>({k:'cupScrew',d:3,depth:3,from:28,u}))],
     mate:[0,1].map(()=>({k:'plate',d:3,depth:3,plate:true})),plate:'Монтажная планка петли',
     types:{overlay:{name:'накладная',cup:6.5},half:{name:'полунакладная',cup:16.5},inset:{name:'вкладная',cup:23.5}},
-    body:{cup:11.5,flange:{h:54,w:[-4,8],t:1.5},boss:{h:16,d:10},wings:{h:40,d:12,t:3},rail:{h:14,d:[16,58],off:[0,6]},arm:{h:16,d:[10,56],off:[6,16]}}},
+    body:{cup:11.5,flange:{h:54,w:[-4,8],t:1.5},boss:{h:16,d:10},wings:{h:40,d:12,t:3},rail:{h:14,d:[16,58],off:[0,6]},arm:{h:16,d:[10,56],off:[6,16]},screw:5}},
   /* two boards face to face: a connector through both (its point on the joint, n: into the board it is given for, h: half that board) — a
      sleeve and a screw into it; their heads (head: across) lie on their far faces — no board may stand against them there. Its body: the
      sleeve's head and the screw's, head thick; the sleeve through the board it is given for, into the other short of its far face (gap), knurled
@@ -496,11 +497,11 @@ const footShape=(x,z,turn,FL)=>{const B=FITTINGS.foot.body;
 function hingeShape(f){const door=[],side=[],B=FITTINGS.hinge.body,h=f.holes[0],o=f.mates[0];
   const ci=h&&'xyz'.indexOf(h.ax),gi=o&&'xyz'.indexOf(o.ax),k=o&&3-gi-1;
   if(h)door.push(holeCyl(h,0,B.cup,h.d,{k:'cup',mat:'fitSteel',on:'part',in:true}),
-    ...f.holes.slice(1).map(m=>holeCyl(m,-B.flange.t,m.depth-.5,m.d,{k:'screw',mat:'fitSteel',on:'part'})));
+    ...f.holes.slice(1).map(m=>holeCyl(m,m.depth-.5-B.screw,m.depth-.5,m.d,{k:'screw',mat:'fitSteel',on:'part'})));
   if(o){const [a,b]=f.mates,ym=(a.at[1]+b.at[1])/2,face=a.at[gi],sp=[];
     sp[gi]=[face,face-o.s*B.wings.t];sp[1]=[ym-B.wings.h/2,ym+B.wings.h/2];sp[k]=[a.at[k]-B.wings.d/2,a.at[k]+B.wings.d/2];
     side.push(Object.assign(spanBox(sp),{k:'wings',mat:'fitSteel',on:'into'}),
-      ...f.mates.map(m=>holeCyl(m,-B.wings.t,m.depth-.5,m.d,{k:'screw',mat:'fitSteel',on:'into'})));}
+      ...f.mates.map(m=>holeCyl(m,m.depth-.5-B.screw,m.depth-.5,m.d,{k:'screw',mat:'fitSteel',on:'into'})));}
   if(!h)return {door,side};
   const ni='xyz'.indexOf(f.n[0]),y=h.at[1],off=o&&hingeOff(h,f);
   // a box from its ranges: along the door's thickness (d: in from its inner face), across from the side's face (off; no plate: as given), up

@@ -673,11 +673,11 @@ check('прихожая: крепёж формой (fittingShape) — из св�
     return [bs.filter((b) => b[1] === 'part').map(([k, , x]) => [k, x]), bs.filter((b) => b[1] === 'into').map(([k, , x]) => [k, x])]; }),
   [[['cup', [96.5, 2100, 384, 'z1', 11.5, 35]], ['flange', [[92.5, 104.5], [2073, 2127], [382.5, 384]]], ['boss', [[92.5, 104], [2092, 2108], [374, 382.5]]]],
     [['wings', [[88, 91], [2080, 2120], [341, 353]]], ['rail', [[88, 94], [2093, 2107], [326, 368]]], ['arm', [[94, 104], [2092, 2108], [328, 374]]]]]);
-  /* its screws: the cup's two in the door 28 off its edge (5.5 farther from the side than the cup's middle), 24 below and above it, from the
-     flange's top to 0.5 short of their holes' bottom (Ø3 × 3); the plate's two in the side, from the wings' top (3 off its face) likewise */
+  /* its screws, all Ø3 × 5: the cup's two in the door 28 off its edge (5.5 farther from the side than the cup's middle), 24 below and above
+     it, the plate's two in the side — each to 0.5 short of its hole's bottom (Ø3 × 3), 2.5 out of the face (over the flange, within the wings) */
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((f) => f.id === 'hinge');
     return fittingShape(f, fits).filter((b) => b.k === 'screw').map((b) => [b.on, ...b.at, b.ax + b.s, b.len, b.d]); }),
-  [['part', 102, 2076, 382.5, 'z1', 4, 3], ['part', 102, 2124, 382.5, 'z1', 4, 3], ['into', 91, 2084, 347, 'x-1', 5.5, 3], ['into', 91, 2116, 347, 'x-1', 5.5, 3]]);
+  [['part', 102, 2076, 381.5, 'z1', 5, 3], ['part', 102, 2124, 381.5, 'z1', 5, 3], ['into', 90.5, 2084, 347, 'x-1', 5, 3], ['into', 90.5, 2116, 347, 'x-1', 5, 3]]);
   /* the hinge's type by its cup (its middle off the side's face: 8.5, 6.5 — overlay, 6.5 off; 16.5 — half-overlay) and its crank: the boss
      from the cup out to the arm's line — an overlay door's (14, 16 over the side) little, a half-overlay one's (6, on the partition) more */
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;

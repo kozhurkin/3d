@@ -1,4 +1,4 @@
-// шкафы санузла: по нише с «Планировки», сборка, пенал и отступ над инсталляцией, размер между полками, целые мм, зазоры, «Раскладка», «Рентген», кромка, крепёж, опоры, петли (src/js/rooms/bath/cabinets.js)
+// шкафы санузла: по нише с «Планировки», сборка, пенал и отступ над инсталляцией, размер между полками, целые мм, зазоры, «Раскладка», «Рентген», «Фурнитура», кромка, крепёж, опоры, петли (src/js/rooms/bath/cabinets.js)
 const { round, matches, runPage, PAGES, check, slide, assert } = require('../harness');
 
 check('санузел: шкафы по нише с «Планировки»', () => {
@@ -682,6 +682,24 @@ check('санузел: опоры — по углам корпусов, в 24 м
   assert.deepStrictEqual(r().ins.slice(4).map((h) => h[0]), Array(4).fill(side('нижнего корпуса секции у короба')));
   // a puck: 16 across the flats, 18.5 across the corners
   assert.deepStrictEqual(p.run(() => [2 * FOOT_FLAT, Math.round(FOOT_R * 20) / 10]), [16, 18.5]);
+});
+
+check('санузел: «Фурнитура» — по умолчанию крепёж в деталях, отверстия под ним скрыты; без неё — отверстия; остаётся после перезагрузки', () => {
+  const storage = new Map();
+  const open = () => { const p = runPage(PAGES.app, { storage, parentWin: { appView: 'bath' } }); p.tick(); p.run(() => showView('bath')); p.tick(100); return p; };
+  let p = open();
+  const box = () => p.document.querySelector('#b-tFits');
+  // the cabinets' fitting meshes (furniture.js: buildParts — userData.fit) and holes, shown or not, each as many (not the layout's)
+  const seen = () => p.run(() => { const m = tt.fur('bath').model, o = { fit: [], hole: [] };
+    m.children.filter((g) => !g.userData.layout).forEach((g) => tt.meshes(g, () => true).forEach((b) => b.children.forEach((c) => {
+      const k = c.userData.fit ? 'fit' : c.userData.hole ? 'hole' : null; if (k) o[k].push(c.visible); })));
+    return [o.fit.length > 0 && o.hole.length > 0, [...new Set(o.fit)], [...new Set(o.hole)], VS['bath'].fits !== false]; });
+  assert.deepStrictEqual([box().checked, seen()], [true, [true, [true], [false], true]]);
+  box().checked = false; box().dispatch('change'); p.tick();
+  assert.deepStrictEqual(seen(), [true, [false], [true], false]);
+  p = open(); assert.deepStrictEqual([box().checked, seen()], [false, [true, [false], [true], false]], 'after a reload');
+  box().checked = true; box().dispatch('change'); p.tick();
+  assert.deepStrictEqual(seen(), [true, [true], [false], true]);
 });
 
 check('санузел: створки — петли (от 900 мм — три, выше 1600 — четыре), чашки Ø35 × 13 во внутренней стороне, в 22,5 от края, крайние в 100 от верха и низа; шурупы чашки Ø3 × 3 — в 28 от края, ±24', () => {

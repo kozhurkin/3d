@@ -714,13 +714,14 @@ function buildParts(c,mats,{prev=[],open=false}={}){
      ≈18.5 across the corners), 5 high, on the floor + M6 steel pin screwed into the panel edge (footShape) */
   if(c.FL>0)(c.feet||[]).forEach(([x,z,turn])=>footShape(x,z,turn,c.FL).forEach(b=>{const m=bodyMesh(b,mats[b.mat]);
     if(b.k==='puck')m.castShadow=true;model.add(m);}));
-  /* the fittings (c.fits: fittingShape) in the boards their bodies go with (a door's with it), a mesh of each material; every hole of the
-     boards is a fitting's (tt.joints) — hidden: the fitting is there instead (the laid-out boards keep theirs: roomLayout) */
+  /* the fittings (c.fits: fittingShape) in the boards their bodies go with (a door's with it), a mesh of each material (userData.fit); every
+     hole of the boards is a fitting's (tt.joints) — hidden: the fitting is there instead (the laid-out boards keep theirs: roomLayout;
+     the room's «Фурнитура» off — the holes instead: roomKit, applyVisibility) */
   if(c.fits){const by=new Map();
     meshOf.forEach(m=>m.children.forEach(o=>{if(o.userData.hole)o.visible=false;}));
     c.fits.forEach(f=>fittingShape(f,c.fits).forEach(b=>{const q=f[b.on];if(b.apart||!meshOf.has(q))return;
       const k=by.get(q)||by.set(q,new Map()).get(q);(k.get(b.mat)||k.set(b.mat,[]).get(b.mat)).push(b);}));
-    by.forEach((k,q)=>k.forEach((bs,mat)=>meshOf.get(q).add(fitMesh(bs,mats[mat],q))));}
+    by.forEach((k,q)=>k.forEach((bs,mat)=>{const m=fitMesh(bs,mats[mat],q);m.userData.fit=true;meshOf.get(q).add(m);}));}
   return {model,doors};
 }
 /* ---------- dimension lines of a room (room axes, m): a line with ticks and its label, put into the room's group ----------

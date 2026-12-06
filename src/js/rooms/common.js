@@ -97,6 +97,9 @@ function roomKit(id,cfg){
     // (a front on an appliance's own door, the dishwasher's: only the front; the door stays)
     const on=V.fronts!=='hidden';
     model.children.forEach(o=>{if(!o.userData.front)return;if(o.userData.ownDoor===true)o.children.forEach(m=>{m.visible=on||m.userData.door===true;});else o.visible=on;});
+    // «Фурнитура» (a room with it in its panel): the fittings in the boards, or — off — the holes they go in (not the laid-out boards')
+    if(pq('tFits')){const fo=V.fits!==false;
+      model.children.forEach(o=>{if(!o.userData.layout)boardsIn(o,b=>b.children.forEach(c=>{if(c.userData.fit)c.visible=fo;else if(c.userData.hole)c.visible=!fo;}));});}
   }
   // every frame: built when in the scene (its view, or the plan with «Шкафы») and changed; in a flight it sinks into the floor
   // or rises out of it; the doors swing wherever they are seen
@@ -157,7 +160,7 @@ function roomKit(id,cfg){
     const V=VS[id];V.fronts=b.dataset.door;if(V.fronts!=='hidden')fronts().forEach(d=>d.t=V.fronts==='open'?d.max:0);
     syncDoorMode();applyVisibility();saveView(id);}));
   // dimensions, walls (with the room's extras)
-  const toggles={dims:pq('tDims'),walls:pq('tWall')};
+  const toggles=Object.assign({dims:pq('tDims'),walls:pq('tWall')},pq('tFits')&&{fits:pq('tFits')});
   Object.entries(toggles).forEach(([k,el])=>el.addEventListener('change',e=>{VS[id][k]=e.target.checked;applyVisibility();saveView(id);}));
 
   /* ---------- finishes: a swatch paints the carcass and the fronts; its menu paints one group ---------- */

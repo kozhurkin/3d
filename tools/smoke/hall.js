@@ -430,7 +430,7 @@ check('прихожая: «Раскладка» — детали на полу �
   assert.deepStrictEqual(seen(), { cab: false, lay: true, walls: false, doors: false, box: false, dims: false });
   // the panel without what the layout has no use for: the fronts, the walls, the cameras, the walls' colour; the rest stays
   const hp = p.document.querySelector('[data-panel="hall"]'), off = (s) => matches(hp.querySelector(s), '[data-laid] .lay-off ' + s);
-  const gone = ['[data-door]', '#h-tDims', '#h-tWall', '[data-wm]', '#hWh', '#hFrameSd', '[data-cams]', '#wcs', '#wEdge'];
+  const gone = ['[data-door]', '#h-tDims', '#h-tFits', '#h-tWall', '[data-wm]', '#hWh', '#hFrameSd', '[data-cams]', '#wcs', '#wEdge'];
   const kept = ['#h-layout', '#h-xray', '#h-tMezzOne', '#h-sizesBox', '#h-cut', '#Laz', '#wFly'];
   assert.deepStrictEqual([gone.filter((s) => !off(s)), kept.filter(off)], [[], []]);
   // every board once, lying on the floor (its thinnest side up); the heaps' names; each heap apart from the next, no board over another
@@ -738,6 +738,24 @@ check('прихожая: крепёж в сцене — тела у своих �
   assert.deepStrictEqual(p.run(() => { const bs = tt.boards('hall'), fs = bs.flatMap((o) => o.children.filter((c) => c.userData.fits));
     return [[...new Set(fs.filter((c) => c.visible).flatMap((c) => c.userData.fits.map((b) => b.k)))].sort().join(' '),
       bs.some((o) => o.children.some((c) => c.userData.hole && c.visible))]; }), ['', true]);
+});
+
+check('прихожая: «Фурнитура» — по умолчанию крепёж в деталях, отверстия под ним скрыты; без неё — отверстия; остаётся после перезагрузки', () => {
+  const storage = new Map();
+  const open = () => { const p = runPage(PAGES.app, { storage, parentWin: { appView: 'hall' } }); p.tick(); p.run(() => showView('hall')); p.tick(100); return p; };
+  let p = open();
+  const box = () => p.document.querySelector('#h-tFits');
+  // the cabinets' fitting meshes (furniture.js: buildParts — userData.fit) and holes, shown or not, each as many (not the layout's)
+  const seen = () => p.run(() => { const m = tt.fur('hall').model, o = { fit: [], hole: [] };
+    m.children.filter((g) => !g.userData.layout).forEach((g) => tt.meshes(g, () => true).forEach((b) => b.children.forEach((c) => {
+      const k = c.userData.fit ? 'fit' : c.userData.hole ? 'hole' : null; if (k) o[k].push(c.visible); })));
+    return [o.fit.length > 0 && o.hole.length > 0, [...new Set(o.fit)], [...new Set(o.hole)], VS['hall'].fits !== false]; });
+  assert.deepStrictEqual([box().checked, seen()], [true, [true, [true], [false], true]]);
+  box().checked = false; box().dispatch('change'); p.tick();
+  assert.deepStrictEqual(seen(), [true, [false], [true], false]);
+  p = open(); assert.deepStrictEqual([box().checked, seen()], [false, [true, [false], [true], false]], 'after a reload');
+  box().checked = true; box().dispatch('change'); p.tick();
+  assert.deepStrictEqual(seen(), [true, [true], [false], true]);
 });
 
 check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая к перегородке — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {

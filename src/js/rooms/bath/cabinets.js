@@ -194,7 +194,7 @@ function computeParts(p){
   const zEnds=(s0,s1)=>[[z0+T,1,s0],[z1-T,-1,s1]];
   // separate product: open niche box in the gap between the installation and the upper cabinet, with its own LDSP back
   unit('niche','Ниша над инсталляцией');
-  let ns=null;   // the niche's sides: the upper cabinet's stand on them
+  let ns=null,nb=null;   // the niche's sides and its back: the upper cabinet stands on them
   if(!L2&&p.Gap>2*T+20){
     const dm=p.Dm||200;
     const s0=add('Бок ниши над инсталляцией','carcass',0,dm,p.Hi,yb,z0,z0+T),s1=add('Бок ниши над инсталляцией','carcass',0,dm,p.Hi,yb,z1-T,z1);
@@ -202,7 +202,7 @@ function computeParts(p){
     const bt=[add('Дно ниши над инсталляцией','carcass',T,dm,p.Hi,p.Hi+T,z0+T,z1-T),add('Крышка ниши над инсталляцией','carcass',T,dm,yb-T,yb,z0+T,z1-T)];
     bt.forEach(q=>confs(q,ends,'z','x',edges(T,dm)));
     // the back against the wall, between the sides, the bottom and the top in front of it (as a carcass's back; they into it along their long edge)
-    const bk=add('Задняя стенка ниши над инсталляцией','carcass',0,T,p.Hi,yb,z0+T,z1-T);
+    const bk=nb=add('Задняя стенка ниши над инсталляцией','carcass',0,T,p.Hi,yb,z0+T,z1-T);
     bk.holes.push(...ends.flatMap(([z,s,into])=>backs(p.Hi,yb,z1-z0-2*T).flatMap(y=>fit('confirmat',[T/2,y,z],{n:['z',s],m:['y',1],f:['x',1]},into))));
     bt.forEach(q=>q.holes.push(...along(z0+T,z1-T).flatMap(z=>fit('confirmat',[T,q.y0+T/2,z],{n:['x',1],m:['z',1],f:['y',1]},bk))));
   }
@@ -234,12 +234,17 @@ function computeParts(p){
     add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,zm+G/2,zb,{pivot:{x:p.Du,z:zb,s:-1},holes:uc(zb,-1,u1)});
     /* over the niche each side stands on the niche's, end to end, on a plain dowel from its bottom end in the middle of the depth both
        have — moved along to the nearest place 3 mm clear of the holes there (the confirmats of its bottom and of the niche's top). The two
-       go up joined (up to the ceiling: the upper one can't be let down onto a dowel), slid in over the installation */
-    if(ns)[s0,s1].forEach((s,i)=>{const lo=ns[i],o={n:['y',1],m:['x',1],f:['z',1]},at=x=>[x,yb,(s.z0+s.z1)/2];
-      const off=(hs,on)=>hs.every(a=>on.holes.every(b=>!holesMeet(a,b,FOOT_WALL)));
-      const clear=x=>off(fittingHoles('dowel',at(x),o),s)&&off(fittingMates('dowel',at(x),{...o,thick:T}),lo);
-      const x=nearMm(Math.round((Math.max(s.x0,lo.x0)+Math.min(s.x1,lo.x1))/2),clear,40);
-      s.holes.push(...fit('dowel',at(x),o,lo));});
+       go up joined (up to the ceiling: the upper one can't be let down onto a dowel), slid in over the installation.
+       The niche's back under its bottom too: two plain dowels from its top end up into the bottom, a quarter of its length in from each
+       end (whole mm), moved so as well (off the confirmats there: of the niche's top into it, of the ribs' into the bottom) */
+    // a dowel from q into into at at(v), v moved to the nearest place where its holes and mates are clear of the boards' others
+    const off=(hs,on)=>hs.every(a=>on.holes.every(b=>!holesMeet(a,b,FOOT_WALL)));
+    const dowel=(q,into,at,o,v)=>{const clear=v=>off(fittingHoles('dowel',at(v),o),q)&&off(fittingMates('dowel',at(v),{...o,thick:T}),into);
+      q.holes.push(...fit('dowel',at(nearMm(v,clear,40)),o,into));};
+    if(ns)[s0,s1].forEach((s,i)=>{const lo=ns[i];
+      dowel(s,lo,x=>[x,yb,(s.z0+s.z1)/2],{n:['y',1],m:['x',1],f:['z',1]},Math.round((Math.max(s.x0,lo.x0)+Math.min(s.x1,lo.x1))/2));});
+    if(nb){const e=Math.round((nb.z1-nb.z0)/4);
+      [nb.z0+e,nb.z1-e].forEach(z=>dowel(nb,bottom,v=>[T/2,yb,v],{n:['y',-1],m:['z',1],f:['x',1]},z));}
   }
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});

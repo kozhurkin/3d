@@ -6,8 +6,8 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'standing', 'riseQ', 'putQ', 'timeline',
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
-    'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'GLYPH', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitHeapBox', 'fitHeapHover',
-    'glyphGeo', 'reach', 'inHole', 'holesOff'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+    'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitHeapBox', 'fitHeapHover',
+    'laidGeo', 'fitLaid', 'reach', 'inHole', 'holesOff'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
   assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);
@@ -426,6 +426,22 @@ check('прихожая: крепёж в сборке — шканты в сто
   seek(0); assert.deepStrictEqual(heaps().map(([id, n, k]) => [id, n, k]).sort(), want.map(([id, n]) => [id, n, n]));
   assert.ok(p.run(() => { const hs = tt.lay('hall').userData.fitHeaps, z = Math.max(...tt.boards('hall').map((o) => o.userData.lay.to.z));
     return hs.every((h) => h.z0 * MM > z && h.items.every((x) => x.it.position.y === 0)) && hs.every((h, i) => !i || h.x0 >= hs[i - 1].x0 + hs[i - 1].w); }), 'in a row, in front');
+  /* each one in its heap — its own bodies (fittingShape: of the same kinds and sizes, none lost; a foot's puck and pin drawn apart), put
+     together as in its place (each body as far from each other as there), laid flat on the floor within its cell (whole mm) */
+  const sig = (b) => b.k + (b.kind === 'cyl' ? ` Ø${b.d} L${b.len.toFixed(2)}` : ' ' + b.box.map((r) => (r[1] - r[0]).toFixed(2)).sort().join('×'));
+  const units = p.run(() => tt.lay('hall').userData.fitHeaps.flatMap((h) => h.units.map(([f, , pc]) => ({ id: f.id, cw: h.cw, cl: h.cl, bs: pc.bs,
+    own: fittingShape(f, []).filter((b) => !b.apart), box: pc.bs.map((b) => (b.kind === 'box' ? b.box : holeBox({ ...b, depth: b.len }))),
+    ownBox: fittingShape(f, []).filter((b) => !b.apart).map((b) => (b.kind === 'box' ? b.box : holeBox({ ...b, depth: b.len }))) }))));
+  // (between the middles of each two bodies: the same distance)
+  const mid = (r) => r.map(([a, b]) => (a + b) / 2), far = (rs) => rs.flatMap((a, i) => rs.slice(i + 1).map((b) => Math.hypot(...mid(a).map((v, j) => v - mid(b)[j])).toFixed(2)));
+  const off = units.filter((u) => JSON.stringify(u.bs.map(sig)) !== JSON.stringify(u.own.map(sig)) || JSON.stringify(far(u.box)) !== JSON.stringify(far(u.ownBox))
+    || !Number.isInteger(u.cw) || !Number.isInteger(u.cl) || Math.abs(Math.min(...u.box.map((r) => r[1][0]))) > 1e-6
+    || u.box.some((r) => r[0][0] < -u.cw / 2 || r[0][1] > u.cw / 2 || r[2][0] < -u.cl / 2 || r[2][1] > u.cl / 2));
+  assert.deepStrictEqual(off.map((u) => u.id), []);
+  const one = (id) => units.find((u) => u.id === id).bs.map(sig).sort();
+  assert.deepStrictEqual([one('confirmat'), one('connector'), one('cam')], [['head Ø10 L1.00', 'neck Ø8 L15.00', 'thread Ø5 L34.00'],
+    ['bolt Ø5 L32.00', 'head Ø10 L2.00', 'nut Ø10 L2.00'], ['case Ø15 L12.00', 'rod Ø8 L34.00', 'thread Ø5 L12.00']]);
+  assert.deepStrictEqual([...new Set(one('hinge').map((s) => s.split(' ')[0]))], ['arm', 'boss', 'cup', 'flange', 'rail', 'screw', 'wings']);
   const leftAt = (t) => p.run((t) => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), n = {};
     tl.fits.forEach((a, f) => { if (Math.min(...[a.pin, a.screw].filter(Boolean).map((w) => w.i)) >= t - 1e-9) n[f.id] = (n[f.id] || 0) + 1; }); return n; }, t);
   [3.5, 20, 40, 66].forEach((t) => { seek(t); const n = leftAt(t); assert.deepStrictEqual(heaps().map(([id, , k]) => [id, k]).sort(), want.map(([id]) => [id, n[id] || 0]), 't ' + t); });
@@ -464,6 +480,13 @@ check('прихожая: отверстие в «Раскладке» пряче
   assert.deepStrictEqual([dw(side, 1, 1.8).length, dw(back, 2.7, 3).length], [3, 3]);
   seek(1.05); assert.ok(dw(side, 1, 1.8).every(Boolean)); seek(1.8); assert.ok(dw(side, 1, 1.8).every((v) => !v));
   assert.ok(dw(back, 2.7, 3).every(Boolean)); seek(3); assert.ok(dw(back, 2.7, 3).every((v) => !v));
+  /* the front side on its bench takes the cams' screws (17), comes onto the back on their rods (18): its Ø5 holes hidden as the threads go in,
+     the back's Ø8 ones only as it comes onto them, not with the threads (the rods are with it, far off) */
+  const hk = (q, k, lo, hi) => hs().filter((h) => h.q === q && h.k === k && h.off > lo && h.off < hi).map((h) => h.on);
+  const fsd = 'Фасадная боковина правой колонны';
+  assert.deepStrictEqual([hk(fsd, 'screw', 17, 18).length, hk(back, 'screw', 18.7, 19).length], [7, 3]);   // (its Ø5: of all its joints)
+  seek(17.9); assert.deepStrictEqual([hk(fsd, 'screw', 17, 18).some(Boolean), hk(back, 'screw', 18.7, 19)], [false, [true, true, true]]);
+  seek(19); assert.deepStrictEqual(hk(back, 'screw', 18.7, 19), [false, false, false]);
   // every fitting mesh in, at its place: none of the holes it is in shown with it (in its own board)
   const ends = [...new Set(p.run(() => tt.boards('hall').flatMap((o) => o.children.filter((e) => e.userData.fitAt)
     .map((e) => e.userData.fitAt.i0 + e.userData.fitAt.d))))].sort((a, b) => a - b);

@@ -12,15 +12,10 @@ const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3,bench:100};
 /* the fittings (fits.js): s — the part of its time (timeline.js: fits) one goes in for, in — mm out along its axis it comes from; before —
    kinds that go in before the board comes, as pins do, each body into its own board (a hinge: its cup into the door, its plate onto the side
    — then the door is hung); stud — a kind's bodies that are its pin (the rest go in after; none: all of it); go — which way a kind's body
-   goes in, along its axis (+1: its own way, as its hole's; none: +1); axis — mm its axis's line goes on past its way, each side */
-/* glyph — how one of a kind lies in its heap on the floor of «Раскладка» (fits.js: fitHeaps): its bodies (as fittingShape's, mm, from
-   its middle on the floor), w × l — its cell (across, away); heapZ — mm the heaps' row is in front of the boards' heaps, apart — between them */
-const GLYPH={dowel:{w:16,l:40,bs:[{kind:'cyl',at:[0,4,-15],ax:'z',s:1,len:30,d:8,mat:'fitWood'}]},
-  cam:{w:24,l:24,bs:[{kind:'cyl',at:[0,0,0],ax:'y',s:1,len:12,d:15,mat:'fitSteel'}]},
-  confirmat:{w:16,l:60,bs:[{kind:'cyl',at:[0,5,-25],ax:'z',s:1,len:49,d:5,mat:'fitSteel'},{kind:'cyl',at:[0,5,-26],ax:'z',s:1,len:1,d:10,mat:'fitSteel'}]},
-  connector:{w:20,l:50,bs:[{kind:'cyl',at:[0,5,-16],ax:'z',s:1,len:32,d:5,mat:'fitSteel'},{kind:'cyl',at:[0,5,-18],ax:'z',s:1,len:2,d:10,mat:'fitSteel'}]},
-  hinge:{w:50,l:100,bs:[{kind:'cyl',at:[0,0,-25],ax:'y',s:1,len:12,d:35,mat:'fitSteel'},{kind:'box',box:[[-8,8],[0,12],[-5,45]],mat:'fitSteel'}]}};
-const FIT={s:.8,in:40,axis:10,glyph:GLYPH,heapZ:450,apart:200,before:new Set(['hinge']),stud:{cam:['thread','rod']},go:{connector:k=>k==='nut'?1:-1}};
+   goes in, along its axis (+1: its own way, as its hole's; none: +1); axis — mm its axis's line goes on past its way, each side; in its heap
+   on the floor of «Раскладка» (fits.js: fitLaid) — cell: mm about it in its cell; heapZ — mm the heaps'
+   row is in front of the boards' heaps, apart — between them */
+const FIT={s:.8,in:40,axis:10,cell:4,heapZ:450,apart:200,before:new Set(['hinge']),stud:{cam:['thread','rod']},go:{connector:k=>k==='nut'?1:-1}};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows
 const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));

@@ -8,7 +8,7 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
     'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitBlocks', 'fitBlocksOf', 'fitHeapHover',
     'fitLaid', 'reach', 'inHole', 'holesOff', 'fitFrom', 'bodyAxis', 'follow', 'joinAt',
-    'SHOT', 'shots', 'box8', 'apex', 'slideLook', 'faceLook', 'SIGHT', 'sights', 'layoutAt'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+    'SHOT', 'shots', 'box8', 'apex', 'slideLook', 'close', 'marksOf', 'SIGHT', 'sights', 'layoutAt'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
   assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);
@@ -813,7 +813,7 @@ check('прихожая: дорожная карта сборки в панел�
   p.tick(100); assert.strictEqual(p.run(() => tt.meshes(tt.fur('hall').model, (q, o) => !!o.userData.solid).length), 0, 'put away: nothing see-through');
 });
 
-check('сборка: план камеры на каждый сегмент — в его точках всё, что на нём движется, и доски, куда идёт крепёж; спереди и с боков', () => {
+check('сборка: план камеры на каждый сегмент — в его точках всё, что на нём движется (крепёж — его ход), крепёж — крупно; спереди и с боков', () => {
   for (const [v, set] of [['hall', null], ['hall', twoBoxes], ['bath', null]]) {
     const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick(); if (set) set(p);
     p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
@@ -823,25 +823,34 @@ check('сборка: план камеры на каждый сегмент — 
     // where each board is (mm) at t; the boards fittings go into on segment i
     const at = (t) => { p.run((v, t) => VIEWS[v].assembly.seek(t), v, t); p.tick(1);
       return p.run((v) => tt.boards(v).map((o) => [o.userData.part.name, ...['x', 'y', 'z'].map((k) => tt.mm(o.position[k]))]), v); };
-    const fit = p.run((v) => tt.boards(v).map((o) => o.children.map((c) => c.userData.fitAt).filter((w) => w && w.i0 != null)
-      .map((w) => Math.floor(w.i0 + 1e-9))), v);
-    const P = [...Array(2 * n + 1)].map((_, k) => at(k / 2)), miss = [];
+    // the fittings going in on segment i: their axes' ends (mm, the layout's; seen there at i + .5)
+    const ways = (i) => { at(i + .5); return p.run((v, i) => tt.boards(v).flatMap((o) => o.children.filter((c) => c.userData.fitAxis
+      && Math.floor(c.userData.fitAxis.i0 + 1e-9) === i).flatMap((c) => { const a = c.geometry.attributes.position.array, out = [];
+      for (let k = 0; k < a.length; k += 3) { const w = o.quaternion.rot([a[k], a[k + 1], a[k + 2]]);
+        out.push(["x", "y", "z"].map((j, n) => tt.mm(o.position[j] + w[n]))); } return out; })), v, i); };
+    const P = [...Array(2 * n + 1)].map((_, k) => at(k / 2)), miss = [], size = (s) => Math.max(...[0, 1, 2].map((j) =>
+      Math.max(...s.pts.map((q) => q[j])) - Math.min(...s.pts.map((q) => q[j]))));
     S.forEach((s, i) => {
       const lo = [0, 1, 2].map((j) => Math.min(...s.pts.map((q) => q[j])) - 2), hi = [0, 1, 2].map((j) => Math.max(...s.pts.map((q) => q[j])) + 2);
       const inside = (b) => [0, 1, 2].every((j) => b[j + 1] >= lo[j] && b[j + 1] <= hi[j]), [a, m, e] = [P[2 * i], P[2 * i + 1], P[2 * i + 2]];
       a.forEach((b, k) => { const moved = [m[k], e[k]].some((c) => c.join() !== b.join());
-        if ((moved || fit[k].includes(i)) && ![b, m[k], e[k]].every(inside)) miss.push(`${i} «${s.kind}»: ${b[0]}`); });
+        if (moved && ![b, m[k], e[k]].every(inside)) miss.push(`${i} «${s.kind}»: ${b[0]}`); });
+      if (s.kind === 'fit') ways(i).forEach((w) => { if (!inside(['', ...w])) miss.push(`${i} «fit»: ход крепежа ${w}`); });
     });
     assert.deepStrictEqual(miss, [], v + (set ? ' (две антресоли)' : ''));
+    // fittings — close: the middle one of them under half the middle board's way onto its carcass; the closest — SHOT.near each way
+    const mid = (xs) => xs.sort((x, y) => x - y)[xs.length >> 1], fly = S.filter((s) => s.kind === 'board').map(size);
+    const near = S.filter((s) => s.kind === 'fit').map(size);
+    assert.ok(near.length && mid(near) < mid(fly) / 2 && Math.min(...near) === 500, `${v}: крепёж крупно ${mid(near)} / полёт ${mid(fly)}`);
   }
 }, { alone: true });
 
-check('сборка: камера по ходу — на шаге с ракурса его плана, всё в кадре, в середине; «Шаг» — на законченном; в начале и в конце — общий вид', () => {
+check('сборка: камера по ходу — на каждом сегменте с ракурса его плана, всё в кадре, в середине; «Шаг» — на законченном; в начале и в конце — общий вид', () => {
   for (const v of ['hall', 'bath']) {
     const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick();
     p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
     const api = (k, ...a) => p.run((v, k, a) => VIEWS[v].assembly[k](...a), v, k, a), S = api('shots'), n = S.length;
-    const lead = p.run((v) => assembly.timeline(assembly.of(tt.fur(v).current)).lead, v), L = p.run(() => LAY.cam);
+    const L = p.run(() => LAY.cam);
     // the goal's angles; shot s's points on the screen (−1…1 each way) as the goal has the camera: [[min, max] across, up]
     const look = () => p.run(() => [Math.cos(goal.theta), Math.sin(goal.theta), goal.phi].map((x) => +x.toFixed(6)));
     const scr = (s) => p.run((s) => {
@@ -856,7 +865,7 @@ check('сборка: камера по ходу — на шаге с ракур�
       return [0, 1].map((j) => [Math.min(...sc.map((v) => v[j])), Math.max(...sc.map((v) => v[j]))]);
     }, s);
     const want = (s) => [Math.cos(s.theta), Math.sin(s.theta), s.phi].map((x) => +x.toFixed(6));
-    const steps = [...new Set(lead)];
+    const steps = S.map((_, i) => i);
     steps.forEach((l) => {
       api('seek', l + .5); p.tick(60); const s = S[l], v2 = scr(s);
       assert.deepStrictEqual(look(), want(s), `${v} ${l}`);

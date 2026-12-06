@@ -1,15 +1,14 @@
-/* ---------- where the camera looks on each segment of the timeline (api.js: with its geo; each step when it is first asked for) ----------
-   What moves on it, where it is when the segment starts and ends (mm, the layout's): a board from its heap (its bench) to IN out
-   from its place and in, the top of its arc too, with its carcass about it; onto its bench; a sub-assembly coming in as one; the boards
-   fittings go into («Крепёж»: tl.fsegs); a carcass standing up, onto the first («Состыковать»), onto its place (the top of its arc). And
-   from where it wants the camera (a look: SHOT): a board sliding in — from the side of the way it slides; fittings — from the side they
-   come from (into one on its bench: from above); a carcass tipping over x — from the side; onto its place — from the front, as over the
-   layout; the rest — anywhere. And what is seen from where (sights).
-   One for each step (its segments: the same one, but for one seen much worse from there than it could be: pick) — so the camera does
-   not go from one side to the other each segment; each from where the camera is when it starts.
-   → {shot(i, from) — segment i's (its step's worked out when first asked for — from from: [theta, phi], where the camera is then):
-   {kind: what moves on its step — 'board', 'bench', 'move', 'fit', 'rise', 'join', 'put', pts: [[x, y, z]] (mm), theta, phi}, shots()
-   — each segment's, sight: what it sees from where (sights)} */
+/* ---------- where the camera looks on each segment of the timeline (api.js: with its geo; each when it is first asked for) ----------
+   What it shows (mm, the layout's) — what moves on it, where it is when the segment starts and ends: a board from its heap (its bench)
+   to IN out from its place and in, the top of its arc too, with its carcass about it (all its way: from afar); onto its bench; a
+   sub-assembly coming in as one; fittings going in («Крепёж»: tl.fsegs) — close: about the holes they go into (marksOf; SHOT.near each
+   way at least; into a board on its bench — all of it); a carcass standing up, onto the first («Состыковать»), onto its place (the top
+   of its arc). From where it wants the camera (a look: SHOT): a board sliding in — from the side of the way it slides; a carcass tipping
+   over x — from the side; onto its place — from the front, as over the layout; the rest — anywhere. And what is seen from where (sights).
+   Each from where the camera is when it starts: there still, if it is seen from there nearly as well as it can be (pick).
+   → {shot(i, from) — segment i's (worked out when first asked for — from from: [theta, phi], where the camera is then): {kind: what
+   moves on it — 'board', 'bench', 'move', 'fit', 'rise', 'join', 'put', pts: [[x, y, z]] (mm), theta, phi}, shots() — each segment's,
+   sight: what it sees from where (sights)} */
 // the corners of a box: its middle c, half sizes e (mm)
 const box8=(c,e)=>[...Array(8)].map((_,i)=>c.map((v,j)=>v+(i>>j&1?e[j]:-e[j])));
 // the top of an arc from box s to box e ({c, e}) h high (pose.js: arc): halfway along, h over the higher end (no higher than that)
@@ -18,12 +17,12 @@ const apex=(s,e,h)=>{const c=s.c.map((v,j)=>(v+e.c[j])/2);c[1]=Math.max(s.c[1],e
 const unit=(ax,s)=>{const v=[0,0,0];v['xyz'.indexOf(ax)]=s;return v;};
 // v's longest axis (0, 1, 2)
 const most=v=>[0,1,2].reduce((k,j)=>Math.abs(v[j])>Math.abs(v[k])?j:k,0);
-// the look (SHOT) of a board sliding along d (the scene's, standing as it is); of fittings coming from v
+// the look (SHOT) of a board sliding along d (the scene's, standing as it is)
 const slideLook=d=>SHOT.slide['xyz'[most(d)]];
-const faceLook=v=>{const k=most(v),F=SHOT.face;
-  if(k===0)return {...F.x,t:v[0]>0?F.x.t:[-F.x.t[1],-F.x.t[0]]};
-  return k===1?(v[1]>0?F.up:F.down):(v[2]>0?F.front:F.back);};
 const clamp=(v,[a,b])=>Math.max(a,Math.min(b,v));
+// points ps's box, SHOT.near each way from its middle at least: its corners
+const close=ps=>{const lo=[0,1,2].map(j=>Math.min(...ps.map(p=>p[j]))),hi=[0,1,2].map(j=>Math.max(...ps.map(p=>p[j])));
+  return box8(lo.map((v,j)=>(v+hi[j])/2),lo.map((v,j)=>Math.max(SHOT.near,(hi[j]-v)/2)));};
 /* where the boards are at t (whole segments: where each rests then; timeline tl, its geo W, the layout's plan) → {fr: the carcasses'
    frames at t (pose.js: frames), heap(q) — board q in its heap, where(q, t) — in its heap, on its bench (laid as in its heap), in its
    carcass or on its place: {c, e: half sizes along the scene's x, y, z}; unitAt(u, t) — carcass u's corners; pointAt(q, t, p) — its
@@ -44,7 +43,8 @@ function layoutAt(tl,W,plan){
   return {fr,heap,where,unitAt,pointAt,dirAt};
 }
 function shots(tl,W,plan){
-  const S=[...Array(tl.n)].map(()=>({kind:null,pts:[],look:null})),{fr,heap,where,unitAt}=layoutAt(tl,W,plan),cx=(plan.box[0]+plan.box[1])/2;
+  const S=[...Array(tl.n)].map(()=>({kind:null,pts:[],look:null})),L=layoutAt(tl,W,plan),{fr,heap,where,unitAt}=L,cx=(plan.box[0]+plan.box[1])/2;
+  const marks=marksOf(tl,W,L);
   // segment i: what moves on it (its points), from where (a look — the first one's; none: from the front)
   const put=(i,kind,pts,look)=>{const s=S[Math.min(tl.n-1,Math.max(0,Math.floor(i+1e-9)))];if(!s.kind)s.kind=kind;s.pts.push(...pts);if(!s.look&&look)s.look=look;};
   tl.at.forEach((a,q)=>{
@@ -58,9 +58,10 @@ function shots(tl,W,plan){
     a.moves.forEach(m=>{const f=fr(m.i)(a.u),g=fr(m.i+1)(a.u),p0=spot(mid(q),f,m.from),p1=spot(mid(q),g,m.to),e=turned(f?f.Q:I3,half(q));
       put(m.i,'move',[...box8(p0,e),...box8(p1,e)],slideLook(p1.map((v,j)=>v-p0[j])));});
   });
-  tl.fsegs.forEach(G=>{const qs=G.ps?G.ps.map(([f,q])=>q||f.part):G.fs.map(f=>f.part);
-    const pts=qs.flatMap(q=>{const w=where(q,G.j);return box8(w.c,w.e);}),a=tl.at.get(qs[0]),F=a&&fr(G.j)(a.u);
-    put(G.j,'fit',pts,G.bench?faceLook([0,1,0]):G.ax?faceLook(mv3(F?F.Q:I3,unit(G.ax,G.v))):null);});
+  // (no marks: the boards they go into)
+  tl.fsegs.forEach(G=>{const qs=G.ps?G.ps.map(([f,q])=>q||f.part):G.fs.map(f=>f.part),ms=(marks.get(G.j)||[]).filter(m=>m.v).flatMap(m=>m.pts);
+    const bs=q=>{const w=where(q,G.j);return box8(w.c,w.e);};
+    put(G.j,'fit',ms.length?[...close(ms),...G.bench?bs(qs[0]):[]]:qs.flatMap(bs));});
   tl.units.forEach((x,u)=>{
     if(x.up>=0)put(x.up,'rise',[0,.5,1].flatMap(e=>unitAt(u,x.up+e)),x.rise.some(m=>m.ax==='x')?SHOT.rise:null);
     // (an arc h high: its corners halfway, as high again over that)
@@ -68,15 +69,12 @@ function shots(tl,W,plan){
     if(x.join)put(x.join.i,'join',[...flight(u,x.join.i,G.hj||0),...unitAt(x.join.to,x.join.i),...unitAt(x.join.to,x.join.i+1)],SHOT.put);
     if(x.put>=0)put(x.put,'put',(x.group||[u]).flatMap(v=>flight(v,x.put,G.h)),SHOT.put);
   });
-  /* one for each step (tl.lead: its segments — its pins, its board, its screws): all their points; its look — its first not of the
-     fittings' (all of them: the first's). From where (pick): the angles of SHOT.grid and where the camera is (prev) as little off them as
-     the look lets — the one that shows most of what its segments should be seen (sights: each segment's share, their mean), less what
-     turning off prev costs, going off the look, round past SHOT.th (each a radian: SHOT.cost). Then each of its segments in turn: one
-     shown much worse than it could be (SHOT.split) — from where it shows it nearly as well as it can be (half of that less at most),
-     best for what that costs (and the step's next ones, all of them as much as it), the next ones from there */
-  const steps=new Map();S.forEach((s,i)=>{const l=tl.lead[i];(steps.get(l)||steps.set(l,[]).get(l)).push(i);});
-  const ptsOf=new Map([...steps].map(([l,is])=>[l,is.flatMap(i=>S[i].pts).map(p=>p.map(Math.round))]));
-  const sight=sights(tl,W,plan,i=>ptsOf.get(tl.lead[i]));
+  /* from where (pick): where the camera is (prev) — kept if what the segment should be seen (sights) is seen from there nearly as well
+     as it can be (SHOT.split less at most) and its look lets it; else the angles of SHOT.grid and prev as little off them as the look
+     lets — the one that shows most of it, less what turning off prev costs, going off the look, round past SHOT.th (each a radian:
+     SHOT.cost); round past it only where more is seen than from anywhere within it */
+  S.forEach(s=>{s.pts=s.pts.map(p=>p.map(Math.round));});
+  const sight=sights(tl,L,marks,i=>S[i].pts);
   // the grid (SHOT.grid apart; round: th each way too), then about the best of it: halfway to its neighbours each way
   const [gt,gf]=SHOT.grid,ts=[-SHOT.th,SHOT.th],grid=[];for(let t=-SHOT.far;t<=SHOT.far+1e-9;t+=gt)ts.push(t);
   ts.forEach(t=>{for(let f=SHOT.ph[0];f<=SHOT.ph[1]+1e-9;f+=gf)grid.push([t,f]);});
@@ -87,44 +85,33 @@ function shots(tl,W,plan){
   const best=i=>{const f=c=>share(i,c),c=top(grid,f);return f(top(fine(c),f));};
   const off=(a,b)=>Math.hypot((a[0]-b[0])*SHOT.cost.round,a[1]-b[1]);
   let prev=[0,SHOT.phi];
-  const pick=(is,L,m,first)=>{
-    const [t0,f0]=prev,w=Math.abs(t0)>SHOT.keep?Math.sign(t0):m<cx?-1:1,tr=!L.t?[-SHOT.th,SHOT.th]:L.side&&w<0?[-L.t[1],-L.t[0]]:L.t;
-    const near=c=>[clamp(c[0],tr),clamp(c[1],L.f||SHOT.ph)],c0=near(prev),vs=is.filter(i=>sight(i,0,1).n);if(!vs.length)return c0;
-    // (first: one of them as much as all the others)
-    const wt=i=>first===undefined?1:i===first?Math.max(1,vs.length-1):1,ws=vs.reduce((s,i)=>s+wt(i),0),K=SHOT.cost;
-    const seen=c=>vs.reduce((s,i)=>s+wt(i)*share(i,c),0)/ws,far=c=>Math.abs(c[0])>SHOT.th+1e-9;
+  const pick=i=>{
+    const L=S[i].look||{},pts=S[i].pts,m=pts.length?pts.reduce((s,p)=>s+p[0],0)/pts.length:cx;
+    const [t0]=prev,w=Math.abs(t0)>SHOT.keep?Math.sign(t0):m<cx?-1:1,tr=!L.t?[-SHOT.th,SHOT.th]:L.side&&w<0?[-L.t[1],-L.t[0]]:L.t;
+    const near=c=>[clamp(c[0],tr),clamp(c[1],L.f||SHOT.ph)],c0=near(prev);if(!sight(i,0,1).n)return c0;
+    if(c0[0]===prev[0]&&c0[1]===prev[1]&&share(i,prev)>=best(i)-SHOT.split)return prev;
+    const K=SHOT.cost,seen=c=>share(i,c),far=c=>Math.abs(c[0])>SHOT.th+1e-9;
     const score=c=>seen(c)-K.turn*off(c,prev)-K.look*off(c,near(c))-K.far*Math.max(0,Math.abs(c[0])-SHOT.th);
-    /* (first: only where it is seen nearly as well as it can be; round past th — only where more is seen than from anywhere within it
-       tried) */
     const cs=[c0,...grid],in0=top(cs.filter(c=>!far(c)),seen),inner=Math.max(...[in0,...fine(in0)].filter(c=>!far(c)).map(seen));
-    const ok=c=>(first===undefined||share(first,c)>=best(first)-SHOT.split/2)&&(!far(c)||seen(c)>inner+1e-9),c=top(cs.filter(ok),score)||c0;
+    const ok=c=>!far(c)||seen(c)>inner+1e-9,c=top(cs.filter(ok),score)||c0;
     return top([c,...fine(c)].filter(ok),score)||c;};
-  // step l's segments' shots, from c ([theta, phi]: where the camera is) — once, when it is first asked for
-  const out=[];
-  const step=(l,c)=>{const is=steps.get(l),m0=is.find(i=>S[i].kind!=='fit')??is[0],pts=ptsOf.get(l),m=pts.length?pts.reduce((s,p)=>s+p[0],0)/pts.length:cx;
-    prev=c;const [theta,phi]=prev=pick(is,S[m0].look||{},m);let sh={kind:S[m0].kind,pts,theta,phi};
-    // (on from where it is: a segment that shows much less from there than it could — from where it shows it, the next ones on from there)
-    is.forEach((i,j)=>{if(sight(i,0,1).n&&best(i)-share(i,prev)>=SHOT.split){const [t,f]=prev=pick(is.slice(j),{},m,i);sh={kind:S[i].kind,pts,theta:t,phi:f};}
-      out[i]=sh;});};
+  // segment i's shot, from c ([theta, phi]: where the camera is) — once, when it is first asked for
+  const out=[],at=(i,c)=>{prev=c;const [theta,phi]=pick(i);out[i]={kind:S[i].kind,pts:S[i].pts,theta,phi};};
   // (theta within −π…π)
   const round=c=>[Math.atan2(Math.sin(c[0]),Math.cos(c[0])),c[1]];
   return {sight,
-    shot(i,from){if(!out[i])step(tl.lead[i],round(from));return out[i];},
-    // each segment's: the ones not asked for yet — each step from where the one before has it (the first: as over the layout)
-    shots(){let p=null;steps.forEach((is,l)=>{if(!out[l])step(l,p?[p.theta,p.phi]:[0,SHOT.phi]);p=out[is[is.length-1]];});return out;}};
+    shot(i,from){if(!out[i])at(i,round(from));return out[i];},
+    // each segment's: the ones not asked for yet — each from where the one before has it (the first: as over the layout)
+    shots(){S.forEach((_,i)=>{if(!out[i])at(i,i?[out[i-1].theta,out[i-1].phi]:[0,SHOT.phi]);});return out;}};
 }
-/* ---------- what of a segment the camera sees from where (shots; each segment's marks and what hides them: once, when first asked) ----------
-   What it should see on segment i (its marks): the fittings going in — each hole's mouth they go into, SIGHT.out mm out of it the way
-   they come from (seen through the board itself — from its other side — not seen); a board coming (onto its bench) — its middle and
-   four points about it, SIGHT.in of the way to its corners across (x, z), where it ends (not hidden by itself); a carcass standing up, going onto its place — nothing
-   (all of it there). What may hide them: every board where it is then (its box, SIGHT.slim mm smaller each way). The camera on its
-   step's points (ptsOf(i): what it shows then) from theta, phi (as over the layout: aim, common.js) — as far from their middle as
-   takes them all in.
-   → sight(i, theta, phi) → {n: the marks, seen: how many of them seen, from: the way the fittings come from (the scene's; their mean,
-   a unit vector; none: null)} */
-function sights(tl,W,plan,ptsOf){
-  // segment i's marks: [{t: when they are looked at, not: the board not hiding them (none: null), pts, v: the way the fittings come from}]
-  const L=layoutAt(tl,W,plan),by=new Map(),mark=(i,t,not,pts,v)=>{const k=Math.floor(i+1e-9);(by.get(k)||by.set(k,[]).get(k)).push({t,not,pts,v});};
+/* ---------- what the camera should see on each segment (its marks; L: layoutAt) ----------
+   The fittings going in — each hole's mouth they go into, SIGHT.out mm out of it the way they come from (seen through the board itself —
+   from its other side — not seen); a board coming (onto its bench) — its middle and four points about it, SIGHT.in of the way to its
+   corners across (x, z), where it ends (not hidden by itself); a carcass standing up, going onto its place — nothing (all of it there).
+   → Map(segment → [{t: when they are looked at, not: the board not hiding them (none: null), pts, v: the way the fittings come from
+   (none: a board's)}]) */
+function marksOf(tl,W,L){
+  const by=new Map(),mark=(i,t,not,pts,v)=>{const k=Math.floor(i+1e-9);(by.get(k)||by.set(k,[]).get(k)).push({t,not,pts,v});};
   tl.at.forEach((a,q)=>{const B=W.bench.get(q),box=w=>[w.c,...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([x,z])=>add(w.c,[x*w.e[0]*SIGHT.in,0,z*w.e[2]*SIGHT.in]))];
     if(B)mark(B.i,B.i+1,q,box(L.where(q,B.i+1)));mark(a.i,a.i+1,q,box(L.where(q,a.i+1)));});
   /* fitting f going into board q at segment G's start: its holes in q along G's axis, each at where it comes in — the farthest mouth
@@ -136,6 +123,15 @@ function sights(tl,W,plan,ptsOf){
     const os=o&&!G.bench&&tl.at.has(o)&&there(o,G.j)&&tl.at.get(o).u===tl.at.get(q).u?(q===f.part?f.mates:f.holes).filter(h=>h.ax===ax):[];
     const e=Math.max(...[...hs,...os].flatMap(h=>[h.at[j],h.at[j]+h.s*h.depth].map(x=>s*x)))*s;
     hs.forEach(h=>mark(G.j,G.j,null,[L.pointAt(q,G.j,h.at.map((x,k)=>k===j?e+s*SIGHT.out:x))],w));});});
+  return by;
+}
+/* ---------- what of a segment the camera sees from where (shots; each segment's: once, when first asked) ----------
+   Its marks (by: marksOf); what may hide them: every board where it is then (L: layoutAt — its box, SIGHT.slim mm smaller each way).
+   The camera on the segment's points (ptsOf(i): what it shows then) from theta, phi (as over the layout: aim, common.js) — as far from
+   their middle as takes them all in.
+   → sight(i, theta, phi) → {n: the marks, seen: how many of them seen, from: the way the fittings come from (the scene's; their mean,
+   a unit vector; none: null)} */
+function sights(tl,L,by,ptsOf){
   // what hides them at t: every board's box (cached)
   const boxes=new Map(),hide=t=>boxes.get(t)||boxes.set(t,[...tl.at.keys()].map(q=>{const w=L.where(q,t);
     return {q,lo:w.c.map((v,j)=>v-w.e[j]+SIGHT.slim),hi:w.c.map((v,j)=>v+w.e[j]-SIGHT.slim)};})).get(t);

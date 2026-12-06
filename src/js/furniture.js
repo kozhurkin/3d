@@ -609,12 +609,16 @@ function bodyMesh(b,mat){
   return m;}
 /* a body's triangles (fitMesh): positions and normals, flat lists (mm, room axes) — a box flat, a cylinder round on its sides (a hexagon,
    any of 8 sides or fewer, flat); each triangle turned to face its normal; at — how far each point is off (none: [0, 0, 0]). A cylinder's —
-   made once for its shape (CYL_TRIS: about its end's middle), off by its end's middle (the cabinet is built over and over: its fittings the same) */
+   made once for its shape (CYL_TRIS: about its end's middle), off by its end's middle (the cabinet is built over and over: its fittings the same).
+   As typed arrays (triArrays), with the box of its points (lo, hi: each axis, before at) */
 const CYL_TRIS=new Map();
+const triArrays=({P,N})=>{const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+  for(let i=0;i<P.length;i++){const j=i%3;if(P[i]<lo[j])lo[j]=P[i];if(P[i]>hi[j])hi[j]=P[i];}
+  return {P:Float64Array.from(P),N:Float32Array.from(N),lo,hi};};
 function bodyTris(b){
-  if(b.kind==='box')return {...shapeTris(b),at:[0,0,0]};
+  if(b.kind==='box')return {...triArrays(shapeTris(b)),at:[0,0,0]};
   const key=JSON.stringify([b.ax,b.s,b.len,b.d,b.n,b.turn,b.prof,b.socket,b.cross,b.far,b.arm,b.diag,b.tube,b.open]);let c=CYL_TRIS.get(key);
-  if(!c)CYL_TRIS.set(key,c=shapeTris({...b,at:[0,0,0]}));
+  if(!c)CYL_TRIS.set(key,c=triArrays(shapeTris({...b,at:[0,0,0]})));
   return {...c,at:b.at};}
 function shapeTris(b){
   const P=[],N=[],J=[0,1,2];
@@ -681,9 +685,15 @@ function bodiesGeo(bs,q){
   const ts=bs.map(bodyTris),P=new Float32Array(ts.reduce((s,t)=>s+t.P.length,0)),N=new Float32Array(P.length);
   const lo=q?[q.x0,q.y0,q.z0]:[NaN,NaN,NaN],hi=q?[q.x1,q.y1,q.z1]:lo,c=q?lo.map((v,j)=>(v+hi[j])/2):[0,0,0];
   let o=0;const abs=Math.abs,S=MM,F=FIT_OUT;   // (locals: in the loop over every point)
-  ts.forEach(t=>{const p=t.P,a=t.at;N.set(t.N,o);
-    for(let i=0;i<p.length;i+=3)for(let j=0;j<3;j++){let v=p[i+j]+a[j];
-      if(abs(v-lo[j])<1e-6)v-=F;else if(abs(v-hi[j])<1e-6)v+=F;P[o+i+j]=(v-c[j])*S;}
+  const E=1e-6,[l0,l1,l2]=lo,[h0,h1,h2]=hi,[c0,c1,c2]=c;
+  ts.forEach(t=>{const p=t.P,[a0,a1,a2]=t.at;N.set(t.N,o);
+    // the axes its box reaches a face plane of the board on (only there a point of it may be moved out: most — none, or one)
+    const [f0,f1,f2]=[0,1,2].map(j=>{const u=t.lo[j]+t.at[j],w=t.hi[j]+t.at[j];return (u<lo[j]+E&&w>lo[j]-E)||(u<hi[j]+E&&w>hi[j]-E);});
+    for(let i=0;i<p.length;i+=3){let x=p[i]+a0,y=p[i+1]+a1,z=p[i+2]+a2;
+      if(f0){if(abs(x-l0)<E)x-=F;else if(abs(x-h0)<E)x+=F;}
+      if(f1){if(abs(y-l1)<E)y-=F;else if(abs(y-h1)<E)y+=F;}
+      if(f2){if(abs(z-l2)<E)z-=F;else if(abs(z-h2)<E)z+=F;}
+      P[o+i]=(x-c0)*S;P[o+i+1]=(y-c1)*S;P[o+i+2]=(z-c2)*S;}
     o+=p.length;});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));return g;}
 /* bodies bs of one material as one mesh in board q's (from its middle); userData.fits — the bodies; no clicks on it (the board's). A point

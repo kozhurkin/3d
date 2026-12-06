@@ -20,6 +20,22 @@ const STACK_IN=10;
 const SEC_MIN=150;
 // the upper cabinet's gap over the installation (the niche there) no higher than this (its slider stops there)
 const NICHE_MAX=400;
+/* the order each carcass is put together in (assembly: order.js, scenario; its first board lies on the floor, the others come to it, the
+   confirmats in after). Each of the tall cabinet's carcasses on its left side: the bottom, the top, the ribs (before the shelves: they
+   stand in front of them) and the shelves — a caravan each, the lower one's plinth from below (onto its dowel and cam's stud in the bottom), the
+   right side down onto all their ends (its feet with it, lying) */
+const ORDER=p=>{
+  const box=(nm,...more)=>['Бок '+nm,'Дно '+nm,'Крышка '+nm,{p:'Ребро жёсткости '+nm+'*',caravan:true},{p:'Полка '+nm+'*',caravan:true},...more,{p:'Бок '+nm,go:'-x'}];
+  return {tallB:box('нижнего корпуса пенала','Цоколь пенала'),tallU:box('верхнего корпуса пенала')};
+};
+/* the whole cabinet's (assembly: order.js, scenario): the tall cabinet's lower carcass, put up on its feet in the corner, the upper one onto
+   it from the front (up to the ceiling: not from above; the connector bolts as it goes in); the riser cladding on its place — each strip
+   onto the tall cabinet's side, the cladding onto its strip's dowel and cam's stud; the fronts' plinth and the doors last, on their place */
+const STAGES=p=>[{name:'Нижний корпус пенала',build:'tallB'},{name:'Установка нижнего корпуса пенала',install:'tallB'},
+  {name:'Верхний корпус пенала',build:'tallU'},{name:'Установка верхнего корпуса пенала',install:'tallU'},
+  {name:'Облицовка короба',steps:['Планка облицовки короба, нижняя','Облицовка короба, нижняя (фасад, глухой)',
+    'Планка облицовки короба, верхняя','Облицовка короба, верхняя (фасад, глухой)']},
+  {name:'Фасады пенала',steps:['Цоколь пенала и короба (заподлицо с фасадами)','Фасад пенала','Фасад пенала','Фасад пенала','Фасад пенала']}];
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
   const [parts,put,unit,fits,units]=partList(),W=p.W,H=p.H,RB=60,FL=FEET;   // FL: the floor-standing carcasses sit on the feet; RB: the ribs' height
@@ -207,7 +223,8 @@ function computeParts(p){
      it (furniture.js: placeFeet); the fronts' plinth and the riser cladding have none */
   const FOOT_IN=24,FOOT_FRONT=32,ft=(x0,x1,zd,fi=FOOT_IN)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,FOOT_IN,0,1,0],[x,zd-fi,0,-1,0]]);
   const feet=placeFeet(parts,fits,FL,[...ft(xa,xb,zc,FOOT_FRONT),...(os?ft(xs,xa,zf):[])]);
-  return {parts,fits:fitOwners(parts,fits),units,zf,yb,Hb:p.Hi,FL,feet};
+  // (order, stages: how it is put together — assembly.of)
+  return {parts,fits:fitOwners(parts,fits),units,zf,yb,Hb:p.Hi,FL,feet,order:ORDER(p),stages:STAGES(p)};
 }
 
 const O=()=>ROOMS.find(r=>r.id==='bath').origin;   // the bathroom's (0,0) on the plan, mm

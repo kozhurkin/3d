@@ -105,5 +105,5 @@ const k=roomKit('bath',{
   },
   /* «Раскладка»: each carcass of the tall cabinet and of the section with its fronts (and the riser cladding of its level), the niche,
      the upper cabinet, the riser cladding when there is no section (computeParts: unit); in two rows (in one it is too wide to see) */
-  layout:{rows:2,mid:()=>P.W/2}
+  layout:{rows:2,mid:()=>P.W/2,ext:assembly.attach}   // (put together there: assembly)
 });

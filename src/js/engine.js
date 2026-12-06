@@ -99,6 +99,9 @@ function orbit(dx,dy,P){
   goalT.set(P.x+x*cb-kz*y*sb+kx*kv*(1-cb),P.y+y*cb+(kz*x-kx*z)*sb,P.z+z*cb+kx*y*sb+kz*kv*(1-cb));
 }
 let downAt=null;
+/* the user moving the camera — a drag (orbit, pan; 6 px off where it was pressed: not a click), a pinch, the wheel: each of camHands
+   then (() => void; the assembly in «Раскладка»: its camera theirs) */
+const camHands=[],hands=()=>camHands.forEach(f=>f());
 // a view that takes the mouse itself (the walk, walk.js): no orbit, pan, zoom or door clicks of its own here
 const ownMouse=()=>!!(VIEWS[view]&&VIEWS[view].mouse);
 // long press on a door moves it gradually: closed → opens, fully open → closes, part-open → reverses the last direction
@@ -126,6 +129,7 @@ canvas.addEventListener('pointermove',e=>{
   if(!held&&downAt&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>=6)clearTimeout(holdTimer);
   if(held){ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:pr.pan});return;}
   if(ptrs.size>=1)camDrive=null;   // the user takes the camera back from a flight between views
+  if(!downAt||Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)>=6)hands();
   if(ptrs.size===1){
     if(e.shiftKey||pr.pan)pan(dx,dy);else orbit(dx,dy,grabP);
     focusDrag();
@@ -197,7 +201,7 @@ const shown=o=>{while(o){if(!o.visible)return false;o=o.parent;}return true;};
 const seeThrough=m=>Array.isArray(m)?m.every(seeThrough):!!m&&m.opacity===0;
 const hittable=h=>!(h.object.isLine||h.object.isSprite)&&shown(h.object)&&!seeThrough(h.object.material);
 canvas.addEventListener('wheel',e=>{
-  e.preventDefault();if(ownMouse())return;camDrive=null;
+  e.preventDefault();if(ownMouse())return;camDrive=null;hands();
   const hit=hitAt(e);hoverOver(e);
   if(hit){_zp.copy(hit.point);anchorAt(_zp);}
   else{camera.getWorldDirection(_n);_pl.setFromNormalAndCoplanarPoint(_n,cam.target);if(!ray.ray.intersectPlane(_pl,_zp))_zp.copy(cam.target);}

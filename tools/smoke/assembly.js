@@ -873,3 +873,33 @@ check('сборка: камера по ходу — на шаге с ракур�
     api('stop'); p.tick(1); assert.deepStrictEqual(look(), c0, v + ': at the start');
   }
 }, { alone: true });
+
+check('сборка: камеру повернули или приблизили — она больше не следит, до ▶, ▶| или ■; кнопка «Камера следит» — вкл/выкл; клик — не в счёт', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), api = (k, ...a) => p.run((k, a) => VIEWS.hall.assembly[k](...a), k, a);
+  const c = p.document.getElementById('c'), mouse = (type, x, y) => c.dispatch(type, { pointerId: 1, clientX: x, clientY: y, button: 0, pointerType: 'mouse' });
+  const drag = (d) => { mouse('pointerdown', 300, 200); mouse('pointermove', 300 + d, 200); mouse('pointerup', 300 + d, 200); };
+  p.run(() => { ray.intersectObjects = () => []; });   // (nothing under the cursor: a click opens no door)
+  hq('#h-layout').click(); p.tick(100);
+  const S = api('shots'), goalNow = () => p.run(() => [goal.theta, goal.phi, goal.r, goalT.x, goalT.y, goalT.z].map((v) => +v.toFixed(6)));
+  const onShot = (k) => { const s = S[k]; return p.run(() => [Math.cos(goal.theta), Math.sin(goal.theta), goal.phi].map((v) => +v.toFixed(6)))
+    .join() === [Math.cos(s.theta), Math.sin(s.theta), s.phi].map((v) => +v.toFixed(6)).join(); };
+  const btn = () => hq('.asm-cam').getAttribute('aria-pressed'), at = (t) => { api('seek', t); p.tick(1); };
+  const steps = [...new Set(p.run(() => assembly.timeline(assembly.of(tt.fur('hall').current)).lead))], far = steps.find((l) => S[l] !== S[0]);
+  assert.deepStrictEqual([api('follow'), btn()], [true, 'true']);
+  api('play'); p.tick(1); assert.ok(onShot(0));
+  drag(3); p.tick(1); assert.deepStrictEqual([api('follow'), btn()], [true, 'true'], 'a click: not theirs');
+  drag(40); p.tick(1); const g = goalNow(); assert.deepStrictEqual([api('follow'), btn()], [false, 'false'], 'dragged: theirs');
+  api('pause'); at(far + .5); assert.deepStrictEqual(goalNow(), g, 'another step: left as it is');
+  api('play'); p.tick(1); assert.ok(api('follow') && onShot(far), '▶: following again');
+  api('pause'); c.dispatch('wheel', { deltaY: -100, clientX: 300, clientY: 200 }); p.tick(1);
+  assert.strictEqual(api('follow'), false, 'the wheel too');
+  api('next'); p.tick(1); assert.ok(api('follow'), '▶|: following again');
+  hq('.asm-cam').click(); p.tick(1); assert.deepStrictEqual([api('follow'), btn()], [false, 'false'], 'off');
+  const g2 = goalNow(); at(0.5); assert.deepStrictEqual(goalNow(), g2, 'off: left as it is');
+  api('play'); p.tick(1); assert.strictEqual(api('follow'), false, 'off: ▶ leaves it off'); api('pause');
+  hq('.asm-cam').click(); p.tick(1); assert.ok(api('follow') && btn() === 'true' && onShot(Math.ceil(api('state').t) - 1), 'on: onto its step');
+  drag(40); p.tick(1); api('stop'); p.tick(1); assert.ok(api('follow'), '■: following again');
+  // the layout put away: a drag is nobody's
+  hq('#h-layout').click(); p.tick(100); drag(40); hq('#h-layout').click(); p.tick(100); assert.ok(api('follow'));
+});

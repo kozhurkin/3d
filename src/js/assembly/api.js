@@ -4,7 +4,8 @@
    → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
    (none: no room kept for them), built(g) — a new layout group, reset() — the layout away, frame(g, dt) — every frame it lies, after its
    flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), busy() — being put together (off the
-   start, or going: the camera over the cabinet's place too), cam() — where the camera looks then ({pts, theta, phi}; none: as busy has it);
+   start, or going: the camera over the cabinet's place too), cam() — where the camera looks then ({pts, theta, phi}; none: as busy has it;
+   false: left as it is);
    fit() — u → [w, d] each carcass's fittings take in its heap (fitBlocks; none: null), hover(g, o) — o under the cursor (none: nothing) → a line
    more on a heap's name ({u, note}: a fittings' heap's; none: null) */
 // where a board lay in its heap, once it has gone: its outline on the floor
@@ -14,6 +15,7 @@ function attach(id,layout){
   const tls=new WeakMap(),tlOf=()=>{const a=of(layout.current());if(a&&!tls.has(a))tls.set(a,timeline(a));return a?tls.get(a):null;};
   const P=player(()=>layout.on()&&tlOf(),tl=>{const pl=layout.plan(),W=geo(tl,pl);W.shots=shots(tl,W,pl);return W;}),A=P.A;
   VIEWS[id].assembly=P.api;
+  camHands.push(()=>{if(layout.on())A.hands=true;});   // (the user moving the camera: theirs)
   const el=layout.el('asm'),map=el&&roadmap(el,P.api);
   return {
     // (and its bench beside it: benchOf)
@@ -45,8 +47,8 @@ function attach(id,layout){
     hover:(g,o)=>fitHeapHover(g,o),
     busy:()=>!!A.tl&&(A.t>0||A.play),
     /* where the camera looks (shots.js) while it is being put together: the step of the segment going (paused: of the one just over,
-       at its end) — none: at the start, not going; at the end */
-    cam(){if(!A.tl||!(A.t>0||A.play)||A.t>=A.tl.n-1e-9)return null;const k=A.play?Math.floor(A.t+1e-9):Math.max(0,Math.ceil(A.t-1e-9)-1);
+       at its end) — none: at the start, not going; at the end; false: it does not follow (player.js: follow) — the camera theirs */
+    cam(){if(!P.api.follow())return false;if(!A.tl||!(A.t>0||A.play)||A.t>=A.tl.n-1e-9)return null;const k=A.play?Math.floor(A.t+1e-9):Math.max(0,Math.ceil(A.t-1e-9)-1);
       return A.geo.shots[k];}
   };
 }

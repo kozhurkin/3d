@@ -444,7 +444,8 @@ function roomLayout(id,cfg){
   const smooth=e=>e*e*(3-2*e);
   /* the camera over the layout, a little from the front: over the heaps; while the extension is busy (ext.busy: the cabinet being put
      together) over the cabinet's place by the wall too; not — over the heaps again. Where the extension has it look then (ext.cam: a
-     shot — {pts, theta, phi}) — there (aim); camKey: what it was last put by (the shot, or busy) */
+     shot — {pts, theta, phi}) — there (aim); not following (false) — left as it is; camKey: what it was last put by (the shot, or busy;
+     null: nothing — left as it was) */
   let camAll=false,camKey=false;
   // what it shows (mm, [x0, x1, z0, z1])
   function layBox(all){
@@ -531,7 +532,8 @@ function roomLayout(id,cfg){
     if(ext){
       ext.frame(g,dt);
       // (the camera: a shot — there; busy — over all of it)
-      const sh=ext.cam&&ext.cam(),k=sh||ext.busy();if(on&&k!==camKey){camKey=k;if(sh)aim(sh.pts,sh.theta,sh.phi);else{camAll=k;layCam();}}
+      const sh=ext.cam&&ext.cam(),k=sh||ext.busy();
+      if(sh===false)camKey=null;else if(on&&k!==camKey){camKey=k;if(sh)aim(sh.pts,sh.theta,sh.phi);else{camAll=k;layCam();}}
     }
     if(g.userData.hover&&(lay<1||away(g.userData.hover.userData.of)))hover(null);
     const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>LAY.shown;});

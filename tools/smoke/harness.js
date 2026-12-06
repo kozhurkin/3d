@@ -400,25 +400,32 @@ function joints(v) {
    (a set aside) has its shape, each fitting of the list its bodies, each body a board of its to go with; a body that sits in the holes (in) —
    wholly within them (its holes and mates, the gap a dowel crosses, a confirmat's sunk head), any other — within them or in no board.
    Its points: a cylinder's axis and 8 round it (a hexagon's — at its flats; as its profile goes, a thread's — its core) every mm along it,
-   a box's 5 × 5 × 5. Page code */
+   a box's 5 × 5 × 5; the boards looked at for those out of the holes — only those their box reaches (the first of them in order, as of all).
+   Page code */
 function shapes(v) {
   const AX = 'xyz', e = 1e-6, bad = [], { parts, fits } = tt.fur(v).current;
   Object.keys(FITTINGS).filter((k) => !FITTINGS[k].of && !FIT_SHAPE[k]).forEach((k) => bad.push('крепёж без формы — ' + k));
-  const inHole = (p, o) => { const i = AX.indexOf(o.ax), t = (p[i] - o.at[i]) * o.s;
-    return t >= -e && t <= o.depth + e && Math.hypot(...[0, 1, 2].filter((j) => j !== i).map((j) => p[j] - o.at[j])) <= o.d / 2 + e; };
-  const inBoard = (p, q) => [0, 1, 2].every((j) => q[AX[j] + '0'] + e < p[j] && p[j] < q[AX[j] + '1'] - e);
+  const inHole = (p, o) => { const i = AX.indexOf(o.ax), t = (p[i] - o.at[i]) * o.s;if (t < -e || t > o.depth + e) return false;
+    const j = (i + 1) % 3, k = (i + 2) % 3, u = p[j] - o.at[j], w = p[k] - o.at[k], r = o.d / 2 + e; return u * u + w * w <= r * r; };
+  const inBoard = (p, q) => q.x0 + e < p[0] && p[0] < q.x1 - e && q.y0 + e < p[1] && p[1] < q.y1 - e && q.z0 + e < p[2] && p[2] < q.z1 - e;
+  // the boards (in order) the box of points ps reaches
+  const near = (ps) => { const lo = [0, 1, 2].map((j) => Math.min(...ps.map((p) => p[j]))), hi = [0, 1, 2].map((j) => Math.max(...ps.map((p) => p[j])));
+    return parts.filter((q) => [0, 1, 2].every((j) => q[AX[j] + '0'] + e < hi[j] && lo[j] < q[AX[j] + '1'] - e)); };
+  const ring = [[0, 0], ...[...Array(8)].map((_, q) => [Math.cos(q * Math.PI / 4), Math.sin(q * Math.PI / 4)])];
   const pts = (b) => {
     const r = [];
     if (b.kind === 'box') { const g = ([a, c]) => [0, 0.25, 0.5, 0.75, 1].map((u) => a + (c - a) * u);
       g(b.box[0]).forEach((x) => g(b.box[1]).forEach((y) => g(b.box[2]).forEach((z) => r.push([x, y, z])))); return r; }
     const i = AX.indexOf(b.ax), [j0, j1] = [0, 1, 2].filter((j) => j !== i), k = (b.n ? Math.cos(Math.PI / b.n) : 1) * 0.99;
     // its Ø t along it: a thread's core (cut), else as its profile goes (at a step — the wider)
-    const D = (t) => b.cut || (b.prof || [[0, b.d], [b.len, b.d]]).reduce((m, [t1, d1], q, P) => { if (!q) return m; const [t0, d0] = P[q - 1];
-      return t < t0 - e || t > t1 + e ? m : Math.max(m, t1 - t0 > e ? d0 + (d1 - d0) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : Math.max(d0, d1)); }, 0);
+    const P = b.prof || [[0, b.d], [b.len, b.d]];
+    const D = (t) => { if (b.cut) return b.cut; let m = 0;
+      for (let q = 1; q < P.length; q++) { const [t0, d0] = P[q - 1], [t1, d1] = P[q]; if (t < t0 - e || t > t1 + e) continue;
+        m = Math.max(m, t1 - t0 > e ? d0 + (d1 - d0) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : Math.max(d0, d1)); }
+      return m; };
     const n = Math.max(2, Math.ceil(b.len));
     for (let a = 0; a <= n; a++) { const t = b.len * a / n, R = D(t) / 2 * k;
-      [[0, 0], ...[...Array(8)].map((_, q) => [Math.cos(q * Math.PI / 4) * R, Math.sin(q * Math.PI / 4) * R])]
-        .forEach(([u, w]) => { const p = [...b.at]; p[i] += b.s * t; p[j0] += u; p[j1] += w; r.push(p); }); }
+      ring.forEach(([u, w]) => { const p = [...b.at]; p[i] += b.s * t; p[j0] += u * R; p[j1] += w * R; r.push(p); }); }
     return r;
   };
   fits.forEach((f) => {
@@ -432,7 +439,7 @@ function shapes(v) {
       if (!f[b.on]) bad.push(`${b.k}: ни с какой доской (${b.on}) — ` + fname);
       const out = pts(b).filter((p) => !voids.some((o) => inHole(p, o)));
       if (b.in && out.length) { bad.push(`${b.k}: вне отверстий — ` + fname); return; }
-      const q = parts.find((q) => out.some((p) => inBoard(p, q)));
+      const q = out.length && near(out).find((q) => out.some((p) => inBoard(p, q)));
       if (q) bad.push(`${b.k}: в доске «${q.name}» — ` + fname);
     });
   });

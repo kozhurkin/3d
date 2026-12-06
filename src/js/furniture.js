@@ -294,7 +294,7 @@ const FITTINGS={
     body:{case:12}},   // its housing in the cam's hole, 12 deep (its screw: as its holes, Ø5 in the mate, Ø8 in the end)
   dowelCam:{name:'Шкант + эксцентриковая стяжка',of:[['cam',0],['dowel',32]]},
   // its head (head: across) sunk flush into the other board's far face (sink: its depth there)
-  confirmat:{name:'Конфирмат',many:'Конфирматы',holes:[{k:'confirmat',d:5,depth:40}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
+  confirmat:{name:'Конфирмат',many:'Конфирматы',holes:[{k:'confirmat',d:5,depth:37}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
     body:{len:50}},   // head and all, from the other board's far face (its neck and its thread: as its holes, Ø8 and Ø5)
   // its insert, in the board's end over it (no mate); its puck (FOOT_R), its pin from the puck up to the board, the insert (steel, M6) 15 deep
   foot:{name:'Опора регулируемая',many:'Опоры регулируемые',holes:[{k:'foot',d:10,depth:16}],body:{puck:5,pin:6,insert:15}},

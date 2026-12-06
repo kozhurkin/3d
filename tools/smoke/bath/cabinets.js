@@ -497,14 +497,14 @@ check('санузел: петли — монтажные планки на бо�
     .push({ k: 'confirmat', at: [450, 645, 247], ax: 'x', s: 1, d: 8, depth: 16, through: true });
     return tt.joints('bath').map((s) => s.split(' — ')[0]);
   }), ['не в списке крепежа', 'ответное без отверстия в торце', 'шляпка на месте петли']);
-  /* a hole by a cam, a cup by a cup (round: by its circle): a confirmat's (Ø5 × 40, down to 50) 12 off the plinth's cam (834, 56: Ø15 —
+  /* a hole by a cam, a cup by a cup (round: by its circle): a confirmat's (Ø5 × 37, down to 53) 12 off the plinth's cam (834, 56: Ø15 —
      2 mm left between them), 5.5 off the cam's own screw (838 vs 843.5: that pair is fine); a dowel there (22 deep: down to 68) would
      stay 4.5 off the cam. The door's middle cup moved 37 off its lower one (Ø35: 2 mm left; and onto that one's upper screw) */
   bq('#b-resetDef').click();
   const clash = () => p.run(() => tt.joints('bath').filter((s) => s.startsWith('пересекаются')).map((s) => s.split(' — ')[1]));
   const add = (k, d, depth) => p.run((k, d, depth) => tt.fur('bath').current.parts.find((q) => q.name === 'Цоколь пенала').holes
     .push({ k, at: [846, 90, 275], ax: 'y', s: -1, d, depth }), k, d, depth);
-  add('confirmat', 5, 40);
+  add('confirmat', 5, 37);
   assert.deepStrictEqual(clash(), ['Цоколь пенала: cam Ø15 в [834,56,267] и confirmat Ø5 в [846,90,275]']);
   bq('#b-resetDef').click(); add('dowel', 8, 22);
   assert.deepStrictEqual(clash(), []);
@@ -577,7 +577,7 @@ check('санузел: верхний шкаф — дно и крышка в р�
   const r = () => p.run(() => tt.fur('bath').current.parts.filter((q) => q.name === 'Ребро жёсткости верхнего шкафа').map((q) =>
     [q.y1 - q.y0, q.holes.filter((h) => h.ax === 'y').map((h) => [h.k, Math.round(h.at[2] - q.z0), h.depth])]));
   // 768 long: two, no dowels left
-  const two = [['confirmat', 100, 40], ['confirmat', 668, 40]];
+  const two = [['confirmat', 100, 37], ['confirmat', 668, 37]];
   assert.deepStrictEqual(r(), [[60, two], [60, two]]);
   // the cabinet as low as it goes (200: the lowest ceiling the plan takes, 2070; the installation 1500): the ribs 56 high, the confirmats still fit, the joints meet
   const hi = bq('[data-p="Hi"]'); hi.value = '1500'; hi.dispatch('input'); const gap = bq('[data-p="Gap"]'); gap.value = '400'; gap.dispatch('input');
@@ -590,14 +590,14 @@ check('санузел: крепёж пенала — конфирматы в 50 
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   // the lower carcass: 466…1234 between its sides, 284 deep; the bottom at 90, the rib on it, the plinth under its front edge
   const holes = (n) => p.run((n) => tt.fur('bath').current.parts.find((q) => q.name === n).holes.map((h) => [h.k, h.d, h.depth, ...h.at, h.ax, h.s]), n);
-  const c = (x, y, z, s) => ['confirmat', 5, 40, x, y, z, 'x', s];
+  const c = (x, y, z, s) => ['confirmat', 5, 37, x, y, z, 'x', s];
   // the bottom: two confirmats in each end, 50 from its back and front edges; then its own into the rib (through it, Ø8, from below)
   // and the mates (Ø5 × 13, Ø8 × 13) of the plinth's pair from below
   assert.deepStrictEqual(holes('Дно нижнего корпуса пенала'), [c(466, 98, 50, 1), c(466, 98, 234, 1), c(1234, 98, 50, -1), c(1234, 98, 234, -1),
     ['confirmat', 8, 16, 566, 106, 8, 'y', -1], ['confirmat', 8, 16, 1134, 106, 8, 'y', -1], ['screw', 5, 13, 834, 90, 275, 'y', 1], ['dowel', 8, 13, 866, 90, 275, 'y', 1]]);
   // the rib on it (60 high, at the back): a confirmat in the middle of each end; the bottom's two in its lower edge, 100 from its ends (768 long)
   assert.deepStrictEqual(holes('Ребро жёсткости нижнего корпуса пенала').slice(0, 4), [c(466, 136, 8, 1), c(1234, 136, 8, -1),
-    ['confirmat', 5, 40, 566, 106, 8, 'y', 1], ['confirmat', 5, 40, 1134, 106, 8, 'y', 1]]);
+    ['confirmat', 5, 37, 566, 106, 8, 'y', 1], ['confirmat', 5, 37, 1134, 106, 8, 'y', 1]]);
   // the plinth (80 high, on the feet 10): a confirmat in the middle of each end (shorter than 140); from its top a cam fitting and a dowel
   // 32 apart, centred, the cam (Ø15 × 13, 34 down) from behind it
   assert.deepStrictEqual(holes('Цоколь пенала'), [c(466, 50, 275, 1), c(1234, 50, 275, -1),

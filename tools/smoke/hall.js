@@ -774,7 +774,7 @@ check('прихожая: антресоль — дно, крышка и полк
         ends: mz.filter((s) => /^(Бок|Перегородка) антресоли/.test(s.name) && meet(q, s)).sort((a, b) => a.x0 - b.x0).map((s) => ({ name: s.name, h: s.holes })) };
     }) };
   });
-  const c = (at, s) => ({ k: 'confirmat', at, ax: 'x', s, d: 5, depth: 40 }), cm = (at, s) => ({ k: 'confirmat', at, ax: 'x', s, d: 8, depth: 16, through: true });
+  const c = (at, s) => ({ k: 'confirmat', at, ax: 'x', s, d: 5, depth: 37 }), cm = (at, s) => ({ k: 'confirmat', at, ax: 'x', s, d: 8, depth: 16, through: true });
   const dw = (at, s, depth) => ({ k: 'dowel', at, ax: 'y', s, d: 8, depth }), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   // → the rails' dowels (x); where they are: xsOf(x0, x1) of the rail's box, the rule of the two boxes if none
   const look = ({ H, Hb, bs }, xsOf) => bs.map(({ name, q: [x0, x1, y0, y1, , z1], h, on, ends }) => {
@@ -831,7 +831,7 @@ check('прихожая: антресоль — дно, крышка и полк
   const ledge = p.run(() => { const ps = tt.fur('hall').current.parts, f = (n) => ps.find((q) => q.name.startsWith(n));
     const at = (q, k) => q.holes.filter((h) => h.k === k && h.ax === 'y' && h.at[0] === 64);
     return [at(f('Боковина левой колонны'), 'confirmat').map((h) => [...h.at, h.d, h.depth, h.s]), at(f('Дно антресоли'), 'confirmat').map((h) => [...h.at, h.d, h.through, h.s])]; });
-  assert.deepStrictEqual(ledge, [[191, 322].map((z) => [64, 1998, z, 5, 40, -1]), [191, 322].map((z) => [64, 1998, z, 8, true, 1])]);
+  assert.deepStrictEqual(ledge, [[191, 322].map((z) => [64, 1998, z, 5, 37, -1]), [191, 322].map((z) => [64, 1998, z, 8, true, 1])]);
   assert.deepStrictEqual(p.run(() => tt.joints('hall')), []);
   /* the partition, 100 from its front and back: into the bottom on a dowel and a cam fitting (the screw up its end, the cam in its
      right face 34 up — the smaller section —, the dowel 32 toward the middle, as the sides'; their mates in the bottom); the top's confirmats down into it (right through the
@@ -844,7 +844,7 @@ check('прихожая: антресоль — дно, крышка и полк
   const hole = (k, at, ax, s, d, depth, through) => Object.assign({ k, at, ax, s, d, depth }, through ? { through } : {});
   assert.deepStrictEqual(pt.h, [...zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', 1, 8, 30), hole('cam', [px1, py0 + 34, z], 'x', -1, 15, 13),
     hole('dowel', [x, py0, z + 32 * m], 'y', 1, 8, 22)]),
-    ...zs.map(([z]) => hole('confirmat', [x, py1, z], 'y', -1, 5, 40)), ...pt.rails.map(([y]) => hole('confirmat', [x, y, pz0], 'z', 1, 5, 40))]);
+    ...zs.map(([z]) => hole('confirmat', [x, py1, z], 'y', -1, 5, 37)), ...pt.rails.map(([y]) => hole('confirmat', [x, y, pz0], 'z', 1, 5, 37))]);
   assert.deepStrictEqual(pt.b.filter((o) => o.ax === 'y'), zs.flatMap(([z, m]) => [hole('screw', [x, py0, z], 'y', -1, 5, 13), hole('dowel', [x, py0, z + 32 * m], 'y', -1, 8, 13)]));
   assert.deepStrictEqual(pt.t.filter((o) => o.ax === 'y'), zs.map(([z]) => hole('confirmat', [x, py1, z], 'y', 1, 8, 16, true)));
   assert.deepStrictEqual(pt.rails, pt.rails.map(([y]) => [y, [hole('confirmat', [x, y, pz0], 'z', -1, 8, 16, true)]]), 'right through each rail');
@@ -921,9 +921,9 @@ check('прихожая: левая колонна — три ребра на ш
   assert.deepStrictEqual(r.post.box, [4, xs, FL, Hb, 0, T]);
   // Ø8 × 22 in the rib, 100 from its ends; Ø8 × 13 in the side (from its inner face) and in the front (from its back)
   const d = (at, ax, s, depth) => ({ k: 'dowel', at, ax, s, d: 8, depth });
-  const cf = (at, ax, s) => ({ k: 'confirmat', at, ax, s, d: 5, depth: 40 }), thru = (at, ax, s) => ({ k: 'confirmat', at, ax, s, d: 8, depth: T, through: true });
+  const cf = (at, ax, s) => ({ k: 'confirmat', at, ax, s, d: 5, depth: 37 }), thru = (at, ax, s) => ({ k: 'confirmat', at, ax, s, d: 8, depth: T, through: true });
   r.ribs.forEach((q, i) => assert.deepStrictEqual(q.holes, [d([xs, ys[i] + T / 2, T + 100], 'x', -1, 22), d([xs, ys[i] + T / 2, Dc - 100], 'x', -1, 22),
-    // and the confirmat through the post into its back end (Ø5 × 40)
+    // and the confirmat through the post into its back end (Ø5 × 37)
     d([xm, ys[i] + T / 2, Dc], 'z', -1, 22), cf([xm, ys[i] + T / 2, T], 'z', 1)], q.name));
   /* the post: into the side four dowels with cam fittings, 100 from its ends and two evenly between — the screw (Ø8 × 30) in its end, 34
      from it the cam (Ø15 × 13) from inside the panel (the post's front face), 32 toward its middle the dowel; through it (Ø8) the ribs' confirmats */
@@ -968,8 +968,8 @@ check('прихожая: крепёж правой колонны — шкант
     { k: 'cam', at: [x, up ? q.y + T : q.y, z + s * 34], ax: 'y', s: up ? -1 : 1, d: 15, depth: 13 },
     { k: 'dowel', at: [x + i * 32, q.y + T / 2, z], ax: 'z', s, d: 8, depth: 22 }]));
   const [bottom, top] = ['Дно правой колонны', 'Крышка правой колонны'].map((n) => r.parts.find((q) => q.name === n));
-  // and two confirmats (Ø5 × 40) in the end on the back panel, 100 from its ends
-  const conf = (q) => [T + 100, Dc - 100].map((z) => ({ k: 'confirmat', at: [xb - T, q.y + T / 2, z], ax: 'x', s: -1, d: 5, depth: 40 }));
+  // and two confirmats (Ø5 × 37) in the end on the back panel, 100 from its ends
+  const conf = (q) => [T + 100, Dc - 100].map((z) => ({ k: 'confirmat', at: [xb - T, q.y + T / 2, z], ax: 'x', s: -1, d: 5, depth: 37 }));
   assert.deepStrictEqual(bottom.holes.slice(0, -2), [...cam(bottom, false), ...conf(bottom)]);   // (and the plinth's mates: below)
   assert.deepStrictEqual(top.holes, [...cam(top, true), ...conf(top)]);
   // the side by the bearing wall and the front side lap over the back panel's ends alike (to the cabinet's edge), the back panel stands between them

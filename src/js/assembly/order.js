@@ -7,7 +7,7 @@
    put together (onto: the name of a board of it, the base's neighbour — rolled over onto it before, then tipped up: it stands as that
    leaves it): what comes after goes on it standing (none: it stands up when it is put up). How a board comes there (go: [axis, ±1], the way
    it moves) is what joins it to the boards already there: a dowel and a cam's stud stand in one of the two before (pins: PIN) — it
-   slides onto them along their axis; a confirmat, a cam's turn, a connector bolt, a hinge go in after (screws): they leave the way free —
+   slides onto them along their axis; a confirmat, a cam's turn, a connector, a hinge go in after (screws): they leave the way free —
    then its go ('+x', '-y'…), else from the front ('-z').
    stages: the whole cabinet's, in turn — {name, build: u} (its order), {name, install: u, go} (onto its place, by the carcasses there: from
    the front unless go or their pins say; what joins them — its screws), {name, steps: [entries]} — boards that go on where all stands

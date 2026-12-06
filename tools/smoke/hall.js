@@ -21,7 +21,7 @@ check('прихожая: несущая стена с входной дверь�
   assert.strictEqual(hq('#h-cabSize').textContent, '1192 × 2590 × 400 мм');
   assert.strictEqual(hq('#h-cab').textContent, 'Базовый коричневый декор · 33 детали · 158 ед. фурнитуры · ЛДСП 16: 6.82 м²');
   assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Базовый коричневый декор: 6.82 м²'), 'the same area as under the cut list');
-  /* the fittings, each unit once (a dowel+cam pair: a dowel and a cam fitting; a connector bolt: through two boards; a hinge: its cup and
+  /* the fittings, each unit once (a dowel+cam pair: a dowel and a cam fitting; a connector: through two boards; a hinge: its cup and
      its plate, by its type — the door on the partition half-overlay) */
   assert.deepStrictEqual(p.run(() => fittingCount(tt.fur('hall').current.fits)), { 'Шкант': 81, 'Эксцентриковая стяжка': 36, 'Конфирмат': 27,
     'Опора регулируемая': 6, 'Петля накладная': 4, 'Петля полунакладная': 2, 'Стяжка межсекционная': 2 });

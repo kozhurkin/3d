@@ -256,9 +256,9 @@ function matches(e, sel) {
 /* tt.joints(v): the faults of the joints of view v's cabinets as they are now (texts; none — []), independent of how they are made: what each
    hole is comes from FITTINGS — a hole in a board's end (and its mate, by kind), one from a face (the cam, a hinge's cup), or one with no mate
    (a foot's insert); across a gap — a dowel alone. Every hole within its board, at whole mm (a cup aside: 22.5 off the door's edge is the hinge's own size); each in an end
-   has one mate in the board it meets; a bolt through two boards has its pair and its head is clear of other boards; a cam reaches its screw;
+   has one mate in the board it meets; a connector through two boards has its pair and its heads are clear of other boards; a cam reaches its screw;
    one insert under each foot; no two holes of a board nearer than 3 mm; a hinge's place on a side (its plate's screws carry it: pad)
-   takes no board against that face and no bolt's head (3 mm off); each cup in a door has its plate on the side, each plate its cup;
+   takes no board against that face and no connector's head (3 mm off); each cup in a door has its plate on the side, each plate its cup;
    a hinge is one entry (its cup and its plate's screws), of the type its cup's place says (FITTINGS.hinge.types, 2 mm off at most).
    Each hole is one fitting's of the cabinet's list (current.fits: partList): its own in the board it is given for (part), its mates in the
    other (into); its holes as FITTINGS has them.
@@ -276,7 +276,7 @@ function joints(v) {
   const isSolo = (o) => !o.pad && solo.find((h) => h.k === o.k && h.d === o.d && h.depth === o.depth && !o.through);
   const isMate = (o) => ends.find((e) => e.m.k === o.k && e.m.d === o.d && (e.m.through ? o.through : !o.through && e.m.depth === o.depth));
   const isFace = (o) => faces.find((h) => h.k === o.k && h.d === o.d && h.depth === o.depth);
-  const isThru = (o) => o.through && thru.find((h) => h.k === o.k && h.d === o.d);   // boards face to face: a bolt through both
+  const isThru = (o) => o.through && thru.find((h) => h.k === o.k && h.d === o.d);   // boards face to face: a connector through both
   const hs = tt.fur(v).current.parts.flatMap((q) => (q.holes || []).map((o) => ({ q, o, i: AX.indexOf(o.ax) })));
   const lo = (q, i) => q[AX[i] + '0'], hi = (q, i) => q[AX[i] + '1'], name = ({ q, o }) => `${q.name}: ${o.k} Ø${o.d} в [${o.at}]`;
   // the list of fittings: every hole of the boards in one entry, of its board; an entry's holes and mates as FITTINGS' (a set: each of its own)
@@ -316,18 +316,18 @@ function joints(v) {
   hs.filter((x) => isMate(x.o) && !pairs.has(x)).forEach((x) => bad.push('ответное без отверстия в торце — ' + name(x)));
   // a gap between the end and the other board: only a fitting that may cross one (FITTINGS: gap — a dowel)
   hs.filter((x) => x.o.gap && !(isMate(x.o) || {}).gap).forEach((x) => bad.push(`через зазор ${x.o.gap} мм — не шкант — ` + name(x)));
-  // a bolt through two boards face to face: in one and the other, the same point, the same line, toward each other (a pair, no more)
+  // a connector through two boards face to face: in one and the other, the same point, the same line, toward each other (a pair, no more)
   hs.filter((x) => isThru(x.o)).forEach((x) => {
     const n = hs.filter((y) => y.q !== x.q && isThru(y.o) && y.o.k === x.o.k && y.o.ax === x.o.ax && y.o.s === -x.o.s && y.o.at.every((v, j) => eq(v, x.o.at[j]))).length;
     if (n !== 1) bad.push(`сквозь вторую доску: ${n} — ` + name(x));
-    // its head (or nut) on the board's far face: no other board stands against that face over it
+    // its head (or its screw's) on the board's far face: no other board stands against that face over it
     const far = x.o.at[x.i] + x.o.s * x.o.depth, r = (isThru(x.o).head || x.o.d) / 2;
     tt.fur(v).current.parts.filter((b) => b !== x.q && eq(x.o.s > 0 ? lo(b, x.i) : hi(b, x.i), far)
       && [0, 1, 2].filter((j) => j !== x.i).every((j) => lo(b, j) < x.o.at[j] + r - 1e-6 && x.o.at[j] - r + 1e-6 < hi(b, j)))
       .forEach((b) => bad.push(`шляпка ложится на «${b.name}» — ` + name(x)));
   });
   /* a hinge's place (pad: a box flat on the side's face, on its axis i): no other board against that face over it, no head on that face
-     over it — a bolt's, or a confirmat's (flush, but under the plate all the same: the far mouth of its hole through the board) — 3 mm off */
+     over it — a connector's, or a confirmat's (flush, but under the plate all the same: the far mouth of its hole through the board) — 3 mm off */
   const near3 = (a, b) => [0, 1, 2].every((j) => a[j][0] < b[j][1] + 3 - 1e-6 && b[j][0] < a[j][1] + 3 - 1e-6);
   const padOf = new Map();
   hs.filter((x) => isPlate(x.o)).forEach((x) => padOf.set(x.q.name + JSON.stringify(x.o.pad), x));

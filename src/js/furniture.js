@@ -386,7 +386,7 @@ const spreadMm=(a,b,n)=>n<2?[Math.round((a+b)/2)]:[...Array(n)].map((_,i)=>a+Mat
 const HINGE_IN=100,HINGE_3=900,HINGE_4=1600;
 /* a hinge's mounting plate on the carcass side the door hangs on: two screws (Ø3 × 3) PLATE_IN behind the door's inner face (an overlay door's:
    the side's front edge; an inset one's: TF in from it), 32 apart about the hinge's height. The hinge's place there (pad: the plate and
-   the hinge's arm on it) — PLATE_H high, PLATE_D deep from the door's inner face — takes no board against the side and no bolt's head */
+   the hinge's arm on it) — PLATE_H high, PLATE_D deep from the door's inner face — takes no board against the side and no connector's head */
 const PLATE_IN=37,PLATE_H=50,PLATE_D=70;
 // a plinth between a carcass's sides set back from their front edges this far, mm (its face not flush with theirs)
 const PLINTH_SET=1;
@@ -569,16 +569,17 @@ function bodyTris(b){
     quad([pt(a0,0),pt(a1,0),pt(a1,b.len),pt(a0,b.len)],[n0,n1,n1,n0],m);
     tri([top,pt(a0,b.len),pt(a1,b.len)],[up,up,up],up);tri([b.at,pt(a1,0),pt(a0,0)],[dn,dn,dn],dn);}
   return {P,N};}
+// bodies bs as one geometry (scene units): each point (mm) as at(v, j) has it (j: its axis; none: as it is)
+function bodiesGeo(bs,at=v=>v){const P=[],N=[];bs.forEach(b=>{const t=bodyTris(b);t.P.forEach((v,i)=>P.push(at(v,i%3)*MM));N.push(...t.N);});
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));return g;}
 /* bodies bs of one material as one mesh in board q's (from its middle); userData.fits — the bodies; no clicks on it (the board's). A point
    on a face plane of the board FIT_OUT out of it (a confirmat's head, a cam's housing flush with it: drawn over it — as a hole's mouth, no
    depth offset, which far off grows and lets what is inside the board show through) */
 const FIT_OUT=.5;
 function fitMesh(bs,mat,q){
-  const P=[],N=[],c=[0,1,2].map(j=>(q['xyz'[j]+'0']+q['xyz'[j]+'1'])/2);
+  const c=[0,1,2].map(j=>(q['xyz'[j]+'0']+q['xyz'[j]+'1'])/2);
   const out=(v,j)=>{const lo=q['xyz'[j]+'0'],hi=q['xyz'[j]+'1'];return Math.abs(v-lo)<1e-6?v-FIT_OUT:Math.abs(v-hi)<1e-6?v+FIT_OUT:v;};
-  bs.forEach(b=>{const t=bodyTris(b);t.P.forEach((v,i)=>P.push((out(v,i%3)-c[i%3])*MM));N.push(...t.N);});
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
-  const m=new THREE.Mesh(g,mat);m.userData.fits=bs;m.raycast=()=>{};return m;}
+  const m=new THREE.Mesh(bodiesGeo(bs,(v,j)=>out(v,j)-c[j]),mat);m.userData.fits=bs;m.raycast=()=>{};return m;}
 /* ---------- edge banding (кромка) of LDSP boards: BAND mm thick, within the board's size (makeMats({band})) ----------
    Along each banded edge a strip as thick as the board: at a corner with the next banded edge mitred at 45° (in the board's plane),
    at an edge left bare cut square, flush with it; its two long edges bevelled BAND_BEVEL off the faces toward the board (the trimmer's

@@ -43,7 +43,7 @@ function fitMeshes(fits,tl,boards,mats){
    the face) — going in (from FIT.in out along its axis); one drawn in the other board (a dowel; a cam's rod) — not before the two meet: each
    at its place (the one coming later sliding in from IN out along the hole's axis — else at the end of its segment; a cam's screw goes into
    a board on its bench, its rod into the other as that comes), each one's sub-assembly come in (one the other is not in). A body in from the
-   start (a foot's insert): hidden all along. put: [{f: the fitting, b: its body, q: the board it is drawn in, w: {i, d} — when it goes in
+   start (a fitting no step joins): hidden all along. put: [{f: the fitting, b: its body, q: the board it is drawn in, w: {i, d} — when it goes in
    (none: all along)}] */
 // how far into a smooth move from far mm out (0…1) a thing is L+.5 mm from its place
 const reach=(L,far)=>{const e=1-(L+.5)/far;if(e<=0)return 0;let lo=0,hi=1;for(let k=0;k<30;k++){const m=(lo+hi)/2;if(smooth(m)<e)lo=m;else hi=m;}return hi;};
@@ -114,12 +114,9 @@ function fitBlocks(tl){
 const fitHeapPlan=(tl,plan)=>{const B=fitBlocks(tl);
   return plan.heaps.filter(h=>h.fit&&B.has(h.u)).flatMap(h=>B.get(h.u).hs.map(x=>({...x,u:h.u,x0:h.fit[0]+x.x,z0:h.fit[1]}))).sort((a,b)=>a.x0-b.x0);};
 const padMat=new THREE.MeshBasicMaterial({color:0x7d8a85,transparent:true,opacity:.18});
-// bodies bs as one geometry (scene units, from the cell's middle)
-function laidGeo(bs){const P=[],N=[];bs.forEach(b=>{const t=bodyTris(b);P.push(...t.P.map(v=>v*MM));N.push(...t.N);});
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));return g;}
 // the heaps into layout group g (its userData.fitHeaps): each a group — its fittings (a mesh of each material; alike ones share them), its pad
 function fitHeaps(g,tl,plan,mats){
-  const hs=fitHeapPlan(tl,plan),geos=new Map(),geo=bs=>{const k=JSON.stringify(bs);return geos.get(k)||geos.set(k,laidGeo(bs)).get(k);};
+  const hs=fitHeapPlan(tl,plan),geos=new Map(),geo=bs=>{const k=JSON.stringify(bs);return geos.get(k)||geos.set(k,bodiesGeo(bs)).get(k);};
   hs.forEach(h=>{const grp=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),cx=h.x0+h.w/2,cz=h.z0+h.d/2;
     h.items=h.units.map(([,t0,pc],k)=>{const it=new THREE.Group();
       [...new Set(pc.bs.map(b=>b.mat))].forEach(mat=>{const m=new THREE.Mesh(geo(pc.bs.filter(b=>b.mat===mat)),mats[mat]);m.userData.fitHeap=h;it.add(m);});

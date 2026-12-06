@@ -47,8 +47,8 @@ function attach(id,layout){
     fit(){const tl=tlOf();return tl&&new Map([...fitBlocks(tl)].map(([u,b])=>[u,[b.w,b.d]]));},
     hover:(g,o)=>fitHeapHover(g,o),
     busy:()=>!!A.tl&&(A.t>0||A.play),
-    /* where the camera looks (shots.js) while it is being put together: the step of the segment going (paused: of the one just over,
-       at its end; shots.js: worked out from where the camera is, the first time) — none: at the start, not going; at the end; false: it
+    /* where the camera looks (shots.js) while it is being put together: the segment going's shot (paused: the one just over's, at its
+       end; worked out from where the camera is, the first time) — none: at the start, not going; at the end; false: it
        does not follow (player.js: follow) — the camera theirs */
     cam(){if(!P.api.follow())return false;if(!A.tl||!(A.t>0||A.play)||A.t>=A.tl.n-1e-9)return null;const k=A.play?Math.floor(A.t+1e-9):Math.max(0,Math.ceil(A.t-1e-9)-1);
       return A.geo.shot(k,[goal.theta,goal.phi]);}

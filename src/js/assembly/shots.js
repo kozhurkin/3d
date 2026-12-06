@@ -2,10 +2,11 @@
    What it shows (mm, the layout's) — what moves on it, where it is when the segment starts and ends: a board from its heap (its bench)
    to IN out from its place and in, the top of its arc too, with its carcass about it (all its way: from afar); onto its bench; a
    sub-assembly coming in as one; fittings going in («Крепёж»: tl.fsegs) — close: about the holes they go into (marksOf; SHOT.near each
-   way at least, on its bench too); a carcass standing up, onto the first («Состыковать»), onto its place (the top
-   of its arc). From where it wants the camera (a look: SHOT): a board sliding in — from the side of the way it slides; a carcass tipping
-   over x — from the side; onto its place — from the front, as over the layout; the rest — anywhere. And what is seen from where (sights).
-   Each from where the camera is when it starts: there still, if it is seen from there nearly as well as it can be (pick).
+   way at least, on its bench too); a carcass rolled onto its side, standing up, onto the first («Состыковать»), onto its place (the top
+   of its arc); a caravan's segments — one shot. From where it wants the camera (a look: SHOT): a board sliding in — from the side of the
+   way it slides; a carcass tipping over x — from the side; onto its place — from the front, as over the layout; the rest — anywhere. And
+   what is seen from where (sights). Each from where the camera is when it starts: there still, if it is seen from there nearly as well
+   as it can be (pick).
    → {shot(i, from) — segment i's (worked out when first asked for — from from: [theta, phi], where the camera is then): {kind: what
    moves on it — 'board', 'bench', 'move', 'fit', 'rise', 'join', 'put', pts: [[x, y, z]] (mm), theta, phi}, shots() — each segment's,
    sight: what it sees from where (sights)} */
@@ -70,10 +71,6 @@ function shots(tl,W,plan){
     if(x.join)put(x.join.i,'join',[...flight(u,x.join.i,G.hj||0),...unitAt(x.join.to,x.join.i),...unitAt(x.join.to,x.join.i+1)],SHOT.put);
     if(x.put>=0)put(x.put,'put',(x.group||[u]).flatMap(v=>flight(v,x.put,G.h)),SHOT.put);
   });
-  /* from where (pick): where the camera is (prev) — kept if what the segment should be seen (sights) is seen from there nearly as well
-     as it can be (SHOT.split less at most) and its look lets it; else the angles of SHOT.grid and prev as little off them as the look
-     lets — the one that shows most of it, less what turning off prev costs, going off the look, round past SHOT.th (each a radian:
-     SHOT.cost); round past it only where more is seen than from anywhere within it */
   /* a caravan's segments (tl.ties: a board flies across their starts) — one shot: the first one's, all they show (and should be seen),
      the camera still till the last board is in (hd: each one's first) */
   const hd=S.map((_,i)=>i);S.forEach((s,i)=>{if(!tl.ties.has(i))return;const h=hd[i]=hd[i-1];S[h].pts.push(...s.pts);
@@ -89,6 +86,10 @@ function shots(tl,W,plan){
     if(!shares.has(k)){const x=sight(i,c[0],c[1]);shares.set(k,x.seen/x.n);}return shares.get(k);};
   const best=i=>{const f=c=>share(i,c),c=top(grid,f);return f(top(fine(c),f));};
   const off=(a,b)=>Math.hypot((a[0]-b[0])*SHOT.cost.round,a[1]-b[1]);
+  /* from where (pick): where the camera is (prev) — kept if what the segment should be seen (sights) is seen from there nearly as well
+     as it can be (SHOT.split less at most) and its look lets it; else the angles of SHOT.grid and prev as little off them as the look
+     lets — the one that shows most of it, less what turning off prev costs, going off the look, round past SHOT.th (each a radian:
+     SHOT.cost); round past it only where more is seen than from anywhere within it */
   let prev=[0,SHOT.phi];
   const pick=i=>{
     const L=S[i].look||{},pts=S[i].pts,m=pts.length?pts.reduce((s,p)=>s+p[0],0)/pts.length:cx;

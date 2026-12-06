@@ -36,7 +36,8 @@ const ORDER=(p,has)=>{
     return [{p:'Бок '+nm,down},g('Дно '+nm),...lid?[g('Крышка '+nm)]:[],...ribs?[{...g('Ребро жёсткости '+nm+'*'),caravan:true}]:[],
       g('Полка '+nm+'*'),...plinth?[plinth]:[],...back?[g('Задняя стенка '+nm)]:[],{p:'Бок '+nm,go:side},
       ...clad?[{stand:true},`Облицовка короба, ${clad} (фасад, глухой)`]:[],...roll?[{stand:true,onto:'Бок '+nm}]:[]];};
-  const o={tallB:box('нижнего корпуса пенала',{down:'-z',ribs:true,plinth:'Цоколь пенала',roll:true}),tallU:box('верхнего корпуса пенала',{down:'-z',ribs:true})};
+  const o={tallB:box('нижнего корпуса пенала',{down:'-z',ribs:true,plinth:'Цоколь пенала',roll:true}),
+    tallU:box('верхнего корпуса пенала',{down:'-z',ribs:true})};
   if(has('secB'))Object.assign(o,{secB:box('нижнего корпуса секции у короба',{down:'+z',back:true,plinth:'Цоколь секции у короба',clad:'нижняя',lid:p.LayT===3}),
     secU:box('верхнего корпуса секции у короба',{down:'+z',back:true,clad:'верхняя'})});
   if(has('niche'))o.niche=box('ниши над инсталляцией',{down:'+x',back:true,side:'-z'});

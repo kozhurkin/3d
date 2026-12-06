@@ -15,8 +15,12 @@ function player(tlNow,geoOf){
   const take=()=>{if(A.tl)return true;const tl=tlNow();if(!tl)return false;Object.assign(A,{tl,geo:geoOf(tl)});return true;};
   // how far it is put together as shown (reduce: a board at its place once its segment is over); has board m left its heap (its segment started)?
   const shown=()=>reduce?Math.floor(A.t+1e-9):A.t,off=m=>{const a=A.tl&&A.tl.at.get(m.userData.part);return !!a&&shown()>(a.bench?a.bench.i:a.i);};
-  // dt seconds on, if going and lying (laid: every board in its heap); stops at the end (going a step: at its end — until)
-  const tick=(dt,laid)=>{if(A.play&&laid){const e=A.until??A.tl.n;A.t=Math.min(e,A.t+dt/ASM.s);if(A.t>=e){A.play=false;A.until=null;}}};
+  /* dt seconds on, if going and lying (laid: every board in its heap); stops at the end (going a step: at its end — until). The camera
+     following it: each segment waits for it — stops where it starts, on while the camera is on its way to its shot (moving: api.js) */
+  const tick=(dt,laid,moving)=>{if(!A.play||!laid)return;const e=A.until??A.tl.n,cam=api.follow()&&!reduce;
+    if(cam&&moving&&Math.abs(A.t-Math.round(A.t))<1e-9)return;
+    const k=Math.floor(A.t+1e-9)+1;A.t=Math.min(e,A.t+dt/ASM.s);if(cam&&k<e&&A.t>=k)A.t=k;
+    if(A.t>=e){A.play=false;A.until=null;}};
   // where the step it is in or about to start ends (segments): the first whose end is ahead of t
   const stepEnd=t=>{const L=A.tl.lead;let e=1;while(e<A.tl.n&&(L[e]!==e||e<=t+1e-9))e++;return e;};
   const api={

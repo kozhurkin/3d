@@ -340,8 +340,9 @@ function roomKit(id,cfg){
    opaque a see-through board is; dim: the hovered board's dimension lines off its edges; ink: its name on its heap's label (a second line);
    fit: between a heap's boards and what else lies in it in front of them (layoutPlan: fit); shown: how far laid out the heaps' names (and
    what else lies in them: ext's) show; cam: the part of the view's half what the camera over the layout shows takes; name: a heap's name
-   in front of it (its middle); glide: seconds the camera takes to where the extension has it look (ext.cam) */
-const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,ink:'#626b66',fit:100,shown:.95,cam:.92,name:170,glide:.5};
+   in front of it (its middle); glide: seconds the camera takes to where the extension has it look (ext.cam); small: a shot hardly off
+   where it looks (radians; of the distance) — the extension does not wait for it (moving) */
+const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,ink:'#626b66',fit:100,shown:.95,cam:.92,name:170,glide:.5,small:.05};
 /* where each board lies: its biggest face down; a standing one as if the cabinet were tipped back — its bottom toward the viewer, its top
    away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
@@ -423,7 +424,7 @@ function roomLayout(id,cfg){
     return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,foot?Math.max(...c.parts.map(q=>q.z1))+LAY.z0:LAY.z0,foot,fit);};
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // what the extension is given (assembly: api.js, attach); none — the layout on its own
-  const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,el:pq}):null;
+  const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,el:pq,moving:()=>!!glide&&!glide.small}):null;
   // the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
   function build(model){
     const parts=fur().current.parts,g=new THREE.Group(),seed=partSeeder(),seeds=new Map(parts.map(p=>[p,seed(p)])),{boards,heaps}=plan();
@@ -445,7 +446,8 @@ function roomLayout(id,cfg){
   const smooth=e=>e*e*(3-2*e);
   /* the camera over the layout, a little from the front: over the heaps; while the extension is busy (ext.busy: the cabinet being put
      together) over the cabinet's place by the wall too; not — over the heaps again. Where the extension has it look then (ext.cam: a
-     shot — {pts, theta, phi}) — there (aim), on its way over LAY.glide (glide: {from, to, e: how far}); not following (false) — left as
+     shot — {pts, theta, phi}) — there (aim), on its way over LAY.glide (glide: {from, to, e: how far, small: hardly off it — LAY.small: the
+     extension does not wait for it}); not following (false) — left as
      it is; camKey: what it was last put by (the shot, or busy; null: nothing — left as it was) */
   let camAll=false,camKey=false,glide=null;
   // what it shows (mm, [x0, x1, z0, z1])
@@ -482,7 +484,8 @@ function roomLayout(id,cfg){
     const to={theta,phi,r:r*MM,T:new THREE.Vector3(ox+(tx*ct+tz*st)*MM,ty*MM,oz+(tz*ct-tx*st)*MM)};glide=null;
     if(!soft||reduce){goal.theta=to.theta;goal.phi=to.phi;goal.r=to.r;goalT.copy(to.T);shortWay();return;}
     while(to.theta-goal.theta>Math.PI)to.theta-=2*Math.PI;while(goal.theta-to.theta>Math.PI)to.theta+=2*Math.PI;   // (the short way round)
-    glide={from:{theta:goal.theta,phi:goal.phi,r:goal.r,T:goalT.clone()},to,e:0};
+    const S=LAY.small,small=Math.abs(to.theta-goal.theta)<S&&Math.abs(to.phi-goal.phi)<S&&Math.abs(to.r-goal.r)<S*to.r&&to.T.distanceTo(goalT)<S*to.r;
+    glide={from:{theta:goal.theta,phi:goal.phi,r:goal.r,T:goalT.clone()},to,e:0,small};
   }
   // the goal on its way (aim: soft), dt seconds on
   function glideOn(dt){
@@ -541,11 +544,10 @@ function roomLayout(id,cfg){
     g.children.forEach(o=>{const L=o.userData.lay;if(!L)return;const e=smooth(Math.max(0,Math.min(1,(lay-L.k)/(1-LAY.late))));
       o.position.copy(L.from).lerp(L.to,e);o.position.y+=Math.sin(Math.PI*e)*.3;o.quaternion.identity().slerp(L.q,e);});
     if(ext){
-      ext.frame(g,dt);
-      // (the camera: a shot — there; busy — over all of it)
+      // (the camera: a shot — there; busy — over all of it; before the extension's frame: it waits for the camera on its way)
       const sh=ext.cam&&ext.cam(),k=sh||ext.busy();
       if(sh===false){camKey=null;glide=null;}else if(on&&k!==camKey){camKey=k;if(sh)aim(sh.pts,sh.theta,sh.phi,false,true);else{camAll=k;layCam();}}
-      glideOn(dt);
+      ext.frame(g,dt);glideOn(dt);
     }
     if(g.userData.hover&&(lay<1||away(g.userData.hover.userData.of)))hover(null);
     const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>LAY.shown;});

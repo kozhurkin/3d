@@ -301,13 +301,14 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.ok(xs.every((r, i) => !i || r[0] > xs[i - 1][1]), JSON.stringify(xs));
   // nothing under the floor all the way
   for (let t = 0; t <= 100; t += .25) { seek(t); assert.ok(at().every((b) => b.p[1] > 0), 't ' + t); }
-  // going: ASM.s a segment; paused it stays; at the end it stops; again — from the start
-  A(() => { VIEWS.hall.assembly.stop(); VIEWS.hall.assembly.play(); }); p.tick(30);
+  // going: ASM.s a segment; paused it stays; at the end it stops; again — from the start (the camera not following: nothing to wait for)
+  A(() => { VIEWS.hall.assembly.stop(); VIEWS.hall.assembly.follow(false); VIEWS.hall.assembly.play(); }); p.tick(30);
   assert.deepStrictEqual([st().play, +st().t.toFixed(3)], [true, 0.48]);
   api('pause'); p.tick(30); assert.deepStrictEqual([st().play, +st().t.toFixed(3)], [false, 0.48]);
   api('play'); p.tick(6400); assert.deepStrictEqual([st().play, st().t, st().stage], [false, 100, 3]);
   api('play'); p.tick(1); assert.ok(st().play && st().t < .1, 'from the start');
   api('stop'); p.tick(1); assert.deepStrictEqual([st().play, st().t, at().every((b) => b.heap)], [false, 0, true]);
+  api('follow', true);
   // the size under the cursor: only a board in its heap
   const c = p.document.getElementById('c'), move = () => c.dispatch('pointermove', { pointerId: 1, clientX: 300, clientY: 200, pointerType: 'mouse' });
   A(() => { const m = tt.board('hall', 'Боковина правой колонны у несущей стены');
@@ -738,6 +739,7 @@ check('прихожая: дорожная карта сборки в панел�
   const look = () => lis().map((l) => [l.hasAttribute('data-done'), l.querySelector('.asm-fill').style.height, l.querySelector('.asm-t').value]);
   assert.deepStrictEqual([map.hidden, lis().length, p.document.querySelectorAll('.asm-map').length], [true, 0, 2], 'not laid out: none (and the bathroom\'s)');
   hq('#h-layout').click(); p.tick(100);
+  p.run(() => VIEWS.hall.assembly.follow(false));   // (the camera not following: the buttons' time, nothing to wait for)
   // the stages: a dot, the name, a slider as long as it is (segments)
   // (the names: as the sliders' labels have them — the small DOM keeps no text written as markup)
   const names = () => lis().map((l) => l.querySelector('.asm-t').getAttribute('aria-label').replace(/^Ход этапа «(.*)»$/, '$1'));
@@ -885,6 +887,31 @@ check('сборка: камера по ходу — на каждом сегме
     api('seek', n); p.tick(1); assert.deepStrictEqual(look().slice(0, 2), [1, 0], v + ': at the end — from the front');
     api('stop'); p.tick(1); assert.deepStrictEqual(look(), c0, v + ': at the start');
   }
+}, { alone: true });
+
+check('сборка ждёт камеру: каждый сегмент — на своём начале, пока камера едет к его кадру; не следит или без движения (reduce) — не ждёт', () => {
+  const open = (o) => { const p = runPage(PAGES.app, { parentWin: { appView: 'hall' }, ...o }); p.tick();
+    p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(200); return p; };
+  const p = open(), api = (k, ...a) => p.run((k, a) => VIEWS.hall.assembly[k](...a), k, a), t = () => api('state').t, n = api('state').n;
+  const look = () => p.run(() => [Math.cos(goal.theta), Math.sin(goal.theta), goal.phi].map((x) => +x.toFixed(6)).join());
+  // from the start: at 0 till the camera is over the first segment (LAY.glide: .5 s), then on
+  api('play'); let f = 0; while (t() === 0 && f < 100) { p.tick(1); f++; }
+  assert.ok(f >= 28 && f <= 34, 'the first: waits ' + f);
+  /* all the way: each segment's start reached exactly; held there at most LAY.glide — where the camera moves (not where it hardly does);
+     going on from there — with the camera on its shot */
+  const held = new Map(), went = new Map();
+  for (let k = 0; k < 20000 && api('state').play; k++) { p.tick(1); const x = t();
+    if (Number.isInteger(x) && x < n) held.set(x, (held.get(x) || 0) + 1); else if (!went.has(Math.floor(x))) went.set(Math.floor(x), look()); }
+  assert.strictEqual(t(), n);
+  const ks = [...Array(n - 1)].map((_, i) => i + 1), S = api('shots'), want = (s) => [Math.cos(s.theta), Math.sin(s.theta), s.phi].map((x) => +x.toFixed(6)).join();
+  assert.deepStrictEqual(ks.filter((k) => !held.has(k)), [], 'each start reached');
+  assert.ok(ks.every((k) => held.get(k) <= 33), 'at most the glide: ' + Math.max(...held.values()));
+  assert.ok(ks.filter((k) => held.get(k) > 20).length > n / 4 && ks.some((k) => held.get(k) === 1), 'waits where it moves, not where it hardly does');
+  assert.deepStrictEqual(ks.filter((k) => held.get(k) > 1 && went.get(k) !== want(S[k])), [], 'on from there — the camera on its shot');
+  // not following; no motion — no waiting
+  api('stop'); api('follow', false); p.tick(1); api('play'); p.tick(30); assert.strictEqual(+t().toFixed(3), .48, 'not following');
+  const r = open({ reduce: true }); r.run(() => VIEWS.hall.assembly.play()); r.tick(30);
+  assert.strictEqual(+r.run(() => VIEWS.hall.assembly.state().t).toFixed(3), .48, 'reduce');
 }, { alone: true });
 
 check('сборка: камеру повернули или приблизили — она больше не следит, до ▶, ▶| или ■; кнопка «Камера следит» — вкл/выкл; клик — не в счёт', () => {

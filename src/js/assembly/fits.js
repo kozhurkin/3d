@@ -5,8 +5,8 @@
    its own — the other board); what goes in after the board is in (a confirmat, a cam's housing, a connector's bolt, head and nut) — after
    it. Each over FIT.s of its time there, from FIT.in mm out along its axis (FIT.go).
    A hinge (FIT.before) goes in before its door comes, as a pin, each body into its own board along its hole (a box: along the hole of its
-   board — its cup's, its plate's screw's): the cup into the door, the plate onto the side. A fitting no step joins (a foot's insert): with
-   its board all along.
+   board — its cup's, its plate's screw's): the cup into the door, the plate onto the side. A foot (its insert, its pin and puck) — as a
+   screw, into its board's end in its carcass's «Опоры» (timeline.js). A fitting no step joins: with its board all along.
    While one goes in, its axis (each cylinder's: the way it goes) shows — a line over all its way and FIT.axis more each side, seen through
    the boards (axisMat): so a fitting going into a hole, inside a board, is seen going */
 // the axes' lines: orange, over everything
@@ -25,7 +25,7 @@ function axisLines(bs,v,q){
 function fitMeshes(fits,tl,boards,mats){
   const by=new Map(),put=[];
   fits.forEach(f=>{const a=tl.fits.get(f);
-    fittingShape(f,fits).forEach(b=>{if(b.apart)return;
+    fittingShape(f,fits).forEach(b=>{
       const S=FIT.stud[f.id],own=FIT.before.has(f.id),pin=!!a&&a.pin&&(own||!S||S.includes(b.k)),q=pin&&!S&&!own?a.there:f[b.on];
       const h=b.ax?b:b.on==='part'?f.holes[0]:f.mates[0]||f.holes[0];   // (the axis it goes in along)
       const w=a&&(pin?a.pin:a.screw),go=!w?0:own?1:pin?(q===f.part?1:-1):(FIT.go[f.id]?FIT.go[f.id](b.k):1),i0=w?w.i:null,d=w?w.d*FIT.s:0;
@@ -75,13 +75,13 @@ function fitPose(g,t){
    A heap of each kind that goes in (timeline: fits), in a row in front of the boards' heaps: one of it for each that goes in — its own
    bodies (fittingShape), put together as in its place, laid flat (fitLaid), in a grid on a pad; each gone from it as it starts going in
    (the first to go: the last in the grid); under the cursor its name for many (FITTINGS: many) and how many are left of how many */
-/* fitting f of fits as it lies in its heap: its bodies (fittingShape; not a foot's puck and pin: drawn apart) as in its place, turned by
+/* fitting f of fits as it lies in its heap: its bodies (fittingShape: a foot's puck and pin too) as in its place, turned by
    right angles — its longest along z, its shortest up, its middle across (x) — from its box's middle, on the floor (y 0); each of a kind the
    same way, by its holes: along z — the first one's way into its board away (−z: a confirmat's head toward the front), up — a hole's along
    it down (a cam's housing open up, a hinge's plate on its back); across — as a turn has it (not a mirror). Its cell — FIT.cell more each
    way (whole mm) → {bs (mm, from the cell's middle on the floor), w: across, l: along} */
 function fitLaid(f,fits){
-  const bs=fittingShape(f,fits).filter(b=>!b.apart);if(!bs.length)return {bs,w:0,l:0};
+  const bs=fittingShape(f,fits);if(!bs.length)return {bs,w:0,l:0};
   const B=bs.map(b=>b.kind==='box'?b.box:holeBox({...b,depth:b.len})),lo=[0,1,2].map(j=>Math.min(...B.map(r=>r[j][0])));
   const hi=[0,1,2].map(j=>Math.max(...B.map(r=>r[j][1]))),e=hi.map((v,j)=>v-lo[j]),o=[0,1,2].sort((a,b)=>e[a]-e[b]),p=[o[1],o[0],o[2]];
   const way=j=>{const h=[...f.holes,...f.mates].find(h=>'xyz'.indexOf(h.ax)===j);return h?-h.s:1;},sg=[1,way(p[1]),way(p[2])];

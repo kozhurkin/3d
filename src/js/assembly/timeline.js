@@ -11,7 +11,8 @@
    The fittings go in segments of their own («Крепёж»), nothing else moving then: a step's pins in one before its boards come (a sub-assembly:
    before it comes in as one; a carcass: before it goes onto its place), its screws in one after. Screws of one step and pins of the next
    share one (the screws first, the pins next: a half each); not across stages. Each is of the step before it (lead: no step of its own
-   in the roadmap; the first of a stage — its own). A sub-assembly not coming in as one: all its fittings after.
+   in the roadmap; the first of a stage — its own). A sub-assembly not coming in as one: all its fittings after. A carcass's feet
+   (scenario: feet) — in a segment of their own («Опоры», a step of its own) once it is put together lying, before it stands up.
    fits: Map(fitting → {there: the board of it there before, pin, screw: {i: when it goes in (segments), d: for how long} — as one of its
    step's pins (and FIT.before's: a hinge), its screws (none: not one)}) — each fitting of a step (scenario: pins, screws).
    A board that takes pins of its own (a cam's screw: FIT.stud — into it; a hinge's cup: FIT.before — its own) comes in one step of three
@@ -90,6 +91,7 @@ function timeline(sc){
       const b=corners(ps,O),cS=b[0].map((v,j)=>(v+b[7][j])/2);   // (corner 0: the least, 7: the most)
       const x={R,cS,cs:corners(ps,cS),cl:corners(lp,cS),rise,yaw,up:-1,spot:false,put:-1,go:null};units.set(g.u,x);
       run(lie,g.u,R,Math.min(...lp.map(q=>lowAt(R,q,O))),O,true);
+      if(g.feet&&g.feet.length){g.feet.forEach(f=>fits.set(f,{there:f.part,pin:null,screw:null}));fsegs.push({j:seg('Опоры'),S:g.feet,P:[]});pend=null;}
       if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))x.up=seg('Поднять стоймя');
         run(g.steps.slice(g.stand),g.u,I3,b[0][1],O,false);}
     }else if(g.kind==='install'){const x=units.get(g.u);if(!x.spot&&!isI3(x.R))x.up=seg('Поднять стоймя');pins(g);x.put=seg('На место');x.go=g.go;screws(g);}

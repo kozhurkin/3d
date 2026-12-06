@@ -21,21 +21,45 @@ const SEC_MIN=150;
 // the upper cabinet's gap over the installation (the niche there) no higher than this (its slider stops there)
 const NICHE_MAX=400;
 /* the order each carcass is put together in (assembly: order.js, scenario; its first board lies on the floor, the others come to it, the
-   confirmats in after). Each of the tall cabinet's carcasses on its left side: the bottom, the top, the ribs (before the shelves: they
-   stand in front of them) and the shelves — a caravan each, the lower one's plinth from below (onto its dowel and cam's stud in the bottom), the
-   right side down onto all their ends (its feet with it, lying) */
-const ORDER=p=>{
-  const box=(nm,...more)=>['Бок '+nm,'Дно '+nm,'Крышка '+nm,{p:'Ребро жёсткости '+nm+'*',caravan:true},{p:'Полка '+nm+'*',caravan:true},...more,{p:'Бок '+nm,go:'-x'}];
-  return {tallB:box('нижнего корпуса пенала','Цоколь пенала'),tallU:box('верхнего корпуса пенала')};
+   confirmats in after); has(u): is there that carcass (computeParts: units). Each carcass on its left side (the tall cabinet's, the
+   section's) or its side at the tall cabinet (the niche, the upper cabinet: their fronts toward the room, +x): the back (the niche, the
+   section), the bottom, the top (the open section's lower carcass has none), the ribs (before the shelves: they stand in front of them)
+   and the shelves — a caravan each, from the front (the niche's and the upper cabinet's shelves one by one: lying they stand on end, the
+   next would come down onto the one before); a plinth from below (onto its dowel and cam's stud — the section's: its dowel — in the
+   bottom); the other side onto all their ends, its feet with it, lying. The section's carcass then stood up on its back (the riser
+   cladding goes on its left side from the left: lying, it would come from under the floor) — its cladding onto its dowels and cams' studs */
+const ORDER=(p,has)=>{
+  const box=(nm,{back,ribs,plinth,go='-z',side='-x',clad,lid=true}={})=>{const g=s=>go==='-z'?s:{p:s,go};
+    return ['Бок '+nm,...back?[g('Задняя стенка '+nm)]:[],g('Дно '+nm),...lid?[g('Крышка '+nm)]:[],...ribs?[{p:'Ребро жёсткости '+nm+'*',caravan:true,go}]:[],
+      {p:'Полка '+nm+'*',caravan:go==='-z',go},...plinth?[plinth]:[],{p:'Бок '+nm,go:side},
+      ...clad?[{stand:true,onto:'Задняя стенка '+nm},`Облицовка короба, ${clad} (фасад, глухой)`]:[]];};
+  const o={tallB:box('нижнего корпуса пенала',{ribs:true,plinth:'Цоколь пенала'}),tallU:box('верхнего корпуса пенала',{ribs:true})};
+  if(has('secB'))Object.assign(o,{secB:box('нижнего корпуса секции у короба',{back:true,plinth:'Цоколь секции у короба',clad:'нижняя',lid:p.LayT===3}),
+    secU:box('верхнего корпуса секции у короба',{back:true,clad:'верхняя'})});
+  if(has('niche'))o.niche=box('ниши над инсталляцией',{back:true,go:'-x',side:'-z'});
+  if(has('upper'))o.upper=box('верхнего шкафа',{ribs:true,go:'-x',side:'-z'});
+  return o;
 };
 /* the whole cabinet's (assembly: order.js, scenario): the tall cabinet's lower carcass, put up on its feet in the corner, the upper one onto
-   it from the front (up to the ceiling: not from above; the connector bolts as it goes in); the riser cladding on its place — each strip
-   onto the tall cabinet's side, the cladding onto its strip's dowel and cam's stud; the fronts' plinth and the doors last, on their place */
-const STAGES=p=>[{name:'Нижний корпус пенала',build:'tallB'},{name:'Установка нижнего корпуса пенала',install:'tallB'},
-  {name:'Верхний корпус пенала',build:'tallU'},{name:'Установка верхнего корпуса пенала',install:'tallU'},
-  {name:'Облицовка короба',steps:['Планка облицовки короба, нижняя','Облицовка короба, нижняя (фасад, глухой)',
-    'Планка облицовки короба, верхняя','Облицовка короба, верхняя (фасад, глухой)']},
-  {name:'Фасады пенала',steps:['Цоколь пенала и короба (заподлицо с фасадами)','Фасад пенала','Фасад пенала','Фасад пенала','Фасад пенала']}];
+   it from the front (up to the ceiling: not from above; the connector bolts as it goes in); the section's carcasses by them, with their
+   cladding (bolted to the tall cabinet's sides); else the riser cladding on its place — each strip onto the tall cabinet's side, the
+   cladding onto its strip's dowel and cam's stud; their fronts' plinth and doors on their place (before the upper cabinet: a deep one is in
+   the way of the section's door). The niche and the upper cabinet: put up as one (the upper one stands on the niche's dowels; up to the
+   ceiling — not let down onto them), from the room (−x); its doors last */
+const STAGES=(p,has)=>{
+  const bu=(u,a,b)=>[{name:a,build:u},{name:b,install:u}],up=[has('niche')&&'niche',has('upper')&&'upper'].filter(Boolean);
+  const names={niche:'Ниша над инсталляцией',upper:'Шкаф над инсталляцией'};
+  const door='Фасад пенала',shut=has('secU')&&p.LayT===3;
+  return [...bu('tallB','Нижний корпус пенала','Установка нижнего корпуса пенала'),...bu('tallU','Верхний корпус пенала','Установка верхнего корпуса пенала'),
+    ...has('secB')?[...bu('secB','Нижний корпус секции у короба','Установка нижнего корпуса секции'),
+      ...bu('secU','Верхний корпус секции у короба','Установка верхнего корпуса секции')]
+    :[{name:'Облицовка короба',steps:['Планка облицовки короба, нижняя','Облицовка короба, нижняя (фасад, глухой)',
+      'Планка облицовки короба, верхняя','Облицовка короба, верхняя (фасад, глухой)']}],
+    {name:shut?'Фасады пенала и секции':'Фасады пенала',steps:['Цоколь пенала и короба (заподлицо с фасадами)',door,door,door,door,...shut?['Фасад секции у короба']:[]]},
+    ...up.map(u=>({name:names[u],build:u})),
+    ...up.length?[{name:up.length>1?'Установка ниши и шкафа над инсталляцией':'Установка шкафа над инсталляцией',install:up.length>1?up:up[0],go:'-x'}]:[],
+    ...has('upper')?[{name:'Фасады шкафа над инсталляцией',steps:[1,2].map(()=>({p:'Фасад верхнего шкафа',go:'-x'}))}]:[]];
+};
 function computeParts(p){
   // axes: x along the back wall (left wall at x=0), y up, z from the back wall into the room
   const [parts,put,unit,fits,units]=partList(),W=p.W,H=p.H,RB=60,FL=FEET;   // FL: the floor-standing carcasses sit on the feet; RB: the ribs' height
@@ -223,8 +247,9 @@ function computeParts(p){
      it (furniture.js: placeFeet); the fronts' plinth and the riser cladding have none */
   const FOOT_IN=24,FOOT_FRONT=32,ft=(x0,x1,zd,fi=FOOT_IN)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,FOOT_IN,0,1,0],[x,zd-fi,0,-1,0]]);
   const feet=placeFeet(parts,fits,FL,[...ft(xa,xb,zc,FOOT_FRONT),...(os?ft(xs,xa,zf):[])]);
-  // (order, stages: how it is put together — assembly.of)
-  return {parts,fits:fitOwners(parts,fits),units,zf,yb,Hb:p.Hi,FL,feet,order:ORDER(p),stages:STAGES(p)};
+  // (order, stages: how it is put together — assembly.of; the carcasses there are)
+  const has=u=>units.some(([v])=>v===u);
+  return {parts,fits:fitOwners(parts,fits),units,zf,yb,Hb:p.Hi,FL,feet,order:ORDER(p,has),stages:STAGES(p,has)};
 }
 
 const O=()=>ROOMS.find(r=>r.id==='bath').origin;   // the bathroom's (0,0) on the plan, mm

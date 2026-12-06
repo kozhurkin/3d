@@ -37,11 +37,19 @@ function frame(x,G,t){
     else{const f=smooth((s-ASM.fly)/(1-ASM.fly));c=p.map((v,j)=>v+(x.cS[j]-v)*f);Q=I3;}}
   return {Q,c};
 }
+/* carcass x put up with others (its join: onto the first, x0 — G0 its geo's) at t: as frame has it till then; onto the first where it
+   stands, in an arc G.hj high, turning as it stands; then with it — its middle off the first's as where they stand, turned as it is */
+function follow(x,G,t,x0,G0){
+  const F=frame(x,G,t),e=Math.min(1,t-x.join.i);if(e<=0)return F;
+  const F0=frame(x0,G0,t),at=add(F0.c,mv3(F0.Q,x.cS.map((v,j)=>v-x0.cS[j])));if(e>=1)return {Q:F0.Q,c:at};
+  const f=smooth(e);return {Q:rotY(x.yaw+(x0.yaw-x.yaw)*over(f)),c:arc(F.c,at,G.hj,f)};
+}
 const _q1=new THREE.Quaternion(),_m4=new THREE.Matrix4(),add=(a,b)=>a.map((v,j)=>v+b[j]),mm=v=>[v.x/MM,v.y/MM,v.z/MM];
 // each carcass's frame at t (u → its frame, once; its turn as a quaternion too; none: on the places — null); units: geo's
 function frames(tl,units,t){
   const fs=new Map();
-  return u=>{if(!u)return null;if(!fs.has(u)){const x=tl.units.get(u),F=frame(x,units.get(u),t),Q=F.Q,col=j=>new THREE.Vector3(Q[0][j],Q[1][j],Q[2][j]);
+  return u=>{if(!u)return null;if(!fs.has(u)){const x=tl.units.get(u),j=x.join&&x.join.to;
+    const F=j?follow(x,units.get(u),t,tl.units.get(j),units.get(j)):frame(x,units.get(u),t),Q=F.Q,col=j=>new THREE.Vector3(Q[0][j],Q[1][j],Q[2][j]);
     F.cS=x.cS;F.q=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(col(0),col(1),col(2)));fs.set(u,F);}return fs.get(u);};
 }
 // where a board is (mm) off its place by off (from: its place's middle, mm): in its carcass as frame F has it, or on its place (none)

@@ -114,16 +114,20 @@ check('сборка: изделия, соединённые друг с друг
   const m = p.document.querySelector('[data-panel="hall"]').querySelector('#h-tMezzOne');
   const sc = (f) => p.run((f) => { const c = tt.fur('hall').current, G = JSON.parse(JSON.stringify(c.stages)), O = JSON.parse(JSON.stringify(c.order));
     new Function('G', 'O', f)(G, O); return assembly.scenario(c.parts, c.fits, c.units, O, G); }, String(f).replace(/^\([^)]*\)\s*=>\s*\{|\}$/g, ''));
-  // two boxes: both built, then put up as one — their bolts between them in its screws, the one segment onto their places
+  /* two boxes: both built, then put up as one — their bolts between them in its screws; the smaller onto the bigger where it stands
+     («Состыковать»: the bolts after it), then the bigger onto its place with it (the smaller: none of its own) */
   m.checked = false; m.dispatch('change');
   const both = p.run(() => { const c = tt.fur('hall').current, G = JSON.parse(JSON.stringify(c.stages));
     G.splice(G.findIndex((s) => s.install === 'mezz'), 1); G[G.findIndex((s) => s.install === 'mezzR')] = { name: 'Установка антресолей', install: ['mezz', 'mezzR'] };
     const a = assembly.scenario(c.parts, c.fits, c.units, c.order, G), st = a.stages.find((s) => s.name === 'Установка антресолей'), tl = assembly.timeline(a);
     const inner = st.screws.filter((f) => f.part.u !== f.into.u && f.part.u.startsWith('mezz') && f.into.u.startsWith('mezz'));
-    return { errors: a.errors, u: st.u, us: st.us, inner: [...new Set(inner.map((f) => f.id))], put: ['mezz', 'mezzR'].map((u) => tl.units.get(u).put),
-      names: tl.stages.map((s) => s.name), at: tl.names[tl.units.get('mezz').put] }; });
+    const x = tl.units.get('mezz'), y = tl.units.get('mezzR'), segs = tl.names.slice(y.join.i, x.put + 1);
+    return { errors: a.errors, u: st.u, us: st.us, inner: [...new Set(inner.map((f) => f.id))], put: [x.put > y.join.i, y.put, y.join.to, x.group],
+      names: tl.stages.map((s) => s.name), segs: [segs[0], segs[segs.length - 1]],
+      bolts: [...tl.fits].filter(([f]) => inner.includes(f)).every(([, v]) => v.screw.i > y.join.i && v.screw.i < x.put) }; });
   assert.deepStrictEqual(both.errors, []);
-  assert.deepStrictEqual([both.u, both.us, both.inner, both.put[0] === both.put[1], both.at], [null, ['mezz', 'mezzR'], ['connector'], true, 'На место']);
+  assert.deepStrictEqual([both.u, both.us, both.inner, both.put, both.segs, both.bolts],
+    [null, ['mezz', 'mezzR'], ['connector'], [true, -1, 'mezz', ['mezz', 'mezzR']], ['Состыковать', 'На место'], true]);
   assert.deepStrictEqual(both.names.slice(2, 5), ['Большая антресоль', 'Малая антресоль', 'Установка антресолей'], 'a joint putting up: a stage of its own');
   // put up together, joined to none of the others; not built; not there
   assert.deepStrictEqual(sc((G) => { G.splice(1, 1); G[G.findIndex((s) => s.install === 'left')] = { name: 'Колонны', install: ['right', 'left'] }; }).errors,
@@ -372,41 +376,83 @@ check('прихожая: сборка — ни одна деталь не про
   });
 });
 
-check('санузел: сценарий сборки — корпуса пенала с левого бока, второй сверху на торцы, верхний на нижний спереди; облицовка и фасады по месту', () => {
+// the bathroom: its cabinets' layouts (LayT: the tall cabinet with the cladding or a section, LayU: the upper cabinet over a niche or not)
+const bathLay = (p, t, u) => { const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
+  bq(`[data-for="LayT"][data-lay="${t}"]`).click(); bq(`[data-for="LayU"][data-lay="${u}"]`).click(); p.tick(); };
+const LAYS = [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2]];
+
+check('санузел: сценарий сборки — корпуса с бока, второй бок на торцы; верхний на нижний спереди; секция с облицовкой стоймя; ниша и шкаф разом; фасады по месту', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
-  const a = p.run(() => { const a = assembly.of(tt.fur('bath').current), ids = (fs) => [...new Set((fs || []).map((f) => f.id))].sort().join('+');
+  const look = () => p.run(() => { const a = assembly.of(tt.fur('bath').current), ids = (fs) => [...new Set((fs || []).map((f) => f.id))].sort().join('+');
     return { errors: a.errors, stages: a.stages.map((g) => [g.name, g.kind, g.steps ? g.steps.map((s) => [s.parts[0].name + (s.parts.length > 1 ? ' ×' + s.parts.length : ''),
-      s.base ? '' : s.go.join(''), ids(s.pins), ids(s.screws)]) : [g.go.join(''), ids(g.screws)]]) }; });
-  // (the niche and the upper cabinet: not yet)
-  assert.deepStrictEqual(a.errors, ['изделие «Ниша над инсталляцией» не собрано', 'изделие «Шкаф над инсталляцией» не собрано']);
+      s.base ? '' : s.go.join(''), ids(s.pins), ids(s.screws)]) : [g.go.join(''), ids(g.pins), ids(g.screws)]]) }; });
   const box = (nm, ...more) => [['Бок ' + nm, '', '', ''], ['Дно ' + nm, 'z-1', '', 'confirmat'], ['Крышка ' + nm, 'z-1', '', 'confirmat'],
     ['Ребро жёсткости ' + nm + ' ×2', 'z-1', '', 'confirmat'], ...more, ['Бок ' + nm, 'x-1', '', 'confirmat']];
-  const door = ['Фасад пенала', 'z-1', '', 'hinge'];
+  const door = ['Фасад пенала', 'z-1', '', 'hinge'], X = (n, pins = '', screws = 'confirmat') => [n, 'x-1', pins, screws];
+  const a = look();
+  assert.deepStrictEqual(a.errors, []);
   assert.deepStrictEqual(a.stages, [
     ['Нижний корпус пенала', 'build', box('нижнего корпуса пенала', ['Полка нижнего корпуса пенала ×2', 'z-1', '', 'confirmat'], ['Цоколь пенала', 'y1', 'cam+dowel', 'cam+confirmat'])],
-    ['Установка нижнего корпуса пенала', 'install', ['z-1', '']],
+    ['Установка нижнего корпуса пенала', 'install', ['z-1', '', '']],
     ['Верхний корпус пенала', 'build', box('верхнего корпуса пенала', ['Полка верхнего корпуса пенала ×3', 'z-1', '', 'confirmat'])],
-    ['Установка верхнего корпуса пенала', 'install', ['z-1', 'connector']],
+    ['Установка верхнего корпуса пенала', 'install', ['z-1', '', 'connector']],
     ['Облицовка короба', 'place', [['Планка облицовки короба, нижняя', 'z-1', '', 'connector'], ['Облицовка короба, нижняя (фасад, глухой)', 'z-1', 'cam+dowel', 'cam'],
       ['Планка облицовки короба, верхняя', 'z-1', '', 'connector'], ['Облицовка короба, верхняя (фасад, глухой)', 'z-1', 'cam+dowel', 'cam']]],
-    ['Фасады пенала', 'place', [['Цоколь пенала и короба (заподлицо с фасадами)', 'z-1', 'dowel', ''], door, door, door, door]]]);
+    ['Фасады пенала', 'place', [['Цоколь пенала и короба (заподлицо с фасадами)', 'z-1', 'dowel', ''], door, door, door, door]],
+    // (the niche and the upper cabinet from their side at the tall cabinet: their fronts toward the room, the other side along the wall)
+    ['Ниша над инсталляцией', 'build', [['Бок ниши над инсталляцией', '', '', ''], X('Задняя стенка ниши над инсталляцией'), X('Дно ниши над инсталляцией'),
+      X('Крышка ниши над инсталляцией'), ['Бок ниши над инсталляцией', 'z-1', '', 'confirmat']]],
+    ['Шкаф над инсталляцией', 'build', [['Бок верхнего шкафа', '', '', ''], X('Дно верхнего шкафа'), X('Крышка верхнего шкафа'), X('Ребро жёсткости верхнего шкафа ×2'),
+      X('Полка верхнего шкафа'), X('Полка верхнего шкафа'), ['Бок верхнего шкафа', 'z-1', '', 'confirmat']]],
+    // (the upper cabinet on the niche's dowels: between the two — in its pins)
+    ['Установка ниши и шкафа над инсталляцией', 'install', ['x-1', 'dowel', '']],
+    ['Фасады шкафа над инсталляцией', 'place', [X('Фасад верхнего шкафа', '', 'hinge'), X('Фасад верхнего шкафа', '', 'hinge')]]]);
+  // the section (2: open, its lower carcass with no top; 3: its upper one behind a door — the section's door with the tall cabinet's), no niche
+  bathLay(p, 3, 2);
+  const s = look(), sec = (u) => s.stages.find((g) => g[0] === u)[2];
+  assert.deepStrictEqual([s.errors, s.stages.map((g) => g[0])], [[], ['Нижний корпус пенала', 'Установка нижнего корпуса пенала', 'Верхний корпус пенала',
+    'Установка верхнего корпуса пенала', 'Нижний корпус секции у короба', 'Установка нижнего корпуса секции', 'Верхний корпус секции у короба', 'Установка верхнего корпуса секции',
+    'Фасады пенала и секции', 'Шкаф над инсталляцией', 'Установка шкафа над инсталляцией', 'Фасады шкафа над инсталляцией']]);
+  // its cladding onto its left side from the left, once it stands (on its back): its dowels and cams' studs in the side
+  assert.deepStrictEqual(sec('Нижний корпус секции у короба').slice(-2), [['Бок нижнего корпуса секции у короба', 'x-1', '', 'confirmat'],
+    ['Облицовка короба, нижняя (фасад, глухой)', 'x1', 'cam+dowel', 'cam']]);
+  assert.deepStrictEqual(sec('Установка нижнего корпуса секции'), ['z-1', '', 'connector'], 'bolted to the tall cabinet');
+  assert.ok(sec('Нижний корпус секции у короба').some(([n]) => n === 'Крышка нижнего корпуса секции у короба'));
+  bathLay(p, 2, 2); assert.ok(!look().stages.find((g) => g[0] === 'Нижний корпус секции у короба')[2].some(([n]) => n.startsWith('Крышка')), 'open: no top');
+  // no faults in any layout, however it is made (the sliders at their ends)
+  const faults = () => p.run(() => tt.assembly('bath'));
+  const set = (k, v) => { const e = p.document.querySelector('[data-panel="bath"]').querySelector(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
+  const ends = (k) => { const e = p.document.querySelector('[data-panel="bath"]').querySelector(`[data-p="${k}"]`); return [e.getAttribute('min'), e.getAttribute('max'), e.value]; };
+  LAYS.forEach(([t, u]) => { bathLay(p, t, u); assert.deepStrictEqual(faults(), [], `${t}/${u}`);
+    ['Gc', 'Gw', 'Hi', 'Du', 'Nu', 'Gap', 'Dm', 'Dt', 'Pl', 'Nh', 'Nb', 'Wc'].forEach((k) => { const [lo, hi, was] = ends(k);
+      [lo, hi].forEach((v) => { set(k, v); if (k !== 'Wc' || t > 1 || v === lo) assert.deepStrictEqual(faults(), [], `${t}/${u} ${k} ${v}`); }); set(k, was); }); });
+  /* the tall cabinet right at the riser box (layout 1): no strip — the cladding held by nothing (to be decided: furniture, not the order) */
+  bathLay(p, 1, 1); set('Wc', ends('Wc')[1]);
+  assert.deepStrictEqual(faults().filter((t) => t.includes('не соединена')).length, 2);
 });
 
-check('санузел: сборка в «Раскладке» — дорожная карта, пенал на своём месте в конце, ни одна деталь не проходит сквозь другую', () => {
+check('санузел: сборка в «Раскладке» — шкаф над инсталляцией на нишу сверху, потом вместе на место; в конце всё на месте; ни одна деталь не проходит сквозь другую', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s), api = (k, ...a) => p.run((k, a) => VIEWS.bath.assembly[k](...a), k, a);
   bq('#b-layout').click(); p.tick(200);
-  assert.deepStrictEqual(api('stages').map((g) => g.name), ['Нижний корпус пенала', 'Верхний корпус пенала', 'Облицовка короба', 'Фасады пенала']);
-  assert.ok(!bq('#b-asm').hidden && bq('#b-asm').querySelectorAll('.asm-stage').length === 4, 'the roadmap in the panel');
+  assert.deepStrictEqual(api('stages').map((g) => g.name), ['Нижний корпус пенала', 'Верхний корпус пенала', 'Облицовка короба', 'Фасады пенала',
+    'Ниша над инсталляцией', 'Шкаф над инсталляцией', 'Установка ниши и шкафа над инсталляцией', 'Фасады шкафа над инсталляцией']);
+  assert.ok(!bq('#b-asm').hidden && bq('#b-asm').querySelectorAll('.asm-stage').length === 8, 'the roadmap in the panel');
   const at = () => p.run(() => tt.boards('bath').map((o) => { const L = o.userData.lay, mm = (v) => ['x', 'y', 'z'].map((k) => tt.mm(v[k])).join();
-    return [o.userData.part.u, mm(o.position) === mm(L.from), mm(o.position) === mm(L.to)]; }));
-  api('seek', 0); p.tick(1); assert.ok(at().every(([, , heap]) => heap), 'at the start: every board in its heap');
-  api('seek', api('state').n); p.tick(1);
-  // (the niche and the upper cabinet stay in their heaps: no order yet)
-  assert.deepStrictEqual([...new Set(at().map(([u, home, heap]) => u + ':' + (home ? 'home' : heap ? 'heap' : '?')))].sort(),
-    ['clad:home', 'niche:heap', 'tallB:home', 'tallU:home', 'upper:heap']);
-  const m = clashes('bath');
-  assert.strictEqual(m.size, 0, [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n'));
+    return [mm(o.position) === mm(L.from), mm(o.position) === mm(L.to)]; }));
+  api('seek', 0); p.tick(1); assert.ok(at().every(([, heap]) => heap), 'at the start: every board in its heap');
+  // the upper cabinet onto the niche where it stands: over it, then straight down; from there with it — as they stand at the end
+  const j = p.run(() => assembly.timeline(assembly.of(tt.fur('bath').current)).names.indexOf('Состыковать'));
+  const rel = (t) => { api('seek', t); p.tick(1); return p.run(() => { const b = (n) => tt.boards('bath').find((o) => o.userData.part.name === n);
+    const a = b('Бок ниши над инсталляцией').position, c = b('Бок верхнего шкафа').position; return ['x', 'y', 'z'].map((k) => tt.mm(c[k] - a[k])); }); };
+  const end = rel(api('state').n);
+  assert.ok(at().every(([home]) => home), 'at the end: the cabinets as they stand');
+  const down = rel(j + .9);
+  assert.deepStrictEqual([rel(j + 1), rel(j + 1.5), [down[0], down[2]]], [end, end, [end[0], end[2]]]);
+  assert.ok(down[1] > end[1] && rel(j + .5)[1] > down[1], 'coming down onto it');
+  // every layout: no board through another
+  LAYS.forEach(([t, u]) => { const m = clashes('bath', (p) => bathLay(p, t, u));
+    assert.strictEqual(m.size, 0, `${t}/${u}:\n` + [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n')); });
 });
 
 // the hall laid out («Раскладка»), its seek(t): t segments in, a frame on

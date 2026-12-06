@@ -16,9 +16,15 @@ function lifts(tl,units,boards,bench){
       Y.set(b.p,hump(B?B.c:[b.x,b.t/2,b.z],e,half(b.p),f=>axes(q0.clone().slerp(F?F.q:_q1,f)),os));});});
   bench.forEach((B,p)=>{const b=bs.find(x=>x.p===p),q0=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(...b.ax.map(V)));
     B.h=hump([b.x,b.t/2,b.z],B.c,half(p),f=>axes(q0.clone().slerp(B.q,f)),there(frames(tl,units,B.i),B.i,x=>x===b));});
+  /* a carcass's arc onto its place (put up with others: the first's — each of them in its own way, the highest; not over them); each
+     other's onto the first first (its join), not over itself */
+  const half3=x=>[0,1,2].map(j=>Math.max(...x.cs.map(p=>p[j])));
+  units.forEach((G,u)=>{const x=tl.units.get(u);if(!x.join)return;const i=x.join.i,x0=tl.units.get(x.join.to),fr=frames(tl,units,i);
+    const e=add(fr(x.join.to).c,mv3(fr(x.join.to).Q,x.cS.map((v,j)=>v-x0.cS[j])));
+    G.hj=hump(fr(u).c,e,half3(x),g=>cols(rotY(x.yaw+(x0.yaw-x.yaw)*g)),there(fr,i,b=>at(b).u===u));});
   units.forEach((G,u)=>{const x=tl.units.get(u);if(x.put<0)return;
-    const fr=frames(tl,units,x.put),os=there(fr,x.put,b=>at(b).u===u),h=[0,1,2].map(j=>Math.max(...x.cs.map(p=>p[j])));
-    G.h=hump(fr(u).c,pre(x.cS,x.go),h,g=>cols(putQ(x,g)),os);});
+    const us=x.group||[u],fr=frames(tl,units,x.put),os=there(fr,x.put,b=>us.includes(at(b).u));
+    G.h=Math.max(...us.map(v=>{const y=tl.units.get(v);return hump(fr(v).c,pre(y.cS,x.go),half3(y),g=>cols(putQ(x,g)),os);}));});
   return Y;
 }
 /* how high an arc from s to e (arc) goes for a box h (half sizes along its axes A(g) at g, over's share: rows — where its x, y, z go, as

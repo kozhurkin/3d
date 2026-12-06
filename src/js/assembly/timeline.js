@@ -3,8 +3,9 @@
    from its place along the way it comes (go), for ASM.fly of it, and slides in (a carcass's base, a sub-assembly's: straight to its place);
    a sub-assembly's coming in as one. A carcass is put together where it lies (behind its heap: pose.js, geo) on its base (lying);
    it stands up there (its order's stand: what comes after goes on it standing; rolled over onto its onto first — as that leaves it) or
-   on its way to its place; then onto its place — turned back on the way — to IN in front of it (the stage's go), and in (carcasses put up
-   as one: each from where it is, in one segment, the fittings between them in its pins and screws). A stage's
+   on its way to its place; then onto its place — turned back on the way — to IN in front of it (the stage's go), and in. Carcasses put
+   up as one: each stood up, the others onto the first where it stands («Состыковать»: the fittings between them — their pins before,
+   their screws after), then all of it onto its place, as the first goes. A stage's
    boards on the places go on where they stand. A sub-assembly is put together
    IN out from its place, raised so nothing of it goes lower than the base's outer face (standing: the carcass's bottom, the floor).
    A carcass put up right after it is built: no stage of its own — the end of that one.
@@ -25,7 +26,9 @@
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, cl: its
    lying boards' box's, up: its standing up's segment (−1: none), spot: it stands up where it is put together, rise: its standing up —
    [{ax, a: radians, e0, e1: its share of it}] in turn (standing, riseQ), yaw — how it stands then (about y; turned back onto its place), put: its
-   putting up's segment, go, low: its lowest lying (from cS, mm), box: [x0, x1, z0, z1] it takes there lying and standing up (from cS)})} */
+   putting up's segment, go, low: its lowest lying (from cS, mm), box: [x0, x1, z0, z1] it takes there lying and standing up (from cS);
+   put up with others: the first's group — [u, …] (all of them), each other's join — {i: its segment onto the first, to: the first's u};
+   its put −1: it goes with the first (pose.js: follow)})} */
 // how low board q goes at off o from its place in frame M (its y up; M a turn by right angles), mm
 const lowAt=(M,q,o)=>{const r=M[1],j=r.findIndex(v=>Math.abs(v)>.5),k='xyz'[j];return r[j]>0?q[k+'0']+o[j]:-(q[k+'1']+o[j]);};
 // the corners of the box of boards qs, from c (mm)
@@ -93,8 +96,12 @@ function timeline(sc){
       if(g.feet&&g.feet.length){g.feet.forEach(f=>fits.set(f,{there:f.part,pin:null,screw:null}));fsegs.push({j:seg('Опоры'),k:'screw',fs:g.feet});}
       if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))x.up=seg('Поднять стоймя');
         run(g.steps.slice(g.stand),g.u,I3,b[0][1],O,false);}
-    }else if(g.kind==='install'){const xs=g.us.map(u=>units.get(u));xs.forEach(x=>{if(!x.spot&&!isI3(x.R))x.up=seg('Поднять стоймя');});
-      const put=seg('На место',pins(g));xs.forEach(x=>{x.put=put;x.go=g.go;});screws(g);}
+    }else if(g.kind==='install'){const xs=g.us.map(u=>units.get(u)),x0=xs[0];xs.forEach(x=>{if(!x.spot&&!isI3(x.R))x.up=seg('Поднять стоймя');});
+      // (several: the others onto the first first — the fittings between them then)
+      const own=f=>g.us.includes(f.part.u)&&f.into&&g.us.includes(f.into.u),of=(k,y)=>(g[k]||[]).filter(f=>own(f)===y);
+      if(xs.length>1){const s={parts:g.parts,pins:of('pins',true),screws:of('screws',true)},j=seg('Состыковать',pins(s));
+        xs.slice(1).forEach(x=>{x.join={i:j,to:g.us[0]};});x0.group=g.us;screws(s);}
+      const s={parts:g.parts,pins:of('pins',false),screws:of('screws',false)};x0.put=seg('На место',pins(s));x0.go=g.go;screws(s);}
     else run(g.steps,null,I3,0,O,false);
     // a carcass put up right after it is built: the end of that stage (its steps: standing up, onto its place)
     const last=stages[stages.length-1];

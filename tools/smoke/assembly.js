@@ -381,32 +381,43 @@ const bathLay = (p, t, u) => { const bq = (s) => p.document.querySelector('[data
   bq(`[data-for="LayT"][data-lay="${t}"]`).click(); bq(`[data-for="LayU"][data-lay="${u}"]`).click(); p.tick(); };
 const LAYS = [[1, 1], [2, 1], [3, 1], [1, 2], [2, 2], [3, 2]];
 
-check('санузел: сценарий сборки — корпуса с бока, второй бок на торцы; верхний на нижний спереди; секция с облицовкой стоймя; ниша и шкаф разом; фасады по месту', () => {
+check('санузел: сценарий сборки — корпуса на ребре (на спине, с задней стенкой — лицом вниз): конфирматы поперёк, ни один из-под пола; ниша и шкаф разом; фасады по месту', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const look = () => p.run(() => { const a = assembly.of(tt.fur('bath').current), ids = (fs) => [...new Set((fs || []).map((f) => f.id))].sort().join('+');
     return { errors: a.errors, stages: a.stages.map((g) => [g.name, g.kind, g.steps ? g.steps.map((s) => [s.parts[0].name + (s.parts.length > 1 ? ' ×' + s.parts.length : ''),
       s.base ? '' : s.go.join(''), ids(s.pins), ids(s.screws)]) : [g.go.join(''), ids(g.pins), ids(g.screws)]]) }; });
   const box = (nm, ...more) => [['Бок ' + nm, '', '', ''], ['Дно ' + nm, 'z-1', '', 'confirmat'], ['Крышка ' + nm, 'z-1', '', 'confirmat'],
     ['Ребро жёсткости ' + nm + ' ×2', 'z-1', '', 'confirmat'], ...more, ['Бок ' + nm, 'x-1', '', 'confirmat']];
-  const door = ['Фасад пенала', 'z-1', '', 'hinge'], X = (n, pins = '', screws = 'confirmat') => [n, 'x-1', pins, screws];
+  const door = ['Фасад пенала', 'z-1', '', 'hinge'], X = (n, pins = '', screws = 'confirmat', go = 'x-1') => [n, go, pins, screws];
+  const shelf = (nm, n) => Array(n).fill(['Полка ' + nm, 'z-1', '', 'confirmat']);   // (one by one: lying on its back they stand on edge)
   const a = look();
   assert.deepStrictEqual(a.errors, []);
   assert.deepStrictEqual(a.stages, [
-    ['Нижний корпус пенала', 'build', box('нижнего корпуса пенала', ['Полка нижнего корпуса пенала ×2', 'z-1', '', 'confirmat'], ['Цоколь пенала', 'y1', 'cam+dowel', 'cam+confirmat'])],
+    ['Нижний корпус пенала', 'build', box('нижнего корпуса пенала', ...shelf('нижнего корпуса пенала', 2), ['Цоколь пенала', 'y1', 'cam+dowel', 'cam+confirmat'])],
     ['Установка нижнего корпуса пенала', 'install', ['z-1', '', '']],
-    ['Верхний корпус пенала', 'build', box('верхнего корпуса пенала', ['Полка верхнего корпуса пенала ×3', 'z-1', '', 'confirmat'])],
+    ['Верхний корпус пенала', 'build', box('верхнего корпуса пенала', ...shelf('верхнего корпуса пенала', 3))],
     ['Установка верхнего корпуса пенала', 'install', ['z-1', '', 'connector']],
     ['Облицовка короба', 'place', [['Планка облицовки короба, нижняя', 'z-1', '', 'connector'], ['Облицовка короба, нижняя (фасад, глухой)', 'z-1', 'cam+dowel', 'cam'],
       ['Планка облицовки короба, верхняя', 'z-1', '', 'connector'], ['Облицовка короба, верхняя (фасад, глухой)', 'z-1', 'cam+dowel', 'cam']]],
     ['Фасады пенала', 'place', [['Цоколь пенала и короба (заподлицо с фасадами)', 'z-1', 'dowel', ''], door, door, door, door]],
-    // (the niche and the upper cabinet from their side at the tall cabinet: their fronts toward the room, the other side along the wall)
-    ['Ниша над инсталляцией', 'build', [['Бок ниши над инсталляцией', '', '', ''], X('Задняя стенка ниши над инсталляцией'), X('Дно ниши над инсталляцией'),
-      X('Крышка ниши над инсталляцией'), ['Бок ниши над инсталляцией', 'z-1', '', 'confirmat']]],
+    /* (the niche and the upper cabinet from their side at the tall cabinet, the other side along the wall; the niche on its front: its
+       boards from behind, its back panel last — the bottom's and the top's confirmats through it from above) */
+    ['Ниша над инсталляцией', 'build', [['Бок ниши над инсталляцией', '', '', ''], X('Дно ниши над инсталляцией', '', 'confirmat', 'x1'),
+      X('Крышка ниши над инсталляцией', '', 'confirmat', 'x1'), X('Задняя стенка ниши над инсталляцией', '', 'confirmat', 'x1'), ['Бок ниши над инсталляцией', 'z-1', '', 'confirmat']]],
     ['Шкаф над инсталляцией', 'build', [['Бок верхнего шкафа', '', '', ''], X('Дно верхнего шкафа'), X('Крышка верхнего шкафа'), X('Ребро жёсткости верхнего шкафа ×2'),
       X('Полка верхнего шкафа'), X('Полка верхнего шкафа'), ['Бок верхнего шкафа', 'z-1', '', 'confirmat']]],
     // (the upper cabinet on the niche's dowels: between the two — in its pins)
     ['Установка ниши и шкафа над инсталляцией', 'install', ['x-1', 'dowel', '']],
     ['Фасады шкафа над инсталляцией', 'place', [X('Фасад верхнего шкафа', '', 'hinge'), X('Фасад верхнего шкафа', '', 'hinge')]]]);
+  /* on its side (no down: its base's outer face on the floor) every carcass would take the confirmats of its boards through that side from
+     below (each fitting's kind and board once); a down not on the base — a fault too */
+  const flat = p.run(() => { const c = tt.fur('bath').current, O = JSON.parse(JSON.stringify(c.order)); Object.values(O).forEach((o) => { delete o[0].down; });
+    const D = JSON.parse(JSON.stringify(c.order)); D.tallU[1] = { p: D.tallU[1], down: '-z' };
+    return [assembly.scenario(c.parts, c.fits, c.units, O, c.stages).errors, assembly.scenario(c.parts, c.fits, c.units, D, c.stages).errors]; });
+  assert.deepStrictEqual(flat, [['Пенал, нижний корпус: конфирмат в «Бок нижнего корпуса пенала» — снизу, из-под пола',
+    'Пенал, верхний корпус: конфирмат в «Бок верхнего корпуса пенала» — снизу, из-под пола', 'Ниша над инсталляцией: конфирмат в «Бок ниши над инсталляцией» — снизу, из-под пола',
+    'Шкаф над инсталляцией: конфирмат в «Бок верхнего шкафа» — снизу, из-под пола'],
+  ['Пенал, верхний корпус: «Дно верхнего корпуса пенала» — как лежит изделие задаёт только его основа']]);
   // the section (2: open, its lower carcass with no top; 3: its upper one behind a door — the section's door with the tall cabinet's), no niche
   bathLay(p, 3, 2);
   const s = look(), sec = (u) => s.stages.find((g) => g[0] === u)[2];

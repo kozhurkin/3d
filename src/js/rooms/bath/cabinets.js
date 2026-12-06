@@ -20,24 +20,25 @@ const STACK_IN=10;
 const SEC_MIN=150;
 // the upper cabinet's gap over the installation (the niche there) no higher than this (its slider stops there)
 const NICHE_MAX=400;
-/* the order each carcass is put together in (assembly: order.js, scenario; its first board lies on the floor, the others come to it, the
-   confirmats in after); has(u): is there that carcass (computeParts: units). Each carcass on its left side (the tall cabinet's, the
-   section's) or its side at the tall cabinet (the niche, the upper cabinet: their fronts toward the room, +x): the back (the niche, the
-   section), the bottom, the top (the open section's lower carcass has none), the ribs (before the shelves: they stand in front of them)
-   and the shelves — a caravan each, from the front (the niche's and the upper cabinet's shelves one by one: lying they stand on end, the
-   next would come down onto the one before); a plinth from below (onto its dowel and cam's stud — the section's: its dowel — in the
-   bottom); the other side onto all their ends, its feet with it, lying. The section's carcass then stood up on its back (the riser
-   cladding goes on its left side from the left: lying, it would come from under the floor) — its cladding onto its dowels and cams' studs */
+/* the order each carcass is put together in (assembly: order.js, scenario; its first board — a side — on its edge, the others come to it,
+   the confirmats in after: all of them across, none through a board on the floor); has(u): is there that carcass (computeParts: units).
+   It lies on its back (down: the tall cabinet's '-z', the upper cabinet's '-x' — their ribs at the wall, the boards from above) or, with a
+   back panel (the section, the niche: the bottom and the top on confirmats through it), on its front ('+z', '+x' — the boards from behind,
+   the back panel last). The bottom, the top (the open section's lower carcass has none), the ribs — a caravan (before the shelves:
+   they stand in front of them), the shelves one by one (lying they stand on edge: the next would come through the one before);
+   a plinth from below (onto its dowel and cam's stud — the section's: its dowel — in the bottom); the other side onto all their ends, its
+   feet with it, lying. The section's carcass then stood up (the riser cladding goes on its left side from the left: lying, it would come
+   from under the floor) — its cladding onto its dowels and cams' studs */
 const ORDER=(p,has)=>{
-  const box=(nm,{back,ribs,plinth,go='-z',side='-x',clad,lid=true}={})=>{const g=s=>go==='-z'?s:{p:s,go};
-    return ['Бок '+nm,...back?[g('Задняя стенка '+nm)]:[],g('Дно '+nm),...lid?[g('Крышка '+nm)]:[],...ribs?[{p:'Ребро жёсткости '+nm+'*',caravan:true,go}]:[],
-      {p:'Полка '+nm+'*',caravan:go==='-z',go},...plinth?[plinth]:[],{p:'Бок '+nm,go:side},
-      ...clad?[{stand:true,onto:'Задняя стенка '+nm},`Облицовка короба, ${clad} (фасад, глухой)`]:[]];};
-  const o={tallB:box('нижнего корпуса пенала',{ribs:true,plinth:'Цоколь пенала'}),tallU:box('верхнего корпуса пенала',{ribs:true})};
-  if(has('secB'))Object.assign(o,{secB:box('нижнего корпуса секции у короба',{back:true,plinth:'Цоколь секции у короба',clad:'нижняя',lid:p.LayT===3}),
-    secU:box('верхнего корпуса секции у короба',{back:true,clad:'верхняя'})});
-  if(has('niche'))o.niche=box('ниши над инсталляцией',{back:true,go:'-x',side:'-z'});
-  if(has('upper'))o.upper=box('верхнего шкафа',{ribs:true,go:'-x',side:'-z'});
+  const box=(nm,{down,back,ribs,plinth,side='-x',clad,lid=true}={})=>{const go=down,g=s=>go==='-z'?s:{p:s,go};   // (down: toward the floor)
+    return [{p:'Бок '+nm,down},g('Дно '+nm),...lid?[g('Крышка '+nm)]:[],...ribs?[{p:'Ребро жёсткости '+nm+'*',caravan:true,go}]:[],
+      {p:'Полка '+nm+'*',go},...plinth?[plinth]:[],...back?[{p:'Задняя стенка '+nm,go}]:[],{p:'Бок '+nm,go:side},
+      ...clad?[{stand:true},`Облицовка короба, ${clad} (фасад, глухой)`]:[]];};
+  const o={tallB:box('нижнего корпуса пенала',{down:'-z',ribs:true,plinth:'Цоколь пенала'}),tallU:box('верхнего корпуса пенала',{down:'-z',ribs:true})};
+  if(has('secB'))Object.assign(o,{secB:box('нижнего корпуса секции у короба',{down:'+z',back:true,plinth:'Цоколь секции у короба',clad:'нижняя',lid:p.LayT===3}),
+    secU:box('верхнего корпуса секции у короба',{down:'+z',back:true,clad:'верхняя'})});
+  if(has('niche'))o.niche=box('ниши над инсталляцией',{down:'+x',back:true,side:'-z'});
+  if(has('upper'))o.upper=box('верхнего шкафа',{down:'-x',ribs:true,side:'-z'});
   return o;
 };
 /* the whole cabinet's (assembly: order.js, scenario): the tall cabinet's lower carcass, put up on its feet in the corner, the upper one onto

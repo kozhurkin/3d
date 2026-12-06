@@ -19,7 +19,7 @@
    A board that takes pins of its own (a cam's screw: FIT.stud — into it; a hinge's cup: FIT.before — its own) comes in one step of three
    segments (its own, not a caravan's): onto the bench (pose.js: geo — by its carcass; on the places: its own spot in its heap; laid flat,
    the side they go in from up), its fittings' segment (its pins and the ones into the boards there), onto its place: at's bench — {i: its
-   segment, from: the way they come from, standing (a unit vector)}.
+   segment, from: the way they come from, standing (a unit vector)}. A carcass lies on its base as the build stage's down has it (lying).
    → {n, names: each segment's, lead: each segment's step's first segment, heads: each step's name (at its first segment), fits,
    stages: [{name, t0, t1, parts: its boards, u: the carcass built (none: null)}], at: Map(part → {i: its segment, bench, u: its carcass (null: on the places), off: [mm]
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
@@ -38,8 +38,11 @@ const corners=(qs,c)=>{const r=j=>['0','1'].map((e,k)=>Math[k?'max':'min'](...qs
 const outer=(b,rest)=>{const K='xyz',j=board(b).t,mid=q=>(q[K[j]+'0']+q[K[j]+'1'])/2,n=[0,0,0];
   n[j]=rest.length&&rest.reduce((s,q)=>s+mid(q),0)/rest.length>mid(b)?-1:1;return n;};
 /* a carcass on its base (its steps' first board): standing → lying — the base's outer face down, the carcass's up toward the wall (−z); a
-   base across y: as it stands (upside down: a base that is its top) */
-function lying(steps){
+   base across y: as it stands (upside down: a base that is its top). down: the way of it that is down instead ('-z': on its back, the base
+   on its edge — scenario: the base's down), its up toward the wall too */
+function lying(steps,down){
+  if(down){const d=[0,0,0];d['xyz'.indexOf(down[1])]=down[0]==='-'?-1:1;const u=[0,1,0],B=[d,u,cross(d,u)],A=[[0,-1,0],[0,0,-1],[1,0,0]];
+    return [0,1,2].map(i=>[0,1,2].map(j=>B.reduce((s,b,k)=>s+A[k][i]*b[j],0)));}   // (d → −y, up → −z, d × up → x)
   const n=outer(steps[0].parts[0],steps.slice(1).flatMap(s=>s.parts));
   if(n[1])return n[1]<0?I3:[[1,0,0],[0,-1,0],[0,0,-1]];
   return [[-n[2],0,n[0]],n.map(v=>-v),[0,-1,0]];   // n → −y, y → −z, n × y → x
@@ -49,7 +52,7 @@ function lying(steps){
    its share of it, the next starting before the one before is over), yaw: how it stands then (rolled over — left as it stands, turned
    back on its way to its place), fault: null, 'onto' — no roll about z lays it on its onto, 'stood' — up, it is turned not only about y} */
 function standing(g){
-  const R=lying(g.steps),lp=g.steps.slice(0,g.stand).flatMap(s=>s.parts),v=g.onto?mv3(R,outer(g.onto,lp.filter(q=>q!==g.onto))):[0];
+  const R=lying(g.steps,g.down),lp=g.steps.slice(0,g.stand).flatMap(s=>s.parts),v=g.onto?mv3(R,outer(g.onto,lp.filter(q=>q!==g.onto))):[0];
   const roll=v[0]>.5?-Math.PI/2:v[0]<-.5?Math.PI/2:0,P=mm3(rotZ(roll),R),tip=P[2][1]<-.5?Math.PI/2:P[1][1]<-.5?Math.PI:0;
   const F=mm3(rotX(tip),P),a=Math.atan2(-F[2][0],F[0][0]),ms=roll?[['z',roll],['x',tip]]:[['x',tip],['y',-a]];
   const rise=ms.map(([ax,v],k)=>({ax,a:v,e0:k*.4,e1:.6+k*.4})).filter(m=>m.a),yaw=roll?a:0,Y=rotY(yaw);

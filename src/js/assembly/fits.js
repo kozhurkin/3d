@@ -9,6 +9,13 @@
    screw, into its board's end in its carcass's «Опоры» (timeline.js). A fitting no step joins: with its board all along.
    While one goes in, its axis (each cylinder's: the way it goes) shows — a line over all its way and FIT.axis more each side, seen through
    the boards (axisMat): so a fitting going into a hole, inside a board, is seen going */
+/* the ways fitting f's bodies that go in after its boards come (not its pins: FIT.stud's, FIT.before's) come from, standing — [{q: the
+   board each goes in through, v: a unit vector}] (as fitMeshes moves them: from FIT.in mm out along its axis) */
+function fitFrom(f,fits){
+  const S=FIT.stud[f.id];if(FIT.before.has(f.id))return [];
+  return fittingShape(f,fits).filter(b=>b.kind==='cyl'&&!(S&&S.includes(b.k))).map(b=>{const h=b.ax?b:b.on==='part'?f.holes[0]:f.mates[0]||f.holes[0];
+    const v=[0,0,0];v['xyz'.indexOf(h.ax)]=-(FIT.go[f.id]?FIT.go[f.id](b.k):1)*h.s;return {q:f[b.on],v};});
+}
 // the axes' lines: orange, over everything
 const axisMat=new THREE.LineBasicMaterial({color:0xe8590c,depthTest:false,transparent:true});
 // the axes of bodies bs going in from v (mm off) to their place, in board q's (from its middle): a line along each cylinder's axis, once

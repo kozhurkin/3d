@@ -8,12 +8,13 @@
    leaves it): what comes after goes on it standing (none: it stands up when it is put up). How a board comes there (go: [axis, ±1], the way
    it moves) is what joins it to the boards already there: a dowel and a cam's stud stand in one of the two before (pins: PIN) — it
    slides onto them along their axis; a confirmat, a cam's turn, a connector, a hinge go in after (screws): they leave the way free —
-   then its go ('+x', '-y'…), else from the front ('-z').
+   then its go ('+x', '-y'…), else from the front ('-z'). The base's down ('-z': {p, down}) — the way of the carcass that is down while it
+   lies (on its back: the base on its edge; none — the base's outer face). Nothing screwed in while it lies may come from below.
    stages: the whole cabinet's, in turn — {name, build: u} (its order), {name, install: u, go} (onto its place, by the carcasses there: from
    the front unless go or their pins say; what joins them — its screws; install: [u, …] — carcasses joined to each other put up as one:
    their fittings between them in its pins and screws), {name, steps: [entries]} — boards that go on where all stands (the doors…: any
    carcass's, onto what is put up). A carcass all of whose boards go on so (in steps) is neither built nor put up.
-   → {stages: [{kind: 'build', name, u, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up, onto: a board,
+   → {stages: [{kind: 'build', name, u, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up, onto: a board, down,
       feet: its feet (fits: foot) — screwed in as it lies, before it stands up}
       | {kind: 'install', name, u: its carcass (several: null), us: its carcasses, parts, go, pins, screws} | {kind: 'place', name, steps}],
       errors: [texts]}.
@@ -22,7 +23,8 @@
    of no step; a board joined to none already there (its fittings, a door's hinges), or one going on its place joined to one not there
    by the end of its stage (one after it there comes onto it: the false panel onto its strip); its pins along two ways (or both ways
    along one), or not its go; a board already there in its way (IN mm out from its place); a carcass standing up onto a board no roll
-   lays it on, or so that it is turned not only about y then (timeline.js: standing); feet in a board that comes on it standing */
+   lays it on, or so that it is turned not only about y then (timeline.js: standing); feet in a board that comes on it standing; a down not
+   on its base; a fitting screwed in while it lies coming from below (fits.js: fitFrom) through a board on the floor */
 function scenario(parts,fits,units,order,stages){
   const errors=[],K='xyz',taken=new Set(),way=s=>[s[1],s[0]==='-'?-1:1],box=q=>[0,1,2].map(j=>[q[K[j]+'0'],q[K[j]+'1']]);
   const over=(a,b)=>[0,1,2].every(j=>Math.min(a[j][1],b[j][1])-Math.max(a[j][0],b[j][0])>.5);   // (touching: not in the way)
@@ -57,8 +59,9 @@ function scenario(parts,fits,units,order,stages){
       const s=Object.assign({parts:ms},o,B.size||at==='place'?join(ms,B,go,who):{base:true});ms.forEach(q=>B.add(q));return s;};
     if(typeof e==='string')e={p:e};   // (not e.sub of a string: String.prototype.sub)
     if(e.stand){if(at!=='top')errors.push(`${name}: «стоймя» не в порядке корпуса`);return at==='top'?[e]:[];}   // (a mark, taken out below)
+    if(e.down&&(at!=='top'||B.size))errors.push(`${name}: «${e.p}» — как лежит изделие задаёт только его основа`);
     if(e.sub){const S=new Set(),sub=run(e.sub,S,pool,name,'sub');return S.size?[put([...S],e.go,{sub})]:[];}
-    const ss=take(pool,e.p,name).map(q=>put([q],e.go));if(!e.caravan||ss.length<2)return ss;
+    const ss=take(pool,e.p,name).map(q=>put([q],e.go,e.down&&!B.size?{down:e.down}:{}));if(!e.caravan||ss.length<2)return ss;
     // a caravan: each checked on its own, one step (one way)
     if(ss.some(s=>String(s.go)!==String(ss[0].go)))errors.push(`${name}: «${e.p}» — караваном, но не в одну сторону`);
     return [{...ss[0],parts:ss.flatMap(s=>s.parts),pins:ss.flatMap(s=>s.pins),screws:ss.flatMap(s=>s.screws),caravan:true}];
@@ -79,12 +82,19 @@ function scenario(parts,fits,units,order,stages){
       if(all.length-steps.length>1)errors.push(`${n}: «стоймя» дважды`);
       const k=i<0?steps.length:i,on=i<0?null:all[i].onto,onto=on?steps.slice(0,k).flatMap(s=>s.parts).find(q=>q.name===on):null;
       if(on&&!onto)errors.push(`${n}: «стоймя» на «${on}» — нет такой детали, собранной лёжа`);
-      const f=steps.length?standing({steps,stand:k,onto}).fault:null;   // (timeline.js)
+      const down=steps.length&&steps[0].down||null,f=steps.length?standing({steps,stand:k,onto,down}).fault:null;   // (timeline.js)
+      /* what is screwed in while it lies (its sub-assemblies' too): from below through a board on the floor — its lowest face as low as the
+         carcass goes (each fitting's kind and board once; from below into a board up off it — through the void under it: no fault) */
+      if(steps.length){const R=lying(steps,down),all=ss=>ss.flatMap(s=>[...s.screws||[],...s.sub?all(s.sub):[]]);
+        const lp=steps.slice(0,k).flatMap(s=>s.parts),fl=Math.min(...lp.map(q=>lowAt(R,q,[0,0,0])));
+        new Set(all(steps.slice(0,k)).flatMap(f=>fitFrom(f,fits).filter(w=>mv3(R,w.v)[1]<-.5&&lowAt(R,w.q,[0,0,0])<fl+1)
+          .map(w=>`${FITTINGS[f.id].name.toLowerCase()} в «${w.q.name}»`)))
+          .forEach(t=>errors.push(`${n}: ${t} — снизу, из-под пола`));}
       if(f==='onto')errors.push(`${n}: «стоймя» на «${on}» — перекатом её вниз не положить`);
       if(f==='stood')errors.push(`${n}: поднять стоймя нельзя — встав, повёрнуто не только вокруг вертикали`);
       const feet=fits.filter(f=>f.id==='foot'&&f.part&&f.part.u===u),late=new Set(steps.slice(k).flatMap(s=>s.parts));
       new Set(feet.filter(f=>late.has(f.part)).map(f=>f.part.name)).forEach(q=>errors.push(`${n}: опоры в «${q}» — она ставится, когда изделие уже стоит`));
-      return {kind,name,u,steps,stand:k,onto,feet};
+      return {kind,name,u,steps,stand:k,onto,feet,down};
     }
     return putUp(st);
   });

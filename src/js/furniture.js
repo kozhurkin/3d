@@ -178,6 +178,7 @@ function makeMats({band=0}={}){
   mats.fitSteel=new THREE.MeshStandardMaterial({color:0xb9bcbf,metalness:.8,roughness:.35});
   mats.fitDark=new THREE.MeshStandardMaterial({color:0x34373a,metalness:.6,roughness:.55});
   mats.fitWood=new THREE.MeshStandardMaterial({color:0xd8b98c,roughness:.8});
+  mats.fitPlastic=mats.feet;   // a cam's sleeve: black plastic
   // its bare edges (not banded): the chipboard itself, whatever the finish
   if(band){mats.band=band;mats.chip=new THREE.MeshStandardMaterial({map:chipTex(),roughness:.92,metalness:0});}
   return mats;
@@ -293,8 +294,14 @@ function turnDoor(d){if(d.axis==='x')d.g.rotation.x=d.s*d.a;else if(d.axis==='z'
    body: the sizes of its shape its holes don't give (fittingShape, below: FIT_SHAPE), mm */
 const FITTINGS={
   dowel:{name:'Шкант',many:'Шканты',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true,body:{len:30}},
+  /* its housing in the cam's hole, case deep: a cap (cap thick; on it a cross for a screwdriver: d across its tips, w its arms wide, depth
+     deep, in its crossing points out between the arms — diag: crossOutline), under it a wall (wall thick) open toward the screw (open: its
+     opening wide) — the screw's head inside. Its screw, from the joint: its thread in the mate (thread: d, core, every pitch), a collar
+     (d × len) at the joint, its rod (rod: Ø) in the end, in a plastic sleeve (d × len, at from the joint), its head (d × len: its edges
+     rounded — under, toward the rod, and top; on its top a cross: cross) at head.at, short of the housing's middle */
   cam:{name:'Эксцентриковая стяжка',many:'Эксцентриковые стяжки',holes:[{k:'screw',d:8,depth:30},{k:'cam',d:15,depth:13,from:34}],mate:[{k:'screw',d:5,depth:13}],
-    body:{case:12}},   // its housing in the cam's hole, 12 deep (its screw: as its holes, Ø5 in the mate, Ø8 in the end)
+    body:{case:12,cap:3,wall:1.5,open:7,cross:{d:8,w:2,depth:1,diag:[2.6,2]},thread:{d:6,core:3.5,pitch:2},collar:{d:7.5,len:.8},rod:3.1,
+      sleeve:{d:7,len:17.6,at:6},head:{d:6.4,len:3.5,under:1,top:1.2,at:30,cross:{d:3,w:.7,depth:.6}}}},
   dowelCam:{name:'Шкант + эксцентриковая стяжка',of:[['cam',0],['dowel',32]]},
   /* its head (head: across) sunk flush into the other board's far face (sink: its depth there). body: head and all, from that face (len);
      on its head a hexagonal socket (socket across the flats); under the head a flare (flare long) down to its neck (neck), from that to the
@@ -485,7 +492,8 @@ function placeFeet(parts,fits,FL,list){
    sides (none: round), turn — about its axis (a hexagon's), prof — turned to a profile: [[t, Ø]…] from its end along it (none: Ø d all along;
    d — its widest), cut — a self-tapping thread's core Ø (what is out of it cuts its own way into the board), socket — its first end a ring
    round a hexagon w across the flats (a body of its own there: the socket's colour), cross — so round a cross [d across its tips, w its
-   arms wide] (far: on its last end), arm — it is a cross itself (d across its tips, arm its arms wide: crossCyl)} or a box {kind: 'box', box: [[x0,x1],[y0,y1],[z0,z1]]};
+   arms wide, diag: crossOutline] (far: on its last end), arm — it is a cross itself (d across its tips, arm its arms wide, diag: crossCyl), tube — it is a tube, its
+   inside Ø, open on one side (open: [ax, s, w] — the way it faces, w wide: a cam's housing's wall)} or a box {kind: 'box', box: [[x0,x1],[y0,y1],[z0,z1]]};
    and k — what it is,
    mat — a key of mats, apart — drawn apart (a foot's puck and pin: buildParts, from the feet), on — the board it goes with: 'part' (the
    one the fitting is given for) or 'into' (the other), in — it sits wholly in the fitting's holes (else it is out in the air, or partly:
@@ -501,14 +509,21 @@ const holeCyl=(o,t0,t1,d,x)=>Object.assign({kind:'cyl',at:holeGo(o.at,[o.ax,o.s]
 /* a screw's socket: a hexagon w across the flats in its head's ring (socket: bodyTris), flush with it from t0 along hole o, len deep — dark
    (its head flush with the board's face: in colour) */
 const socketCyl=(o,t0,len,w)=>holeCyl(o,t0,t0+len,w/Math.cos(Math.PI/6),{k:'socket',n:6,turn:Math.PI/6,mat:'fitDark',on:'into',in:true});
-/* a screw's cross for a Phillips screwdriver (FITTINGS' cross: {d, w}) in its head's ring (cross: bodyTris), flush with it from t0 along hole
+/* a screw's cross for a Phillips screwdriver (FITTINGS' cross: {d, w, diag}) in its head's ring (cross: bodyTris), flush with it from t0 along hole
    o, its depth deep (t1 < t0: back toward the mouth) — dark, as a socket; on — the board its head goes with */
-const crossCyl=(o,t0,t1,C,on)=>holeCyl(o,Math.min(t0,t1),Math.max(t0,t1),C.d,{k:'socket',arm:C.w,mat:'fitDark',on});
+const crossCyl=(o,t0,t1,C,on)=>holeCyl(o,Math.min(t0,t1),Math.max(t0,t1),C.d,{k:'socket',arm:C.w,diag:C.diag,mat:'fitDark',on});
 /* the outline of what is in a head's end (bodyTris): a hexagon w across the flats (its flats facing 0, 60°…: its corners as a 6-sided
-   cylinder's turned 30° — socketCyl), a cross d across its tips and w its arms wide (its arms at 0, 90°…) — its corners [u, v] in turn */
+   cylinder's turned 30° — socketCyl), a cross d across its tips and w its arms wide (its arms at 0, 90°…; diag [c, x]: in its crossing a
+   point out between each two arms, from c out along their sides to [x, x] — a Pozidriv's) — its corners [u, v] in turn */
 const hexOutline=w=>[...Array(6)].map((_,q)=>{const a=Math.PI/6+q*Math.PI/3,r=w/2/Math.cos(Math.PI/6);return [r*Math.cos(a),r*Math.sin(a)];});
-const crossOutline=(d,w)=>{const L=d/2,b=w/2;
-  return [[L,-b],[L,b],[b,b],[b,L],[-b,L],[-b,b],[-L,b],[-L,-b],[-b,-b],[-b,-L],[b,-L],[b,-b]];};
+const crossOutline=(d,w,dg)=>{const L=d/2,b=w/2;
+  // a quarter (its arm along u, the crossing up to the next arm), turned by 90° four times
+  const q=dg?[[L,-b],[L,b],[dg[0],b],[dg[1],dg[1]],[b,dg[0]]]:[[L,-b],[L,b],[b,b]];
+  return [0,1,2,3].flatMap(i=>q.map(([u,v])=>{let p=[u,v];for(let k=0;k<i;k++)p=[-p[1],p[0]];return p;}));};
+/* a head len long, d across, its edges rounded (quarter circles: r0 at its first end, r1 at its last) — its profile ([t, Ø] along it:
+   bodyTris) */
+const roundProf=(len,d,r0,r1)=>{const R=d/2,as=[0,1,2,3,4].map(i=>i*Math.PI/8);
+  return [...as.map(a=>[r0-r0*Math.cos(a),2*(R-r0+r0*Math.sin(a))]),...as.map(a=>[len-r1+r1*Math.sin(a),2*(R-r1+r1*Math.cos(a))])];};
 // the box from the sorted ends of [a, b] on each axis (none: [v, v])
 const spanBox=sp=>({kind:'box',box:sp.map(([a,b])=>[Math.min(a,b),Math.max(a,b)])});
 // a foot at [x, z] under boards FL up: its hexagonal puck on the floor (turned so about the vertical), its pin from it up to the board
@@ -544,11 +559,17 @@ const FIT_SHAPE={
   // beech, across the joint: its end 1 short of the mate's bottom, across the gap there is
   dowel:f=>{const h=f.holes[0],m=f.mates[0],L=FITTINGS.dowel.body.len,t0=m?-((m.gap||0)+m.depth-1):h.depth-1-L;
     return [holeCyl(h,t0,t0+L,h.d,{k:'dowel',mat:'fitWood',on:'part',in:true})];},
-  /* the housing in the cam's hole; the screw, screwed into the other board first: its thread in the mate from 1 short of its bottom
-     (the mate's Ø), its rod in the end up to the housing's middle (the end's hole's Ø) */
-  cam:f=>{const [sc,cm]=f.holes,m=f.mates[0],B=FITTINGS.cam.body,rod=holeCyl(sc,0,FITTINGS.cam.holes[1].from,sc.d,{k:'rod',mat:'fitSteel',on:'into',in:true});
-    return [holeCyl(cm,0,B.case,cm.d,{k:'case',mat:'fitSteel',on:'part',in:true}),
-      ...(m?[holeCyl(sc,1-m.depth,0,m.d,{k:'thread',mat:'fitSteel',on:'into',in:true})]:[]),rod];},
+  /* the housing in the cam's hole (its cap flush with the face, the cross on it: crossCyl; its wall open toward the end, where the screw
+     comes from); the screw, screwed into the other board first, all of it along the end's hole (the way it goes in: as a pin): its thread
+     in the mate from 1 short of its bottom (its tip chamfered there), the collar, the rod in the sleeve, its head in the housing */
+  cam:f=>{const [sc,cm]=f.holes,m=f.mates[0],B=FITTINGS.cam.body,T=B.thread,H=B.head,S=B.sleeve,st=(k,x)=>({k,mat:'fitSteel',on:'into',in:true,...x});
+    const L=m?m.depth-1:0,tp=threadProf(L,T.core,T.d,T.pitch).map(([t,d])=>[L-t,d]).reverse(),C=B.cross,X=H.cross,e=H.at+H.len;
+    return [holeCyl(cm,0,B.cap,cm.d,{k:'case',mat:'fitSteel',on:'part',in:true,n:24,cross:[C.d,C.w,C.diag]}),crossCyl(cm,0,C.depth,C,'part'),
+      holeCyl(cm,B.cap,B.case,cm.d,{k:'wall',mat:'fitSteel',on:'part',in:true,n:24,tube:cm.d-2*B.wall,open:[sc.ax,-sc.s,B.open]}),
+      ...(m?[holeCyl(sc,-L,0,T.d,st('thread',{n:12,cut:T.core,prof:tp}))]:[]),holeCyl(sc,0,B.collar.len,B.collar.d,st('collar')),
+      holeCyl(sc,B.collar.len,H.at,B.rod,st('rod',{n:12})),holeCyl(sc,S.at,S.at+S.len,S.d,st('sleeve',{mat:'fitPlastic',n:12})),
+      holeCyl(sc,H.at,e,H.d,st('head',{prof:roundProf(H.len,H.d,H.under,H.top),cross:[X.d,X.w],far:true})),
+      {...crossCyl(sc,e,e-X.depth,X,'into'),k:'headSocket',in:true}];},
   /* its head sunk flush into the other board's far face, a hexagonal socket on it (socketCyl); under it, in the through hole, a flare from the hole's Ø
      down to the neck; its neck on through that board (to the end the taper to the thread's core), its thread on into the end (its core in
      the end's hole, its fins cut their way: threadProf). No other board: its head alone, its thread from under it */
@@ -590,7 +611,7 @@ function bodyMesh(b,mat){
 const CYL_TRIS=new Map();
 function bodyTris(b){
   if(b.kind==='box')return {...shapeTris(b),at:[0,0,0]};
-  const key=JSON.stringify([b.ax,b.s,b.len,b.d,b.n,b.turn,b.prof,b.socket,b.cross,b.far,b.arm]);let c=CYL_TRIS.get(key);
+  const key=JSON.stringify([b.ax,b.s,b.len,b.d,b.n,b.turn,b.prof,b.socket,b.cross,b.far,b.arm,b.diag,b.tube,b.open]);let c=CYL_TRIS.get(key);
   if(!c)CYL_TRIS.set(key,c=shapeTris({...b,at:[0,0,0]}));
   return {...c,at:b.at};}
 function shapeTris(b){
@@ -613,11 +634,23 @@ function shapeTris(b){
   // a point [u, v] across at h along it (turned by T)
   const at2=([u,v],h)=>{const c=Math.cos(T),s=Math.sin(T),p=mid(h);p[j]+=u*c-v*s;p[k]+=u*s+v*c;return p;};
   /* a cross (arm): its sides — a face each, out; its ends — a fan from the middle (it is seen whole from there). Done */
-  if(b.arm){const O=crossOutline(b.d,b.arm),c0=mid(0),c1=mid(b.len);
+  if(b.arm){const O=crossOutline(b.d,b.arm,b.diag),c0=mid(0),c1=mid(b.len);
     O.forEach((p,q)=>{const r=O[(q+1)%O.length],f=[0,0,0],e=[r[0]-p[0],r[1]-p[1]],l=Math.hypot(...e),u=e[1]/l,v=-e[0]/l;
       f[j]=u*Math.cos(T)-v*Math.sin(T);f[k]=u*Math.sin(T)+v*Math.cos(T);
       quad([at2(p,0),at2(r,0),at2(r,b.len),at2(p,b.len)],[f,f,f,f],f);
       tri([c0,at2(p,0),at2(r,0)],[dn,dn,dn],dn);tri([c1,at2(p,b.len),at2(r,b.len)],[up,up,up],up);});
+    return {P,N};}
+  /* a tube (tube: its inside Ø) open on one side (open: [ax, s, w] — the way it faces, across its axis, w wide; the cut's faces parallel
+     to that way): its outside and inside round, its ends rings, its cut's two faces. Done */
+  if(b.tube){const [oa,os,w]=b.open,oi='xyz'.indexOf(oa),a0=Math.atan2(oi===k?os:0,oi===j?os:0),R=[b.d/2,b.tube/2],g=R.map(r=>Math.asin(w/2/r));
+    const m=Math.ceil(n*(1-g[0]/Math.PI)),an=(e,l)=>a0+g[e]+l*(2*Math.PI-2*g[e]),L=b.len;
+    for(let q=0;q<m;q++){const l0=q/m,l1=(q+1)/m,o0=an(0,l0),o1=an(0,l1),i0=an(1,l0),i1=an(1,l1);
+      const no=[rad(o0),rad(o1)],ni=[rad(i0),rad(i1)].map(v=>v.map(x=>-x));
+      quad([pt(o0,0,R[0]),pt(o1,0,R[0]),pt(o1,L,R[0]),pt(o0,L,R[0])],[no[0],no[1],no[1],no[0]],rad((o0+o1)/2));
+      quad([pt(i0,0,R[1]),pt(i1,0,R[1]),pt(i1,L,R[1]),pt(i0,L,R[1])],[ni[0],ni[1],ni[1],ni[0]],rad((i0+i1)/2).map(x=>-x));
+      [[0,dn],[L,up]].forEach(([h,f])=>quad([pt(o0,h,R[0]),pt(o1,h,R[0]),pt(i1,h,R[1]),pt(i0,h,R[1])],[f,f,f,f],f));}
+    [[0,-1],[1,1]].forEach(([l,e])=>{const f=rad(a0+e*Math.PI/2),o=an(0,l),i=an(1,l);
+      quad([pt(i,0,R[1]),pt(o,0,R[0]),pt(o,L,R[0]),pt(i,L,R[1])],[f,f,f,f],f);});
     return {P,N};}
   const hole=b.socket?hexOutline(b.socket):b.cross?crossOutline(...b.cross):null,he=b.far?h1:h0,hd=b.far?d1:d0,hn=b.far?up:dn;
   for(let q=0;q<n;q++){const a0=(b.turn||0)+2*Math.PI*q/n,a1=a0+2*Math.PI/n,m=rad((a0+a1)/2);

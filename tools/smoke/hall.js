@@ -658,7 +658,7 @@ check('прихожая: крепёж формой (fittingShape) — из св�
   const kinds = p.run(() => { const { fits } = tt.fur('hall').current, o = {};
     fits.forEach((f) => { o[f.id] = o[f.id] || new Set(); o[f.id].add(fittingShape(f, fits).map((b) => b.k).join(' ')); });
     return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v]])); });
-  assert.deepStrictEqual(kinds, { cam: ['case thread rod'], dowel: ['dowel'], confirmat: ['head socket neck thread'],
+  assert.deepStrictEqual(kinds, { cam: ['case socket wall thread collar rod sleeve head headSocket'], dowel: ['dowel'], confirmat: ['head socket neck thread'],
     hinge: ['cup screw screw flange boss wings screw screw rail arm'], connector: ['sleeve knurl head socket screw screwHead socket'], foot: ['puck pin insert'] });
   // a dowel: Ø8 × 30 from 1 short of its mate's bottom, toward the end (across the gap at the false panel too)
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
@@ -726,6 +726,41 @@ check('прихожая: крепёж формой (fittingShape) — из св�
     return [b.d, b.len, b.n, b.prof[0], b.prof.filter(([, d]) => d === 4).map(([x]) => x), b.prof.slice(-2).map((q) => q.map((v) => +v.toFixed(6))),
       b.prof.every(([x], q, P) => !q || x >= P[q - 1][0])]; }),
   [4, 12, 12, [0, 3.3], [0.75, 2.25, 3.75, 5.25, 6.75, 8.25, 9.75], [[11, 3.3], [12, 1.3]], true]);
+  /* a cam fitting's housing: a cap Ø15 × 3 flush with the face, a dark cross on it (8 across, its arms 2 wide, 1 deep; in its crossing a
+     point out between each two arms, from 2.6 along their sides to [2, 2]), with the cam's board — the cap's face a ring in to it (its
+     corners on the ring: the arms' tips √(4² + 1²) off the axis, the points 2√2); under it a wall (Ø15, its inside Ø12) to 12 deep, open toward the end (where the screw comes from) 7 wide: drawn — none of it
+     in the opening, all of it between its inside and outside, its cut's faces parallel to that way */
+  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
+    return [...new Set(fits.filter((f) => f.id === 'cam' && f.mates.length).map((f) => { const bs = fittingShape(f, fits), [sc, cm] = f.holes;
+      const [c, x, w] = ['case', 'socket', 'wall'].map((k) => bs.find((b) => b.k === k)), i = 'xyz'.indexOf(cm.ax), o = 'xyz'.indexOf(sc.ax);
+      const { P, N } = bodyTris({ ...w, at: [0, 0, 0] }), ps = [];
+      for (let q = 0; q < P.length; q += 3) ps.push([[P[q], P[q + 1], P[q + 2]], [N[q], N[q + 1], N[q + 2]]]);
+      const r = (p) => Math.hypot(...p.filter((_, j) => j !== i)), open = ps.filter(([p]) => p[o] * -sc.s > 0 && Math.abs(p[3 - i - o]) < 3.5 - 1e-6);
+      const ring = bodyTris({ ...c, at: [0, 0, 0] }), rs = new Set();
+      for (let q = 0; q < ring.P.length; q += 3) { const p = [ring.P[q], ring.P[q + 1], ring.P[q + 2]]; if (Math.abs(p[i]) < 1e-9) rs.add(+r(p).toFixed(3)); }
+      const cut = ps.filter(([, n]) => Math.abs(Math.abs(n[3 - i - o]) - 1) < 1e-9).map(([p]) => +Math.abs(p[3 - i - o]).toFixed(6));
+      return JSON.stringify([c.d, c.len, c.on, c.cross, c.at.join() === cm.at.join(), x.mat, x.arm, x.d, x.len, x.on, x.at.join() === cm.at.join(),
+        w.d, w.tube, w.len, +(w.at[i] - cm.at[i]).toFixed(6) * cm.s, w.open.join() === [sc.ax, -sc.s, 7].join(), open.length,
+        ps.every(([p]) => r(p) > 6 - 1e-6 && r(p) < 7.5 + 1e-6), [...new Set(cut)], x.diag, [4.123, 2.828, 2.786].every((v) => rs.has(v))]); }))]; }),
+  [JSON.stringify([15, 3, 'part', [8, 2, [2.6, 2]], true, 'fitDark', 2, 8, 1, 'part', true, 15, 12, 9, 3, true, 0, true, [3.5], [2.6, 2], true])]);
+  /* a cam fitting's screw, all along the end's hole, its way (it goes in as a pin: FIT.stud): its thread in the mate (Ø6, its core 3.5, a fin
+     every 2; its tip chamfered, 1 short of the mate's bottom), a collar Ø7.5 × 0.8 at the joint, its rod Ø3.1 in a black plastic sleeve
+     Ø7 × 17.6 (6 from the joint), its head Ø6.4 × 3.5 30 in — inside the housing's wall, its end short of the housing's middle; its edges
+     rounded (under it 1, toward the rod — its face there Ø4.4 —, on top 1.2 — Ø4), on its top a dark cross (3 across, its arms 0.7 wide,
+     0.6 deep), flush with it, with the screw (headSocket: it goes in with it) */
+  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
+    return [...new Set(fits.filter((f) => f.id === 'cam' && f.mates.length).map((f) => { const bs = fittingShape(f, fits), [sc, cm] = f.holes, m = f.mates[0];
+      const j = 'xyz'.indexOf(sc.ax), t = (b) => +((b.at[j] - sc.at[j]) * sc.s).toFixed(6), B = (k) => bs.find((b) => b.k === k);
+      const scr = ['thread', 'collar', 'rod', 'sleeve', 'head', 'headSocket'].map(B), x = B('headSocket'), h = B('head'), c = (cm.at[j] - sc.at[j]) * sc.s;
+      const ins = Math.hypot(t(h) + h.len - c, h.d / 2) <= B('wall').tube / 2 || Math.hypot(t(h) - c, h.d / 2) <= B('wall').tube / 2;
+      return JSON.stringify([scr.every((b) => b.ax === sc.ax && b.s === sc.s && b.on === 'into' && b.at.every((v, q) => q === j || v === sc.at[q])),
+        scr.map((b) => [b.k, t(b), b.d, +b.len.toFixed(3), b.mat]), -t(B('thread')) === m.depth - 1, B('thread').cut, B('thread').prof[0],
+        B('thread').prof.slice(-1)[0], B('thread').prof.filter(([, d]) => d === 6).length, h.prof[0].map((v) => +v.toFixed(6)),
+        h.prof.slice(-1)[0].map((v) => +v.toFixed(6)), Math.max(...h.prof.map(([, d]) => d)), h.cross, h.far, +(c - t(h) - h.len).toFixed(6), ins,
+        x.arm, +(t(x) + x.len - t(h) - h.len).toFixed(6), x.in]); }))]; }),
+  [JSON.stringify([true, [['thread', -12, 6, 12, 'fitSteel'], ['collar', 0, 7.5, 0.8, 'fitSteel'], ['rod', 0.8, 3.1, 29.2, 'fitSteel'],
+    ['sleeve', 6, 7, 17.6, 'fitPlastic'], ['head', 30, 6.4, 3.5, 'fitSteel'], ['headSocket', 32.9, 3, 0.6, 'fitDark']], true, 3.5, [0, 1.5], [12, 3.5], 5,
+    [0, 4.4], [3.5, 4], 6.4, [3, 0.7], true, 0.5, true, 0.7, 0, true])]);
   // the feet drawn from their shape: a puck and a pin each
   assert.strictEqual(p.run(() => tt.fur('hall').model.children.filter((o) => o.geometry && o.geometry.kind === 'THREE.CylinderGeometry').length),
     2 * p.run(() => tt.fur('hall').current.feet.length));
@@ -772,7 +807,7 @@ check('прихожая: крепёж в сцене — тела у своих �
       over: ms.flatMap(fm).every((o) => o.material.polygonOffset !== true),
       holes: ms.flatMap((m) => m.children.filter((o) => o.userData.hole)).filter((o) => o.visible).length };
   });
-  assert.deepStrictEqual(r, { same: true, n: 377, spans: true, door: ['boss', 'cup', 'flange', 'screw'], mats: ['fitDark', 'fitSteel', 'fitWood'], over: true, holes: 0 });
+  assert.deepStrictEqual(r, { same: true, n: 593, spans: true, door: ['boss', 'cup', 'flange', 'screw'], mats: ['fitDark', 'fitPlastic', 'fitSteel', 'fitWood'], over: true, holes: 0 });
   // «Рентген»: the boards see-through (their own copies of the finish), the fittings as they are — their materials the same
   const fitMats = () => p.run(() => tt.meshes(tt.fur('hall').model, () => true).flatMap((m) => m.children.filter((o) => o.userData.fits)).map((o) => o.material));
   const was = fitMats();

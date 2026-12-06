@@ -485,15 +485,15 @@ check('прихожая: крепёж в сборке — шканты в сто
     .map((e) => ({ q: o.userData.part.name, ks: e.userData.fits.map((b) => b.k), at: e.userData.fitAt && e.userData.fitAt.i0, on: e.visible,
       off: ['x', 'y', 'z'].map((k) => tt.mm(e.position[k])) }))));
   // every body of the cabinet's fittings is in one (a foot's puck and pin too: in the scene drawn apart)
-  assert.strictEqual(ms().reduce((s, m) => s + m.ks.length, 0), 389);
-  /* a connector's head's cross (dark: a mesh of its own) comes with its head — in the same board, at the same time, from as far the same
-     way, on its axis */
+  assert.strictEqual(ms().reduce((s, m) => s + m.ks.length, 0), 605);
+  /* a cross on a head (a connector's, a cam's housing's cap: dark, a mesh of its own) comes with its head — in the same board, at the same
+     time, from as far the same way, on its axis: [how many, how many not so] (a cam's screw's head's too: with the screw, as a pin) */
   assert.deepStrictEqual(p.run(() => { const r = [];
     tt.boards('hall').forEach((o) => { const es = o.children.filter((e) => e.userData.fitAt), A = (b) => 'xyz'.indexOf(b.ax);
       es.forEach((e) => e.userData.fits.filter((b) => b.arm).forEach((x) => r.push(es.some((h) => h !== e && h.userData.fitAt.i0 === e.userData.fitAt.i0
         && h.userData.fitAt.v.join() === e.userData.fitAt.v.join() && h.userData.fits.some((b) => b.cross && b.ax === x.ax
           && b.at.every((v, j) => j === A(b) || Math.abs(v - x.at[j]) < 1e-6))))));
-    }); return r; }), [true, true, true, true]);
+    }); return [r.length, r.filter((x) => !x).length]; }), [4 + 2 * 36, 0]);
   // at the start: none (the feet go in as their carcass lies put together, the hinges as the doors are hung); at the end: all, in place
   const kinds = (xs) => [...new Set(xs.flatMap((m) => m.ks))].sort();
   assert.deepStrictEqual(kinds(ms().filter((m) => m.on)), []);
@@ -531,7 +531,9 @@ check('прихожая: крепёж в сборке — шканты в сто
      0.8 of it, the back slides onto them; the cams' housings into the back in the one after (3; the bottom next, with the plinth: a sub-assembly — its pins before it comes in as one) */
   const at1 = () => ms().filter((m) => m.at === 1);
   const heapOf = (n) => p.run((n) => { const o = tt.board('hall', n); return o.position.distanceTo(o.userData.lay.to) < 1e-6; }, n);
-  assert.deepStrictEqual([...new Set(at1().map((m) => m.q + ': ' + m.ks.join(' ')))], ['Боковина правой колонны у несущей стены: thread rod thread rod thread rod',
+  assert.deepStrictEqual([...new Set(at1().map((m) => m.q + ': ' + m.ks.join(' ')))], [
+    'Боковина правой колонны у несущей стены: thread collar rod head thread collar rod head thread collar rod head',
+    'Боковина правой колонны у несущей стены: sleeve sleeve sleeve', 'Боковина правой колонны у несущей стены: headSocket headSocket headSocket',
     'Боковина правой колонны у несущей стены: dowel dowel dowel']);
   seek(.99); assert.ok(at1().every((m) => !m.on));
   seek(1.4); assert.ok(at1().every((m) => m.on && m.off.filter((v) => v).length === 1 && Math.abs(m.off.find((v) => v)) === 20) && heapOf('Задняя стенка правой колонны'),
@@ -543,11 +545,11 @@ check('прихожая: крепёж в сборке — шканты в сто
     return o.children.filter((e) => e.userData.fitAxis && e.userData.fitAxis.i0 === 1).map((e) => { const a = e.geometry.attributes.position.array, n = a.length / 6;
       const len = [...Array(n)].map((_, i) => Math.round(Math.hypot(...[0, 1, 2].map((j) => a[i * 6 + 3 + j] - a[i * 6 + j])) / MM));
       return { on: e.visible, len, over: e.material.depthTest === false }; }); });
-  assert.deepStrictEqual(axes().map((x) => x.on), [false, false]);
+  assert.deepStrictEqual(axes().map((x) => x.on), [false, false, false, false]);   // (the screws' steel, sleeves' plastic, heads' crosses; the dowels)
   seek(1.4); assert.ok(axes().every((x) => x.on && x.over) && axes().some((x) => x.len.length === 3 && x.len.every((l) => l === 90)), JSON.stringify(axes()));
   seek(.99); assert.ok(axes().every((x) => !x.on));
   const sc = () => ms().filter((m) => m.at === 3 && m.ks.includes('case'));
-  assert.deepStrictEqual(sc().map((m) => m.q + ': ' + m.ks.join(' ')), ['Задняя стенка правой колонны: case case case']);
+  assert.deepStrictEqual(sc().map((m) => m.q + ': ' + m.ks.join(' ')), ['Задняя стенка правой колонны: case wall case wall case wall']);
   seek(2.99); assert.ok(sc().every((m) => !m.on)); seek(3.8); assert.ok(sc().every((m) => m.on && m.off.every((v) => v === 0)) && heapOf('Дно правой колонны'));
   /* none from below (as a hand puts them in: seen, from above or from the side) — each one's way in as its board is turned then: a board
      taking a cam's screws of its own (the front side, the face panel) lies on the bench by its carcass for them, the side they go in from up */
@@ -637,7 +639,8 @@ check('прихожая: крепёж в сборке — шканты в сто
   const one = (id) => units.find((u) => u.id === id).bs.map(sig).sort();
   assert.deepStrictEqual([one('confirmat'), one('connector'), one('cam')], [['head Ø10 L2.50', 'neck Ø7 L13.50', 'socket Ø4.618802153517006 L1.00', 'thread Ø7 L34.00'],
     ['head Ø10 L2.00', 'knurl Ø5 L4.00', 'screw Ø4 L12.00', 'screwHead Ø10 L2.00', 'sleeve Ø5 L24.00', 'socket Ø5 L1.00', 'socket Ø5 L1.00'],
-    ['case Ø15 L12.00', 'rod Ø8 L34.00', 'thread Ø5 L12.00']]);
+    ['case Ø15 L3.00', 'collar Ø7.5 L0.80', 'head Ø6.4 L3.50', 'headSocket Ø3 L0.60', 'rod Ø3.1 L29.20', 'sleeve Ø7 L17.60', 'socket Ø8 L1.00', 'thread Ø6 L12.00',
+      'wall Ø15 L9.00']]);
   assert.deepStrictEqual([...new Set(one('hinge').map((s) => s.split(' ')[0]))], ['arm', 'boss', 'cup', 'flange', 'rail', 'screw', 'wings']);
   const leftAt = (t) => p.run((t) => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), n = {};
     tl.fits.forEach((a, f) => { if (Math.min(...[a.pin, a.screw].filter(Boolean).map((w) => w.i)) >= t - 1e-9) n[f.id] = (n[f.id] || 0) + 1; }); return n; }, t);

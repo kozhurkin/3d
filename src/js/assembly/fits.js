@@ -1,6 +1,6 @@
 /* ---------- the fittings put in as the cabinet is put together (FITTINGS-PLAN.md, step 3) ----------
    Each fitting's bodies (fittingShape) in the laid-out boards (a mesh of each board, material, time and way: fitMesh), shown as the timeline
-   has them (timeline.js: fits — in segments of their own). A pin (a dowel; a cam's screw — its thread and rod: FIT.stud) slides into the
+   has them (timeline.js: fits — in segments of their own). A pin (a dowel; a cam's screw — all of it: FIT.stud) slides into the
    board it stands in before the coming board comes (a dowel into the board there before: the coming one slides onto it; a cam's screw into
    its own — the other board); what goes in after the board is in (a confirmat, a cam's housing, a connector's sleeve and screw) — after
    it. Each over FIT.s of its time there, from FIT.in mm out along its axis (FIT.go).
@@ -90,7 +90,7 @@ function fitPose(g,t){
    right angles — its longest along z, its shortest up, its middle across (x) — from its box's middle, on the floor (y 0); each of a kind the
    same way, by its holes: along z — the first one's way into its board away (−z: a confirmat's head toward the front), up — a hole's along
    it down (a cam's housing open up, a hinge's plate on its back); across — as a turn has it (not a mirror). Its cell — FIT.cell more each
-   way (whole mm) → {bs (mm, from the cell's middle on the floor), w: across, l: along} */
+   way (whole mm) → {bs (mm, from the cell's middle on the floor; a cam's wall open the same way to its screw), w: across, l: along} */
 function fitLaid(f,fits){
   const bs=fittingShape(f,fits);if(!bs.length)return {bs,w:0,l:0};
   const B=bs.map(b=>b.kind==='box'?b.box:holeBox({...b,depth:b.len})),lo=[0,1,2].map(j=>Math.min(...B.map(r=>r[j][0])));
@@ -100,7 +100,8 @@ function fitLaid(f,fits){
   const at=v=>p.map((j,i)=>i!==1?sg[i]*(v[j]-(lo[j]+hi[j])/2):sg[1]>0?v[j]-lo[j]:hi[j]-v[j]);
   return {w:Math.ceil(e[p[0]]+2*FIT.cell),l:Math.ceil(e[p[2]]+2*FIT.cell),bs:bs.map(b=>{
     if(b.kind==='box'){const a=at(b.box.map(r=>r[0])),c=at(b.box.map(r=>r[1]));return {...b,box:a.map((v,i)=>[Math.min(v,c[i]),Math.max(v,c[i])])};}
-    const i=p.indexOf('xyz'.indexOf(b.ax));return {...b,at:at(b.at),ax:'xyz'[i],s:b.s*sg[i]};})};
+    const i=p.indexOf('xyz'.indexOf(b.ax)),o=b.open&&p.indexOf('xyz'.indexOf(b.open[0]));
+    return {...b,at:at(b.at),ax:'xyz'[i],s:b.s*sg[i],...b.open?{open:['xyz'[o],b.open[1]*sg[o],b.open[2]]}:{}};})};
 }
 /* each carcass's fittings: what they take in its heap → Map(u → {w, d, hs: [{id, stage: its name, n, cols, cw, cl: a cell (mm, its largest
    one's), x: from the left, w, d (mm), units: [[fitting, when it starts going in, fitLaid]] — the last to go first}]}) — once a timeline */

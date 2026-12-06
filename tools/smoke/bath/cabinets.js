@@ -216,10 +216,11 @@ check('санузел: у каждого шкафа своя компоновк�
 check('санузел: ножки под пеналом — всегда, 10 мм', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   assert.deepStrictEqual(p.run(() => (f => ['Feet' in f.P, f.current.FL, f.current.feet.length])(tt.fur('bath'))), [false, 10, 4]);
-  // each one a black hexagonal puck 16 across the flats, 5 high, on the floor, and its pin up to the side
+  // each one a black hexagonal puck 16 across the flats, 5 high, on the floor, and its pin (threaded: its triangles; userData.foot) up into the side
   assert.deepStrictEqual(p.run(() => tt.fur('bath').model.children.filter((o) => o.geometry && o.geometry.kind === 'THREE.CylinderGeometry')
-    .map((o) => (([r, , h, n]) => [tt.mm(2 * r * (n === 6 ? Math.cos(Math.PI / 6) : 1)), tt.mm(h), n])(o.geometry.args))), Array(4).fill([[16, 5, 6], [6, 5, 12]]).flat(),
-    'the puck: 16 across the flats, 5 high, six sides; the pin: Ø6, round');
+    .map((o) => (([r, , h, n]) => [tt.mm(2 * r * (n === 6 ? Math.cos(Math.PI / 6) : 1)), tt.mm(h), n])(o.geometry.args))), Array(4).fill([16, 5, 6]),
+    'the puck: 16 across the flats, 5 high, six sides');
+  assert.strictEqual(p.run(() => tt.fur('bath').model.children.filter((o) => o.userData.foot === 'pin' && o.geometry.kind === 'THREE.BufferGeometry').length), 4);
 });
 
 check('санузел: выбранный цвет остаётся после перезагрузки, «Вернуть исходные» возвращает исходный', () => {

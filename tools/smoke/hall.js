@@ -768,9 +768,22 @@ check('прихожая: крепёж формой (fittingShape) — из св�
   [JSON.stringify([true, [['thread', -12, 6, 12, 'fitSteel'], ['collar', 0, 7.5, 0.8, 'fitSteel'], ['rod', 0.8, 3.1, 29.2, 'fitSteel'],
     ['sleeve', 6, 7, 17.6, 'fitPlastic'], ['head', 30, 6.4, 3.5, 'fitSteel'], ['headSocket', 32.9, 3, 0.6, 'fitDark']], true, 3.5, [0, 1.5], [12, 3.5], 5,
     [0, 4.4], [3.5, 4], 6.4, [3, 0.7], true, 0.5, true, 0.7, 0, true])]);
-  // the feet drawn from their shape: a puck and a pin each
-  assert.strictEqual(p.run(() => tt.fur('hall').model.children.filter((o) => o.geometry && o.geometry.kind === 'THREE.CylinderGeometry').length),
-    2 * p.run(() => tt.fur('hall').current.feet.length));
+  /* the feet drawn from their shape: a puck and a pin each (the pin threaded: its triangles, bodyTris — Ø6 at most, from the puck's top 19 up
+     — the board 5 over it, 14 into the insert) */
+  assert.deepStrictEqual(p.run(() => { const m = tt.fur('hall').model, ch = m.children.filter((o) => o.geometry), n = tt.fur('hall').current.feet.length;
+    const pins = ch.filter((o) => o.userData.foot === 'pin').map((o) => { const a = o.geometry.attributes.position.array, y = a.filter((_, j) => j % 3 === 1);
+      const c = [0, 2].map((j) => { const v = a.filter((_, q) => q % 3 === j); return (Math.min(...v) + Math.max(...v)) / 2; });
+      let r = 0; for (let q = 0; q < a.length; q += 3) r = Math.max(r, Math.hypot(a[q] - c[0], a[q + 2] - c[1]));
+      return [o.geometry.kind, tt.mm(2 * r), tt.mm(Math.min(...y)), tt.mm(Math.max(...y))].join(); });
+    return [ch.filter((o) => o.geometry.kind === 'THREE.CylinderGeometry').length / n, pins.length / n, [...new Set(pins)]]; }),
+  [1, 1, ['THREE.BufferGeometry,6,5,24']]);
+  /* the thread on a foot's pin (an M6 stud: its core 4.9, a fin Ø6 every 1, edge to edge — 0.5 each way —, its tip chamfered 1, 1 short of
+     the insert's far end) and on its insert (from the board's face 15 in: its core Ø9 in the hole's Ø10, its fins Ø11 every 2.5 cut their way) */
+  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((x) => x.id === 'foot'), bs = fittingShape(f, fits);
+    const B = (k) => bs.find((b) => b.k === k), fins = (b, d) => b.prof.filter(([, x]) => x === d).map(([t]) => t);
+    return [B('pin').len, B('pin').prof.slice(0, 4), fins(B('pin'), 6).length, B('pin').prof.slice(-2).map((x) => x.map((v) => +v.toFixed(6))), B('insert').len, B('insert').cut,
+      B('insert').prof[0], fins(B('insert'), 11), B('insert').prof.slice(-1)[0]]; }),
+  [19, [[0, 4.9], [0, 4.9], [0.5, 6], [1, 4.9]], 18, [[18, 4.9], [19, 2.9]], 15, 9, [0, 9], [1.25, 3.75, 6.25, 8.75, 11.25], [15, 7]]);
   assert.deepStrictEqual(p.run(() => tt.shapes('hall')), []);
   /* what it finds: a dowel longer than its holes, a puck up into the board, a kind without a shape, a confirmat's thread with its core wider
      than its hole (its fins wider: they cut their way) */

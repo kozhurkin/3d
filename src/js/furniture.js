@@ -309,8 +309,11 @@ const FITTINGS={
      thread's core (core) a taper (taper long); its thread's fins (thread) every pitch */
   confirmat:{name:'Конфирмат',many:'Конфирматы',holes:[{k:'confirmat',d:5,depth:37}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
     body:{len:50,socket:4,flare:1.5,neck:7,taper:3,core:4.5,thread:7,pitch:3}},
-  // its insert, in the board's end over it (no mate); its puck (FOOT_R), its pin from the puck up to the board, the insert (steel, M6) 15 deep
-  foot:{name:'Опора регулируемая',many:'Опоры регулируемые',holes:[{k:'foot',d:10,depth:16}],body:{puck:5,pin:6,insert:15}},
+  /* its insert, in the board's end over it (no mate); its puck (FOOT_R), puck high; its pin (an M6 stud: d across, its thread's core, every
+     pitch — a metric one's fins, edge to edge) from the puck up through the board's face into the insert, 1 short of its far end; the insert
+     (steel, len deep) — its core (core across, in the hole), its fins (d across, every pitch) cut their way into the wood (threadProf) */
+  foot:{name:'Опора регулируемая',many:'Опоры регулируемые',holes:[{k:'foot',d:10,depth:16}],
+    body:{puck:5,pin:{d:6,core:4.9,pitch:1},insert:{len:15,core:9,d:11,pitch:2.5}}},
   /* a hinge — one entry, as Bazis keeps one (viewer/B3D_FORMAT.md §7.5): its cup's hole in the door (the board it is given for), its middle
      22.5 in from the hinge-side edge (the hinge's own size: not whole mm), 13 deep; its two screws (Ø3 × 3) 28 in from that edge, 24 up and
      down from the cup's middle (u: along the edge); its mounting plate's two screws in the side the door hangs on
@@ -529,10 +532,11 @@ const roundProf=(len,d,r0,r1)=>{const R=d/2,as=[0,1,2,3,4].map(i=>i*Math.PI/8);
   return [...as.map(a=>[r0-r0*Math.cos(a),2*(R-r0+r0*Math.sin(a))]),...as.map(a=>[len-r1+r1*Math.sin(a),2*(R-r1+r1*Math.cos(a))])];};
 // the box from the sorted ends of [a, b] on each axis (none: [v, v])
 const spanBox=sp=>({kind:'box',box:sp.map(([a,b])=>[Math.min(a,b),Math.max(a,b)])});
-// a foot at [x, z] under boards FL up: its hexagonal puck on the floor (turned so about the vertical), its pin from it up to the board
-const footShape=(x,z,turn,FL)=>{const B=FITTINGS.foot.body;
+/* a foot at [x, z] under boards FL up: its hexagonal puck on the floor (turned so about the vertical), its pin from it up into the board's
+   insert, threaded (threadProf: its tip chamfered there) */
+const footShape=(x,z,turn,FL)=>{const B=FITTINGS.foot.body,S=B.pin,L=FL-B.puck+B.insert.len-1;
   return [{kind:'cyl',k:'puck',at:[x,0,z],ax:'y',s:1,len:B.puck,d:2*FOOT_R,n:6,turn:turn||0,mat:'feet',on:'part',apart:true},
-    {kind:'cyl',k:'pin',at:[x,B.puck,z],ax:'y',s:1,len:FL-B.puck,d:B.pin,n:12,mat:'pin',on:'part',apart:true}];};
+    {kind:'cyl',k:'pin',at:[x,B.puck,z],ax:'y',s:1,len:L,d:S.d,n:12,mat:'pin',on:'part',apart:true,prof:threadProf(L,S.core,S.d,S.pitch,S.pitch/2)}];};
 /* a hinge (its entry of fits f: its cup's hole, its plate's screws — either may be missing) → {door: the bodies with the door (on its
    board, part), side: those on the side (into)}. With the door: the cup in its hole, its flange on the door's face, its boss on it from the
    cup's middle across to the arm's line — as far as the door laps over the side (an overlay door's cup nearer the side: little; an inset
@@ -583,8 +587,10 @@ const FIT_SHAPE={
         ...m?{prof:[[0,M.head],[M.sink,M.head],[M.sink,m.d],[hd,B.neck]]}:{}}),socketCyl(h,-t,M.sink,B.socket),
       ...(m?[holeCyl(h,hd-t,0,B.neck,{k:'neck',mat:'fitSteel',on:'into',in:true,prof:[[0,B.neck],[L-B.taper,B.neck],[L,B.core]]})]:[]),
       holeCyl(h,m?0:M.sink,B.len-t,B.thread,{k:'thread',mat:'fitSteel',on:'into',in:true,n:12,cut:B.core,prof:threadProf(T,B.core,B.thread,B.pitch)})];},
-  foot:f=>{const h=f.holes[0];
-    return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'fitSteel',on:'part',in:true})];},
+  // the puck and the pin (footShape); the insert from the board's face in, threaded (its core in the hole, its tip chamfered)
+  foot:f=>{const h=f.holes[0],I=FITTINGS.foot.body.insert;
+    return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),
+      holeCyl(h,0,I.len,I.d,{k:'insert',mat:'fitSteel',on:'part',in:true,n:16,cut:I.core,prof:threadProf(I.len,I.core,I.d,I.pitch)})];},
   hinge:f=>{const {door,side}=hingeShape(f);return [...door,...side];},
   /* the sleeve (its head on the far face of the board it is given for; knurled under it: faceted, within the hole) through that board, into
      the other; the screw (its head on the other's far face) into the sleeve, threaded (threadProf); on the face of each head a cross
@@ -601,8 +607,9 @@ const FIT_SHAPE={
 };
 // fitting f of the list fits → its bodies (FIT_SHAPE; a kind without one — none)
 const fittingShape=(f,fits)=>FIT_SHAPE[f.id]?FIT_SHAPE[f.id](f,fits):[];
-// a body as a mesh of material mat (three.js: a cylinder stands along y — turned onto x or z)
+// a body as a mesh of material mat (three.js: a cylinder stands along y — turned onto x or z; one with a profile — its triangles: bodyTris)
 function bodyMesh(b,mat){
+  if(b.prof)return new THREE.Mesh(bodiesGeo([b]),mat);
   if(b.kind==='box'){const m=new THREE.Mesh(new THREE.BoxGeometry(...b.box.map(([a,c])=>(c-a)*MM)),mat);
     m.position.set(...b.box.map(([a,c])=>(a+c)/2*MM));return m;}
   const r=b.d/2*MM,m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,b.len*MM,b.n||16),mat);
@@ -834,9 +841,9 @@ function buildParts(c,mats,{prev=[],open=false}={}){
   // adjustable feet (hexagonal, 16 mm across the flats) under floor-standing cabinets; not part of the panel cut list. A foot [x, z, turn]: its puck
   // turned that much about the vertical (radians; none — a corner toward the back and the front)
   /* black plastic hexagonal puck 16 mm across the flats (8 from its middle: a foot 8 in from a face, turned a flat to it, stays within;
-     ≈18.5 across the corners), 5 high, on the floor + M6 steel pin screwed into the panel edge (footShape) */
+     ≈18.5 across the corners), 5 high, on the floor + M6 steel pin screwed into its insert in the panel edge (footShape: threaded) */
   if(c.FL>0)(c.feet||[]).forEach(([x,z,turn])=>footShape(x,z,turn,c.FL).forEach(b=>{const m=bodyMesh(b,mats[b.mat]);
-    if(b.k==='puck')m.castShadow=true;model.add(m);}));
+    if(b.k==='puck')m.castShadow=true;m.userData.foot=b.k;model.add(m);}));
   /* the fittings (c.fits: fittingShape) in the boards their bodies go with (a door's with it), a mesh of each material (userData.fit); every
      hole of the boards is a fitting's (tt.joints) — hidden: the fitting is there instead (the laid-out boards keep theirs: roomLayout;
      the room's «Фурнитура» off — the holes instead: roomKit, applyVisibility). One that holds a front on from a carcass board (its other

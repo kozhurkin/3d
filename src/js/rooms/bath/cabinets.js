@@ -84,10 +84,10 @@ function computeParts(p){
   const pl=p.Pl, sp=p.Hi;   // the plinth (PL_MIN…PL_MAX: fromModel); door split follows the installation height
   /* each cabinet has its own layout. The tall cabinet's (LayT) 2 and 3: a section between the riser box and it, the cladding only over the box;
      1: no section, the cladding over the box and the filler up to the tall cabinet's door, over a strip on the tall cabinet's left side
-     (fs; no room for it when the tall cabinet stands at the box: nothing to go into).
+     (fs: the tall cabinet no nearer the box than the strip — clamp).
      The cladding ends at xc. It starts the same in every layout: Cw left of the riser box's face, behind the installation box, the
      upper cabinet and the niche under it — or further out than the shallowest of them, they hide the rest */
-  const xs=p.Rx, os=p.LayT>=2&&xa-xs>=SEC_MIN, fs=!os&&xa-T>=xs, xc=os?xs:xa-G/2;
+  const xs=p.Rx, os=p.LayT>=2&&xa-xs>=SEC_MIN, fs=!os, xc=os?xs:xa-G/2;
   const xc0=Math.max(p.Gw,Math.min(xs-p.Cw,p.Di,p.Du,p.LayU===2?p.Du:p.Dm));
   /* one carcass (no LDSP sheet is floor to ceiling high, so each run is two, one on the other, split at the installation's top):
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
@@ -254,7 +254,8 @@ function computeParts(p){
 
 const O=()=>ROOMS.find(r=>r.id==='bath').origin;   // the bathroom's (0,0) on the plan, mm
 function clamp(w){
-  P.Wc=Math.min(w.Wc,P.W-P.Gw-P.Rx-(P.LayT>=2?SEC_MIN:0));   // the section (2, 3) no narrower than SEC_MIN
+  // the section (2, 3) no narrower than SEC_MIN; in 1 the cladding's strip (T) between the riser box and the tall cabinet — it holds the cladding
+  P.Wc=Math.min(w.Wc,P.W-P.Gw-P.Rx-(P.LayT>=2?SEC_MIN:T));
   P.Gap=Math.min(w.Gap,NICHE_MAX,Math.max(0,P.H-P.Hi-200));   // (the upper cabinet no lower than 200: under the plan's lowest ceiling only)
   // the upper cabinet's shelves: no more than leave a hinge's place (PLATE_H, FOOT_WALL off the boards) between them
   const inner=P.H-(P.LayU===2?P.Hi:P.Hi+P.Gap)-2*T,g=PLATE_H+2*FOOT_WALL;

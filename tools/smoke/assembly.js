@@ -425,10 +425,7 @@ check('санузел: сценарий сборки — корпуса с бо�
   const ends = (k) => { const e = p.document.querySelector('[data-panel="bath"]').querySelector(`[data-p="${k}"]`); return [e.getAttribute('min'), e.getAttribute('max'), e.value]; };
   LAYS.forEach(([t, u]) => { bathLay(p, t, u); assert.deepStrictEqual(faults(), [], `${t}/${u}`);
     ['Gc', 'Gw', 'Hi', 'Du', 'Nu', 'Gap', 'Dm', 'Dt', 'Pl', 'Nh', 'Nb', 'Wc'].forEach((k) => { const [lo, hi, was] = ends(k);
-      [lo, hi].forEach((v) => { set(k, v); if (k !== 'Wc' || t > 1 || v === lo) assert.deepStrictEqual(faults(), [], `${t}/${u} ${k} ${v}`); }); set(k, was); }); });
-  /* the tall cabinet right at the riser box (layout 1): no strip — the cladding held by nothing (to be decided: furniture, not the order) */
-  bathLay(p, 1, 1); set('Wc', ends('Wc')[1]);
-  assert.deepStrictEqual(faults().filter((t) => t.includes('не соединена')).length, 2);
+      [lo, hi].forEach((v) => { set(k, v); assert.deepStrictEqual(faults(), [], `${t}/${u} ${k} ${v}`); }); set(k, was); }); });
 });
 
 check('санузел: сборка в «Раскладке» — шкаф над инсталляцией на нишу сверху, потом вместе на место; в конце всё на месте; ни одна деталь не проходит сквозь другую', () => {

@@ -539,14 +539,15 @@ check('прихожая: крепёж в сборке — шканты в сто
   seek(1.4); assert.ok(at1().every((m) => m.on && m.off.filter((v) => v).length === 1 && Math.abs(m.off.find((v) => v)) === 20) && heapOf('Задняя стенка правой колонны'),
     JSON.stringify(at1()));
   seek(1.8); assert.ok(at1().every((m) => m.on && m.off.every((v) => v === 0)));
-  /* their axes while they go in (1…1.8): a line along each — over its way and 10 more each side (a dowel 30 long from 40 out: 90), seen
-     through the boards; not before, not after */
+  /* their axes while they go in (1…1.8): one line object for all that goes in together (of whatever meshes), a line along each part — over
+     its way and 10 more each side (a dowel 30 long from 40 out: 90; a cam's screw, its bodies of three materials one part, 12 + 33.5 long:
+     105.5), seen through the boards; not before, not after */
   const axes = () => p.run(() => { const o = tt.board('hall', 'Боковина правой колонны у несущей стены');
     return o.children.filter((e) => e.userData.fitAxis && e.userData.fitAxis.i0 === 1).map((e) => { const a = e.geometry.attributes.position.array, n = a.length / 6;
       const len = [...Array(n)].map((_, i) => Math.round(Math.hypot(...[0, 1, 2].map((j) => a[i * 6 + 3 + j] - a[i * 6 + j])) / MM));
       return { on: e.visible, len, over: e.material.depthTest === false }; }); });
-  assert.deepStrictEqual(axes().map((x) => x.on), [false, false, false, false]);   // (the screws' steel, sleeves' plastic, heads' crosses; the dowels)
-  seek(1.4); assert.ok(axes().every((x) => x.on && x.over) && axes().some((x) => x.len.length === 3 && x.len.every((l) => l === 90)), JSON.stringify(axes()));
+  assert.deepStrictEqual(axes().map((x) => x.on), [false]);
+  seek(1.4); assert.deepStrictEqual(axes().map((x) => [x.on, x.over, [...x.len].sort((a, b) => a - b)]), [[true, true, [90, 90, 90, 106, 106, 106]]]);
   seek(.99); assert.ok(axes().every((x) => !x.on));
   const sc = () => ms().filter((m) => m.at === 3 && m.ks.includes('case'));
   assert.deepStrictEqual(sc().map((m) => m.q + ': ' + m.ks.join(' ')), ['Задняя стенка правой колонны: case wall case wall case wall']);

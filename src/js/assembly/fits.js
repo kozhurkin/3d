@@ -7,8 +7,8 @@
    A hinge (FIT.before) goes in before its door comes, as a pin, each body into its own board along its hole (a box: along the hole of its
    board — its cup's, its plate's screw's): the cup into the door, the plate onto the side. A foot (its insert, its pin and puck) — as a
    screw, into its board's end in its carcass's «Опоры» (timeline.js). A fitting no step joins: with its board all along.
-   While one goes in, its axis (each cylinder's: the way it goes) shows — a line over all its way and FIT.axis more each side, seen through
-   the boards (axisMat): so a fitting going into a hole, inside a board, is seen going */
+   While one goes in, its axis (each part's: the way it goes; one for all its bodies on it) shows — a line over all its way and FIT.axis
+   more each side, seen through the boards (axisMat): so a fitting going into a hole, inside a board, is seen going */
 // the hole body b of fitting f goes in along (its own axis, else its board's hole); how a screw's goes along it (FIT.go; +1: as the hole)
 const bodyAxis=(f,b)=>b.ax?b:b.on==='part'?f.holes[0]:f.mates[0]||f.holes[0],screwGo=(f,b)=>FIT.go[f.id]?FIT.go[f.id](b):1;
 /* the ways fitting f's bodies that go in after its boards come (not its pins: FIT.stud's, FIT.before's) come from, standing — [{q: the
@@ -20,13 +20,15 @@ function fitFrom(f,fits){
 }
 // the axes' lines: orange, over everything
 const axisMat=new THREE.LineBasicMaterial({color:0xe8590c,depthTest:false,transparent:true});
-// the axes of bodies bs going in from v (mm off) to their place, in board q's (from its middle): a line along each cylinder's axis, once
+/* the axes of bodies bs going in together from v (mm off) to their place, in board q's (from its middle): a line along each axis they are
+   on — the bodies on one axis are one part (a cam's screw: its bodies, of whatever materials — meshes), its line over all of its way */
 function axisLines(bs,v,q){
-  const c=[0,1,2].map(j=>(q['xyz'[j]+'0']+q['xyz'[j]+'1'])/2),P=[],seen=new Set();
+  const c=[0,1,2].map(j=>(q['xyz'[j]+'0']+q['xyz'[j]+'1'])/2),ls=new Map();
   bs.filter(b=>b.kind==='cyl').forEach(b=>{const j='xyz'.indexOf(b.ax),e=b.at[j]+b.s*b.len,ts=[b.at[j],e,b.at[j]+v[j],e+v[j]];
-    const lo=Math.min(...ts)-FIT.axis,hi=Math.max(...ts)+FIT.axis,k=[lo,hi,...b.at.filter((_,i)=>i!==j)].join();if(seen.has(k))return;seen.add(k);
-    [lo,hi].forEach(t=>P.push(...b.at.map((x,i)=>((i===j?t:x)-c[i])*MM)));});
-  if(!P.length)return null;
+    const k=[j,...b.at.filter((_,i)=>i!==j).map(x=>x.toFixed(3))].join(),w=ls.get(k),lo=Math.min(...ts),hi=Math.max(...ts);
+    if(w){w.lo=Math.min(w.lo,lo);w.hi=Math.max(w.hi,hi);}else ls.set(k,{b,j,lo,hi});});
+  if(!ls.size)return null;
+  const P=[];ls.forEach(({b,j,lo,hi})=>[lo-FIT.axis,hi+FIT.axis].forEach(t=>P.push(...b.at.map((x,i)=>((i===j?t:x)-c[i])*MM))));
   const l=new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',new THREE.Float32BufferAttribute(P,3)),axisMat);
   l.renderOrder=20;l.raycast=()=>{};return l;
 }
@@ -41,9 +43,11 @@ function fitMeshes(fits,tl,boards,mats){
       const v=[0,0,0];if(go)v['xyz'.indexOf(h.ax)]=-go*h.s*FIT.in;
       const k=[i0,v,b.mat].join('|'),m=by.get(q)||by.set(q,new Map()).get(q);
       (m.get(k)||m.set(k,{i0,d,v,mat:b.mat,bs:[]}).get(k)).bs.push(b);});});
-  by.forEach((m,q)=>{const o=boards.get(q);if(!o)return;
+  // a mesh of each material; the axes — once for what goes in together (its meshes of any materials)
+  by.forEach((m,q)=>{const o=boards.get(q),ax=new Map();if(!o)return;
     m.forEach(({i0,d,v,mat,bs})=>{const e=fitMesh(bs,mats[mat],q);e.userData.fitAt=i0==null?null:{i0,d,v};e.visible=i0==null;o.add(e);
-      const l=i0!=null&&v.some(x=>x)&&axisLines(bs,v,q);if(l){l.userData.fitAxis=e.userData.fitAt;l.visible=false;o.add(l);}});});
+      if(i0==null||!v.some(x=>x))return;const k=[i0,d,v].join('|');(ax.get(k)||ax.set(k,{at:e.userData.fitAt,bs:[]}).get(k)).bs.push(...bs);});
+    ax.forEach(({at,bs})=>{const l=axisLines(bs,at.v,q);if(l){l.userData.fitAxis=at;l.visible=false;o.add(l);}});});
   holesOff(put,tl,boards);
 }
 /* the holes of the laid-out boards, each hidden once a fitting's body comes into it (in the scene: the fitting there instead — of its Ø, in

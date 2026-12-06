@@ -72,9 +72,11 @@ function fitPose(g,t){
     const s=Math.min(1,(t-a.i0)/a.d),k=(1-smooth(Math.max(0,s)))*MM;e.visible=s>0;e.position.set(a.v[0]*k,a.v[1]*k,a.v[2]*k);}));
 }
 /* ---------- the fittings' heaps on the floor (FITTINGS-PLAN.md, step 3в) ----------
-   A heap of each kind that goes in (timeline: fits), in a row in front of the boards' heaps: one of it for each that goes in — its own
-   bodies (fittingShape), put together as in its place, laid flat (fitLaid), in a grid on a pad; each gone from it as it starts going in
-   (the first to go: the last in the grid); under the cursor its name for many (FITTINGS: many) and how many are left of how many */
+   The fittings of each stage they go in (timeline: fits, stages) — a heap of each kind, side by side (FIT.near between), in a row in front of
+   the boards' heaps under its carcass's (a stage on the places: the carcass most of its boards are of), from that heap's left; the next
+   one's after it (FIT.apart) when it reaches there. One of a kind for each that goes in — its own bodies (fittingShape), put together as in
+   its place, laid flat (fitLaid), in a grid on a pad; each gone from it as it starts going in (the first to go: the last in the grid); under
+   the cursor its name for many (FITTINGS: many), its stage, how many are left of how many */
 /* fitting f of fits as it lies in its heap: its bodies (fittingShape: a foot's puck and pin too) as in its place, turned by
    right angles — its longest along z, its shortest up, its middle across (x) — from its box's middle, on the floor (y 0); each of a kind the
    same way, by its holes: along z — the first one's way into its board away (−z: a confirmat's head toward the front), up — a hole's along
@@ -91,19 +93,25 @@ function fitLaid(f,fits){
     if(b.kind==='box'){const a=at(b.box.map(r=>r[0])),c=at(b.box.map(r=>r[1]));return {...b,box:a.map((v,i)=>[Math.min(v,c[i]),Math.max(v,c[i])])};}
     const i=p.indexOf('xyz'.indexOf(b.ax));return {...b,at:at(b.at),ax:'xyz'[i],s:b.s*sg[i]};})};
 }
-// the heaps: [{id, n, cols, cw, cl: a cell (mm, its largest one's), x0, z0, w, d (mm), units: [[fitting, when it starts going in, fitLaid]] — the last to go first}]
+// the heaps: [{id, stage: its name, n, cols, cw, cl: a cell (mm, its largest one's), x0, z0, w, d (mm), units: [[fitting, when it starts going in,
+// fitLaid]] — the last to go first}], by their stages left to right
 function fitHeapPlan(tl,plan){
   const by=new Map(),fits=[...tl.fits.keys()];
-  tl.fits.forEach((a,f)=>{const pc=fitLaid(f,fits);if(!pc.bs.length)return;
-    (by.get(f.id)||by.set(f.id,[]).get(f.id)).push([f,Math.min(...[a.pin,a.screw].filter(Boolean).map(w=>w.i)),pc]);});
-  let x=plan.box[0];const z0=plan.box[3]+FIT.heapZ;
-  return Object.keys(FITTINGS).filter(id=>by.has(id)).map(id=>{const us=by.get(id).sort((a,b)=>b[1]-a[1]),n=us.length;
-    const cw=Math.max(...us.map(u=>u[2].w)),cl=Math.max(...us.map(u=>u[2].l)),cols=Math.ceil(Math.sqrt(n*cl/cw));
-    const w=cols*cw,d=Math.ceil(n/cols)*cl,h={id,n,cols,cw,cl,x0:x,z0,w,d,units:us};x+=w+FIT.apart;return h;});
+  tl.fits.forEach((a,f)=>{const pc=fitLaid(f,fits);if(!pc.bs.length)return;const t0=Math.min(...[a.pin,a.screw].filter(Boolean).map(w=>w.i));
+    const k=tl.stages.findIndex(g=>t0<g.t1),m=by.get(k)||by.set(k,new Map()).get(k);(m.get(f.id)||m.set(f.id,[]).get(f.id)).push([f,t0,pc]);});
+  // a stage's carcass's heap's left (none: the boards' left)
+  const left=g=>{const n=new Map();g.parts.forEach(q=>n.set(q.u,(n.get(q.u)||0)+1));const u=g.u||[...n].sort((a,b)=>b[1]-a[1])[0][0],h=plan.heaps.find(h=>h.u===u);
+    return h?h.x0:plan.box[0];};
+  const z0=plan.box[3]+FIT.heapZ,out=[];let end=-Infinity;
+  [...by.keys()].map(k=>[k,left(tl.stages[k])]).sort((a,b)=>a[1]-b[1]||a[0]-b[0]).forEach(([k,x0])=>{let x=Math.max(x0,end+FIT.apart);const m=by.get(k);
+    Object.keys(FITTINGS).filter(id=>m.has(id)).forEach(id=>{const us=m.get(id).sort((a,b)=>b[1]-a[1]),n=us.length;
+      const cw=Math.max(...us.map(u=>u[2].w)),cl=Math.max(...us.map(u=>u[2].l)),cols=Math.ceil(Math.sqrt(n*cl/cw));
+      const w=cols*cw,d=Math.ceil(n/cols)*cl;out.push({id,stage:tl.stages[k].name,n,cols,cw,cl,x0:x,z0,w,d,units:us});end=x+w;x+=w+FIT.near;});});
+  return out;
 }
 // what the heaps take on the floor (mm, [x0, x1, z0, z1]: the camera over the layout takes it in — roomLayout's layBox); none: null
 const fitHeapBox=(tl,plan)=>{const hs=fitHeapPlan(tl,plan);
-  return hs.length?[hs[0].x0,Math.max(...hs.map(h=>h.x0+h.w)),hs[0].z0,Math.max(...hs.map(h=>h.z0+h.d))+FIT.heapZ/2]:null;};
+  return hs.length?[Math.min(...hs.map(h=>h.x0)),Math.max(...hs.map(h=>h.x0+h.w)),hs[0].z0,Math.max(...hs.map(h=>h.z0+h.d))+FIT.heapZ/2]:null;};
 const padMat=new THREE.MeshBasicMaterial({color:0x7d8a85,transparent:true,opacity:.18});
 // bodies bs as one geometry (scene units, from the cell's middle)
 function laidGeo(bs){const P=[],N=[];bs.forEach(b=>{const t=bodyTris(b);P.push(...t.P.map(v=>v*MM));N.push(...t.N);});
@@ -125,7 +133,7 @@ function fitHeaps(g,tl,plan,mats){
 // are left (drawn anew only when that changes: relabel), none while it is not all laid out
 function fitHeapsPose(g,t,lay){
   const hs=g.userData.fitHeaps||[];
-  hs.forEach(h=>{let n=0;h.items.forEach(x=>{const on=t<=x.t0+1e-9;x.it.visible=on;n+=on;});relabel(h.label,`${n} из ${h.n} шт`,LAY.ink);
+  hs.forEach(h=>{let n=0;h.items.forEach(x=>{const on=t<=x.t0+1e-9;x.it.visible=on;n+=on;});relabel(h.label,`${h.stage}: ${n} из ${h.n} шт`,LAY.ink);
     if(lay<1)h.label.visible=false;});
   fitLabels(hs.map(h=>h.label).filter(s=>s.visible));
 }

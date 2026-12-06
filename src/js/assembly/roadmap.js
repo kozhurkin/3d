@@ -3,15 +3,14 @@
    it is in its steps (each a button: to its start — a caravan's one for all its segments; the ones done marked, the one it is in or about
    to start too), once opened: by ▶, a
    stage or step clicked, a slider, or off the start (■ — none open). The line under a dot fills as its stage goes, the dots of the
-   stages done are filled, the one it is in marked. A slider held: it waits; let go — on, as it was. A stage under the cursor or in focus
-   (its dot, its slider): its boards as they are, the others see-through (lit; onLit — the layout shows it).
-   All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: hidden), lit() → its boards | null} */
+   stages done are filled, the one it is in marked. A slider held: it waits; let go — on, as it was.
+   All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: hidden)} */
 const ICON={play:'M2 1l9 5-9 5z',pause:'M2 1h3v10H2zM7 1h3v10H7z',stop:'M2 2h8v8H2z',next:'M1 1l7 5-7 5zM9 1h2v10H9z'};
 const svg=(k,c='')=>`<svg viewBox="0 0 12 12" class="${c}" aria-hidden="true"><path d="${ICON[k]}"/></svg>`;
-function roadmap(el,api,onLit){
-  let shown=null,key0='',drag=null,lis=[],lit=null,playBtn=null,open=false;
+function roadmap(el,api){
+  let shown=null,key0='',drag=null,lis=[],playBtn=null,open=false;
   function build(tl){
-    shown=tl;key0='';lis=[];drag=null;lit=null;open=false;
+    shown=tl;key0='';lis=[];drag=null;open=false;
     el.innerHTML=!tl?'':`<h3>Сборка</h3><div class="asm-ctl"><button type="button" class="asm-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
       <button type="button" class="asm-next" aria-label="Следующий шаг">${svg('next')}</button>
       <button type="button" class="asm-stop" aria-label="В начало">${svg('stop')}</button></div><ol class="asm-stages">${tl.stages.map(g=>`<li class="asm-stage">
@@ -32,10 +31,6 @@ function roadmap(el,api,onLit){
       s.addEventListener('pointerdown',grab);
       s.addEventListener('input',()=>{if(!drag)grab();to(g.t0+ +s.value);});
       ['pointerup','pointercancel','change'].forEach(t=>s.addEventListener(t,release));
-      const hl=v=>{lit=v?new Set(g.parts):null;onLit();};
-      li.addEventListener('pointerenter',e=>{if(e.pointerType!=='touch')hl(true);});
-      li.addEventListener('pointerleave',e=>{if(e.pointerType!=='touch')hl(false);});
-      li.addEventListener('focusin',()=>hl(true));li.addEventListener('focusout',()=>hl(false));
       const subs=[...li.querySelectorAll('.asm-sub')].map(b=>{const k=+b.dataset.k;b.addEventListener('click',()=>to(k));
         let e=k+1;while(tl.lead[e]===k)e++;return {li:b.parentElement,k,e};});   // (e: where it ends)
       return {li,g,s,fill:q('.asm-fill'),steps:q('.asm-steps'),subs};
@@ -55,5 +50,5 @@ function roadmap(el,api,onLit){
       fill.style.height=+(f*100).toFixed(1)+'%';if(!drag||drag.s!==s)s.value=String(f*(g.t1-g.t0));
       steps.hidden=!(now&&opened);subs.forEach(b=>{b.li.toggleAttribute('data-done',st.t>=b.e);b.li.toggleAttribute('data-now',b.k===tl.lead[k]);});});
   }
-  return {sync,lit:()=>lit};
+  return {sync};
 }

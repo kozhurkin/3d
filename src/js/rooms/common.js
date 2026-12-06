@@ -410,7 +410,7 @@ function roomLayout(id,cfg){
     return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,foot?Math.max(...c.parts.map(q=>q.z1))+LAY.z0:LAY.z0,foot);};
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // what the extension is given (assembly: api.js, attach); none — the layout on its own
-  const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,see:()=>syncSee(),el:pq}):null;
+  const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,el:pq}):null;
   // the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
   function build(model){
     const parts=fur().current.parts,g=new THREE.Group(),seed=partSeeder(),seeds=new Map(parts.map(p=>[p,seed(p)])),{boards,heaps}=plan();
@@ -454,11 +454,11 @@ function roomLayout(id,cfg){
   // the cabinet itself in its group (not the extras, the dimensions, the footprint, the layout); back as «Фасады» has it
   const ownParts=(m,f)=>m.children.filter(o=>o!==f.extra&&o!==f.dims&&o!==f.foot&&!o.userData.layout);
   const putBack=(m,f)=>ownParts(m,f).forEach(o=>{o.visible=!o.userData.front||VS[id].fronts!=='hidden';});
-  // see-through as «Рентген» has it, and the board under the cursor; boards the extension lights (ext.lit): every board but those
+  // see-through as «Рентген» has it, and the board under the cursor
   function syncSee(){
     const f=fur(),m=f.model;if(!m)return;
-    const g=group(),hv=g&&g.userData.hover&&g.userData.hover.userData.of,xr=view===id&&!!VS[id].xray,hl=on&&g&&ext&&ext.lit();
-    boardsIn(m,o=>{const v=o===hv||(hl?!hl.has(o.userData.part):xr);if(v!==!!o.userData.solid)showThrough(o,v);},f.extra);
+    const g=group(),hv=g&&g.userData.hover&&g.userData.hover.userData.of,xr=view===id&&!!VS[id].xray;
+    boardsIn(m,o=>{const v=o===hv||xr;if(v!==!!o.userData.solid)showThrough(o,v);},f.extra);
   }
   // the layout put away: its boards' own see-through copies of the finish first
   const unlay=g=>{boardsIn(g,o=>{if(o.userData.solid)showThrough(o,false);});disposeGroup(g);};

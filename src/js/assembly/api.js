@@ -1,10 +1,8 @@
 /* ---------- into the room's «Раскладка» (common.js: roomLayout, cfg.layout.ext), and what the module gives out ----------
    attach(id, layout) — the room's cabinet put together while laid out. layout: what «Раскладка» gives — on() (asked for), lay() (how far
-   laid out, 0…1), mats (the room's: the fittings'), current() (the room's cabinet: computeParts), plan() (layoutPlan: where it lays the boards), see() (its see-through
-   anew), el(name) (#px-name in its panel). → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
+   laid out, 0…1), mats (the room's: the fittings'), current() (the room's cabinet: computeParts), plan() (layoutPlan: where it lays the boards), el(name) (#px-name in its panel). → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
    (none: no room kept for them), built(g) — a new layout group, reset() — the layout away, frame(g, dt) — every frame it lies, after its
-   flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), lit() — the boards to show solid
-   (none: as «Рентген» has them), busy() — being put together (off the start, or going: the camera over the cabinet's place too); more() —
+   flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), busy() — being put together (off the start, or going: the camera over the cabinet's place too); more() —
    what else it lays on the floor ([x0, x1, z0, z1] mm: the fittings' heaps; none: null), hover(g, o) — o under the cursor (none: nothing) */
 // where a board lay in its heap, once it has gone: its outline on the floor
 const slotMat=new THREE.LineBasicMaterial({color:0x7d8a85,transparent:true,opacity:.75});
@@ -13,7 +11,7 @@ function attach(id,layout){
   const tls=new WeakMap(),tlOf=()=>{const a=of(layout.current());if(a&&!tls.has(a))tls.set(a,timeline(a));return a?tls.get(a):null;};
   const P=player(()=>layout.on()&&tlOf(),tl=>geo(tl,layout.plan())),A=P.A;
   VIEWS[id].assembly=P.api;
-  const el=layout.el('asm'),map=el&&roadmap(el,P.api,layout.see);
+  const el=layout.el('asm'),map=el&&roadmap(el,P.api);
   return {
     // (and its bench beside it: benchOf)
     foot(){const tl=tlOf();return tl&&new Map([...tl.units].map(([u,x])=>{const b=benchOf(tl,u);
@@ -42,7 +40,6 @@ function attach(id,layout){
     // the fittings' heaps: what they take on the floor (none: null), the one under the cursor (o: the object hit)
     more(){const tl=tlOf();return tl?fitHeapBox(tl,layout.plan()):null;},
     hover(g,o){fitHeapHover(g,o);},
-    lit:()=>map?map.lit():null,
     busy:()=>!!A.tl&&(A.t>0||A.play)
   };
 }

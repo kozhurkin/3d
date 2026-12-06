@@ -130,9 +130,10 @@ function timeline(sc){
       if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))up(x);
         run(g.steps.slice(g.stand),g.u,I3,b[0][1],O,false);}
     }else if(g.kind==='install'){const xs=g.us.map(u=>units.get(u)),x0=xs[0];xs.forEach(x=>{if(!x.spot&&!isI3(x.R))up(x);});
-      // (several: the others onto the first first — the fittings between them then)
+      /* (several: the others onto the first first — the fittings between them then; their pins in the first's boards: the others come
+         onto them) */
       const own=f=>g.us.includes(f.part.u)&&f.into&&g.us.includes(f.into.u),of=(k,y)=>(g[k]||[]).filter(f=>own(f)===y);
-      if(xs.length>1){const s={parts:g.parts,pins:of('pins',true),screws:of('screws',true)},j=seg('Состыковать',pins(s));
+      if(xs.length>1){const s={parts:g.parts.filter(q=>q.u!==g.us[0]),pins:of('pins',true),screws:of('screws',true)},j=seg('Состыковать',pins(s));
         xs.slice(1).forEach(x=>{x.join={i:j,to:g.us[0]};});x0.group=g.us;screws(s);}
       const s={parts:g.parts,pins:of('pins',false),screws:of('screws',false)};x0.put=seg('На место',pins(s));x0.go=g.go;screws(s);}
     else run(g.steps,null,I3,0,O,false);

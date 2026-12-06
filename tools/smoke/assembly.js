@@ -466,6 +466,17 @@ check('санузел: пенал — на бок перед эксцентри�
   assert.deepStrictEqual([r.seen, r.from], [[1, 1], [1, 0, 0]], 'its hole: from the right, seen');
 });
 
+check('санузел: состыковать — шканты между изделиями в деталях первого (на них опускаются остальные), сверху', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  p.document.querySelector('[data-panel="bath"]').querySelector('#b-layout').click(); p.tick(200);
+  const r = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('bath').current)), A = VIEWS.bath.assembly, S = A.shots(), out = [];
+    tl.units.forEach((x) => { if (!x.join) return; const l = tl.lead[x.join.i];
+      tl.fsegs.filter((G) => G.k === 'pin' && tl.lead[G.j] === l).forEach((G) => { const y = A.sight(G.j, S[G.j].theta, S[G.j].phi);
+        out.push({ to: x.join.to, in: [...new Set(G.ps.map(([f, q]) => q.u))], from: y.from.map(Math.round), seen: y.seen === y.n }); }); });
+    return out; });
+  assert.deepStrictEqual(r, [{ to: 'niche', in: ['niche'], from: [0, 1, 0], seen: true }]);
+});
+
 check('санузел: сборка в «Раскладке» — шкаф над инсталляцией на нишу сверху, потом вместе на место; в конце всё на месте; ни одна деталь не проходит сквозь другую', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s), api = (k, ...a) => p.run((k, a) => VIEWS.bath.assembly[k](...a), k, a);

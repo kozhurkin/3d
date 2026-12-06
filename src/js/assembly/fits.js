@@ -77,11 +77,15 @@ function holesOff(put,tl,boards){
 }
 // the fittings in layout group g at t (segments): not yet — hidden; going in — from v (mm off, the board's axes) to their place, their axes shown;
 // a hole one has come into (holesOff) — hidden
+// (what of g it moves or hides, found once: all of it is there from attach's built — fitMeshes, holesOff)
+const posedOf=new WeakMap();
 function fitPose(g,t){
-  g.children.forEach(o=>o.children.forEach(e=>{if(e.userData.holeOff!==undefined){e.visible=t<e.userData.holeOff;return;}
+  let es=posedOf.get(g);
+  if(!es)posedOf.set(g,es=g.children.flatMap(o=>o.children.filter(e=>e.userData.holeOff!==undefined||e.userData.fitAxis||e.userData.fitAt)));
+  es.forEach(e=>{if(e.userData.holeOff!==undefined){e.visible=t<e.userData.holeOff;return;}
     const x=e.userData.fitAxis;if(x){e.visible=t>=x.i0&&t<x.i0+x.d;return;}
-    const a=e.userData.fitAt;if(!a)return;
-    const s=Math.min(1,(t-a.i0)/a.d),k=(1-smooth(Math.max(0,s)))*MM;e.visible=s>0;e.position.set(a.v[0]*k,a.v[1]*k,a.v[2]*k);}));
+    const a=e.userData.fitAt;
+    const s=Math.min(1,(t-a.i0)/a.d),k=(1-smooth(Math.max(0,s)))*MM;e.visible=s>0;e.position.set(a.v[0]*k,a.v[1]*k,a.v[2]*k);});
 }
 /* ---------- the fittings' heaps on the floor (FITTINGS-PLAN.md, step 3в) ----------
    The fittings of each stage they go in (timeline: fits, stages) — a heap of each kind, side by side (FIT.near between), in the heap of its

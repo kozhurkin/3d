@@ -401,6 +401,9 @@ function showThrough(m,on){
 }
 // a group's boards, however deep (not in skip: the room's extras — the sanitary ware, the sink's cabinet — are no boards of its cabinets)
 const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(o);o.children.forEach(c=>boardsIn(c,f,skip));};
+/* the boards of o (boardsIn), found once — for what looks every frame (syncSee): its boards stay as they are once it is in the model (a
+   cabinet's groups: buildParts; a layout's: put in the model whole) */
+const boardsOf=new WeakMap(),boardList=o=>{let r=boardsOf.get(o);if(!r){r=[];boardsIn(o,b=>r.push(b));boardsOf.set(o,r);}return r;};
 /* «Раскладка» and «Рентген» of room id (roomKit's cfg: panel, px, mats, origin, layout). The board under the cursor in the layout (once
    every board lies) shows through — its holes, whichever face they are in — with its dimension lines; a finger: the board tapped. Off it,
    or the layout going, it is as it was. «Рентген» (VS[id].xray, kept with the view): every board see-through, standing or laid out, in
@@ -480,7 +483,7 @@ function roomLayout(id,cfg){
   function syncSee(){
     const f=fur(),m=f.model;if(!m)return;
     const g=group(),hv=g&&g.userData.hover&&g.userData.hover.userData.of,xr=view===id&&!!VS[id].xray;
-    boardsIn(m,o=>{const v=o===hv||xr;if(v!==!!o.userData.solid)showThrough(o,v);},f.extra);
+    m.children.forEach(c=>{if(c!==f.extra)boardList(c).forEach(o=>{const v=o===hv||xr;if(v!==!!o.userData.solid)showThrough(o,v);});});
   }
   // the layout put away: its boards' own see-through copies of the finish first
   const unlay=g=>{boardsIn(g,o=>{if(o.userData.solid)showThrough(o,false);});disposeGroup(g);};

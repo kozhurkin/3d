@@ -15,7 +15,7 @@ const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3,bench:100};
    goes in, along its axis (+1: its own way, as its hole's; none: +1); axis — mm its axis's line goes on past its way, each side; in its heap
    on the floor of «Раскладка» (fits.js: fitLaid) — cell: mm about it in its cell; heapZ — mm the heaps'
    row is in front of the boards' heaps, apart — between them */
-const FIT={s:.8,in:40,axis:10,cell:4,heapZ:450,apart:200,before:new Set(['hinge']),stud:{cam:['thread','rod']},go:{connector:k=>k==='nut'?1:-1}};
+const FIT={s:.8,in:40,axis:10,cell:4,heapZ:450,apart:200,before:new Set(['hinge']),stud:{cam:['thread','rod']},go:{connector:k=>k==='screw'||k==='screwHead'?1:-1}};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows
 const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));

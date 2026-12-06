@@ -2,7 +2,7 @@
    Each fitting's bodies (fittingShape) in the laid-out boards (a mesh of each board, material, time and way: fitMesh), shown as the timeline
    has them (timeline.js: fits — in segments of their own). A pin (a dowel; a cam's screw — its thread and rod: FIT.stud) slides into the
    board it stands in before the coming board comes (a dowel into the board there before: the coming one slides onto it; a cam's screw into
-   its own — the other board); what goes in after the board is in (a confirmat, a cam's housing, a connector's bolt, head and nut) — after
+   its own — the other board); what goes in after the board is in (a confirmat, a cam's housing, a connector's sleeve and screw) — after
    it. Each over FIT.s of its time there, from FIT.in mm out along its axis (FIT.go).
    A hinge (FIT.before) goes in before its door comes, as a pin, each body into its own board along its hole (a box: along the hole of its
    board — its cup's, its plate's screw's): the cup into the door, the plate onto the side. A foot (its insert, its pin and puck) — as a

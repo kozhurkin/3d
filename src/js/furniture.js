@@ -311,10 +311,12 @@ const FITTINGS={
     mate:[0,1].map(()=>({k:'plate',d:3,depth:3,plate:true})),plate:'Монтажная планка петли',
     types:{overlay:{name:'накладная',cup:6.5},half:{name:'полунакладная',cup:16.5},inset:{name:'вкладная',cup:23.5}},
     body:{cup:11.5,flange:{h:54,w:[-4,8],t:1.5},boss:{h:16,d:10},wings:{h:40,d:12,t:3},rail:{h:14,d:[16,58],off:[0,6]},arm:{h:16,d:[10,56],off:[6,16]}}},
-  /* two boards face to face: a connector bolt through both (its point on the joint, n: into the board it is given for, h: half that board);
-     its head and its nut (head: across) lie on their far faces — no board may stand against them there */
+  /* two boards face to face: a connector through both (its point on the joint, n: into the board it is given for, h: half that board) — a
+     sleeve and a screw into it; their heads (head: across) lie on their far faces — no board may stand against them there. Its body: the
+     sleeve's head and the screw's, head thick; the sleeve through the board it is given for, into the other short of its far face (gap), knurled
+     under its head (knurl long); the screw (d across, screw long) from the other's far face into it */
   connector:{name:'Стяжка межсекционная',many:'Стяжки межсекционные',holes:[{k:'connector',d:5,through:true,head:10}],mate:[{k:'connector',d:5,through:true}],
-    body:{head:2}},   // its head and its nut, 2 thick
+    body:{head:2,gap:4,knurl:4,d:4,screw:12}},
 };
 /* a plinth fixed to the bottom over it by a cam fitting from its top is no lower than this: the cam, 34 from its top, Ø15, keeps 8.5 mm
    off its lower edge (a room's plinth slider stops there) */
@@ -528,10 +530,13 @@ const FIT_SHAPE={
   foot:f=>{const h=f.holes[0];
     return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'fitSteel',on:'part',in:true})];},
   hinge:f=>{const {door,side}=hingeShape(f);return [...door,...side];},
-  // the bolt through both boards; its head on the far face of the board it is given for, its nut on the other's
-  connector:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,hd=FITTINGS.connector.holes[0].head,B=FITTINGS.connector.body;
-    return [holeCyl(h,-t,h.depth,h.d,{k:'bolt',mat:'fitSteel',on:'part',in:true}),holeCyl(h,h.depth,h.depth+B.head,hd,{k:'head',mat:'fitSteel',on:'part'}),
-      holeCyl(h,-t-B.head,-t,hd,{k:'nut',mat:'fitSteel',on:'into'})];},
+  /* the sleeve (its head on the far face of the board it is given for; knurled under it: faceted, within the hole) through that board, into
+     the other; the screw (its head on the other's far face) into the sleeve. No other board: the sleeve alone, through its own */
+  connector:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,hd=FITTINGS.connector.holes[0].head,B=FITTINGS.connector.body,s0=t?B.gap-t:0;
+    return [holeCyl(h,s0,h.depth-B.knurl,h.d,{k:'sleeve',mat:'fitSteel',on:'part',in:true}),
+      holeCyl(h,h.depth-B.knurl,h.depth,h.d,{k:'knurl',mat:'fitSteel',on:'part',in:true,n:8}),
+      holeCyl(h,h.depth,h.depth+B.head,hd,{k:'head',mat:'fitSteel',on:'part'}),
+      ...t?[holeCyl(h,-t,B.screw-t,B.d,{k:'screw',mat:'fitSteel',on:'into',in:true}),holeCyl(h,-t-B.head,-t,hd,{k:'screwHead',mat:'fitSteel',on:'into'})]:[]];},
 };
 // fitting f of the list fits → its bodies (FIT_SHAPE; a kind without one — none)
 const fittingShape=(f,fits)=>FIT_SHAPE[f.id]?FIT_SHAPE[f.id](f,fits):[];

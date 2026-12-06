@@ -827,17 +827,18 @@ check('санузел и прихожая: «Рентген» перед «Ра�
 });
 
 // корпус (unit) — с именем в первый раз, без него — ошибка
-check('partList: корпуса (unit) — с именем, по порядку; у доски шкафа — корпус из списка', () => {
+check('partList: корпуса (unit) — с именем, по порядку первых досок, без досок — нет в списке; у доски шкафа — корпус из списка', () => {
   const p = runPage(PAGES.app);
   assert.deepStrictEqual(p.run(() => {
     const [parts, add, unit, , units] = partList(), err = (f) => { try { f(); return null; } catch (e) { return e.message; } };
-    unit('a', 'Первый'); add('x', 'carcass', 0, 1, 0, 1, 0, 1); unit('b', 'Второй'); add('y', 'carcass', 0, 1, 0, 1, 0, 1);
-    unit('a'); unit('a', 'Первый'); add('z', 'carcass', 0, 1, 0, 1, 0, 1);
-    return { units, u: parts.map((q) => q.u), none: err(() => unit('c')), twice: err(() => unit('b', 'Другой')) };
-  }), { units: [['a', 'Первый'], ['b', 'Второй']], u: ['a', 'b', 'a'], none: 'Корпус «c» без имени: в первый раз — unit(u, имя)',
+    unit('e', 'Пустой'); unit('a', 'Первый'); add('x', 'carcass', 0, 1, 0, 1, 0, 1); unit('d', 'Тоже пустой'); unit('b', 'Второй');
+    add('y', 'carcass', 0, 1, 0, 1, 0, 1); unit('a'); unit('a', 'Первый'); add('z', 'carcass', 0, 1, 0, 1, 0, 1);
+    return { units, u: parts.map((q) => q.u), none: err(() => unit('c')), twice: err(() => unit('b', 'Другой')), named: err(() => unit('e')) };
+  }), { units: [['a', 'Первый'], ['b', 'Второй']], u: ['a', 'b', 'a'], named: null, none: 'Корпус «c» без имени: в первый раз — unit(u, имя)',
     twice: 'Корпус «b» уже назван «Второй», не «Другой»' });
   ['bath', 'hall'].forEach((v) => {
     const r = p.run((v) => { const c = tt.fur(v).current; return { units: c.units.map(([u]) => u), us: [...new Set(c.parts.map((q) => q.u))] }; }, v);
     assert.deepStrictEqual(r.us.filter((u) => !r.units.includes(u)), [], v + ': доска без корпуса из списка');
+    assert.deepStrictEqual(r.units.filter((u) => !r.us.includes(u)), [], v + ': корпус без досок');
   });
 });

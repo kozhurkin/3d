@@ -240,15 +240,17 @@ function applyContrast(mats,FIN,ec){
 /* a cabinet's parts (mm) and the way to add one to them: add(name, mat, x0, x1, y0, y1, z0, z1, extra) → the part;
    unit(u, name): a carcass — what is made and put up as one piece (the part's u: «Раскладка», the .b3d export's block) — every part added
    after it is of it, till the next (none before: no u). Its name with it the first time (a carcass with no name, or named twice otherwise —
-   an error); back to it later — unit(u). units: [[u, name]], in the order they came (the heaps', the blocks');
-   fits: its fittings (fitter, hingeCups, hingeHang, placeFeet put each there; the board each is given for — fitOwners, when it is built) */
-function partList(){const parts=[],fits=[],units=[];let unit;
-  const named=(u,name)=>{const k=units.find(([v])=>v===u);
-    if(!k&&name==null)throw new Error(`Корпус «${u}» без имени: в первый раз — unit(u, имя)`);
-    if(k&&name!=null&&k[1]!==name)throw new Error(`Корпус «${u}» уже назван «${k[1]}», не «${name}»`);
-    if(!k)units.push([u,name]);unit=u;};
-  return [parts,(name,mat,x0,x1,y0,y1,z0,z1,extra)=>{const o=Object.assign({name,mat,x0,x1,y0,y1,z0,z1},extra||{});if(unit!==undefined)o.u=unit;parts.push(o);return o;},
-    named,fits,units];}
+   an error); back to it later — unit(u). units: [[u, name]], each with its first part, in the order those came (the heaps', the blocks';
+   one with no parts — none there: a cabinet's optional piece not made); fits: its fittings (fitter, hingeCups, hingeHang, placeFeet put
+   each there; the board each is given for — fitOwners, when it is built) */
+function partList(){const parts=[],fits=[],units=[],names=new Map();let unit;
+  const named=(u,name)=>{const k=names.get(u);
+    if(k==null&&name==null)throw new Error(`Корпус «${u}» без имени: в первый раз — unit(u, имя)`);
+    if(k!=null&&name!=null&&k!==name)throw new Error(`Корпус «${u}» уже назван «${k}», не «${name}»`);
+    if(k==null)names.set(u,name);unit=u;};
+  const add=(name,mat,x0,x1,y0,y1,z0,z1,extra)=>{const o=Object.assign({name,mat,x0,x1,y0,y1,z0,z1},extra||{});parts.push(o);
+    if(unit!==undefined){o.u=unit;if(!units.some(([v])=>v===unit))units.push([unit,names.get(unit)]);}return o;};
+  return [parts,add,named,fits,units];}
 // the grain of a board: a front's (not a plinth's) runs up (axis 1) whatever its sizes; undefined — along its longest side (board)
 const frontGrain=p=>p.mat==='front'&&!/Цоколь/.test(p.name)?1:undefined;
 /* a board's sizes (mm) as everything that cuts, draws, bands or exports it takes them: s — along x, y, z; t — the axis across it (the

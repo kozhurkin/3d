@@ -3,7 +3,8 @@
    from its place along the way it comes (go), for ASM.fly of it, and slides in (a carcass's base, a sub-assembly's: straight to its place);
    a sub-assembly's coming in as one. A carcass is put together where it lies (behind its heap: pose.js, geo) on its base (lying);
    it stands up there (its order's stand: what comes after goes on it standing; rolled over onto its onto first — as that leaves it) or
-   on its way to its place; then onto its place — turned back on the way — to IN in front of it (the stage's go), and in. A stage's
+   on its way to its place; then onto its place — turned back on the way — to IN in front of it (the stage's go), and in (carcasses put up
+   as one: each from where it is, in one segment, the fittings between them in its pins and screws). A stage's
    boards on the places go on where they stand. A sub-assembly is put together
    IN out from its place, raised so nothing of it goes lower than the base's outer face (standing: the carcass's bottom, the floor).
    A carcass put up right after it is built: no stage of its own — the end of that one.
@@ -92,11 +93,12 @@ function timeline(sc){
       if(g.feet&&g.feet.length){g.feet.forEach(f=>fits.set(f,{there:f.part,pin:null,screw:null}));fsegs.push({j:seg('Опоры'),k:'screw',fs:g.feet});}
       if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))x.up=seg('Поднять стоймя');
         run(g.steps.slice(g.stand),g.u,I3,b[0][1],O,false);}
-    }else if(g.kind==='install'){const x=units.get(g.u);if(!x.spot&&!isI3(x.R))x.up=seg('Поднять стоймя');x.put=seg('На место',pins(g));x.go=g.go;screws(g);}
+    }else if(g.kind==='install'){const xs=g.us.map(u=>units.get(u));xs.forEach(x=>{if(!x.spot&&!isI3(x.R))x.up=seg('Поднять стоймя');});
+      const put=seg('На место',pins(g));xs.forEach(x=>{x.put=put;x.go=g.go;});screws(g);}
     else run(g.steps,null,I3,0,O,false);
     // a carcass put up right after it is built: the end of that stage (its steps: standing up, onto its place)
     const last=stages[stages.length-1];
-    if(g.kind==='install'&&last&&last.u===g.u)last.t1=names.length;
+    if(g.kind==='install'&&g.u&&last&&last.u===g.u)last.t1=names.length;
     else stages.push({name:g.name,t0,t1:names.length,parts:g.kind==='install'?g.parts:g.steps.flatMap(s=>s.parts),u:g.kind==='build'?g.u:null});
   });
   // each fitting in its segment, all of it

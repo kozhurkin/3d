@@ -113,6 +113,42 @@ check('прихожая: сценарий сборки — изделие от �
     && ['Крышка правой колонны', 'Боковина левой колонны'].every((r) => below.includes(`Установка антресоли — на пути «${r}»`)), below.join('\n'));
 });
 
+check('сборка: изделия, соединённые друг с другом, — устанавливаются разом; изделие из одних деталей по месту — без сборки и установки', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const m = p.document.querySelector('[data-panel="hall"]').querySelector('#h-tMezzOne');
+  const sc = (f) => p.run((f) => { const c = tt.fur('hall').current, G = JSON.parse(JSON.stringify(c.stages)), O = JSON.parse(JSON.stringify(c.order));
+    new Function('G', 'O', f)(G, O); return assembly.scenario(c.parts, c.fits, c.units, O, G); }, String(f).replace(/^\([^)]*\)\s*=>\s*\{|\}$/g, ''));
+  // two boxes: both built, then put up as one — their bolts between them in its screws, the one segment onto their places
+  m.checked = false; m.dispatch('change');
+  const both = p.run(() => { const c = tt.fur('hall').current, G = JSON.parse(JSON.stringify(c.stages));
+    G.splice(G.findIndex((s) => s.install === 'mezz'), 1); G[G.findIndex((s) => s.install === 'mezzR')] = { name: 'Установка антресолей', install: ['mezz', 'mezzR'] };
+    const a = assembly.scenario(c.parts, c.fits, c.units, c.order, G), st = a.stages.find((s) => s.name === 'Установка антресолей'), tl = assembly.timeline(a);
+    const inner = st.screws.filter((f) => f.part.u !== f.into.u && f.part.u.startsWith('mezz') && f.into.u.startsWith('mezz'));
+    return { errors: a.errors, u: st.u, us: st.us, inner: [...new Set(inner.map((f) => f.id))], put: ['mezz', 'mezzR'].map((u) => tl.units.get(u).put),
+      names: tl.stages.map((s) => s.name), at: tl.names[tl.units.get('mezz').put] }; });
+  assert.deepStrictEqual(both.errors, []);
+  assert.deepStrictEqual([both.u, both.us, both.inner, both.put[0] === both.put[1], both.at], [null, ['mezz', 'mezzR'], ['connector'], true, 'На место']);
+  assert.deepStrictEqual(both.names.slice(2, 5), ['Большая антресоль', 'Малая антресоль', 'Установка антресолей'], 'a joint putting up: a stage of its own');
+  // put up together, joined to none of the others; not built; not there
+  assert.deepStrictEqual(sc((G) => { G.splice(1, 1); G[G.findIndex((s) => s.install === 'left')] = { name: 'Колонны', install: ['right', 'left'] }; }).errors,
+    ['Колонны: «Правая колонна» не соединено с остальными', 'Колонны: «Левая колонна» не соединено с остальными']);
+  assert.deepStrictEqual(sc((G) => { G.splice(2, 1); G[2] = { name: 'Колонны', install: ['left', 'right'] }; }).errors.slice(0, 2),
+    ['Колонны: изделие «Левая колонна» ещё не собрано', 'изделие «Правая колонна» установлено дважды']);
+  assert.deepStrictEqual(sc((G) => { G[1].install = ['right', 'foo']; }).errors[0], 'Установка правой колонны: корпуса «foo» нет');
+  // one box: the left column board by board on its place, after the mezzanine (its side on the mezzanine's bottom's confirmats)
+  m.checked = true; m.dispatch('change');
+  const L = 'G.splice(2, 2); G.splice(4, 0, { name: "Левая колонна по месту", steps: O.left.slice(0, K) }); delete O.left;';
+  const placed = p.run((f) => { const c = tt.fur('hall').current, G = JSON.parse(JSON.stringify(c.stages)), O = JSON.parse(JSON.stringify(c.order));
+    new Function('G', 'O', 'K', f)(G, O, 9); const a = assembly.scenario(c.parts, c.fits, c.units, O, G), tl = assembly.timeline(a);
+    return { errors: a.errors, names: tl.stages.map((s) => s.name), lone: [...tl.units.keys()] }; }, L);
+  assert.deepStrictEqual(placed, { errors: [], names: ['Правая колонна', 'Антресоль', 'Левая колонна по месту', 'Фасады антресоли'], lone: ['right', 'mezz'] });
+  // only some of its boards: the rest not in any order (each once); none of them — not built
+  const part = p.run((f) => { const c = tt.fur('hall').current, G = JSON.parse(JSON.stringify(c.stages)), O = JSON.parse(JSON.stringify(c.order));
+    new Function('G', 'O', 'K', f)(G, O, 3); return assembly.scenario(c.parts, c.fits, c.units, O, G).errors.filter((t) => t.includes('не в порядке')); }, L);
+  assert.deepStrictEqual(part, ['Левая колонна: «Задняя стойка левой колонны» не в порядке сборки']);
+  assert.deepStrictEqual(sc((G, O) => { G.splice(2, 2); delete O.left; }).errors, ['изделие «Левая колонна» не собрано']);
+});
+
 check('прихожая: сборка в «Раскладке» — весь шкаф по этапам: изделие за своей кучкой от своей основы, стоймя, к стене спереди; фасады по месту; пуск, пауза, сбросы', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), A = (f, ...a) => p.run(f, ...a);

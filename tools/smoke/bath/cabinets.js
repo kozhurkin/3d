@@ -828,13 +828,13 @@ check('санузел: ЛДСП-детали шкафов и шкафчика н
   assert.deepStrictEqual(p.run(() => tt.bands(tt.fur('bath').model)), []);
   assert.ok(p.run(() => tt.meshes(tt.item('wash', 'bath'), (q) => q.mat === 'carcass' || q.mat === 'front').length) > 0, 'the sink cabinet\'s boards among them');
   /* the edges banded (furniture.js: bandEdges): all but those hidden all over by other LDSP boards — the walls, the floor, the installation's
-     box hide none. The tall cabinet's lower side: underneath, in front and behind; the niche's side over the installation: all four (the upper
+     box hide none. The tall cabinet's lower side: underneath, in front and behind, on top too (bandAdd: under the upper one's side); the niche's side over the installation: all four (the upper
      cabinet's side on it 16 shallower); its back: underneath (on the box); the upper cabinet's door: all four; the sink cabinet's side: all four;
      the fronts' plinth: all four (bandSet), its left end by the section's side too (layout 2) */
   const band = (n, g) => p.run((n, g) => tt.parts(g ? tt.item(g, 'bath') : tt.fur('bath').model, (q) => q.name === n)[0].band, n, g);
   assert.deepStrictEqual([band('Бок нижнего корпуса пенала'), band('Бок ниши над инсталляцией'), band('Задняя стенка ниши над инсталляцией'),
     band('Фасад верхнего шкафа'), band('Бок шкафчика над раковиной', 'wash'), band('Цоколь пенала и короба (заподлицо с фасадами)')],
-    [['y0', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1'], ['y0'], ['y0', 'y1', 'z0', 'z1'], ['y0', 'y1', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1']]);
+    [['y0', 'y1', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1'], ['y0'], ['y0', 'y1', 'z0', 'z1'], ['y0', 'y1', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1']]);
   p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="2"]').click(); p.tick();
   assert.deepStrictEqual(band('Цоколь пенала и короба (заподлицо с фасадами)'), ['x0', 'x1', 'y0', 'y1']);
   p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="1"]').click(); p.tick();

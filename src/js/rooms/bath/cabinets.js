@@ -94,11 +94,11 @@ function computeParts(p){
   /* one carcass (no LDSP sheet is floor to ceiling high, so each run is two, one on the other, split at the installation's top):
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
      behind — two ribs or an LDSP back (back); the shelves SHELF_DOOR short of its front edge (an overlay door's inner face) or flush with it (flush);
-     lid false: no top, the carcass above closes it (no two boards at the joint where it shows); zl: its left side that deep (the rest zd).
-     Its fittings as above; → its sides, its bottom, its top */
-  const body=(nm,x0,x1,y0,yd,y1,zd,n,{back=false,flush=false,lid=true,zl=zd}={})=>{
-    const zb=back?T:0,yt=lid?y1-T:y1;   // yt: the underside of what closes it from above
-    const sides=[add('Бок '+nm,'carcass',x0,x0+T,y0,y1,0,zl),add('Бок '+nm,'carcass',x1-T,x1,y0,y1,0,zd)];
+     lid false: no top, the carcass above closes it (no two boards at the joint where it shows); zl: its left side that deep (the rest zd);
+     topBand: its sides' top ends banded, under the carcass over it too (bandAdd). Its fittings as above; → its sides, its bottom, its top */
+  const body=(nm,x0,x1,y0,yd,y1,zd,n,{back=false,flush=false,lid=true,zl=zd,topBand=false}={})=>{
+    const zb=back?T:0,yt=lid?y1-T:y1,so=topBand?{bandAdd:['y1']}:{};   // yt: the underside of what closes it from above
+    const sides=[add('Бок '+nm,'carcass',x0,x0+T,y0,y1,0,zl,so),add('Бок '+nm,'carcass',x1-T,x1,y0,y1,0,zd,so)];
     const ends=[[x0+T,1,sides[0]],[x1-T,-1,sides[1]]],bx=along(x0+T,x1-T);
     const bottom=add('Дно '+nm,'carcass',x0+T,x1-T,yd,yd+T,zb,zd);confs(bottom,ends,'x','z',edges(zb,zd));
     const top=lid&&add('Крышка '+nm,'carcass',x0+T,x1-T,y1-T,y1,zb,zd);if(top)confs(top,ends,'x','z',edges(zb,zd));
@@ -128,7 +128,8 @@ function computeParts(p){
     q.holes.push(...ends.flatMap(([x,s,into])=>fit('confirmat',[x,mid(q.y0,q.y1),zm],{n:['x',s],m:['y',1],f:['z',1]},into)));
     if(on)q.holes.push(...fit('dowelCam',[mid(q.x0,q.x1)-16,q.y1,zm],{n:['y',-1],m:['x',1],f:['z',-1]},on));};
   // tall cabinet against the back wall: the lower carcass on the plinth up to the installation's top, the upper one up to the ceiling
-  unit('tallB','Пенал, нижний корпус');const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb);
+  // (the lower one's sides banded on top too)
+  unit('tallB','Пенал, нижний корпус');const tb=body('нижнего корпуса пенала',xa,xb,FL,FL+pl,sp,zc,p.Nb,{topBand:true});
   // the fronts' plinth: under the tall cabinet's doors, G/2 in from its sides' outer faces as they are; banded all round
   const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf,{bandSet:['x0','x1','y0','y1']});
   const fp=plinth(xa+G/2,xb-G/2);   // the cladding goes down to the floor, no plinth under it

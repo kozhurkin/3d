@@ -355,9 +355,13 @@ function clashes(v, prep) {
     const t = i / 20; p.run((v, t) => VIEWS[v].assembly.seek(t), v, t); p.tick(1);
     const [step, bs] = p.run((v) => [VIEWS[v].assembly.state().step, tt.boards(v).map((o) => { const q = o.userData.part, Q = o.quaternion;
       return { n: q.name, c: ['x', 'y', 'z'].map((k) => o.position[k] / MM), q: [Q.x, Q.y, Q.z, Q.w], h: [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0].map((v) => v / 2) }; })], v);
-    bs.forEach((b) => { const Q = new Quat(...b.q); b.A = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => Q.rot(v)); b.R = Math.hypot(...b.h); });
+    /* each one's box along the room's axes (lo, hi): two whose boxes overlap less than TOL along one of them go into each other less — deep,
+       over the axes that are its least, is no more than along any way */
+    bs.forEach((b) => { const Q = new Quat(...b.q); b.A = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => Q.rot(v));
+      const e = [0, 1, 2].map((j) => b.A.reduce((s, u, k) => s + Math.abs(u[j]) * b.h[k], 0)); b.lo = b.c.map((v, j) => v - e[j]); b.hi = b.c.map((v, j) => v + e[j]); });
     bs.forEach((a, j) => bs.slice(j + 1).forEach((b) => {
-      if (Math.hypot(...a.c.map((v, k) => v - b.c[k])) > a.R + b.R) return;
+      if (Math.min(a.hi[0], b.hi[0]) - Math.max(a.lo[0], b.lo[0]) < TOL || Math.min(a.hi[1], b.hi[1]) - Math.max(a.lo[1], b.lo[1]) < TOL
+        || Math.min(a.hi[2], b.hi[2]) - Math.max(a.lo[2], b.lo[2]) < TOL) return;
       const m = deep(a, b); if (m < TOL) return;
       const k = [a.n, b.n].sort().join(' × '), o = out.get(k) || { t0: t, step, deep: 0 }; o.t1 = t; o.deep = Math.max(o.deep, Math.round(m)); out.set(k, o);
     }));
@@ -370,6 +374,10 @@ check('прихожая: сборка — ни одна деталь не про
     const m = clashes('hall', two && twoBoxes);
     assert.strictEqual(m.size, 0, (two ? 'две антресоли' : 'одна') + ':\n' + [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n'));
   });
+  // and it finds one: a shelf 30 wider than its place — into the side by 30 once in
+  let shelf;
+  const m = clashes('hall', (p) => { shelf = p.run(() => { const q = tt.fur('hall').current.parts.find((q) => /^Полка/.test(q.name)); q.x1 += 30; return q.name; }); });
+  assert.ok([...m].some(([k, o]) => k.includes(shelf) && o.deep >= 29), [...m.keys()].join('; ') || 'ничего');
 });
 
 // the bathroom: its cabinets' layouts (LayT: the tall cabinet with the cladding or a section, LayU: the upper cabinet over a niche or not)

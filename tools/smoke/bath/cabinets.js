@@ -1,4 +1,5 @@
-// шкафы санузла: по нише с «Планировки», сборка, пенал и отступ над инсталляцией, размер между полками, целые мм, зазоры, «Раскладка», «Рентген», «Фурнитура», кромка, крепёж, опоры, петли (src/js/rooms/bath/cabinets.js)
+// шкафы санузла (src/js/rooms/bath/cabinets.js): по нише с «Планировки», сборка, пенал и отступ над инсталляцией, размер между полками, целые мм,
+// зазоры, «Раскладка», «Рентген», «Фурнитура», кромка, крепёж, опоры, петли
 const { round, matches, runPage, PAGES, check, slide, assert } = require('../harness');
 
 check('санузел: шкафы по нише с «Планировки»', () => {
@@ -724,7 +725,8 @@ check('санузел: без фасадов — эксцентрики, что 
   assert.deepStrictEqual(seen(), [...base, [false], [true], [false], [true]]);
 });
 
-check('санузел: створки — петли (от 900 мм — три, выше 1600 — четыре), чашки Ø35 × 13 во внутренней стороне, в 22,5 от края, крайние в 100 от верха и низа; шурупы чашки Ø3 × 3 — в 28 от края, ±24', () => {
+check('санузел: створки — петли (от 900 мм — три, выше 1600 — четыре), чашки Ø35 × 13 во внутренней стороне, в 22,5 от края, крайние в 100 от верха и низа; ' +
+  'шурупы чашки Ø3 × 3 — в 28 от края, ±24', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
   /* each door: its holes — what, the way in, mm off its hinge-side edge, off its bottom and its top, whether on its inner face. The tall

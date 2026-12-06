@@ -1,5 +1,6 @@
 /* ---------- the roadmap in the room's panel (its element el: #px-asm; a room with a scenario, while laid out) ----------
-   ▶/⏸, ▶| (the next step: the one it is in or about to start, to its end), ■, the stages — each a dot on a line (a button: to its start; its name too), its name, its slider (its segments), under the one
+   ▶/⏸, ▶| (the next step: the one it is in or about to start, to its end), ■, the stages — each a dot on a line (a button: to its start; its name too),
+   its name, its slider (its segments), under the one
    it is in its steps (each a button: to its start — a caravan's one for all its segments; the ones done marked, the one it is in or about
    to start too), once opened: by ▶, a
    stage or step clicked, a slider, or off the start (■ — none open). The line under a dot fills as its stage goes, the dots of the

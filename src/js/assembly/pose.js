@@ -4,7 +4,8 @@
    lowest on the floor — lying (cL: where its cS lies) and standing (cA); h: how high its arc to its place goes (lift.js: lifts) —
    Map(u → {cL, cA, h}; cS: whole mm across); bench: where a board that takes fittings of its own lies for them (timeline.js: at's bench) —
    by its carcass, ASM.bench off its right as it is then (lying, or stood up there; in its strip: its heap as wide for it — api.js: foot),
-   on the places its own spot in its heap; laid flat as in its heap, turned over (about z) when they would come from below — Map(part → {i: its segment, c: its middle (mm), q: its turn, h: its arc's height}); lift: how high each
+   on the places its own spot in its heap; laid flat as in its heap, turned over (about z) when they would come from below —
+   Map(part → {i: its segment, c: its middle (mm), q: its turn, h: its arc's height}); lift: how high each
    board's arc goes (lifts) — Map(part → mm)} */
 // the boards of carcass u that go onto its bench (timeline tl): the widest and the longest of them laid (layDims) — {B, L} (none: null)
 function benchOf(tl,u){const ds=[...tl.at].filter(([,a])=>a.u===u&&a.bench).map(([q])=>layDims(q));

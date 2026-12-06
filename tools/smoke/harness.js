@@ -201,8 +201,8 @@ function el(tag, attrs = {}) {
     addEventListener(t, f) { (this.listeners[t] ||= []).push(f); },
     dispatch(t, ev = {}) { (this.listeners[t] || []).forEach((f) => f({ target: this, preventDefault() {}, ...ev })); },
     click() { this.dispatch('click'); },
-    querySelector(s) { return this.querySelectorAll(s)[0] || null; },
-    querySelectorAll(s) { return all(this).filter((x) => x !== this && matches(x, s)); },
+    querySelector(s) { return firstIn(this, (x) => matches(x, s)); },
+    querySelectorAll(s) { const r = []; walkIn(this, (x) => { if (matches(x, s)) r.push(x); }); return r; },
     classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } },
     getBoundingClientRect() { return { left: 0, top: 0, width: 800, height: 600 }; },
     setPointerCapture() {},
@@ -235,21 +235,33 @@ function parseHTML(html, root = el('#root')) {
   return root;
 }
 const all = (e) => [e, ...e.children.flatMap(all)];
+// e's descendants (not e), in all's order: each to f / the first that passes f (none: null) — no list of them all made
+const walkIn = (e, f) => e.children.forEach((c) => { f(c); walkIn(c, f); });
+const firstIn = (e, f) => { for (const c of e.children) { if (f(c)) return c; const r = firstIn(c, f); if (r) return r; } return null; };
+/* a selector's parts, parsed once (selectors are few, asked over and over): a compound one → its tests [kind, …]; a list of them
+   (a, b c) → for each its compounds, outermost first */
+const SEL_ONE = new Map(), SEL = new Map();
+const selOne = (s) => SEL_ONE.get(s) || SEL_ONE.set(s, (s.match(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|^[a-z][\w-]*/g) || []).map((p) => {
+  if (p[0] === '#' || p[0] === '.') return [p[0], p.slice(1)];
+  if (p[0] === '[') { const [, k, v] = p.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/); return ['[', k, v]; }
+  return ['t', p.toUpperCase()];
+})).get(s);
 function matchesOne(e, s) {
-  return (s.match(/#[\w-]+|\.[\w-]+|\[[^\]]+\]|^[a-z][\w-]*/g) || []).every((p) => {
-    if (p[0] === '#') return e.attrs.id === p.slice(1);
-    if (p[0] === '.') return (e.attrs.class || '').split(/\s+/).includes(p.slice(1));
-    if (p[0] === '[') { const [, k, v] = p.match(/^\[([\w-]+)(?:="([^"]*)")?\]$/); return k in e.attrs && (v === undefined || e.attrs[k] === v); }
-    return e.tagName === p.toUpperCase();
+  return selOne(s).every(([q, k, v]) => {
+    if (q === '#') return e.attrs.id === k;
+    if (q === '.') return (e.attrs.class || '').split(/\s+/).includes(k);
+    if (q === '[') return k in e.attrs && (v === undefined || e.attrs[k] === v);
+    return e.tagName === k;
   });
 }
 function matches(e, sel) {
-  return sel.split(',').some((one) => {
-    const parts = one.trim().split(/\s+(?![^\[]*\])/);
-    if (!matchesOne(e, parts.pop())) return false;
+  const alts = SEL.get(sel) || SEL.set(sel, sel.split(',').map((one) => one.trim().split(/\s+(?![^\[]*\])/))).get(sel);
+  return alts.some((parts) => {
+    let n = parts.length - 1;
+    if (!matchesOne(e, parts[n])) return false;
     let a = e.parentElement;
-    while (parts.length && a) { if (matchesOne(a, parts[parts.length - 1])) parts.pop(); a = a.parentElement; }
-    return !parts.length;
+    while (n > 0 && a) { if (matchesOne(a, parts[n - 1])) n--; a = a.parentElement; }
+    return n === 0;
   });
 }
 
@@ -492,7 +504,7 @@ function runPage(html, { hash = '', storage = new Map(), parentWin = {}, reduce 
   const doc = parseHTML(html), docEl = el('html'), frames = [], clock = { t: 0 };
   const document = {
     documentElement: docEl, fonts: undefined,
-    getElementById: (id) => all(doc).find((x) => x.attrs.id === id) || null,
+    getElementById: (id) => (doc.attrs.id === id ? doc : firstIn(doc, (x) => x.attrs.id === id)),
     querySelector: (s) => doc.querySelector(s), querySelectorAll: (s) => doc.querySelectorAll(s),
     createElement: (t) => el(t),
     listeners: {}, addEventListener(t, f) { (this.listeners[t] ||= []).push(f); },

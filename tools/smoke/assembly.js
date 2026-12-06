@@ -944,7 +944,7 @@ check('сборка: камеру повернули или приблизили
   hq('#h-layout').click(); p.tick(100); drag(40); hq('#h-layout').click(); p.tick(100); assert.ok(api('follow'));
 });
 
-check('сборка: что видит камера — крепёж с той стороны, откуда он идёт, сквозь лист — нет; у каждого сегмента крепежа есть что видеть', () => {
+check('сборка: что видит камера — отверстие, куда идёт крепёж: с той стороны, откуда он идёт, глядя в него; сквозь лист и вскользь — нет; у каждого сегмента крепежа есть что видеть', () => {
   for (const v of ['hall', 'bath']) {
     const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick();
     p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
@@ -952,13 +952,17 @@ check('сборка: что видит камера — крепёж с той �
     const r = p.run((v) => { const A = VIEWS[v].assembly, names = assembly.timeline(assembly.of(tt.fur(v).current)).names;
       return names.map((nm, i) => i).filter((i) => names[i] === 'Крепёж' || names[i] === 'Опоры').map((i) => {
         const x = A.sight(i, 0, .6), f = x.from, th = Math.max(-1.1, Math.min(1.1, Math.atan2(f[0], f[2]))), ph = Math.max(.3, Math.min(1.3, Math.acos(f[1])));
-        return { n: x.n, f: f.map(Math.round), own: A.sight(i, th, ph).seen, mirror: A.sight(i, -th, ph).seen, at: i };
+        return { n: x.n, f: f.map(Math.round), own: A.sight(i, th, ph).seen, mirror: A.sight(i, -th, ph).seen, flat: A.sight(i, 0, 1.45).seen, at: i };
       }); }, v);
     assert.ok(r.length > 20 && r.every((x) => x.n > 0), v + ': marks');
     assert.deepStrictEqual(r.filter((x) => x.mirror > x.own).map((x) => x.at), [], v + ': from their side no fewer');
     const side = r.filter((x) => x.f[0] !== 0);
     assert.ok(side.length > 10 && side.every((x) => x.mirror === 0), v + ': across the board, not seen ' + JSON.stringify(side.filter((x) => x.mirror)));
     assert.ok(side.filter((x) => x.own === x.n).length > side.length * .8, v + ': from their side, all of them (mostly)');
+    // into a board's edge from above: from above — seen, nearly level (83° off the hole's axis) — not
+    const up = r.filter((x) => x.f.join() === '0,1,0');
+    assert.ok(up.length > 3 && up.filter((x) => x.own > 0).length > up.length * .8 && up.every((x) => x.flat === 0),
+      v + ': into it, not past it ' + JSON.stringify(up.filter((x) => x.flat || !x.own)));
   }
 });
 

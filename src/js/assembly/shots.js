@@ -2,7 +2,7 @@
    What it shows (mm, the layout's) — what moves on it, where it is when the segment starts and ends: a board from its heap (its bench)
    to IN out from its place and in, the top of its arc too, with its carcass about it (all its way: from afar); onto its bench; a
    sub-assembly coming in as one; fittings going in («Крепёж»: tl.fsegs) — close: about the holes they go into (marksOf; SHOT.near each
-   way at least; into a board on its bench — all of it); a carcass standing up, onto the first («Состыковать»), onto its place (the top
+   way at least, on its bench too); a carcass standing up, onto the first («Состыковать»), onto its place (the top
    of its arc). From where it wants the camera (a look: SHOT): a board sliding in — from the side of the way it slides; a carcass tipping
    over x — from the side; onto its place — from the front, as over the layout; the rest — anywhere. And what is seen from where (sights).
    Each from where the camera is when it starts: there still, if it is seen from there nearly as well as it can be (pick).
@@ -60,8 +60,7 @@ function shots(tl,W,plan){
   });
   // (no marks: the boards they go into)
   tl.fsegs.forEach(G=>{const qs=G.ps?G.ps.map(([f,q])=>q||f.part):G.fs.map(f=>f.part),ms=(marks.get(G.j)||[]).filter(m=>m.v).flatMap(m=>m.pts);
-    const bs=q=>{const w=where(q,G.j);return box8(w.c,w.e);};
-    put(G.j,'fit',ms.length?[...close(ms),...G.bench?bs(qs[0]):[]]:qs.flatMap(bs));});
+    put(G.j,'fit',ms.length?close(ms):qs.flatMap(q=>{const w=where(q,G.j);return box8(w.c,w.e);}));});
   tl.units.forEach((x,u)=>{
     if(x.up>=0)put(x.up,'rise',[0,.5,1].flatMap(e=>unitAt(u,x.up+e)),x.rise.some(m=>m.ax==='x')?SHOT.rise:null);
     // (an arc h high: its corners halfway, as high again over that)
@@ -105,8 +104,8 @@ function shots(tl,W,plan){
     shots(){S.forEach((_,i)=>{if(!out[i])at(i,i?[out[i-1].theta,out[i-1].phi]:[0,SHOT.phi]);});return out;}};
 }
 /* ---------- what the camera should see on each segment (its marks; L: layoutAt) ----------
-   The fittings going in — each hole's mouth they go into, SIGHT.out mm out of it the way they come from (seen through the board itself —
-   from its other side — not seen); a board coming (onto its bench) — its middle and four points about it, SIGHT.in of the way to its
+   The fittings going in — each hole's mouth they go into, SIGHT.out mm out of it the way they come from (seen into it only: sights;
+   through the board itself — from its other side — not seen); a board coming (onto its bench) — its middle and four points about it, SIGHT.in of the way to its
    corners across (x, z), where it ends (not hidden by itself); a carcass standing up, going onto its place — nothing (all of it there).
    → Map(segment → [{t: when they are looked at, not: the board not hiding them (none: null), pts, v: the way the fittings come from
    (none: a board's)}]) */
@@ -151,7 +150,9 @@ function sights(tl,L,by,ptsOf){
     const x={ms,c,D,n:ms.reduce((k,m)=>k+m.pts.length,0),from:l>1e-9?s.map(v=>v/l):null};segs.set(i,x);return x;};
   return (i,theta,phi)=>{
     const {ms,c,D,n,from}=seg(i),C=add(c,[Math.sin(phi)*Math.sin(theta),Math.cos(phi),Math.sin(phi)*Math.cos(theta)].map(v=>v*D));
-    let seen=0;ms.forEach(m=>m.pts.forEach(P=>{if(!m.bs.some(b=>through(C,P,b)))seen++;}));
+    // (a hole's mouth: seen into — the camera no more off its axis than SIGHT.face lets)
+    let seen=0;ms.forEach(m=>m.pts.forEach(P=>{const d=C.map((v,j)=>v-P[j]),l=Math.hypot(...d);
+      if((!m.v||(d[0]*m.v[0]+d[1]*m.v[1]+d[2]*m.v[2])/l>=SIGHT.face)&&!m.bs.some(b=>through(C,P,b)))seen++;}));
     return {n,seen,from};
   };
 }

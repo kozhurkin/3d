@@ -29,10 +29,10 @@ const FIT={s:.8,in:40,axis:10,cell:4,apart:200,near:60,before:new Set(['hinge'])
 const SHOT={phi:.62,th:1.1,far:2.1,ph:[.3,1.3],keep:.15,grid:[.3,.2],cost:{turn:.15,look:.25,far:.3,round:.7},split:.3,near:250,
   slide:{x:{t:[-.6,.6],f:[.5,1.1]},y:{f:[.95,1.2]},z:{t:[.5,1],f:[.6,1],side:true}},
   rise:{t:[.6,1],f:[.7,1.1],side:true},put:{t:[-.2,.2],f:[.5,.8]}};
-/* what the camera sees (shots.js: sights): out — mm out of a hole's mouth the way its fitting comes from, where it should be seen; in —
-   how far toward its corners across a board's points to be seen go (its half sizes' share); slim — mm a board hides less than its box
-   each way */
-const SIGHT={out:5,in:.6,slim:1};
+/* what the camera sees (shots.js: sights): out — mm out of a hole's mouth the way its fitting comes from, where it should be seen; face
+   — seen into: the cos of the most off its axis the camera may be; in — how far toward its corners across a board's points to be seen go
+   (its half sizes' share); slim — mm a board hides less than its box each way */
+const SIGHT={out:1,face:.35,in:.6,slim:1};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows
 const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));

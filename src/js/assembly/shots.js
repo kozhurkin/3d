@@ -1,12 +1,12 @@
-/* ---------- where the camera looks on each segment of the timeline, once for each timeline (api.js: with its geo) ----------
+/* ---------- where the camera looks on each segment of the timeline (api.js: with its geo; each step when it is first asked for) ----------
    What moves on it, where it is when the segment starts and ends (mm, the layout's): a board from its heap (its bench) to IN out
    from its place and in, the top of its arc too, with its carcass about it; onto its bench; a sub-assembly coming in as one; the boards
    fittings go into («Крепёж»: tl.fsegs); a carcass standing up, onto the first («Состыковать»), onto its place (the top of its arc). And
    from where it wants the camera (a look: SHOT): a board sliding in — from the side of the way it slides; fittings — from the side they
    come from (into one on its bench: from above); a carcass tipping over x — from the side; onto its place — from the front, as over the
-   layout; the rest — as the step before (none: as over the layout).
-   One for each step (its segments: the same one) — so the camera does not go from one side to the other each segment; each step from
-   where the step before is seen, as little off it as its look lets (in turn, from the start: as over the layout).
+   layout; the rest — anywhere. And what is seen from where (sights).
+   One for each step (its segments: the same one, but for one seen much worse from there than it could be: pick) — so the camera does
+   not go from one side to the other each segment; each from where the camera is when it starts.
    → {shot(i, from) — segment i's (its step's worked out when first asked for — from from: [theta, phi], where the camera is then):
    {kind: what moves on its step — 'board', 'bench', 'move', 'fit', 'rise', 'join', 'put', pts: [[x, y, z]] (mm), theta, phi}, shots()
    — each segment's, sight: what it sees from where (sights)} */
@@ -113,10 +113,10 @@ function shots(tl,W,plan){
     // each segment's: the ones not asked for yet — each step from where the one before has it (the first: as over the layout)
     shots(){let p=null;steps.forEach((is,l)=>{if(!out[l])step(l,p?[p.theta,p.phi]:[0,SHOT.phi]);p=out[is[is.length-1]];});return out;}};
 }
-/* ---------- what of a segment the camera sees from where (shots: once for each timeline, as shots) ----------
+/* ---------- what of a segment the camera sees from where (shots; each segment's marks and what hides them: once, when first asked) ----------
    What it should see on segment i (its marks): the fittings going in — each hole's mouth they go into, SIGHT.out mm out of it the way
    they come from (seen through the board itself — from its other side — not seen); a board coming (onto its bench) — its middle and
-   its box's corners SIGHT.in of the way in, where it ends (not hidden by itself); a carcass standing up, going onto its place — nothing
+   four points about it, SIGHT.in of the way to its corners across (x, z), where it ends (not hidden by itself); a carcass standing up, going onto its place — nothing
    (all of it there). What may hide them: every board where it is then (its box, SIGHT.slim mm smaller each way). The camera on its
    step's points (ptsOf(i): what it shows then) from theta, phi (as over the layout: aim, common.js) — as far from their middle as
    takes them all in.

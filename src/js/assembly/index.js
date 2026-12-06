@@ -31,7 +31,8 @@ const SHOT={phi:.62,th:1.1,far:2.1,ph:[.3,1.3],keep:.15,grid:[.3,.2],cost:{turn:
   face:{x:{t:[.5,1],f:[.55,1]},up:{f:[.3,.75]},down:{f:[1.1,1.3]},front:{t:[-.6,.6],f:[.5,1.1]},back:{t:[.7,1.1],f:[.4,.8],side:true}},
   rise:{t:[.6,1],f:[.7,1.1],side:true},put:{t:[-.2,.2],f:[.5,.8]}};
 /* what the camera sees (shots.js: sights): out — mm out of a hole's mouth the way its fitting comes from, where it should be seen; in —
-   how far to its corners a board's points to be seen go (its half sizes' share); slim — mm a board hides less than its box each way */
+   how far toward its corners across a board's points to be seen go (its half sizes' share); slim — mm a board hides less than its box
+   each way */
 const SIGHT={out:5,in:.6,slim:1};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows

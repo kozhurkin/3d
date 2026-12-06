@@ -23,11 +23,14 @@ const parts = only.length ? only : PARTS;
 // сборка — до обвязки: она читает index.html (исходники не менялись — сборка ничего не читает, build.js); у части-процесса — уже собрано
 if (!CHILD) { const build = cp.spawnSync(process.execPath, [path.join(__dirname, '..', 'build.js')], { encoding: 'utf8' });
   if (build.status !== 0) { console.error('сборка не прошла:\n' + build.stderr); process.exit(1); } }
+/* последнее — text, и выход: не ждать таймеров, что оставили страницы (скачивание файла — revokeObjectURL через 10 с); выход — когда
+   text записан (вывод в канал на macOS не сразу: exit раньше обрезал бы его) */
+const finish = (text) => process.stdout.write(text + '\n', () => process.exit(0));
 // итог: число проверок, по частям, время каждой (--time: [имя, мс]) — ни одна не подошла под --grep: ошибка
 const report = (n, counts, ts, names) => {
   if (grep && !n) { console.error('ни одна проверка не подходит под --grep', JSON.stringify(grep)); process.exit(1); }
-  console.log(`${dry ? 'listed' : 'ok'}: ${n} checks (${counts.join(', ')})` + (dry ? '\n - ' + names.join('\n - ') : ''));
-  if (time) ts.sort((a, b) => b[1] - a[1]).forEach(([k, ms]) => console.log(String(Math.round(ms)).padStart(6), 'ms ', k));
+  finish([`${dry ? 'listed' : 'ok'}: ${n} checks (${counts.join(', ')})` + (dry ? '\n - ' + names.join('\n - ') : ''),
+    ...time ? ts.sort((a, b) => b[1] - a[1]).map(([k, ms]) => String(Math.round(ms)).padStart(6) + ' ms  ' + k) : []].join('\n'));
 };
 const H = require('./smoke/harness');
 if (dry || CHILD) here(); else plan();
@@ -38,7 +41,7 @@ function here() {
   Object.assign(run, { grep, dry, time, pick: CHILD ? JSON.parse(process.env.SMOKE_PICK) : null, seen: 0, found: [] });
   const counts = parts.map((f) => { const n = checks.length; require('./smoke/' + f); return `${f} ${checks.length - n}`; });
   Promise.all(pending).then(() => {
-    if (CHILD) console.log('SMOKE ' + JSON.stringify({ n: checks.length, times }));
+    if (CHILD) finish('SMOKE ' + JSON.stringify({ n: checks.length, times }));
     else report(checks.length, counts, times, checks);
   }, (e) => { console.error(e); process.exit(1); });
 }

@@ -685,8 +685,7 @@ function shapeTris(b){
 function bodiesGeo(bs,q){
   const ts=bs.map(bodyTris),P=new Float32Array(ts.reduce((s,t)=>s+t.P.length,0)),N=new Float32Array(P.length);
   const lo=q?[q.x0,q.y0,q.z0]:[NaN,NaN,NaN],hi=q?[q.x1,q.y1,q.z1]:lo,c=q?lo.map((v,j)=>(v+hi[j])/2):[0,0,0];
-  let o=0;const abs=Math.abs,S=MM,F=FIT_OUT;   // (locals: in the loop over every point)
-  const E=1e-6,[l0,l1,l2]=lo,[h0,h1,h2]=hi,[c0,c1,c2]=c;
+  let o=0;const abs=Math.abs,S=MM,F=FIT_OUT,E=1e-6,[l0,l1,l2]=lo,[h0,h1,h2]=hi,[c0,c1,c2]=c;   // (locals: in the loop over every point)
   ts.forEach(t=>{const p=t.P,[a0,a1,a2]=t.at;N.set(t.N,o);
     // the axes its box reaches a face plane of the board on (only there a point of it may be moved out: most — none, or one)
     const [f0,f1,f2]=[0,1,2].map(j=>{const u=t.lo[j]+t.at[j],w=t.hi[j]+t.at[j];return (u<lo[j]+E&&w>lo[j]-E)||(u<hi[j]+E&&w>hi[j]-E);});

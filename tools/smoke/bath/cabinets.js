@@ -243,7 +243,7 @@ check('санузел: выбранный цвет остаётся после �
   assert.deepStrictEqual(p.run(() => VS.bath.fin.front), { type: 'wood', decor: 'H1386' });
 });
 
-check('санузел: «Раскладка» — детали на полу по изделиям в два ряда, остальное убрано, панель без лишнего; «Рентген»; повторное нажатие собирает', () => {
+check('санузел: «Раскладка» — детали на полу по изделиям в два ряда, стены и инсталляция на месте, остальное убрано, панель без лишнего; «Рентген»; повторное нажатие собирает', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bp = p.document.querySelector('[data-panel="bath"]'), q = (s) => bp.querySelector(s), btn = q('#b-layout');
   // what is on screen: the cabinets' own boards, the layout, the walls, the sanitary ware, the dimensions
@@ -256,7 +256,7 @@ check('санузел: «Раскладка» — детали на полу п�
   const heaps = () => p.run(() => { const f = tt.fur('bath'), g = tt.lay('bath');
     return [g.userData.labels.map((s) => s.userData.name), g.children.filter((o) => o.userData.lay).length, f.current.parts.length]; });
   btn.click(); p.tick(100);
-  assert.deepStrictEqual(seen(), { cab: false, lay: true, walls: false, sani: false, dims: false });
+  assert.deepStrictEqual(seen(), { cab: false, lay: true, walls: true, sani: true, dims: false });
   let [names, n, all] = heaps();
   assert.deepStrictEqual(names, ['Пенал, нижний корпус', 'Пенал, верхний корпус', 'Облицовка короба', 'Ниша над инсталляцией', 'Шкаф над инсталляцией']);
   assert.strictEqual(n, all, 'every board');

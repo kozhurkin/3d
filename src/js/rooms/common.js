@@ -332,7 +332,8 @@ function roomKit(id,cfg){
 
 /* ---------- «Раскладка»: a room's cabinet boards on the floor, as if laid out to be put together — each piece made and put up on its
    own (the boards' u) a heap of its own, a little apart, in the order of its units (computeParts: partList's unit), in cfg.layout.rows rows (one if none).
-   Everything else goes away; the boards fly down from where they stand and back. In room axes, LAY.z0 from the wall at z 0 (where the
+   The cabinet's dimension lines, its footprint and the doors' swings go away, the walls, the doors and what goes with them (the
+   room's extra) stay as the room has them; the boards fly down from where they stand and back. In room axes, LAY.z0 from the wall at z 0 (where the
    room's cabinets are put together, from their fronts: they stand up there), each row's middle at cfg.layout.mid() ----------
    mm: between the boards, between the heaps, between the rows (the heaps' names between them), from the wall, between a row's strip
    where its carcasses are put together and its heaps; s: the flight, seconds; late: the last board starts this far into it; see: how
@@ -410,7 +411,7 @@ const boardsOf=new WeakMap(),boardList=o=>{let r=boardsOf.get(o);if(!r){r=[];boa
    every board lies) shows through — its holes, whichever face they are in — with its dimension lines; a finger: the board tapped. Off it,
    or the layout going, it is as it was. «Рентген» (VS[id].xray, kept with the view): every board see-through, standing or laid out, in
    the room's own view; the feet's pucks and pins stay as they are. The panel: buttons #px-layout, #px-xray; while laid out it has
-   data-laid, and what it has no use for (.lay-off: the fronts, the walls, the cameras, the walls' colour) hides.
+   data-laid, and what it has no use for (.lay-off: the fronts, the walls' switches — as set before it, the cameras, the walls' colour) hides.
    cfg.layout.ext(id, layout) — what else goes on in it (the cabinet put together: assembly.attach), asked at its own points (ext below).
    → {laid() — any of it out of the cabinet (roomKit: no top cut then)} */
 function roomLayout(id,cfg){
@@ -549,7 +550,8 @@ function roomLayout(id,cfg){
     if(g.userData.hover&&(lay<1||away(g.userData.hover.userData.of)))hover(null);
     const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>LAY.shown;});
     fitLabels(g.userData.hover?ls.concat(g.userData.hover.children):ls);
-    [f.extra,f.dims,f.foot,wallGroup,doorGroup,arcs].forEach(o=>{if(o)o.visible=false;});
+    // (the walls, the doors and what goes with them — as the room has them: the cabinets are put up by them)
+    [f.dims,f.foot,arcs].forEach(o=>{if(o)o.visible=false;});
   }
   frameHooks.push(dt=>{layFrame(dt);if(ext)ext.sync();});
   canvas.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'&&!ptrs.size)hover(e);});

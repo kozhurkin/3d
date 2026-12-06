@@ -414,7 +414,7 @@ check('входная дверь навешена на правый косяк �
   assert.ok(x > p.run('(A.eD0+A.eD1)/2'), 'by the right jamb');
 });
 
-check('прихожая: «Раскладка» — детали на полу по изделиям, остальное убрано; повторное нажатие и уход из вкладки собирают шкаф', () => {
+check('прихожая: «Раскладка» — детали на полу по изделиям, стены и двери на месте, остальное убрано; повторное нажатие и уход из вкладки собирают шкаф', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   twoBoxes(p);
   const btn = p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout');
@@ -427,7 +427,12 @@ check('прихожая: «Раскладка» — детали на полу �
   });
   btn.click(); p.tick(100);
   assert.strictEqual(btn.getAttribute('aria-pressed'), 'true');
+  assert.deepStrictEqual(seen(), { cab: false, lay: true, walls: true, doors: true, box: true, dims: false });
+  // «Стены и двери» off before it: none in it either
+  const tw = p.document.querySelector('[data-panel="hall"]').querySelector('#h-tWall'); btn.click(); p.tick(100);
+  tw.checked = false; tw.dispatch('change'); btn.click(); p.tick(100);
   assert.deepStrictEqual(seen(), { cab: false, lay: true, walls: false, doors: false, box: false, dims: false });
+  btn.click(); p.tick(100); tw.checked = true; tw.dispatch('change'); btn.click(); p.tick(100);
   // the panel without what the layout has no use for: the fronts, the walls, the cameras, the walls' colour; the rest stays
   const hp = p.document.querySelector('[data-panel="hall"]'), off = (s) => matches(hp.querySelector(s), '[data-laid] .lay-off ' + s);
   const gone = ['[data-door]', '#h-tDims', '#h-tFits', '#h-tWall', '[data-wm]', '#hWh', '#hFrameSd', '[data-cams]', '#wcs', '#wEdge'];

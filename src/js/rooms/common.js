@@ -339,8 +339,8 @@ function roomKit(id,cfg){
    opaque a see-through board is; dim: the hovered board's dimension lines off its edges; ink: its name on its heap's label (a second line);
    fit: between a heap's boards and what else lies in it in front of them (layoutPlan: fit); shown: how far laid out the heaps' names (and
    what else lies in them: ext's) show; cam: the part of the view's half what the camera over the layout shows takes; name: a heap's name
-   in front of it (its middle) */
-const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,ink:'#626b66',fit:100,shown:.95,cam:.92,name:170};
+   in front of it (its middle); glide: seconds the camera takes to where the extension has it look (ext.cam) */
+const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,ink:'#626b66',fit:100,shown:.95,cam:.92,name:170,glide:.5};
 /* where each board lies: its biggest face down; a standing one as if the cabinet were tipped back — its bottom toward the viewer, its top
    away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
@@ -444,9 +444,9 @@ function roomLayout(id,cfg){
   const smooth=e=>e*e*(3-2*e);
   /* the camera over the layout, a little from the front: over the heaps; while the extension is busy (ext.busy: the cabinet being put
      together) over the cabinet's place by the wall too; not — over the heaps again. Where the extension has it look then (ext.cam: a
-     shot — {pts, theta, phi}) — there (aim); not following (false) — left as it is; camKey: what it was last put by (the shot, or busy;
-     null: nothing — left as it was) */
-  let camAll=false,camKey=false;
+     shot — {pts, theta, phi}) — there (aim), on its way over LAY.glide (glide: {from, to, e: how far}); not following (false) — left as
+     it is; camKey: what it was last put by (the shot, or busy; null: nothing — left as it was) */
+  let camAll=false,camKey=false,glide=null;
   // what it shows (mm, [x0, x1, z0, z1])
   function layBox(all){
     const c=fur().current,{box,boards}=plan();
@@ -464,8 +464,9 @@ function roomLayout(id,cfg){
     aim([[x0,0,z0],[x1,0,z0],[x0,0,zn],[x1,0,zn],...camAll?[0,1].flatMap(i=>[0,1].map(k=>[cb[0][i],top,cb[1][k]])):[]],0,LAY_PHI,true);
   }
   /* the camera from theta (round from the front), phi on points pts (mm, the layout's) as layCam has it: in the scene turned by −theta
-     about y it is from the front; looking at the floor (floor), else at the depth of the points' middle (it turns about what it shows) */
-  function aim(pts0,theta,phi,floor){
+     about y it is from the front; looking at the floor (floor), else at the depth of the points' middle (it turns about what it shows;
+     not under the floor); soft — there over LAY.glide (glideOn), from where it is */
+  function aim(pts0,theta,phi,floor,soft){
     const [ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360)*LAY.cam,th=tv*(camera.aspect||1);
     const ct=Math.cos(theta),st=Math.sin(theta),pts=pts0.map(([x,y,z])=>[x*ct-z*st,y,x*st+z*ct]);
     const cs=Math.cos(phi),sn=Math.sin(phi),F=v=>-v[1]*cs-v[2]*sn,U=v=>v[1]*sn-v[2]*cs;
@@ -476,12 +477,21 @@ function roomLayout(id,cfg){
     const mid=w=>{let lo=-1e6,hi=1e6;for(let k=0;k<60;k++){const a=(lo+hi)/2,s=pts.map((v,i)=>(w(v)-a)/dp[i]);if(Math.max(...s)+Math.min(...s)>0)lo=a;else hi=a;}
       return (lo+hi)/2;};
     const pu=mid(U),px=mid(v=>v[0]);
-    const py=pu*sn-pf*cs,pz=-pu*cs-pf*sn,r=floor?py/cs:pts.reduce((s,v)=>s+F(v),0)/pts.length-pf,tx=px,ty=py-r*cs,tz=pz-r*sn;
-    goal.theta=theta;goal.phi=phi;goal.r=r*MM;goalT.set(ox+(tx*ct+tz*st)*MM,ty*MM,oz+(tz*ct-tx*st)*MM);shortWay();
+    const py=pu*sn-pf*cs,pz=-pu*cs-pf*sn,rm=pts.reduce((s,v)=>s+F(v),0)/pts.length-pf,r=floor||py-rm*cs<0?py/cs:rm,tx=px,ty=py-r*cs,tz=pz-r*sn;
+    const to={theta,phi,r:r*MM,T:new THREE.Vector3(ox+(tx*ct+tz*st)*MM,ty*MM,oz+(tz*ct-tx*st)*MM)};glide=null;
+    if(!soft||reduce){goal.theta=to.theta;goal.phi=to.phi;goal.r=to.r;goalT.copy(to.T);shortWay();return;}
+    while(to.theta-goal.theta>Math.PI)to.theta-=2*Math.PI;while(goal.theta-to.theta>Math.PI)to.theta+=2*Math.PI;   // (the short way round)
+    glide={from:{theta:goal.theta,phi:goal.phi,r:goal.r,T:goalT.clone()},to,e:0};
+  }
+  // the goal on its way (aim: soft), dt seconds on
+  function glideOn(dt){
+    if(!glide)return;const {from:a,to:b}=glide;glide.e=Math.min(1,glide.e+dt/LAY.glide);const f=smooth(glide.e);
+    goal.theta=a.theta+(b.theta-a.theta)*f;goal.phi=a.phi+(b.phi-a.phi)*f;goal.r=a.r+(b.r-a.r)*f;goalT.copy(a.T).lerp(b.T,f);
+    if(glide.e>=1)glide=null;
   }
   const pressed=v=>{pq('layout').setAttribute('aria-pressed',v);panel.toggleAttribute('data-laid',v);};
   function setLayout(v){
-    if(v===on)return;on=v;pressed(v);
+    if(v===on)return;on=v;pressed(v);glide=null;
     if(v){cam0={theta:goal.theta,phi:goal.phi,r:goal.r,t:goalT.clone()};camAll=camKey=false;layCam();}
     else if(cam0){goal.theta=cam0.theta;goal.phi=cam0.phi;goal.r=cam0.r;goalT.copy(cam0.t);shortWay();cam0=null;}
   }
@@ -516,7 +526,7 @@ function roomLayout(id,cfg){
     syncSee();   // (a rebuilt cabinet, the boards just laid out too; nothing see-through away from its view)
     if(view!==id){   // away from the room: put together at once; back in it, the camera as it was before the layout (showView kept the layout's)
       if(on){
-        on=false;pressed(false);
+        on=false;pressed(false);glide=null;
         if(cam0&&camMem[id])camMem[id]={theta:cam0.theta,phi:cam0.phi,r:cam0.r,t:cam0.t.clone().sub(anchorOf(id))};
         cam0=null;
       }
@@ -533,7 +543,8 @@ function roomLayout(id,cfg){
       ext.frame(g,dt);
       // (the camera: a shot — there; busy — over all of it)
       const sh=ext.cam&&ext.cam(),k=sh||ext.busy();
-      if(sh===false)camKey=null;else if(on&&k!==camKey){camKey=k;if(sh)aim(sh.pts,sh.theta,sh.phi);else{camAll=k;layCam();}}
+      if(sh===false){camKey=null;glide=null;}else if(on&&k!==camKey){camKey=k;if(sh)aim(sh.pts,sh.theta,sh.phi,false,true);else{camAll=k;layCam();}}
+      glideOn(dt);
     }
     if(g.userData.hover&&(lay<1||away(g.userData.hover.userData.of)))hover(null);
     const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>LAY.shown;});

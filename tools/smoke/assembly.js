@@ -858,17 +858,21 @@ check('сборка: камера по ходу — на шаге с ракур�
     const want = (s) => [Math.cos(s.theta), Math.sin(s.theta), s.phi].map((x) => +x.toFixed(6));
     const steps = [...new Set(lead)];
     steps.forEach((l) => {
-      api('seek', l + .5); p.tick(1); const s = S[l], v2 = scr(s);
+      api('seek', l + .5); p.tick(60); const s = S[l], v2 = scr(s);
       assert.deepStrictEqual(look(), want(s), `${v} ${l}`);
-      assert.ok(p.run(() => goal.r > 0 && goalPosition().y > .3), `${v} ${l}: in front of them, over the floor`);
+      assert.ok(p.run(() => goal.r > 0 && goalPosition().y > .3 && goalT.y > -1e-9), `${v} ${l}: in front of them, over the floor, about what is over it`);
       assert.ok(v2.every(([a, b]) => a >= -L - .01 && b <= L + .01 && Math.abs(a + b) < .01) && v2.some(([, b]) => b > L - .02),
         `${v} ${l} «${s.kind}»: в кадре, в середине ${JSON.stringify(v2)}`);
     });
+    // on its way to a step's (LAY.glide): a frame on — off where it was, not there yet; then there
+    const far = steps.find((l) => Math.abs(S[l].phi - S[0].phi) > .1);
+    api('seek', .5); p.tick(60); const w0 = look(); api('seek', far + .5); p.tick(1); const w1 = look(); p.tick(60);
+    assert.ok(w1[2] !== w0[2] && w1[2] !== want(S[far])[2] && look().join() === want(S[far]).join(), `${v}: on its way ${[w0, w1, look()].join(' | ')}`);
     // «Шаг»: going — on it; over — stays on it, not on the next
     api('stop'); p.tick(1); const c0 = look();
-    api('next'); p.tick(1); assert.deepStrictEqual(look(), want(S[0]), v + ': going');
+    api('next'); p.tick(60); assert.deepStrictEqual(look(), want(S[0]), v + ': going');
     p.tick(400); const st = api('state'); assert.ok(!st.play && st.t > 0 && st.t < n);
-    assert.deepStrictEqual(look(), want(S[Math.ceil(st.t) - 1]), v + ': the step over');
+    p.tick(60); assert.deepStrictEqual(look(), want(S[Math.ceil(st.t) - 1]), v + ': the step over');
     api('seek', n); p.tick(1); assert.deepStrictEqual(look().slice(0, 2), [1, 0], v + ': at the end — from the front');
     api('stop'); p.tick(1); assert.deepStrictEqual(look(), c0, v + ': at the start');
   }
@@ -887,18 +891,18 @@ check('сборка: камеру повернули или приблизили
   const btn = () => hq('.asm-cam').getAttribute('aria-pressed'), at = (t) => { api('seek', t); p.tick(1); };
   const steps = [...new Set(p.run(() => assembly.timeline(assembly.of(tt.fur('hall').current)).lead))], far = steps.find((l) => S[l] !== S[0]);
   assert.deepStrictEqual([api('follow'), btn()], [true, 'true']);
-  api('play'); p.tick(1); assert.ok(onShot(0));
+  api('play'); p.tick(1); api('pause'); p.tick(60); assert.ok(onShot(0)); api('play');
   drag(3); p.tick(1); assert.deepStrictEqual([api('follow'), btn()], [true, 'true'], 'a click: not theirs');
   drag(40); p.tick(1); const g = goalNow(); assert.deepStrictEqual([api('follow'), btn()], [false, 'false'], 'dragged: theirs');
   api('pause'); at(far + .5); assert.deepStrictEqual(goalNow(), g, 'another step: left as it is');
-  api('play'); p.tick(1); assert.ok(api('follow') && onShot(far), '▶: following again');
+  api('play'); p.tick(1); api('pause'); p.tick(60); assert.ok(api('follow') && onShot(far), '▶: following again');
   api('pause'); c.dispatch('wheel', { deltaY: -100, clientX: 300, clientY: 200 }); p.tick(1);
   assert.strictEqual(api('follow'), false, 'the wheel too');
   api('next'); p.tick(1); assert.ok(api('follow'), '▶|: following again');
   hq('.asm-cam').click(); p.tick(1); assert.deepStrictEqual([api('follow'), btn()], [false, 'false'], 'off');
   const g2 = goalNow(); at(0.5); assert.deepStrictEqual(goalNow(), g2, 'off: left as it is');
   api('play'); p.tick(1); assert.strictEqual(api('follow'), false, 'off: ▶ leaves it off'); api('pause');
-  hq('.asm-cam').click(); p.tick(1); assert.ok(api('follow') && btn() === 'true' && onShot(Math.ceil(api('state').t) - 1), 'on: onto its step');
+  hq('.asm-cam').click(); p.tick(60); assert.ok(api('follow') && btn() === 'true' && onShot(Math.ceil(api('state').t) - 1), 'on: onto its step');
   drag(40); p.tick(1); api('stop'); p.tick(1); assert.ok(api('follow'), '■: following again');
   // the layout put away: a drag is nobody's
   hq('#h-layout').click(); p.tick(100); drag(40); hq('#h-layout').click(); p.tick(100); assert.ok(api('follow'));

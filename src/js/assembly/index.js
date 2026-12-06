@@ -17,12 +17,16 @@ const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3,bench:100};
    mm about it in its cell; in its carcass's heap (fitBlocks) — apart: mm between its
    stages' heaps, near — between the kinds of one stage */
 const FIT={s:.8,in:40,axis:10,cell:4,apart:200,near:60,before:new Set(['hinge']),stud:{cam:['thread','collar','rod','sleeve','head','headSocket']},go:{connector:b=>b.on==='into'?1:-1}};
-/* the camera on each segment (shots.js): phi — from above, as over the layout (common.js: LAY_PHI); th — how far round from the front it
-   goes at most either way (the wall behind), ph — how low and how high (radians from straight down); side — round from the front, low —
-   lower, to see a board slide in along it (along x: across the screen as it is), face — onto the face fittings come in by, rise — from
-   the side a carcass tips over about */
-const SHOT={phi:.62,th:1.1,ph:[.3,1.3],side:{x:[0,.75],y:[.4,1.05],z:[.75,.8]},face:{x:[.85,.75],up:[.3,.5],down:[.4,1.25],front:[.35,.8],back:[.9,.6]},
-  rise:[.9,.9]};
+/* the camera on each step (shots.js): phi — at the start, from above, as over the layout (common.js: LAY_PHI); th — how far round from
+   the front it goes at most either way (the wall behind), ph — how low and how high (radians from straight down). Where a step wants it
+   (a look) — t: round from the front, f: from above, each [from, to] (none: as far as th, ph let), side: t round one way or the other
+   (the way it is round already, if more than keep; else to the side of the layout the step is on): slide — to see a board slide in
+   along x, y, z; face — onto the face fittings come in by, from x (the way they come from: t that way), from above (up), from below
+   (down), from the front, from behind; rise — from the side a carcass tips over about; put — a carcass onto its place, as over the layout */
+const SHOT={phi:.62,th:1.1,ph:[.3,1.3],keep:.15,
+  slide:{x:{t:[-.6,.6],f:[.5,1.1]},y:{f:[.95,1.2]},z:{t:[.5,1],f:[.6,1],side:true}},
+  face:{x:{t:[.5,1],f:[.55,1]},up:{f:[.3,.75]},down:{f:[1.1,1.3]},front:{t:[-.6,.6],f:[.5,1.1]},back:{t:[.7,1.1],f:[.4,.8],side:true}},
+  rise:{t:[.6,1],f:[.7,1.1],side:true},put:{t:[-.2,.2],f:[.5,.8]}};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows
 const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));

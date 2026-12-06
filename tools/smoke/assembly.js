@@ -433,7 +433,7 @@ check('санузел: сценарий сборки — корпуса на р�
   LAYS.forEach(([t, u]) => { bathLay(p, t, u); assert.deepStrictEqual(faults(), [], `${t}/${u}`);
     ['Gc', 'Gw', 'Hi', 'Du', 'Nu', 'Gap', 'Dm', 'Dt', 'Pl', 'Nh', 'Nb', 'Wc'].forEach((k) => { const [lo, hi, was] = ends(k);
       [lo, hi].forEach((v) => { set(k, v); assert.deepStrictEqual(faults(), [], `${t}/${u} ${k} ${v}`); }); set(k, was); }); });
-});
+}, { alone: true });
 
 check('санузел: сборка в «Раскладке» — шкаф над инсталляцией на нишу сверху, потом вместе на место; в конце всё на месте; ни одна деталь не проходит сквозь другую', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
@@ -457,7 +457,7 @@ check('санузел: сборка в «Раскладке» — шкаф на�
   // every layout: no board through another
   LAYS.forEach(([t, u]) => { const m = clashes('bath', (p) => bathLay(p, t, u));
     assert.strictEqual(m.size, 0, `${t}/${u}:\n` + [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n')); });
-});
+}, { alone: true });
 
 // the hall laid out («Раскладка»), its seek(t): t segments in, a frame on
 function laidHall() {

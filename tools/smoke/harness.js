@@ -537,12 +537,17 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const pi = html.indexOf('const PAGES=');
 const PAGES = new Function(html.slice(pi, html.indexOf(';\n', pi) + 1) + 'return PAGES;')();
 const checks = [];
-// what smoke.js asks, set before the parts load: grep — only the checks whose name has this text (any case);
-// dry — names only, nothing run (--list); time — the ms of each into times (--time)
-// a check may be async (returns a Promise): smoke.js waits for all of them (pending) before it says ok
-const run = { grep: "", dry: false, time: false }, times = [], pending = [];
-const check = (name, fn) => {
+/* what smoke.js asks, set before the parts load: grep — only the checks whose name has this text (any case); dry — names only, nothing
+   run (--list); time — the ms of each into times (--time); pick — only the checks of these numbers (each check's: seen, as it comes,
+   any grep or pick — in a part-process its part's alone: smoke.js). found — in dry, each one's {i: its number, name, alone}.
+   check(name, fn, {alone}): alone — a long one (seconds): smoke.js runs it in a process of its own, the rest of its part together.
+   a check may be async (returns a Promise): smoke.js waits for all of them (pending) before it says ok */
+const run = { grep: "", dry: false, time: false, pick: null, seen: 0, found: [] }, times = [], pending = [];
+const check = (name, fn, o = {}) => {
+  const i = run.seen++;
   if (run.grep && !name.toLowerCase().includes(run.grep)) return;
+  if (run.pick && !run.pick.includes(i)) return;
+  if (run.dry) run.found.push({ i, name, alone: !!o.alone });
   const t = process.hrtime.bigint(), took = () => run.time && times.push([name, Number(process.hrtime.bigint() - t) / 1e6]);
   const r = run.dry ? null : fn(); checks.push(name);
   if (r && typeof r.then === 'function') pending.push(Promise.resolve(r).then(took, (e) => { e.message = `${name}: ${e.message}`; throw e; }));

@@ -719,17 +719,18 @@ check('прихожая: крепёж формой (fittingShape) — из св�
       return [x.k, x.mat, x.on === h.on, x.arm, x.d, x.len, flush, +Math.min(...ring.map((p) => p.o)).toFixed(4), +Math.max(...ring.map((p) => p.o)).toFixed(4),
         [...cs(pts(x, far).filter((p) => Math.abs(p.a) < 1e-6 && p.o > 1e-6))].every((c) => cs(ring).has(c)), side]; }); }),
   [['socket', 'fitDark', true, 1.2, 5, 1, 0, 0.8485, 2.571, true, true], ['socket', 'fitDark', true, 1.2, 5, 1, 0, 0.8485, 2.571, true, true]]);
-  /* a connector's screw: Ø4 × 12, its core Ø3.3, a fin out to Ø4 every 1.5 (from 0.75: 7 — the last wholly short of the chamfer, at 11),
-     its end chamfered; along it the profile never goes back */
+  /* a connector's screw: an M4 (into metal) — Ø4 × 12, its core Ø3.2, a fin out to Ø4 every 0.7, edge to edge (from 0.35: 15 — the last
+     wholly short of the chamfer, at 11), its end chamfered; along it the profile never goes back */
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((f) => f.id === 'connector' && f.mates.length);
     const b = fittingShape(f, fits).find((b) => b.k === 'screw');
-    return [b.d, b.len, b.n, b.prof[0], b.prof.filter(([, d]) => d === 4).map(([x]) => x), b.prof.slice(-2).map((q) => q.map((v) => +v.toFixed(6))),
+    return [b.d, b.len, b.n, b.prof[0], b.prof.filter(([, d]) => d === 4).map(([x]) => +x.toFixed(6)), b.prof.slice(-2).map((q) => q.map((v) => +v.toFixed(6))),
       b.prof.every(([x], q, P) => !q || x >= P[q - 1][0])]; }),
-  [4, 12, 12, [0, 3.3], [0.75, 2.25, 3.75, 5.25, 6.75, 8.25, 9.75], [[11, 3.3], [12, 1.3]], true]);
-  /* a cam fitting's housing: a cap Ø15 × 3 flush with the face, a dark cross on it (8 across, its arms 2 wide, 1 deep; in its crossing a
-     point out between each two arms, from 2.6 along their sides to [2, 2]), with the cam's board — the cap's face a ring in to it (its
-     corners on the ring: the arms' tips √(4² + 1²) off the axis, the points 2√2); under it a wall (Ø15, its inside Ø12) to 12 deep, open toward the end (where the screw comes from) 7 wide: drawn — none of it
-     in the opening, all of it between its inside and outside, its cut's faces parallel to that way */
+  [4, 12, 12, [0, 3.2], [...Array(15)].map((_, i) => +(0.35 + 0.7 * i).toFixed(6)), [[11, 3.2], [12, 1.2]], true]);
+  /* a cam fitting's housing: a cap Ø15 × 3 flush with the face, a dark cross on it (8 across, its arms 2 wide, 1 deep; between each two
+     arms a straight line from 2.6 along one's side to 2.6 along the other's), with the cam's board — the cap's face a ring in to it (its
+     corners on the ring: the arms' tips √(4² + 1²) off the axis, the lines' ends √(2.6² + 1²); none nearer than the lines, 3.6/√2); under it
+     a wall (Ø15, its inside Ø12) to 12 deep, open toward the end (where the screw comes from) 7 wide: drawn — none of it in the opening,
+     all of it between its inside and outside, its cut's faces parallel to that way */
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
     return [...new Set(fits.filter((f) => f.id === 'cam' && f.mates.length).map((f) => { const bs = fittingShape(f, fits), [sc, cm] = f.holes;
       const [c, x, w] = ['case', 'socket', 'wall'].map((k) => bs.find((b) => b.k === k)), i = 'xyz'.indexOf(cm.ax), o = 'xyz'.indexOf(sc.ax);
@@ -741,8 +742,8 @@ check('прихожая: крепёж формой (fittingShape) — из св�
       const cut = ps.filter(([, n]) => Math.abs(Math.abs(n[3 - i - o]) - 1) < 1e-9).map(([p]) => +Math.abs(p[3 - i - o]).toFixed(6));
       return JSON.stringify([c.d, c.len, c.on, c.cross, c.at.join() === cm.at.join(), x.mat, x.arm, x.d, x.len, x.on, x.at.join() === cm.at.join(),
         w.d, w.tube, w.len, +(w.at[i] - cm.at[i]).toFixed(6) * cm.s, w.open.join() === [sc.ax, -sc.s, 7].join(), open.length,
-        ps.every(([p]) => r(p) > 6 - 1e-6 && r(p) < 7.5 + 1e-6), [...new Set(cut)], x.diag, [4.123, 2.828, 2.786].every((v) => rs.has(v))]); }))]; }),
-  [JSON.stringify([15, 3, 'part', [8, 2, [2.6, 2]], true, 'fitDark', 2, 8, 1, 'part', true, 15, 12, 9, 3, true, 0, true, [3.5], [2.6, 2], true])]);
+        ps.every(([p]) => r(p) > 6 - 1e-6 && r(p) < 7.5 + 1e-6), [...new Set(cut)], x.diag, [4.123, 2.786].every((v) => rs.has(v)), Math.min(...rs)]); }))]; }),
+  [JSON.stringify([15, 3, 'part', [8, 2, 2.6], true, 'fitDark', 2, 8, 1, 'part', true, 15, 12, 9, 3, true, 0, true, [3.5], 2.6, true, +(3.6 / Math.SQRT2).toFixed(3)])]);
   /* a cam fitting's screw, all along the end's hole, its way (it goes in as a pin: FIT.stud): its thread in the mate (Ø6, its core 3.5, a fin
      every 2; its tip chamfered, 1 short of the mate's bottom), a collar Ø7.5 × 0.8 at the joint, its rod Ø3.1 in a black plastic sleeve
      Ø7 × 17.6 (6 from the joint), its head Ø6.4 × 3.5 30 in — inside the housing's wall, its end short of the housing's middle; its edges

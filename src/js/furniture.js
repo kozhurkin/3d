@@ -288,12 +288,13 @@ function turnDoor(d){if(d.axis==='x')d.g.rotation.x=d.s*d.a;else if(d.axis==='z'
    Each: its name and its holes from the fitting's point (the middle of the board's thickness on its end), d × depth, mm: in the end,
    along the board; or (from) in its face, «from» in from the end — from the face the fitting is worked from. mate: its holes in the
    other board, the one the end meets, from the joint into it (through: right through it). A set (of): fittings side by side, each its mm along the end toward the middle.
-   gap: it may cross a gap between the end and the other board (a dowel alone: the others pull the boards together).
+   gap: it may cross a gap between the end and the other board (a dowel alone: the others pull the boards together). glued: glued into
+   its board, put in before the other comes — it stays there when that is off (the fronts off: buildParts); any other goes with it.
    art: its article in the factory's base (the .b3d export names it «name\rart»; none yet — the name alone). many: its name for many
    (the layout's heaps of them: assembly/fits.js).
    body: the sizes of its shape its holes don't give (fittingShape, below: FIT_SHAPE), mm */
 const FITTINGS={
-  dowel:{name:'Шкант',many:'Шканты',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true,body:{len:30}},
+  dowel:{name:'Шкант',many:'Шканты',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true,glued:true,body:{len:30}},
   /* its housing in the cam's hole, case deep: a cap (cap thick; on it a cross for a screwdriver: d across its tips, w its arms wide, depth
      deep, its crossing cut straight from arm to arm — diag: crossOutline), under it a wall (wall thick) open toward the screw (open: its
      opening wide) — the screw's head inside. Its screw, from the joint: its thread in the mate (thread: d, core, every pitch), a collar
@@ -838,12 +839,16 @@ function buildParts(c,mats,{prev=[],open=false}={}){
     if(b.k==='puck')m.castShadow=true;model.add(m);}));
   /* the fittings (c.fits: fittingShape) in the boards their bodies go with (a door's with it), a mesh of each material (userData.fit); every
      hole of the boards is a fitting's (tt.joints) — hidden: the fitting is there instead (the laid-out boards keep theirs: roomLayout;
-     the room's «Фурнитура» off — the holes instead: roomKit, applyVisibility) */
-  if(c.fits){const by=new Map();
+     the room's «Фурнитура» off — the holes instead: roomKit, applyVisibility). One that holds a front on from a carcass board (its other
+     board a front, not glued in: FITTINGS) goes with the front: its bodies in the carcass board a mesh of their own, they and its holes
+     there userData.offFront (the fronts off: off — its holes instead, as before the front came: applyVisibility) */
+  if(c.fits){const by=new Map(),offHoles=new Set();
     meshOf.forEach(m=>m.children.forEach(o=>{if(o.userData.hole)o.visible=false;}));
-    c.fits.forEach(f=>fittingShape(f,c.fits).forEach(b=>{const q=f[b.on];if(b.apart||!meshOf.has(q))return;
-      const k=by.get(q)||by.set(q,new Map()).get(q);(k.get(b.mat)||k.set(b.mat,[]).get(b.mat)).push(b);}));
-    by.forEach((k,q)=>k.forEach((bs,mat)=>{const m=fitMesh(bs,mats[mat],q);m.userData.fit=true;meshOf.get(q).add(m);}));}
+    c.fits.forEach(f=>{const off=!!f.into&&f.into.mat==='front'&&f.part.mat!=='front'&&!FITTINGS[f.id].glued;if(off)f.holes.forEach(h=>offHoles.add(h));
+      fittingShape(f,c.fits).forEach(b=>{const q=f[b.on];if(b.apart||!meshOf.has(q))return;const x=off&&q===f.part,key=b.mat+(x?'|off':'');
+        const k=by.get(q)||by.set(q,new Map()).get(q);(k.get(key)||k.set(key,{mat:b.mat,off:x,bs:[]}).get(key)).bs.push(b);});});
+    by.forEach((k,q)=>k.forEach(({mat,off,bs})=>{const m=fitMesh(bs,mats[mat],q);m.userData.fit=true;if(off)m.userData.offFront=true;meshOf.get(q).add(m);}));
+    meshOf.forEach(m=>m.children.forEach(o=>{if(o.userData.hole&&offHoles.has(o.userData.hole))o.userData.offFront=true;}));}
   return {model,doors};
 }
 /* ---------- dimension lines of a room (room axes, m): a line with ticks and its label, put into the room's group ----------

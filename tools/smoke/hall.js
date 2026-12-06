@@ -841,6 +841,31 @@ check('прихожая: «Фурнитура» — по умолчанию кр
   assert.deepStrictEqual(seen(), [true, [true], [false], true]);
 });
 
+check('прихожая: без фасадов — эксцентрики, что держали фасад из корпуса, сняты с ним: на их месте отверстия; шканты и прочий крепёж — на месте', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick(); p.run(() => showView('hall')); p.tick(100);
+  const q = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
+  /* the cabinets' fitting meshes and holes (not the layout's): those that go with a front (userData.offFront — the cams into the fronts:
+     their housings, 11 of them, their holes in the carcass boards, 22) and the rest, shown or not */
+  const seen = () => p.run(() => { const o = { off: [], offHole: [], fit: [], hole: [] }, ks = new Set();
+    tt.fur('hall').model.children.filter((g) => !g.userData.layout).forEach((g) => tt.meshes(g, () => true).forEach((b) => b.children.forEach((c) => {
+      const u = c.userData;if (u.fit && u.offFront) { o.off.push(c.visible); u.fits.forEach((x) => ks.add(x.k)); } else if (u.hole && u.offFront) o.offHole.push(c.visible);
+      else if (u.fit) o.fit.push(c.visible); else if (u.hole) o.hole.push(c.visible); })));
+    const c = tt.fur('hall').model.children.filter((g) => !g.userData.layout).flatMap((g) => tt.meshes(g, () => true))
+      .flatMap((b) => b.children.filter((c) => c.userData.offFront && c.userData.fit)).flatMap((c) => c.userData.fits).filter((x) => x.k === 'case').length;
+    return [[...ks].sort().join(' '), c, o.offHole.length, ...['off', 'offHole', 'fit', 'hole'].map((k) => [...new Set(o[k])])]; });
+  const base = ['case socket wall', 11, 22];
+  assert.deepStrictEqual(seen(), [...base, [true], [false], [true], [false]]);
+  q('[data-door="hidden"]').click(); p.tick();
+  assert.deepStrictEqual(seen(), [...base, [false], [true], [true], [false]]);
+  q('[data-door="closed"]').click(); p.tick();
+  assert.deepStrictEqual(seen(), [...base, [true], [false], [true], [false]]);
+  // «Фурнитура» off: every hole, the fronts on or off
+  const box = q('#h-tFits'); box.checked = false; box.dispatch('change'); p.tick();
+  assert.deepStrictEqual(seen(), [...base, [false], [true], [false], [true]]);
+  q('[data-door="hidden"]').click(); p.tick();
+  assert.deepStrictEqual(seen(), [...base, [false], [true], [false], [true]]);
+});
+
 check('прихожая: антресоль — дно, крышка и полки на конфирматах (правая к перегородке — на шкантах), рёбра на конфирматах и шкантах, перегородка на стяжках и конфирматах', () => {
   /* the bottom and the top two confirmats in each end, 100 from the edges, the shelves 50 (one box: the right one 100 at both ends, on dowels into the partition); the rails
      one in each end, in the middle, and dowels into the bottom or the top (one box: three, where the two boxes' are); the partition on

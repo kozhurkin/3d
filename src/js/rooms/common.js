@@ -97,9 +97,11 @@ function roomKit(id,cfg){
     // (a front on an appliance's own door, the dishwasher's: only the front; the door stays)
     const on=V.fronts!=='hidden';
     model.children.forEach(o=>{if(!o.userData.front)return;if(o.userData.ownDoor===true)o.children.forEach(m=>{m.visible=on||m.userData.door===true;});else o.visible=on;});
-    // «Фурнитура» (a room with it in its panel): the fittings in the boards, or — off — the holes they go in (not the laid-out boards')
-    if(pq('tFits')){const fo=V.fits!==false;
-      model.children.forEach(o=>{if(!o.userData.layout)boardsIn(o,b=>b.children.forEach(c=>{if(c.userData.fit)c.visible=fo;else if(c.userData.hole)c.visible=!fo;}));});}
+    /* «Фурнитура» (a room with it in its panel): the fittings in the boards, or — off — the holes they go in (not the laid-out boards'); the
+       fronts off — what held them on from the carcass (userData.offFront: buildParts) off too, its holes instead */
+    const fo=!pq('tFits')||V.fits!==false;
+    model.children.forEach(o=>{if(!o.userData.layout)boardsIn(o,b=>b.children.forEach(c=>{const u=c.userData,s=fo&&!(u.offFront&&!on);
+      if(u.fit)c.visible=s;else if(u.hole)c.visible=!s;}));});
   }
   // every frame: built when in the scene (its view, or the plan with «Шкафы») and changed; in a flight it sinks into the floor
   // or rises out of it; the doors swing wherever they are seen

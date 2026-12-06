@@ -701,6 +701,31 @@ check('санузел: «Фурнитура» — по умолчанию кре
   assert.deepStrictEqual(seen(), [true, [true], [false], true]);
 });
 
+check('санузел: без фасадов — эксцентрики, что держали фасад из корпуса, сняты с ним: на их месте отверстия; шканты и прочий крепёж — на месте', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick(); p.run(() => showView('bath')); p.tick(100);
+  const q = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
+  /* the cabinets' fitting meshes and holes (not the layout's): those that go with a front (userData.offFront — the cams into the fronts:
+     their housings, 2 of them, their holes in the carcass boards, 4) and the rest, shown or not */
+  const seen = () => p.run(() => { const o = { off: [], offHole: [], fit: [], hole: [] }, ks = new Set();
+    tt.fur('bath').model.children.filter((g) => !g.userData.layout).forEach((g) => tt.meshes(g, () => true).forEach((b) => b.children.forEach((c) => {
+      const u = c.userData;if (u.fit && u.offFront) { o.off.push(c.visible); u.fits.forEach((x) => ks.add(x.k)); } else if (u.hole && u.offFront) o.offHole.push(c.visible);
+      else if (u.fit) o.fit.push(c.visible); else if (u.hole) o.hole.push(c.visible); })));
+    const c = tt.fur('bath').model.children.filter((g) => !g.userData.layout).flatMap((g) => tt.meshes(g, () => true))
+      .flatMap((b) => b.children.filter((c) => c.userData.offFront && c.userData.fit)).flatMap((c) => c.userData.fits).filter((x) => x.k === 'case').length;
+    return [[...ks].sort().join(' '), c, o.offHole.length, ...['off', 'offHole', 'fit', 'hole'].map((k) => [...new Set(o[k])])]; });
+  const base = ['case socket wall', 2, 4];
+  assert.deepStrictEqual(seen(), [...base, [true], [false], [true], [false]]);
+  q('[data-door="hidden"]').click(); p.tick();
+  assert.deepStrictEqual(seen(), [...base, [false], [true], [true], [false]]);
+  q('[data-door="closed"]').click(); p.tick();
+  assert.deepStrictEqual(seen(), [...base, [true], [false], [true], [false]]);
+  // «Фурнитура» off: every hole, the fronts on or off
+  const box = q('#b-tFits'); box.checked = false; box.dispatch('change'); p.tick();
+  assert.deepStrictEqual(seen(), [...base, [false], [true], [false], [true]]);
+  q('[data-door="hidden"]').click(); p.tick();
+  assert.deepStrictEqual(seen(), [...base, [false], [true], [false], [true]]);
+});
+
 check('санузел: створки — петли (от 900 мм — три, выше 1600 — четыре), чашки Ø35 × 13 во внутренней стороне, в 22,5 от края, крайние в 100 от верха и низа; шурупы чашки Ø3 × 3 — в 28 от края, ±24', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);

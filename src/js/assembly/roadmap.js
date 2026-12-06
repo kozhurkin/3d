@@ -16,8 +16,8 @@ function roadmap(el,api){
       <button type="button" class="asm-stop" aria-label="В начало">${svg('stop')}</button></div><ol class="asm-stages">${tl.stages.map(g=>`<li class="asm-stage">
       <span class="asm-line"><span class="asm-fill"></span></span><button type="button" class="asm-dot" aria-label="К этапу «${g.name}»"></button>
       <div class="asm-body"><div class="asm-name">${g.name}</div><input class="asm-t" type="range" min="0" max="${g.t1-g.t0}" step="any" value="0"
-      aria-label="Ход этапа «${g.name}»"><ol class="asm-steps" hidden>${tl.names.slice(g.t0,g.t1).map((nm,j)=>tl.lead[g.t0+j]!==g.t0+j?'':`<li>
-      <button type="button" class="asm-sub" data-k="${g.t0+j}">${nm}</button></li>`).join('')}</ol></div></li>`).join('')}</ol>`;
+      aria-label="Ход этапа «${g.name}»"><ol class="asm-steps" hidden>${tl.names.slice(g.t0,g.t1).map((_,j)=>tl.lead[g.t0+j]!==g.t0+j?'':`<li>
+      <button type="button" class="asm-sub" data-k="${g.t0+j}">${tl.heads[g.t0+j]}</button></li>`).join('')}</ol></div></li>`).join('')}</ol>`;
     if(!tl)return;
     playBtn=el.querySelector('.asm-play');playBtn.addEventListener('click',()=>{open=true;if(api.state().play)api.pause();else api.play();});
     el.querySelector('.asm-next').addEventListener('click',()=>{open=true;api.next();});

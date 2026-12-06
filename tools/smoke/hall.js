@@ -660,10 +660,16 @@ check('прихожая: крепёж формой (fittingShape) — из св�
     return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v]])); });
   assert.deepStrictEqual(kinds, { cam: ['case socket wall thread collar rod sleeve head headSocket'], dowel: ['dowel'], confirmat: ['head socket neck thread'],
     hinge: ['cup screw screw flange boss wings screw screw rail arm'], connector: ['sleeve knurl head socket screw screwHead socket'], foot: ['puck pin insert'] });
-  // a dowel: Ø8 × 30 from 1 short of its mate's bottom, toward the end (across the gap at the false panel too)
+  /* a dowel: Ø8 × 30 from 1 short of its mate's bottom, toward the end (across the gap at the false panel too); 16 flat faces, its ends
+     chamfered 1 at 45° (Ø6 at the ends) */
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
     return [...new Set(fits.filter((f) => f.id === 'dowel').map((f) => { const [b] = fittingShape(f, fits), m = f.mates[0];
-      return JSON.stringify([b.at, b.ax, b.s, b.len, b.d]) === JSON.stringify([holeGo(m.at, [m.ax, m.s], m.depth - 1), m.ax, -m.s, 30, 8]); }))]; }), [true]);
+      return JSON.stringify([b.at, b.ax, b.s, b.len, b.d, b.n, b.flat, b.prof])
+        === JSON.stringify([holeGo(m.at, [m.ax, m.s], m.depth - 1), m.ax, -m.s, 30, 8, 16, true, [[0, 6], [1, 8], [29, 8], [30, 6]]]); }))]; }), [true]);
+  // its faces flat: each side's normals across it one way (none along it but at the chamfers)
+  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((x) => x.id === 'dowel'), { N } = bodyTris(fittingShape(f, fits)[0]);
+    const ns = new Set();for (let i = 0; i < N.length; i += 3) ns.add([N[i], N[i + 1], N[i + 2]].map((v) => v.toFixed(3)).join());
+    return ns.size; }), 2 + 16 * 3);
   /* the left door's lower hinge (the door laps 14 over the side, whose face is at 88: the cup's middle 8.5 off it). With the door: the cup at its
      hole (22.5 off the door's edge, Ø35 × 11.5), the flange on the door's inner face (384), 4 toward the edge, 8 in; the boss on it, 10 behind
      the face, from the cup across to the arm's line (16 off the side). On the side: the wings about the screws (37 behind the door: 347),

@@ -294,7 +294,7 @@ function turnDoor(d){if(d.axis==='x')d.g.rotation.x=d.s*d.a;else if(d.axis==='z'
    (the layout's heaps of them: assembly/fits.js).
    body: the sizes of its shape its holes don't give (fittingShape, below: FIT_SHAPE), mm */
 const FITTINGS={
-  dowel:{name:'Шкант',many:'Шканты',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true,glued:true,body:{len:30}},
+  dowel:{name:'Шкант',many:'Шканты',holes:[{k:'dowel',d:8,depth:22}],mate:[{k:'dowel',d:8,depth:13}],gap:true,glued:true,body:{len:30,chamfer:1,ribs:16}},
   /* its housing in the cam's hole, case deep: a cap (cap thick; on it a cross for a screwdriver: d across its tips, w its arms wide, depth
      deep, its crossing cut straight from arm to arm — diag: crossOutline), under it a wall (wall thick) open toward the screw (open: its
      opening wide) — the screw's head inside. Its screw, from the joint: its thread in the mate (thread: d, core, every pitch), a collar
@@ -559,9 +559,10 @@ function hingeShape(f){const door=[],side=[],B=FITTINGS.hinge.body,h=f.holes[0],
     side.push(box(B.rail.d,B.rail.off,up(B.rail),'rail','into'),box(A.d,A.off,up(A),'arm','into'));}
   return {door,side};}
 const FIT_SHAPE={
-  // beech, across the joint: its end 1 short of the mate's bottom, across the gap there is
-  dowel:f=>{const h=f.holes[0],m=f.mates[0],L=FITTINGS.dowel.body.len,t0=m?-((m.gap||0)+m.depth-1):h.depth-1-L;
-    return [holeCyl(h,t0,t0+L,h.d,{k:'dowel',mat:'fitWood',on:'part',in:true})];},
+  /* beech, across the joint: its end 1 short of the mate's bottom, across the gap there is; faceted (ribs flat faces: the fluted
+     dowel's look), its ends chamfered at 45° */
+  dowel:f=>{const h=f.holes[0],m=f.mates[0],{len:L,chamfer:c,ribs}=FITTINGS.dowel.body,t0=m?-((m.gap||0)+m.depth-1):h.depth-1-L;
+    return [holeCyl(h,t0,t0+L,h.d,{k:'dowel',mat:'fitWood',on:'part',in:true,n:ribs,flat:true,prof:[[0,h.d-2*c],[c,h.d],[L-c,h.d],[L,h.d-2*c]]})];},
   /* the housing in the cam's hole (its cap flush with the face, the cross on it: crossCyl; its wall open toward the end, where the screw
      comes from); the screw, screwed into the other board first, all of it along the end's hole (the way it goes in: as a pin): its thread
      in the mate from 1 short of its bottom (its tip chamfered there), the collar, the rod in the sleeve, its head in the housing */
@@ -609,7 +610,7 @@ function bodyMesh(b,mat){
   if(b.ax==='x')m.rotation.z=Math.PI/2;else if(b.ax==='z')m.rotation.x=Math.PI/2;else m.rotation.y=b.turn||0;
   return m;}
 /* a body's triangles (fitMesh): positions and normals, flat lists (mm, room axes) — a box flat, a cylinder round on its sides (a hexagon,
-   any of 8 sides or fewer, flat); each triangle turned to face its normal; at — how far each point is off (none: [0, 0, 0]). A cylinder's —
+   any of 8 sides or fewer, or b.flat — flat); each triangle turned to face its normal; at — how far each point is off (none: [0, 0, 0]). A cylinder's —
    made once for its shape (CYL_TRIS: about its end's middle), off by its end's middle (the cabinet is built over and over: its fittings the same).
    As typed arrays (triArrays), with the box of its points (lo, hi: each axis, before at) */
 const CYL_TRIS=new Map();
@@ -618,7 +619,7 @@ const triArrays=({P,N})=>{const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-I
   return {P:Float64Array.from(P),N:Float32Array.from(N),lo,hi};};
 function bodyTris(b){
   if(b.kind==='box')return {...triArrays(shapeTris(b)),at:[0,0,0]};
-  const key=JSON.stringify([b.ax,b.s,b.len,b.d,b.n,b.turn,b.prof,b.socket,b.cross,b.far,b.arm,b.diag,b.tube,b.open]);let c=CYL_TRIS.get(key);
+  const key=JSON.stringify([b.ax,b.s,b.len,b.d,b.n,b.flat,b.turn,b.prof,b.socket,b.cross,b.far,b.arm,b.diag,b.tube,b.open]);let c=CYL_TRIS.get(key);
   if(!c)CYL_TRIS.set(key,c=triArrays(shapeTris({...b,at:[0,0,0]})));
   return {...c,at:b.at};}
 function shapeTris(b){
@@ -631,7 +632,7 @@ function shapeTris(b){
       const c=(u,v)=>{const p=[0,0,0];p[i]=B[i][e];p[j]=B[j][u];p[k]=B[k][v];return p;};
       quad([c(0,0),c(1,0),c(1,1),c(0,1)],[n,n,n,n],n);}));
     return {P,N};}
-  const i='xyz'.indexOf(b.ax),j=(i+1)%3,k=(i+2)%3,n=b.n||16,flat=n<=8,up=[0,0,0];up[i]=b.s;
+  const i='xyz'.indexOf(b.ax),j=(i+1)%3,k=(i+2)%3,n=b.n||16,flat=b.flat??n<=8,up=[0,0,0];up[i]=b.s;
   const dn=up.map(v=>-v),pr=b.prof||[[0,b.d],[b.len,b.d]],mid=h=>holeGo(b.at,[b.ax,b.s],h);
   const rad=a=>{const v=[0,0,0];v[j]=Math.cos(a);v[k]=Math.sin(a);return v;};
   const pt=(a,h,r)=>{const v=rad(a),p=mid(h);p[j]+=r*v[j];p[k]+=r*v[k];return p;};

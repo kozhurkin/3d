@@ -4,7 +4,8 @@
    start (reset): a new layout group (a rebuilt cabinet), away from the room, the layout put away.
    api — VIEWS[id].assembly: play() — from where it is (from the start at the end), next() — the step it is in or about to start (the
    timeline's lead: a step's segments) to its end, then it waits (at the end: the first one), pause(), stop() — back to the start, seek(t) — t
-   segments in, stages() → [{name, t0, t1}] (segments), shots() — where the camera looks on each segment (shots.js), state() → {t, n,
+   segments in, stages() → [{name, t0, t1}] (segments), shots() — where the camera looks on each segment (shots.js), sight(i, theta,
+   phi) — what of segment i it sees from there (shots.js: sights), state() → {t, n,
    play, step: the name of the segment t is in or starts (the last at the end), stage: the one that segment is in}. Nothing to put
    together: false, []. follow(v) — does the camera follow it (api.js: cam), v: should it (none: as it is): the user's want (the
    roadmap's button), the camera not theirs (A.hands: they moved it — then not till ▶, ▶|, ■, or v) */
@@ -26,7 +27,8 @@ function player(tlNow,geoOf){
     follow(v){if(v!==undefined){A.want=!!v;A.hands=false;}return A.want&&!A.hands;},
     seek(t){if(!take())return false;A.t=Math.max(0,Math.min(A.tl.n,t));return true;},
     stages:()=>take()?A.tl.stages.map(({name,t0,t1})=>({name,t0,t1})):[],
-    shots:()=>take()?A.geo.shots:[],
+    shots:()=>take()?A.geo.shots():[],
+    sight:(i,theta,phi)=>take()?A.geo.sight(i,theta,phi):null,
     state(){take();const tl=A.tl,t=A.t;if(!tl)return {t,n:0,play:A.play,stage:-1,step:null};
       const k=Math.min(tl.n-1,Math.floor(t+1e-9));return {t,n:tl.n,play:A.play,stage:tl.stages.findIndex(g=>k<g.t1),step:tl.names[k]};}
   };

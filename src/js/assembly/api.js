@@ -13,7 +13,7 @@ const slotMat=new THREE.LineBasicMaterial({color:0x7d8a85,transparent:true,opaci
 function attach(id,layout){
   // the cabinet's timeline, once for each scenario (none: a room with none)
   const tls=new WeakMap(),tlOf=()=>{const a=of(layout.current());if(a&&!tls.has(a))tls.set(a,timeline(a));return a?tls.get(a):null;};
-  const P=player(()=>layout.on()&&tlOf(),tl=>{const pl=layout.plan(),W=geo(tl,pl);W.shots=shots(tl,W,pl);return W;}),A=P.A;
+  const P=player(()=>layout.on()&&tlOf(),tl=>{const pl=layout.plan(),W=geo(tl,pl);Object.assign(W,shots(tl,W,pl));return W;}),A=P.A;
   VIEWS[id].assembly=P.api;
   camHands.push(()=>{if(layout.on())A.hands=true;});   // (the user moving the camera: theirs)
   const el=layout.el('asm'),map=el&&roadmap(el,P.api);
@@ -47,9 +47,10 @@ function attach(id,layout){
     hover:(g,o)=>fitHeapHover(g,o),
     busy:()=>!!A.tl&&(A.t>0||A.play),
     /* where the camera looks (shots.js) while it is being put together: the step of the segment going (paused: of the one just over,
-       at its end) — none: at the start, not going; at the end; false: it does not follow (player.js: follow) — the camera theirs */
+       at its end; shots.js: worked out from where the camera is, the first time) — none: at the start, not going; at the end; false: it
+       does not follow (player.js: follow) — the camera theirs */
     cam(){if(!P.api.follow())return false;if(!A.tl||!(A.t>0||A.play)||A.t>=A.tl.n-1e-9)return null;const k=A.play?Math.floor(A.t+1e-9):Math.max(0,Math.ceil(A.t-1e-9)-1);
-      return A.geo.shots[k];}
+      return A.geo.shot(k,[goal.theta,goal.phi]);}
   };
 }
 /* assembly.of(current) — the scenario of a room's cabinet, checked (order.js; assembly.scenario — of any order); assembly.timeline(scenario)

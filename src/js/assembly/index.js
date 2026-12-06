@@ -22,11 +22,17 @@ const FIT={s:.8,in:40,axis:10,cell:4,apart:200,near:60,before:new Set(['hinge'])
    (a look) — t: round from the front, f: from above, each [from, to] (none: as far as th, ph let), side: t round one way or the other
    (the way it is round already, if more than keep; else to the side of the layout the step is on): slide — to see a board slide in
    along x, y, z; face — onto the face fittings come in by, from x (the way they come from: t that way), from above (up), from below
-   (down), from the front, from behind; rise — from the side a carcass tips over about; put — a carcass onto its place, as over the layout */
-const SHOT={phi:.62,th:1.1,ph:[.3,1.3],keep:.15,
+   (down), from the front, from behind; rise — from the side a carcass tips over about; put — a carcass onto its place, as over the layout.
+   What it sees (shots.js: pick): far — how far round it goes for that at most (the walls are behind, cut: past th — dearer); grid — the
+   angles tried, apart (round, from above); cost — of a radian off the angles before (turn), off the look (look), round past th (far);
+   round — a radian round as much as how much from above; split — a fittings' segment seen this much less than it could be: its own */
+const SHOT={phi:.62,th:1.1,far:2.1,ph:[.3,1.3],keep:.15,grid:[.3,.2],cost:{turn:.15,look:.25,far:.3,round:.7},split:.3,
   slide:{x:{t:[-.6,.6],f:[.5,1.1]},y:{f:[.95,1.2]},z:{t:[.5,1],f:[.6,1],side:true}},
   face:{x:{t:[.5,1],f:[.55,1]},up:{f:[.3,.75]},down:{f:[1.1,1.3]},front:{t:[-.6,.6],f:[.5,1.1]},back:{t:[.7,1.1],f:[.4,.8],side:true}},
   rise:{t:[.6,1],f:[.7,1.1],side:true},put:{t:[-.2,.2],f:[.5,.8]}};
+/* what the camera sees (shots.js: sights): out — mm out of a hole's mouth the way its fitting comes from, where it should be seen; in —
+   how far to its corners a board's points to be seen go (its half sizes' share); slim — mm a board hides less than its box each way */
+const SIGHT={out:5,in:.6,slim:1};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows
 const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));

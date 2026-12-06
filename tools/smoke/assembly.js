@@ -8,7 +8,7 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
     'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitBlocks', 'fitBlocksOf', 'fitHeapHover',
     'fitLaid', 'reach', 'inHole', 'holesOff', 'fitFrom', 'bodyAxis', 'follow', 'joinAt',
-    'SHOT', 'shots', 'box8', 'apex', 'slideLook', 'faceLook'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+    'SHOT', 'shots', 'box8', 'apex', 'slideLook', 'faceLook', 'SIGHT', 'sights', 'layoutAt'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
   assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);
@@ -813,13 +813,13 @@ check('прихожая: дорожная карта сборки в панел�
   p.tick(100); assert.strictEqual(p.run(() => tt.meshes(tt.fur('hall').model, (q, o) => !!o.userData.solid).length), 0, 'put away: nothing see-through');
 });
 
-check('сборка: план камеры на каждый сегмент — в его точках всё, что на нём движется, и доски, куда идёт крепёж; спереди, не из-за стены', () => {
+check('сборка: план камеры на каждый сегмент — в его точках всё, что на нём движется, и доски, куда идёт крепёж; спереди и с боков', () => {
   for (const [v, set] of [['hall', null], ['hall', twoBoxes], ['bath', null]]) {
     const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick(); if (set) set(p);
     p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
     const S = p.run((v) => VIEWS[v].assembly.shots(), v), n = p.run((v) => VIEWS[v].assembly.state().n, v);
     assert.strictEqual(S.length, n, v);
-    S.forEach((s, i) => assert.ok(s.kind && s.pts.length && Math.abs(s.theta) < Math.PI / 2 && s.phi > 0 && s.phi < Math.PI / 2, `${v} ${i}: ${JSON.stringify(s).slice(0, 200)}`));
+    S.forEach((s, i) => assert.ok(s.kind && s.pts.length && Math.abs(s.theta) <= 2.1 + 1e-9 && s.phi > 0 && s.phi < Math.PI / 2, `${v} ${i}: ${JSON.stringify(s).slice(0, 200)}`));
     // where each board is (mm) at t; the boards fittings go into on segment i
     const at = (t) => { p.run((v, t) => VIEWS[v].assembly.seek(t), v, t); p.tick(1);
       return p.run((v) => tt.boards(v).map((o) => [o.userData.part.name, ...['x', 'y', 'z'].map((k) => tt.mm(o.position[k]))]), v); };
@@ -906,4 +906,50 @@ check('сборка: камеру повернули или приблизили
   drag(40); p.tick(1); api('stop'); p.tick(1); assert.ok(api('follow'), '■: following again');
   // the layout put away: a drag is nobody's
   hq('#h-layout').click(); p.tick(100); drag(40); hq('#h-layout').click(); p.tick(100); assert.ok(api('follow'));
+});
+
+check('сборка: что видит камера — крепёж с той стороны, откуда он идёт, сквозь лист — нет; у каждого сегмента крепежа есть что видеть', () => {
+  for (const v of ['hall', 'bath']) {
+    const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick();
+    p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
+    // each fittings' segment: its marks, how many seen from the way they come from (round, from above: as far as the camera goes), from its mirror
+    const r = p.run((v) => { const A = VIEWS[v].assembly, names = assembly.timeline(assembly.of(tt.fur(v).current)).names;
+      return names.map((nm, i) => i).filter((i) => names[i] === 'Крепёж' || names[i] === 'Опоры').map((i) => {
+        const x = A.sight(i, 0, .6), f = x.from, th = Math.max(-1.1, Math.min(1.1, Math.atan2(f[0], f[2]))), ph = Math.max(.3, Math.min(1.3, Math.acos(f[1])));
+        return { n: x.n, f: f.map(Math.round), own: A.sight(i, th, ph).seen, mirror: A.sight(i, -th, ph).seen, at: i };
+      }); }, v);
+    assert.ok(r.length > 20 && r.every((x) => x.n > 0), v + ': marks');
+    assert.deepStrictEqual(r.filter((x) => x.mirror > x.own).map((x) => x.at), [], v + ': from their side no fewer');
+    const side = r.filter((x) => x.f[0] !== 0);
+    assert.ok(side.length > 10 && side.every((x) => x.mirror === 0), v + ': across the board, not seen ' + JSON.stringify(side.filter((x) => x.mirror)));
+    assert.ok(side.filter((x) => x.own === x.n).length > side.length * .8, v + ': from their side, all of them (mostly)');
+  }
+});
+
+check('сборка: камера выбирает, откуда крепёж виден, — что можно увидеть хотя бы наполовину, видно; дальше 63° от фронта — только ради этого', () => {
+  for (const v of ['hall', 'bath']) {
+    const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick();
+    p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
+    const r = p.run((v) => { const A = VIEWS[v].assembly, S = A.shots(), names = assembly.timeline(assembly.of(tt.fur(v).current)).names, out = [];
+      // the most of it seen from any angle round as far as th (−th…th, from above .3…1.3)
+      const most = (i, th) => { let b = 0; for (let t = -th; t <= th + 1e-9; t += .3) for (let f = .3; f <= 1.3 + 1e-9; f += .2) b = Math.max(b, A.sight(i, t, f).seen); return b; };
+      S.forEach((s, i) => { const x = A.sight(i, s.theta, s.phi);
+        if ((names[i] === 'Крепёж' || names[i] === 'Опоры') && x.seen < x.n / 2 && most(i, 2.1) >= x.n / 2) out.push(['не видно', i, x.seen, x.n]); });
+      // each time it goes round past th: what it sees there till it moves again — no angle within th sees as much of it
+      S.forEach((s, i) => { if (S[i - 1] === s || Math.abs(s.theta) <= 1.1 + 1e-9) return; let e = i; while (S[e + 1] === s) e++;
+        const run = [...Array(e - i + 1)].map((_, k) => i + k), seen = (t, f) => run.reduce((a, j) => a + A.sight(j, t, f).seen, 0), got = seen(s.theta, s.phi);
+        for (let t = -1.1; t <= 1.1 + 1e-9; t += .1) for (let f = .3; f <= 1.3 + 1e-9; f += .1) if (seen(t, f) >= got) { out.push(['зря сзади', i, e, got]); return; } });
+      return [out, S.filter((s) => Math.abs(s.theta) > 1.1 + 1e-9).length]; }, v);
+    assert.deepStrictEqual(r[0], [], v);
+    assert.ok(r[1] > 0, v + ': round past 63° — for the fittings from behind');
+  }
+}, { alone: true });
+
+check('сборка: ракурс шага считается, когда шаг начинается, — от того, где камера', () => {
+  const side = (t) => { const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+    p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
+    p.run((t) => { goal.theta = t; }, t); p.run(() => VIEWS.hall.assembly.seek(.5)); p.tick(1);
+    return p.run(() => VIEWS.hall.assembly.shots()[0].theta); };
+  const [a, b] = [side(.8), side(-.8)];
+  assert.ok(a > 0 && b < 0, 'from the right: right, from the left: left ' + [a, b]);
 });

@@ -485,7 +485,15 @@ check('прихожая: крепёж в сборке — шканты в сто
     .map((e) => ({ q: o.userData.part.name, ks: e.userData.fits.map((b) => b.k), at: e.userData.fitAt && e.userData.fitAt.i0, on: e.visible,
       off: ['x', 'y', 'z'].map((k) => tt.mm(e.position[k])) }))));
   // every body of the cabinet's fittings is in one (a foot's puck and pin too: in the scene drawn apart)
-  assert.strictEqual(ms().reduce((s, m) => s + m.ks.length, 0), 385);
+  assert.strictEqual(ms().reduce((s, m) => s + m.ks.length, 0), 389);
+  /* a connector's head's cross (dark: a mesh of its own) comes with its head — in the same board, at the same time, from as far the same
+     way, on its axis */
+  assert.deepStrictEqual(p.run(() => { const r = [];
+    tt.boards('hall').forEach((o) => { const es = o.children.filter((e) => e.userData.fitAt), A = (b) => 'xyz'.indexOf(b.ax);
+      es.forEach((e) => e.userData.fits.filter((b) => b.arm).forEach((x) => r.push(es.some((h) => h !== e && h.userData.fitAt.i0 === e.userData.fitAt.i0
+        && h.userData.fitAt.v.join() === e.userData.fitAt.v.join() && h.userData.fits.some((b) => b.cross && b.ax === x.ax
+          && b.at.every((v, j) => j === A(b) || Math.abs(v - x.at[j]) < 1e-6))))));
+    }); return r; }), [true, true, true, true]);
   // at the start: none (the feet go in as their carcass lies put together, the hinges as the doors are hung); at the end: all, in place
   const kinds = (xs) => [...new Set(xs.flatMap((m) => m.ks))].sort();
   assert.deepStrictEqual(kinds(ms().filter((m) => m.on)), []);
@@ -628,7 +636,8 @@ check('прихожая: крепёж в сборке — шканты в сто
     body('hinge', 'screw').filter((b) => b.ax === 'y').map((b) => b.s)], [true, ['y', -1], [-1, -1]]);
   const one = (id) => units.find((u) => u.id === id).bs.map(sig).sort();
   assert.deepStrictEqual([one('confirmat'), one('connector'), one('cam')], [['head Ø10 L2.50', 'neck Ø7 L13.50', 'socket Ø4.618802153517006 L1.00', 'thread Ø7 L34.00'],
-    ['head Ø10 L2.00', 'knurl Ø5 L4.00', 'screw Ø4 L12.00', 'screwHead Ø10 L2.00', 'sleeve Ø5 L24.00'], ['case Ø15 L12.00', 'rod Ø8 L34.00', 'thread Ø5 L12.00']]);
+    ['head Ø10 L2.00', 'knurl Ø5 L4.00', 'screw Ø4 L12.00', 'screwHead Ø10 L2.00', 'sleeve Ø5 L24.00', 'socket Ø5 L1.00', 'socket Ø5 L1.00'],
+    ['case Ø15 L12.00', 'rod Ø8 L34.00', 'thread Ø5 L12.00']]);
   assert.deepStrictEqual([...new Set(one('hinge').map((s) => s.split(' ')[0]))], ['arm', 'boss', 'cup', 'flange', 'rail', 'screw', 'wings']);
   const leftAt = (t) => p.run((t) => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), n = {};
     tl.fits.forEach((a, f) => { if (Math.min(...[a.pin, a.screw].filter(Boolean).map((w) => w.i)) >= t - 1e-9) n[f.id] = (n[f.id] || 0) + 1; }); return n; }, t);

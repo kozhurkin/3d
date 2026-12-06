@@ -10,7 +10,7 @@
    While one goes in, its axis (each cylinder's: the way it goes) shows — a line over all its way and FIT.axis more each side, seen through
    the boards (axisMat): so a fitting going into a hole, inside a board, is seen going */
 // the hole body b of fitting f goes in along (its own axis, else its board's hole); how a screw's goes along it (FIT.go; +1: as the hole)
-const bodyAxis=(f,b)=>b.ax?b:b.on==='part'?f.holes[0]:f.mates[0]||f.holes[0],screwGo=(f,b)=>FIT.go[f.id]?FIT.go[f.id](b.k):1;
+const bodyAxis=(f,b)=>b.ax?b:b.on==='part'?f.holes[0]:f.mates[0]||f.holes[0],screwGo=(f,b)=>FIT.go[f.id]?FIT.go[f.id](b):1;
 /* the ways fitting f's bodies that go in after its boards come (not its pins: FIT.stud's, FIT.before's) come from, standing — [{q: the
    board each goes in through, v: a unit vector}] (as fitMeshes moves them: from FIT.in mm out along its axis) */
 function fitFrom(f,fits){

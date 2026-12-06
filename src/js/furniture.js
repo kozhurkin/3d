@@ -320,9 +320,11 @@ const FITTINGS={
   /* two boards face to face: a connector through both (its point on the joint, n: into the board it is given for, h: half that board) — a
      sleeve and a screw into it; their heads (head: across) lie on their far faces — no board may stand against them there. Its body: the
      sleeve's head and the screw's, head thick; the sleeve through the board it is given for, into the other short of its far face (gap), knurled
-     under its head (knurl long); the screw (d across, screw long) from the other's far face into it */
+     under its head (knurl long); the screw (d across, screw long) from the other's far face into it, its thread's fins out of its core
+     (thread: core, every pitch — coarser than an M4's 0.7, to be seen: FIN_W); on each head a cross for a Phillips screwdriver (cross: d
+     across its tips, w its arms wide, depth deep) */
   connector:{name:'Стяжка межсекционная',many:'Стяжки межсекционные',holes:[{k:'connector',d:5,through:true,head:10}],mate:[{k:'connector',d:5,through:true}],
-    body:{head:2,gap:4,knurl:4,d:4,screw:12}},
+    body:{head:2,gap:4,knurl:4,d:4,screw:12,thread:{core:3.3,pitch:1.5},cross:{d:5,w:1.2,depth:1}}},
 };
 /* a plinth fixed to the bottom over it by a cam fitting from its top is no lower than this: the cam, 34 from its top, Ø15, keeps 8.5 mm
    off its lower edge (a room's plinth slider stops there) */
@@ -482,22 +484,31 @@ function placeFeet(parts,fits,FL,list){
    A body (mm, room axes): a cylinder {kind: 'cyl', at — the middle of one end, ax, s — its way from there (as a hole's), len, d, n — its
    sides (none: round), turn — about its axis (a hexagon's), prof — turned to a profile: [[t, Ø]…] from its end along it (none: Ø d all along;
    d — its widest), cut — a self-tapping thread's core Ø (what is out of it cuts its own way into the board), socket — its first end a ring
-   round a hexagon w across the flats (a body of its own there: the socket's colour)} or a box {kind: 'box', box: [[x0,x1],[y0,y1],[z0,z1]]};
+   round a hexagon w across the flats (a body of its own there: the socket's colour), cross — so round a cross [d across its tips, w its
+   arms wide] (far: on its last end), arm — it is a cross itself (d across its tips, arm its arms wide: crossCyl)} or a box {kind: 'box', box: [[x0,x1],[y0,y1],[z0,z1]]};
    and k — what it is,
    mat — a key of mats, apart — drawn apart (a foot's puck and pin: buildParts, from the feet), on — the board it goes with: 'part' (the
    one the fitting is given for) or 'into' (the other), in — it sits wholly in the fitting's holes (else it is out in the air, or partly:
    a head, a puck, a hinge's arm). Each is made from the fitting's own holes (their points, ways, depths, Ø), so it sits in them; its own
    sizes — FITTINGS' body. tt.shapes checks them all; buildParts draws them in their boards (fitMesh) */
 /* a self-tapping thread len long, its profile ([t, Ø] along it: bodyTris): its core Ø c, a fin out to Ø d every p (a sharp edge, FIN_W
-   each way along; the first a half pitch in), its end chamfered (FIN_TIP: along and in) */
+   each way along; the first a half pitch in, the last wholly short of the chamfer), its end chamfered (FIN_TIP: along and in) */
 const FIN_W=.5,FIN_TIP=1;
-const threadProf=(len,c,d,p)=>{const r=[[0,c]];for(let x=p/2;x+p/2<=len;x+=p)r.push([x-FIN_W,c],[x,d],[x+FIN_W,c]);
+const threadProf=(len,c,d,p)=>{const r=[[0,c]];for(let x=p/2;x+FIN_W<=len-FIN_TIP;x+=p)r.push([x-FIN_W,c],[x,d],[x+FIN_W,c]);
   return [...r,[len-FIN_TIP,c],[len,c-2*FIN_TIP]];};
 // a cylinder along hole o from t0 to t1 deep (less than 0: out of its mouth), d across
 const holeCyl=(o,t0,t1,d,x)=>Object.assign({kind:'cyl',at:holeGo(o.at,[o.ax,o.s],t0),ax:o.ax,s:o.s,len:t1-t0,d},x);
 /* a screw's socket: a hexagon w across the flats in its head's ring (socket: bodyTris), flush with it from t0 along hole o, len deep — dark
    (its head flush with the board's face: in colour) */
 const socketCyl=(o,t0,len,w)=>holeCyl(o,t0,t0+len,w/Math.cos(Math.PI/6),{k:'socket',n:6,turn:Math.PI/6,mat:'fitDark',on:'into',in:true});
+/* a screw's cross for a Phillips screwdriver (FITTINGS' cross: {d, w}) in its head's ring (cross: bodyTris), flush with it from t0 along hole
+   o, its depth deep (t1 < t0: back toward the mouth) — dark, as a socket; on — the board its head goes with */
+const crossCyl=(o,t0,t1,C,on)=>holeCyl(o,Math.min(t0,t1),Math.max(t0,t1),C.d,{k:'socket',arm:C.w,mat:'fitDark',on});
+/* the outline of what is in a head's end (bodyTris): a hexagon w across the flats (its flats facing 0, 60°…: its corners as a 6-sided
+   cylinder's turned 30° — socketCyl), a cross d across its tips and w its arms wide (its arms at 0, 90°…) — its corners [u, v] in turn */
+const hexOutline=w=>[...Array(6)].map((_,q)=>{const a=Math.PI/6+q*Math.PI/3,r=w/2/Math.cos(Math.PI/6);return [r*Math.cos(a),r*Math.sin(a)];});
+const crossOutline=(d,w)=>{const L=d/2,b=w/2;
+  return [[L,-b],[L,b],[b,b],[b,L],[-b,L],[-b,b],[-L,b],[-L,-b],[-b,-b],[-b,-L],[b,-L],[b,-b]];};
 // the box from the sorted ends of [a, b] on each axis (none: [v, v])
 const spanBox=sp=>({kind:'box',box:sp.map(([a,b])=>[Math.min(a,b),Math.max(a,b)])});
 // a foot at [x, z] under boards FL up: its hexagonal puck on the floor (turned so about the vertical), its pin from it up to the board
@@ -551,12 +562,17 @@ const FIT_SHAPE={
     return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'fitSteel',on:'part',in:true})];},
   hinge:f=>{const {door,side}=hingeShape(f);return [...door,...side];},
   /* the sleeve (its head on the far face of the board it is given for; knurled under it: faceted, within the hole) through that board, into
-     the other; the screw (its head on the other's far face) into the sleeve. No other board: the sleeve alone, through its own */
+     the other; the screw (its head on the other's far face) into the sleeve, threaded (threadProf); on the face of each head a cross
+     (crossCyl). No other board:
+     the sleeve alone, through its own */
   connector:f=>{const h=f.holes[0],t=f.mates[0]?f.mates[0].depth:0,hd=FITTINGS.connector.holes[0].head,B=FITTINGS.connector.body,s0=t?B.gap-t:0;
+    const C=B.cross,X=[C.d,C.w],e=h.depth+B.head,s=-t-B.head;
     return [holeCyl(h,s0,h.depth-B.knurl,h.d,{k:'sleeve',mat:'fitSteel',on:'part',in:true}),
       holeCyl(h,h.depth-B.knurl,h.depth,h.d,{k:'knurl',mat:'fitSteel',on:'part',in:true,n:8}),
-      holeCyl(h,h.depth,h.depth+B.head,hd,{k:'head',mat:'fitSteel',on:'part'}),
-      ...t?[holeCyl(h,-t,B.screw-t,B.d,{k:'screw',mat:'fitSteel',on:'into',in:true}),holeCyl(h,-t-B.head,-t,hd,{k:'screwHead',mat:'fitSteel',on:'into'})]:[]];},
+      holeCyl(h,h.depth,e,hd,{k:'head',mat:'fitSteel',on:'part',cross:X,far:true}),crossCyl(h,e,e-C.depth,C,'part'),
+      ...t?[holeCyl(h,-t,B.screw-t,B.d,{k:'screw',mat:'fitSteel',on:'into',in:true,n:12,
+        prof:threadProf(B.screw,B.thread.core,B.d,B.thread.pitch)}),holeCyl(h,s,-t,hd,{k:'screwHead',mat:'fitSteel',on:'into',cross:X}),
+        crossCyl(h,s,s+C.depth,C,'into')]:[]];},
 };
 // fitting f of the list fits → its bodies (FIT_SHAPE; a kind without one — none)
 const fittingShape=(f,fits)=>FIT_SHAPE[f.id]?FIT_SHAPE[f.id](f,fits):[];
@@ -574,7 +590,7 @@ function bodyMesh(b,mat){
 const CYL_TRIS=new Map();
 function bodyTris(b){
   if(b.kind==='box')return {...shapeTris(b),at:[0,0,0]};
-  const key=JSON.stringify([b.ax,b.s,b.len,b.d,b.n,b.turn,b.prof,b.socket]);let c=CYL_TRIS.get(key);
+  const key=JSON.stringify([b.ax,b.s,b.len,b.d,b.n,b.turn,b.prof,b.socket,b.cross,b.far,b.arm]);let c=CYL_TRIS.get(key);
   if(!c)CYL_TRIS.set(key,c=shapeTris({...b,at:[0,0,0]}));
   return {...c,at:b.at};}
 function shapeTris(b){
@@ -593,22 +609,36 @@ function shapeTris(b){
   const pt=(a,h,r)=>{const v=rad(a),p=mid(h);p[j]+=r*v[j];p[k]+=r*v[k];return p;};
   // a side's normal: out (v), tilted as its radius goes (dr over dh along the axis)
   const tilt=(v,dr,dh)=>{const l=Math.hypot(dr,dh);return v.map((x,q)=>(x*dh-up[q]*dr)/l);};
-  const [h0,d0]=pr[0],[h1,d1]=pr[pr.length-1];
+  const [h0,d0]=pr[0],[h1,d1]=pr[pr.length-1],T=b.turn||0;
+  // a point [u, v] across at h along it (turned by T)
+  const at2=([u,v],h)=>{const c=Math.cos(T),s=Math.sin(T),p=mid(h);p[j]+=u*c-v*s;p[k]+=u*s+v*c;return p;};
+  /* a cross (arm): its sides — a face each, out; its ends — a fan from the middle (it is seen whole from there). Done */
+  if(b.arm){const O=crossOutline(b.d,b.arm),c0=mid(0),c1=mid(b.len);
+    O.forEach((p,q)=>{const r=O[(q+1)%O.length],f=[0,0,0],e=[r[0]-p[0],r[1]-p[1]],l=Math.hypot(...e),u=e[1]/l,v=-e[0]/l;
+      f[j]=u*Math.cos(T)-v*Math.sin(T);f[k]=u*Math.sin(T)+v*Math.cos(T);
+      quad([at2(p,0),at2(r,0),at2(r,b.len),at2(p,b.len)],[f,f,f,f],f);
+      tri([c0,at2(p,0),at2(r,0)],[dn,dn,dn],dn);tri([c1,at2(p,b.len),at2(r,b.len)],[up,up,up],up);});
+    return {P,N};}
+  const hole=b.socket?hexOutline(b.socket):b.cross?crossOutline(...b.cross):null,he=b.far?h1:h0,hd=b.far?d1:d0,hn=b.far?up:dn;
   for(let q=0;q<n;q++){const a0=(b.turn||0)+2*Math.PI*q/n,a1=a0+2*Math.PI/n,m=rad((a0+a1)/2);
     pr.slice(1).forEach(([hb,db],w)=>{const [ha,da]=pr[w],ra=da/2,rb=db/2;
       if(hb-ha>1e-9){if(ra||rb){const dr=rb-ra,dh=hb-ha,n0=tilt(flat?m:rad(a0),dr,dh),n1=tilt(flat?m:rad(a1),dr,dh);
         quad([pt(a0,ha,ra),pt(a1,ha,ra),pt(a1,hb,rb),pt(a0,hb,rb)],[n0,n1,n1,n0],tilt(m,dr,dh));}}
       else if(rb!==ra){const f=rb>ra?dn:up;quad([pt(a0,ha,ra),pt(a1,ha,ra),pt(a1,ha,rb),pt(a0,ha,rb)],[f,f,f,f],f);}});   // a step: a ring
-    if(d1)tri([mid(h1),pt(a0,h1,d1/2),pt(a1,h1,d1/2)],[up,up,up],up);
-    if(d0&&!b.socket)tri([mid(h0),pt(a1,h0,d0/2),pt(a0,h0,d0/2)],[dn,dn,dn],dn);}
-  if(b.socket){const w=b.socket,r=d0/2,T=b.turn||0,st=2*Math.PI/n,F=Math.PI/3;
-    /* its first end a ring from its rim (on its sides' chords) in to a hexagon (its flats w across, facing 0, 60°… from its turn: its
-       corners as a 6-sided cylinder's turned 30° — socketCyl): by the rim's angles and the hexagon's corners */
-    const as=[...[...Array(n)].map((_,q)=>q*st),...[...Array(6)].map((_,q)=>F/2+q*F)].sort((x,y)=>x-y).filter((a,q,A)=>!q||a-A[q-1]>1e-9);
-    as.push(2*Math.PI);
-    const rim=a=>{const q=Math.min(n-1,Math.floor(a/st+1e-9)),u=(a-q*st)/st,p0=pt(T+q*st,h0,r),p1=pt(T+(q+1)*st,h0,r);return p0.map((v,i)=>v+(p1[i]-v)*u);};
-    const hx=a=>pt(T+a,h0,w/2/Math.cos(a-Math.round(a/F)*F));   // (the flat it is on: the nearest 60°)
-    for(let q=0;q+1<as.length;q++){const a0=as[q],a1=as[q+1];quad([rim(a0),rim(a1),hx(a1),hx(a0)],[dn,dn,dn,dn],dn);}}
+    if(d1&&!(hole&&b.far))tri([mid(h1),pt(a0,h1,d1/2),pt(a1,h1,d1/2)],[up,up,up],up);
+    if(d0&&!(hole&&!b.far))tri([mid(h0),pt(a1,h0,d0/2),pt(a0,h0,d0/2)],[dn,dn,dn],dn);}
+  if(hole){const r=hd/2,st=2*Math.PI/n,TAU=2*Math.PI;
+    /* its end (first; far: last) a ring from its rim (on its sides' chords) in to the outline (from its turn): by the rim's angles and the
+       outline's corners — between two the outline straight (one of its sides), where a ray from the middle meets it (it is seen whole
+       from there: a hexagon, a cross) */
+    const as=[...[...Array(n)].map((_,q)=>q*st),...hole.map(([u,v])=>(Math.atan2(v,u)+TAU)%TAU)].sort((x,y)=>x-y).filter((a,q,A)=>!q||a-A[q-1]>1e-9);
+    as.push(TAU);
+    const rim=a=>{const q=Math.min(n-1,Math.floor(a/st+1e-9)),u=(a-q*st)/st,p0=pt(T+q*st,he,r),p1=pt(T+(q+1)*st,he,r);return p0.map((v,i)=>v+(p1[i]-v)*u);};
+    const ray=a=>{const c=Math.cos(a),s=Math.sin(a);let m=Infinity;
+      hole.forEach((p,q)=>{const e=hole[(q+1)%hole.length].map((x,i)=>x-p[i]),D=c*e[1]-s*e[0];if(Math.abs(D)<1e-12)return;
+        const t=(p[0]*e[1]-p[1]*e[0])/D,u=(p[0]*s-p[1]*c)/D;if(u>-1e-9&&u<1+1e-9&&t>1e-9)m=Math.min(m,t);});
+      return at2([m*c,m*s],he);};
+    for(let q=0;q+1<as.length;q++){const a0=as[q],a1=as[q+1];quad([rim(a0),rim(a1),ray(a1),ray(a0)],[hn,hn,hn,hn],hn);}}
   return {P,N};}
 /* bodies bs as one geometry (scene units); q — a board (fitMesh): each point from its middle, one on a face plane of it FIT_OUT out of it
    (none: as it is) */

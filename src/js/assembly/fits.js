@@ -9,12 +9,14 @@
    screw, into its board's end in its carcass's «Опоры» (timeline.js). A fitting no step joins: with its board all along.
    While one goes in, its axis (each cylinder's: the way it goes) shows — a line over all its way and FIT.axis more each side, seen through
    the boards (axisMat): so a fitting going into a hole, inside a board, is seen going */
+// the hole body b of fitting f goes in along (its own axis, else its board's hole); how a screw's goes along it (FIT.go; +1: as the hole)
+const bodyAxis=(f,b)=>b.ax?b:b.on==='part'?f.holes[0]:f.mates[0]||f.holes[0],screwGo=(f,b)=>FIT.go[f.id]?FIT.go[f.id](b.k):1;
 /* the ways fitting f's bodies that go in after its boards come (not its pins: FIT.stud's, FIT.before's) come from, standing — [{q: the
    board each goes in through, v: a unit vector}] (as fitMeshes moves them: from FIT.in mm out along its axis) */
 function fitFrom(f,fits){
   const S=FIT.stud[f.id];if(FIT.before.has(f.id))return [];
-  return fittingShape(f,fits).filter(b=>b.kind==='cyl'&&!(S&&S.includes(b.k))).map(b=>{const h=b.ax?b:b.on==='part'?f.holes[0]:f.mates[0]||f.holes[0];
-    const v=[0,0,0];v['xyz'.indexOf(h.ax)]=-(FIT.go[f.id]?FIT.go[f.id](b.k):1)*h.s;return {q:f[b.on],v};});
+  return fittingShape(f,fits).filter(b=>b.kind==='cyl'&&!(S&&S.includes(b.k))).map(b=>{const h=bodyAxis(f,b),v=[0,0,0];
+    v['xyz'.indexOf(h.ax)]=-screwGo(f,b)*h.s;return {q:f[b.on],v};});
 }
 // the axes' lines: orange, over everything
 const axisMat=new THREE.LineBasicMaterial({color:0xe8590c,depthTest:false,transparent:true});
@@ -34,8 +36,7 @@ function fitMeshes(fits,tl,boards,mats){
   fits.forEach(f=>{const a=tl.fits.get(f);
     fittingShape(f,fits).forEach(b=>{
       const S=FIT.stud[f.id],own=FIT.before.has(f.id),pin=!!a&&a.pin&&(own||!S||S.includes(b.k)),q=pin&&!S&&!own?a.there:f[b.on];
-      const h=b.ax?b:b.on==='part'?f.holes[0]:f.mates[0]||f.holes[0];   // (the axis it goes in along)
-      const w=a&&(pin?a.pin:a.screw),go=!w?0:own?1:pin?(q===f.part?1:-1):(FIT.go[f.id]?FIT.go[f.id](b.k):1),i0=w?w.i:null,d=w?w.d*FIT.s:0;
+      const h=bodyAxis(f,b),w=a&&(pin?a.pin:a.screw),go=!w?0:own?1:pin?(q===f.part?1:-1):screwGo(f,b),i0=w?w.i:null,d=w?w.d*FIT.s:0;
       put.push({f,b,q,w:w&&{i:w.i,d:w.d*FIT.s}});
       const v=[0,0,0];if(go)v['xyz'.indexOf(h.ax)]=-go*h.s*FIT.in;
       const k=[i0,v,b.mat].join('|'),m=by.get(q)||by.set(q,new Map()).get(q);

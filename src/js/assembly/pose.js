@@ -37,12 +37,15 @@ function frame(x,G,t){
     else{const f=smooth((s-ASM.fly)/(1-ASM.fly));c=p.map((v,j)=>v+(x.cS[j]-v)*f);Q=I3;}}
   return {Q,c};
 }
-/* carcass x put up with others (its join: onto the first, x0 — G0 its geo's) at t: as frame has it till then; onto the first where it
-   stands, in an arc G.hj high, turning as it stands; then with it — its middle off the first's as where they stand, turned as it is */
+/* carcass x put up with x0 (the first, its join's to): where its middle is on x0 as frame F0 has that — as where they stand; its turn on
+   its way there at g (0…1: over's share of it) — as it stood up, turned to as x0 stands */
+const joinAt=(x,x0,F0)=>add(F0.c,mv3(F0.Q,x.cS.map((v,j)=>v-x0.cS[j]))),joinQ=(x,x0,g)=>rotY(x.yaw+(x0.yaw-x.yaw)*g);
+/* carcass x put up with others (x0 — G0 its geo's) at t: as frame has it till its join; onto the first where it stands, in an arc G.hj
+   high (joinQ); then with it, turned as it is */
 function follow(x,G,t,x0,G0){
   const F=frame(x,G,t),e=Math.min(1,t-x.join.i);if(e<=0)return F;
-  const F0=frame(x0,G0,t),at=add(F0.c,mv3(F0.Q,x.cS.map((v,j)=>v-x0.cS[j])));if(e>=1)return {Q:F0.Q,c:at};
-  const f=smooth(e);return {Q:rotY(x.yaw+(x0.yaw-x.yaw)*over(f)),c:arc(F.c,at,G.hj,f)};
+  const F0=frame(x0,G0,t),at=joinAt(x,x0,F0);if(e>=1)return {Q:F0.Q,c:at};
+  const f=smooth(e);return {Q:joinQ(x,x0,over(f)),c:arc(F.c,at,G.hj,f)};
 }
 const _q1=new THREE.Quaternion(),_m4=new THREE.Matrix4(),add=(a,b)=>a.map((v,j)=>v+b[j]),mm=v=>[v.x/MM,v.y/MM,v.z/MM];
 // each carcass's frame at t (u → its frame, once; its turn as a quaternion too; none: on the places — null); units: geo's

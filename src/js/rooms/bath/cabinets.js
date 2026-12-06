@@ -30,9 +30,10 @@ const NICHE_MAX=400;
    feet with it, lying. The section's carcass then stood up (the riser cladding goes on its left side from the left: lying, it would come
    from under the floor) — its cladding onto its dowels and cams' studs */
 const ORDER=(p,has)=>{
-  const box=(nm,{down,back,ribs,plinth,side='-x',clad,lid=true}={})=>{const go=down,g=s=>go==='-z'?s:{p:s,go};   // (down: toward the floor)
-    return [{p:'Бок '+nm,down},g('Дно '+nm),...lid?[g('Крышка '+nm)]:[],...ribs?[{p:'Ребро жёсткости '+nm+'*',caravan:true,go}]:[],
-      {p:'Полка '+nm+'*',go},...plinth?[plinth]:[],...back?[{p:'Задняя стенка '+nm,go}]:[],{p:'Бок '+nm,go:side},
+  // (its boards toward the floor: go as down)
+  const box=(nm,{down,back,ribs,plinth,side='-x',clad,lid=true}={})=>{const g=s=>({p:s,go:down});
+    return [{p:'Бок '+nm,down},g('Дно '+nm),...lid?[g('Крышка '+nm)]:[],...ribs?[{...g('Ребро жёсткости '+nm+'*'),caravan:true}]:[],
+      g('Полка '+nm+'*'),...plinth?[plinth]:[],...back?[g('Задняя стенка '+nm)]:[],{p:'Бок '+nm,go:side},
       ...clad?[{stand:true},`Облицовка короба, ${clad} (фасад, глухой)`]:[]];};
   const o={tallB:box('нижнего корпуса пенала',{down:'-z',ribs:true,plinth:'Цоколь пенала'}),tallU:box('верхнего корпуса пенала',{down:'-z',ribs:true})};
   if(has('secB'))Object.assign(o,{secB:box('нижнего корпуса секции у короба',{down:'+z',back:true,plinth:'Цоколь секции у короба',clad:'нижняя',lid:p.LayT===3}),
@@ -85,10 +86,10 @@ function computeParts(p){
   const pl=p.Pl, sp=p.Hi;   // the plinth (PL_MIN…PL_MAX: fromModel); door split follows the installation height
   /* each cabinet has its own layout. The tall cabinet's (LayT) 2 and 3: a section between the riser box and it, the cladding only over the box;
      1: no section, the cladding over the box and the filler up to the tall cabinet's door, over a strip on the tall cabinet's left side
-     (fs: the tall cabinet no nearer the box than the strip — clamp).
+     (the tall cabinet no nearer the box than the strip — clamp).
      The cladding ends at xc. It starts the same in every layout: Cw left of the riser box's face, behind the installation box, the
      upper cabinet and the niche under it — or further out than the shallowest of them, they hide the rest */
-  const xs=p.Rx, os=p.LayT>=2&&xa-xs>=SEC_MIN, fs=!os, xc=os?xs:xa-G/2;
+  const xs=p.Rx, os=p.LayT>=2&&xa-xs>=SEC_MIN, xc=os?xs:xa-G/2;
   const xc0=Math.max(p.Gw,Math.min(xs-p.Cw,p.Di,p.Du,p.LayU===2?p.Du:p.Dm));
   /* one carcass (no LDSP sheet is floor to ceiling high, so each run is two, one on the other, split at the installation's top):
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
@@ -180,7 +181,7 @@ function computeParts(p){
     const sd=os&&sec[i].sides[0],ts=tall[i].sides[0];
     if(sd){const [a,b]=[cl.y0,cl.y1],ps=endPairs(a,b),z=zc+TF/2,o=(m)=>({n:['x',-1],m:['y',m],f:['z',-1],h:TF/2});
       cl.holes.push(...ps.flatMap(([y,m])=>fit('dowelCam',[xc,y,z],o(m),sd)),...(ps.length>1?fit('dowel',[xc,mid(a,b),z],o(1),sd):[]));}
-    if(fs)stripHang(parts,fit,add('Планка облицовки короба, '+nm,'carcass',xa-T,xa,ts.y0,ts.y1,zf-STRIP_D,zc),ts,cl,zc);
+    if(!os)stripHang(parts,fit,add('Планка облицовки короба, '+nm,'carcass',xa-T,xa,ts.y0,ts.y1,zf-STRIP_D,zc),ts,cl,zc);
     unit(un);add('Фасад пенала','front',xa+G/2,xm-G/2,y0,y1,zc,zf,{hinge:'L',holes:cups([xa+G/2,1],y0,y1,tHinges[i][0])});
     add('Фасад пенала','front',xm+G/2,xb-G/2,y0,y1,zc,zf,{hinge:'R',holes:cups([xb-G/2,-1],y0,y1,tHinges[i][1])});
   });

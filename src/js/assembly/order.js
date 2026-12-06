@@ -67,36 +67,33 @@ function scenario(parts,fits,units,order,stages){
     return [{...ss[0],parts:ss.flatMap(s=>s.parts),pins:ss.flatMap(s=>s.pins),screws:ss.flatMap(s=>s.screws),caravan:true}];
   });
   const stg=stages.map(st=>{
-    const u=st.build||st.install,name=st.name,n=nm[u];
-    if(Array.isArray(u))return putUp(st);
+    const name=st.name;
+    if(st.install)return putUp(st);
     if(st.steps){const steps=run(st.steps,P,parts,name,'place');
       late.splice(0).filter(([,q])=>!P.has(q)).forEach(([who,q])=>errors.push(`${who} — соединена с «${q.name}», которой ещё нет`));
       return {kind:'place',name,steps};}
-    const kind=st.build?'build':'install';
+    const u=st.build,n=nm[u],kind='build';
     if(!n){errors.push(`${name}: корпуса «${u}» нет`);return {kind,name,u};}
-    if(st.build){
-      if(built.has(u))errors.push(`изделие «${n}» собрано дважды`);
-      if(!order[u])errors.push(`${n}: нет порядка сборки`);
-      const B=built.get(u)||new Set(),all=order[u]?run(order[u],B,parts.filter(q=>q.u===u),n,'top'):[];built.set(u,B);
-      const steps=all.filter(s=>!s.stand),i=all.findIndex(s=>s.stand);
-      if(all.length-steps.length>1)errors.push(`${n}: «стоймя» дважды`);
-      const k=i<0?steps.length:i,on=i<0?null:all[i].onto,onto=on?steps.slice(0,k).flatMap(s=>s.parts).find(q=>q.name===on):null;
-      if(on&&!onto)errors.push(`${n}: «стоймя» на «${on}» — нет такой детали, собранной лёжа`);
-      const down=steps.length&&steps[0].down||null,f=steps.length?standing({steps,stand:k,onto,down}).fault:null;   // (timeline.js)
-      /* what is screwed in while it lies (its sub-assemblies' too): from below through a board on the floor — its lowest face as low as the
-         carcass goes (each fitting's kind and board once; from below into a board up off it — through the void under it: no fault) */
-      if(steps.length){const R=lying(steps,down),all=ss=>ss.flatMap(s=>[...s.screws||[],...s.sub?all(s.sub):[]]);
-        const lp=steps.slice(0,k).flatMap(s=>s.parts),fl=Math.min(...lp.map(q=>lowAt(R,q,[0,0,0])));
-        new Set(all(steps.slice(0,k)).flatMap(f=>fitFrom(f,fits).filter(w=>mv3(R,w.v)[1]<-.5&&lowAt(R,w.q,[0,0,0])<fl+1)
-          .map(w=>`${FITTINGS[f.id].name.toLowerCase()} в «${w.q.name}»`)))
-          .forEach(t=>errors.push(`${n}: ${t} — снизу, из-под пола`));}
-      if(f==='onto')errors.push(`${n}: «стоймя» на «${on}» — перекатом её вниз не положить`);
-      if(f==='stood')errors.push(`${n}: поднять стоймя нельзя — встав, повёрнуто не только вокруг вертикали`);
-      const feet=fits.filter(f=>f.id==='foot'&&f.part&&f.part.u===u),late=new Set(steps.slice(k).flatMap(s=>s.parts));
-      new Set(feet.filter(f=>late.has(f.part)).map(f=>f.part.name)).forEach(q=>errors.push(`${n}: опоры в «${q}» — она ставится, когда изделие уже стоит`));
-      return {kind,name,u,steps,stand:k,onto,feet,down};
-    }
-    return putUp(st);
+    if(built.has(u))errors.push(`изделие «${n}» собрано дважды`);
+    if(!order[u])errors.push(`${n}: нет порядка сборки`);
+    const B=built.get(u)||new Set(),all=order[u]?run(order[u],B,parts.filter(q=>q.u===u),n,'top'):[];built.set(u,B);
+    const steps=all.filter(s=>!s.stand),i=all.findIndex(s=>s.stand);
+    if(all.length-steps.length>1)errors.push(`${n}: «стоймя» дважды`);
+    const k=i<0?steps.length:i,on=i<0?null:all[i].onto,onto=on?steps.slice(0,k).flatMap(s=>s.parts).find(q=>q.name===on):null;
+    if(on&&!onto)errors.push(`${n}: «стоймя» на «${on}» — нет такой детали, собранной лёжа`);
+    const down=steps.length&&steps[0].down||null,f=steps.length?standing({steps,stand:k,onto,down}).fault:null;   // (timeline.js)
+    /* what is screwed in while it lies (its sub-assemblies' too): from below through a board on the floor — its lowest face as low as the
+       carcass goes (each fitting's kind and board once; from below into a board up off it — through the void under it: no fault) */
+    if(steps.length){const R=lying(steps,down),screwed=ss=>ss.flatMap(s=>[...s.screws||[],...s.sub?screwed(s.sub):[]]),O=[0,0,0];
+      const fl=Math.min(...steps.slice(0,k).flatMap(s=>s.parts).map(q=>lowAt(R,q,O)));
+      new Set(screwed(steps.slice(0,k)).flatMap(g=>fitFrom(g,fits).filter(w=>mv3(R,w.v)[1]<-.5&&lowAt(R,w.q,O)<fl+1)
+        .map(w=>`${FITTINGS[g.id].name.toLowerCase()} в «${w.q.name}»`)))
+        .forEach(t=>errors.push(`${n}: ${t} — снизу, из-под пола`));}
+    if(f==='onto')errors.push(`${n}: «стоймя» на «${on}» — перекатом её вниз не положить`);
+    if(f==='stood')errors.push(`${n}: поднять стоймя нельзя — встав, повёрнуто не только вокруг вертикали`);
+    const feet=fits.filter(f=>f.id==='foot'&&f.part&&f.part.u===u),upright=new Set(steps.slice(k).flatMap(s=>s.parts));
+    new Set(feet.filter(f=>upright.has(f.part)).map(f=>f.part.name)).forEach(q=>errors.push(`${n}: опоры в «${q}» — она ставится, когда изделие уже стоит`));
+    return {kind,name,u,steps,stand:k,onto,feet,down};
   });
   /* putting up stage st, its carcasses (install: u or [u, …]) — built, not up yet, joined to each other (several) — as one: their
      fittings between them in its pins and screws (none — as each is made) */
@@ -112,13 +109,11 @@ function scenario(parts,fits,units,order,stages){
     return {kind,name,u:us.length>1?null:us[0],us,parts:ms,...s,pins:[...inner.filter(f=>PIN.has(f.id)),...s.pins],
       screws:[...inner.filter(f=>f.id!=='dowel'),...s.screws]};
   }
-  /* a carcass not built: all its boards gone on in the stages' steps (none of them: not built; some: the rest not in the order — with an
-     order of its own, as for any carcass's, below) */
-  units.forEach(([u,n])=>{const ps=parts.filter(q=>q.u===u);
-    if(built.has(u)){if(!up.has(u))errors.push(`изделие «${n}» не установлено`);return;}
-    if(!ps.some(q=>P.has(q))){errors.push(`изделие «${n}» не собрано`);return;}
-    if(!order[u])ps.filter(q=>!P.has(q)).forEach(q=>errors.push(`${n}: «${q.name}» не в порядке сборки`));});
-  parts.filter(q=>!taken.has(q)&&order[q.u]).forEach(q=>errors.push(`${nm[q.u]}: «${q.name}» не в порядке сборки`));
+  /* a carcass not built — unless its boards go on in the stages' steps; a board no entry takes, of a carcass with an order or one not
+     built whose other boards go on so */
+  const some=new Set(parts.filter(q=>taken.has(q)&&!built.has(q.u)).map(q=>q.u));
+  units.forEach(([u,n])=>{if(!built.has(u)){if(!some.has(u))errors.push(`изделие «${n}» не собрано`);}else if(!up.has(u))errors.push(`изделие «${n}» не установлено`);});
+  parts.filter(q=>!taken.has(q)&&(order[q.u]||some.has(q.u))).forEach(q=>errors.push(`${nm[q.u]}: «${q.name}» не в порядке сборки`));
   Object.keys(order).filter(u=>!nm[u]).forEach(u=>errors.push(`порядок сборки корпуса «${u}», которого нет`));
   return {stages:stg,errors};
 }

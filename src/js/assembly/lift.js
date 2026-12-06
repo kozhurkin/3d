@@ -20,8 +20,7 @@ function lifts(tl,units,boards,bench){
      other's onto the first first (its join), not over itself */
   const half3=x=>[0,1,2].map(j=>Math.max(...x.cs.map(p=>p[j])));
   units.forEach((G,u)=>{const x=tl.units.get(u);if(!x.join)return;const i=x.join.i,x0=tl.units.get(x.join.to),fr=frames(tl,units,i);
-    const e=add(fr(x.join.to).c,mv3(fr(x.join.to).Q,x.cS.map((v,j)=>v-x0.cS[j])));
-    G.hj=hump(fr(u).c,e,half3(x),g=>cols(rotY(x.yaw+(x0.yaw-x.yaw)*g)),there(fr,i,b=>at(b).u===u));});
+    G.hj=hump(fr(u).c,joinAt(x,x0,fr(x.join.to)),half3(x),g=>cols(joinQ(x,x0,g)),there(fr,i,b=>at(b).u===u));});
   units.forEach((G,u)=>{const x=tl.units.get(u);if(x.put<0)return;
     const us=x.group||[u],fr=frames(tl,units,x.put),os=there(fr,x.put,b=>us.includes(at(b).u));
     G.h=Math.max(...us.map(v=>{const y=tl.units.get(v);return hump(fr(v).c,pre(y.cS,x.go),half3(y),g=>cols(putQ(x,g)),os);}));});

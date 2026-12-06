@@ -174,8 +174,9 @@ function makeMats({band=0}={}){
   mats.feet=new THREE.MeshStandardMaterial({color:0x0c0c0c,roughness:.45});   // black plastic, as a flush button
   mats.pin=new THREE.MeshStandardMaterial({color:0xc8c8c4,metalness:.9,roughness:.3});
   mats.chrome=new THREE.MeshStandardMaterial({color:0xc9c9c6,roughness:.2,metalness:.9});   // the taps, the shower, the drains, the appliances' knobs and handles
-  // the cabinets' fittings (fittingShape: fitMesh): steel, beech
+  // the cabinets' fittings (fittingShape: fitMesh): steel, beech; a screw's socket (its head flush with the board: in colour, not in depth)
   mats.fitSteel=new THREE.MeshStandardMaterial({color:0xb9bcbf,metalness:.8,roughness:.35});
+  mats.fitDark=new THREE.MeshStandardMaterial({color:0x34373a,metalness:.6,roughness:.55});
   mats.fitWood=new THREE.MeshStandardMaterial({color:0xd8b98c,roughness:.8});
   // its bare edges (not banded): the chipboard itself, whatever the finish
   if(band){mats.band=band;mats.chip=new THREE.MeshStandardMaterial({map:chipTex(),roughness:.92,metalness:0});}
@@ -295,9 +296,11 @@ const FITTINGS={
   cam:{name:'Эксцентриковая стяжка',many:'Эксцентриковые стяжки',holes:[{k:'screw',d:8,depth:30},{k:'cam',d:15,depth:13,from:34}],mate:[{k:'screw',d:5,depth:13}],
     body:{case:12}},   // its housing in the cam's hole, 12 deep (its screw: as its holes, Ø5 in the mate, Ø8 in the end)
   dowelCam:{name:'Шкант + эксцентриковая стяжка',of:[['cam',0],['dowel',32]]},
-  // its head (head: across) sunk flush into the other board's far face (sink: its depth there)
+  /* its head (head: across) sunk flush into the other board's far face (sink: its depth there). body: head and all, from that face (len);
+     on its head a hexagonal socket (socket across the flats); under the head a flare (flare long) down to its neck (neck), from that to the
+     thread's core (core) a taper (taper long); its thread's fins (thread) every pitch */
   confirmat:{name:'Конфирмат',many:'Конфирматы',holes:[{k:'confirmat',d:5,depth:37}],mate:[{k:'confirmat',d:8,through:true,head:10,sink:1}],
-    body:{len:50}},   // head and all, from the other board's far face (its neck and its thread: as its holes, Ø8 and Ø5)
+    body:{len:50,socket:4,flare:1.5,neck:7,taper:3,core:4.5,thread:7,pitch:3}},
   // its insert, in the board's end over it (no mate); its puck (FOOT_R), its pin from the puck up to the board, the insert (steel, M6) 15 deep
   foot:{name:'Опора регулируемая',many:'Опоры регулируемые',holes:[{k:'foot',d:10,depth:16}],body:{puck:5,pin:6,insert:15}},
   /* a hinge — one entry, as Bazis keeps one (viewer/B3D_FORMAT.md §7.5): its cup's hole in the door (the board it is given for), its middle
@@ -477,13 +480,24 @@ function placeFeet(parts,fits,FL,list){
 }
 /* ---------- the fittings' shapes: each fitting of a cabinet's list (fits) as bodies — for the scene, the assembly and the .b3d export ----------
    A body (mm, room axes): a cylinder {kind: 'cyl', at — the middle of one end, ax, s — its way from there (as a hole's), len, d, n — its
-   sides (none: round), turn — about its axis (a hexagon's)} or a box {kind: 'box', box: [[x0,x1],[y0,y1],[z0,z1]]}; and k — what it is,
+   sides (none: round), turn — about its axis (a hexagon's), prof — turned to a profile: [[t, Ø]…] from its end along it (none: Ø d all along;
+   d — its widest), cut — a self-tapping thread's core Ø (what is out of it cuts its own way into the board), socket — its first end a ring
+   round a hexagon w across the flats (a body of its own there: the socket's colour)} or a box {kind: 'box', box: [[x0,x1],[y0,y1],[z0,z1]]};
+   and k — what it is,
    mat — a key of mats, apart — drawn apart (a foot's puck and pin: buildParts, from the feet), on — the board it goes with: 'part' (the
    one the fitting is given for) or 'into' (the other), in — it sits wholly in the fitting's holes (else it is out in the air, or partly:
    a head, a puck, a hinge's arm). Each is made from the fitting's own holes (their points, ways, depths, Ø), so it sits in them; its own
    sizes — FITTINGS' body. tt.shapes checks them all; buildParts draws them in their boards (fitMesh) */
+/* a self-tapping thread len long, its profile ([t, Ø] along it: bodyTris): its core Ø c, a fin out to Ø d every p (a sharp edge, FIN_W
+   each way along; the first a half pitch in), its end chamfered (FIN_TIP: along and in) */
+const FIN_W=.5,FIN_TIP=1;
+const threadProf=(len,c,d,p)=>{const r=[[0,c]];for(let x=p/2;x+p/2<=len;x+=p)r.push([x-FIN_W,c],[x,d],[x+FIN_W,c]);
+  return [...r,[len-FIN_TIP,c],[len,c-2*FIN_TIP]];};
 // a cylinder along hole o from t0 to t1 deep (less than 0: out of its mouth), d across
 const holeCyl=(o,t0,t1,d,x)=>Object.assign({kind:'cyl',at:holeGo(o.at,[o.ax,o.s],t0),ax:o.ax,s:o.s,len:t1-t0,d},x);
+/* a screw's socket: a hexagon w across the flats in its head's ring (socket: bodyTris), flush with it from t0 along hole o, len deep — dark
+   (its head flush with the board's face: in colour) */
+const socketCyl=(o,t0,len,w)=>holeCyl(o,t0,t0+len,w/Math.cos(Math.PI/6),{k:'socket',n:6,turn:Math.PI/6,mat:'fitDark',on:'into',in:true});
 // the box from the sorted ends of [a, b] on each axis (none: [v, v])
 const spanBox=sp=>({kind:'box',box:sp.map(([a,b])=>[Math.min(a,b),Math.max(a,b)])});
 // a foot at [x, z] under boards FL up: its hexagonal puck on the floor (turned so about the vertical), its pin from it up to the board
@@ -524,12 +538,15 @@ const FIT_SHAPE={
   cam:f=>{const [sc,cm]=f.holes,m=f.mates[0],B=FITTINGS.cam.body,rod=holeCyl(sc,0,FITTINGS.cam.holes[1].from,sc.d,{k:'rod',mat:'fitSteel',on:'into',in:true});
     return [holeCyl(cm,0,B.case,cm.d,{k:'case',mat:'fitSteel',on:'part',in:true}),
       ...(m?[holeCyl(sc,1-m.depth,0,m.d,{k:'thread',mat:'fitSteel',on:'into',in:true})]:[]),rod];},
-  /* its head sunk flush into the other board's far face; its neck from there through that board (its through hole's Ø), its thread on
-     into the end (the end's hole's Ø) */
-  confirmat:f=>{const h=f.holes[0],m=f.mates[0],t=m?m.depth:0,M=FITTINGS.confirmat.mate[0],B=FITTINGS.confirmat.body;
-    return [holeCyl(h,-t,M.sink-t,M.head,{k:'head',mat:'fitSteel',on:'into',in:true}),
-      ...(m?[holeCyl(h,M.sink-t,0,m.d,{k:'neck',mat:'fitSteel',on:'into',in:true})]:[]),
-      holeCyl(h,m?0:M.sink,B.len-t,h.d,{k:'thread',mat:'fitSteel',on:'into',in:true})];},
+  /* its head sunk flush into the other board's far face, a hexagonal socket on it (socketCyl); under it, in the through hole, a flare from the hole's Ø
+     down to the neck; its neck on through that board (to the end the taper to the thread's core), its thread on into the end (its core in
+     the end's hole, its fins cut their way: threadProf). No other board: its head alone, its thread from under it */
+  confirmat:f=>{const h=f.holes[0],m=f.mates[0],t=m?m.depth:0,M=FITTINGS.confirmat.mate[0],B=FITTINGS.confirmat.body,T=B.len-(m?t:M.sink);
+    const hd=m?M.sink+B.flare:M.sink,L=t-hd;
+    return [holeCyl(h,-t,hd-t,M.head,{k:'head',mat:'fitSteel',on:'into',in:true,socket:B.socket,
+        ...m?{prof:[[0,M.head],[M.sink,M.head],[M.sink,m.d],[hd,B.neck]]}:{}}),socketCyl(h,-t,M.sink,B.socket),
+      ...(m?[holeCyl(h,hd-t,0,B.neck,{k:'neck',mat:'fitSteel',on:'into',in:true,prof:[[0,B.neck],[L-B.taper,B.neck],[L,B.core]]})]:[]),
+      holeCyl(h,m?0:M.sink,B.len-t,B.thread,{k:'thread',mat:'fitSteel',on:'into',in:true,n:12,cut:B.core,prof:threadProf(T,B.core,B.thread,B.pitch)})];},
   foot:f=>{const h=f.holes[0];
     return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),holeCyl(h,0,FITTINGS.foot.body.insert,h.d,{k:'insert',mat:'fitSteel',on:'part',in:true})];},
   hinge:f=>{const {door,side}=hingeShape(f);return [...door,...side];},
@@ -552,8 +569,15 @@ function bodyMesh(b,mat){
   if(b.ax==='x')m.rotation.z=Math.PI/2;else if(b.ax==='z')m.rotation.x=Math.PI/2;else m.rotation.y=b.turn||0;
   return m;}
 /* a body's triangles (fitMesh): positions and normals, flat lists (mm, room axes) — a box flat, a cylinder round on its sides (a hexagon,
-   any of 8 sides or fewer, flat); each triangle turned to face its normal */
+   any of 8 sides or fewer, flat); each triangle turned to face its normal; at — how far each point is off (none: [0, 0, 0]). A cylinder's —
+   made once for its shape (CYL_TRIS: about its end's middle), off by its end's middle (the cabinet is built over and over: its fittings the same) */
+const CYL_TRIS=new Map();
 function bodyTris(b){
+  if(b.kind==='box')return {...shapeTris(b),at:[0,0,0]};
+  const key=JSON.stringify([b.ax,b.s,b.len,b.d,b.n,b.turn,b.prof,b.socket]);let c=CYL_TRIS.get(key);
+  if(!c)CYL_TRIS.set(key,c=shapeTris({...b,at:[0,0,0]}));
+  return {...c,at:b.at};}
+function shapeTris(b){
   const P=[],N=[],J=[0,1,2];
   const tri=(ps,ns,f)=>{const [a,c,d]=ps,u=J.map(j=>c[j]-a[j]),v=J.map(j=>d[j]-a[j]),x=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
     (x[0]*f[0]+x[1]*f[1]+x[2]*f[2]<0?[0,2,1]:[0,1,2]).forEach(i=>{P.push(...ps[i]);N.push(...ns[i]);});};
@@ -563,25 +587,46 @@ function bodyTris(b){
       const c=(u,v)=>{const p=[0,0,0];p[i]=B[i][e];p[j]=B[j][u];p[k]=B[k][v];return p;};
       quad([c(0,0),c(1,0),c(1,1),c(0,1)],[n,n,n,n],n);}));
     return {P,N};}
-  const i='xyz'.indexOf(b.ax),j=(i+1)%3,k=(i+2)%3,n=b.n||16,r=b.d/2,flat=n<=8,up=[0,0,0];up[i]=b.s;
-  const dn=up.map(v=>-v),top=holeGo(b.at,[b.ax,b.s],b.len);
+  const i='xyz'.indexOf(b.ax),j=(i+1)%3,k=(i+2)%3,n=b.n||16,flat=n<=8,up=[0,0,0];up[i]=b.s;
+  const dn=up.map(v=>-v),pr=b.prof||[[0,b.d],[b.len,b.d]],mid=h=>holeGo(b.at,[b.ax,b.s],h);
   const rad=a=>{const v=[0,0,0];v[j]=Math.cos(a);v[k]=Math.sin(a);return v;};
-  const pt=(a,h)=>{const v=rad(a),p=holeGo(b.at,[b.ax,b.s],h);p[j]+=r*v[j];p[k]+=r*v[k];return p;};
-  for(let q=0;q<n;q++){const a0=(b.turn||0)+2*Math.PI*q/n,a1=a0+2*Math.PI/n,m=rad((a0+a1)/2),n0=flat?m:rad(a0),n1=flat?m:rad(a1);
-    quad([pt(a0,0),pt(a1,0),pt(a1,b.len),pt(a0,b.len)],[n0,n1,n1,n0],m);
-    tri([top,pt(a0,b.len),pt(a1,b.len)],[up,up,up],up);tri([b.at,pt(a1,0),pt(a0,0)],[dn,dn,dn],dn);}
+  const pt=(a,h,r)=>{const v=rad(a),p=mid(h);p[j]+=r*v[j];p[k]+=r*v[k];return p;};
+  // a side's normal: out (v), tilted as its radius goes (dr over dh along the axis)
+  const tilt=(v,dr,dh)=>{const l=Math.hypot(dr,dh);return v.map((x,q)=>(x*dh-up[q]*dr)/l);};
+  const [h0,d0]=pr[0],[h1,d1]=pr[pr.length-1];
+  for(let q=0;q<n;q++){const a0=(b.turn||0)+2*Math.PI*q/n,a1=a0+2*Math.PI/n,m=rad((a0+a1)/2);
+    pr.slice(1).forEach(([hb,db],w)=>{const [ha,da]=pr[w],ra=da/2,rb=db/2;
+      if(hb-ha>1e-9){if(ra||rb){const dr=rb-ra,dh=hb-ha,n0=tilt(flat?m:rad(a0),dr,dh),n1=tilt(flat?m:rad(a1),dr,dh);
+        quad([pt(a0,ha,ra),pt(a1,ha,ra),pt(a1,hb,rb),pt(a0,hb,rb)],[n0,n1,n1,n0],tilt(m,dr,dh));}}
+      else if(rb!==ra){const f=rb>ra?dn:up;quad([pt(a0,ha,ra),pt(a1,ha,ra),pt(a1,ha,rb),pt(a0,ha,rb)],[f,f,f,f],f);}});   // a step: a ring
+    if(d1)tri([mid(h1),pt(a0,h1,d1/2),pt(a1,h1,d1/2)],[up,up,up],up);
+    if(d0&&!b.socket)tri([mid(h0),pt(a1,h0,d0/2),pt(a0,h0,d0/2)],[dn,dn,dn],dn);}
+  if(b.socket){const w=b.socket,r=d0/2,T=b.turn||0,st=2*Math.PI/n,F=Math.PI/3;
+    /* its first end a ring from its rim (on its sides' chords) in to a hexagon (its flats w across, facing 0, 60°… from its turn: its
+       corners as a 6-sided cylinder's turned 30° — socketCyl): by the rim's angles and the hexagon's corners */
+    const as=[...[...Array(n)].map((_,q)=>q*st),...[...Array(6)].map((_,q)=>F/2+q*F)].sort((x,y)=>x-y).filter((a,q,A)=>!q||a-A[q-1]>1e-9);
+    as.push(2*Math.PI);
+    const rim=a=>{const q=Math.min(n-1,Math.floor(a/st+1e-9)),u=(a-q*st)/st,p0=pt(T+q*st,h0,r),p1=pt(T+(q+1)*st,h0,r);return p0.map((v,i)=>v+(p1[i]-v)*u);};
+    const hx=a=>pt(T+a,h0,w/2/Math.cos(a-Math.round(a/F)*F));   // (the flat it is on: the nearest 60°)
+    for(let q=0;q+1<as.length;q++){const a0=as[q],a1=as[q+1];quad([rim(a0),rim(a1),hx(a1),hx(a0)],[dn,dn,dn,dn],dn);}}
   return {P,N};}
-// bodies bs as one geometry (scene units): each point (mm) as at(v, j) has it (j: its axis; none: as it is)
-function bodiesGeo(bs,at=v=>v){const P=[],N=[];bs.forEach(b=>{const t=bodyTris(b);t.P.forEach((v,i)=>P.push(at(v,i%3)*MM));N.push(...t.N);});
+/* bodies bs as one geometry (scene units); q — a board (fitMesh): each point from its middle, one on a face plane of it FIT_OUT out of it
+   (none: as it is) */
+function bodiesGeo(bs,q){
+  const ts=bs.map(bodyTris),P=new Float32Array(ts.reduce((s,t)=>s+t.P.length,0)),N=new Float32Array(P.length);
+  const lo=q?[q.x0,q.y0,q.z0]:[NaN,NaN,NaN],hi=q?[q.x1,q.y1,q.z1]:lo,c=q?lo.map((v,j)=>(v+hi[j])/2):[0,0,0];
+  let o=0;const abs=Math.abs,S=MM,F=FIT_OUT;   // (locals: in the loop over every point)
+  ts.forEach(t=>{const p=t.P,a=t.at;N.set(t.N,o);
+    for(let i=0;i<p.length;i+=3)for(let j=0;j<3;j++){let v=p[i+j]+a[j];
+      if(abs(v-lo[j])<1e-6)v-=F;else if(abs(v-hi[j])<1e-6)v+=F;P[o+i+j]=(v-c[j])*S;}
+    o+=p.length;});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));return g;}
 /* bodies bs of one material as one mesh in board q's (from its middle); userData.fits — the bodies; no clicks on it (the board's). A point
    on a face plane of the board FIT_OUT out of it (a confirmat's head, a cam's housing flush with it: drawn over it — as a hole's mouth, no
    depth offset, which far off grows and lets what is inside the board show through) */
 const FIT_OUT=.5;
 function fitMesh(bs,mat,q){
-  const c=[0,1,2].map(j=>(q['xyz'[j]+'0']+q['xyz'[j]+'1'])/2);
-  const out=(v,j)=>{const lo=q['xyz'[j]+'0'],hi=q['xyz'[j]+'1'];return Math.abs(v-lo)<1e-6?v-FIT_OUT:Math.abs(v-hi)<1e-6?v+FIT_OUT:v;};
-  const m=new THREE.Mesh(bodiesGeo(bs,(v,j)=>out(v,j)-c[j]),mat);m.userData.fits=bs;m.raycast=()=>{};return m;}
+  const m=new THREE.Mesh(bodiesGeo(bs,q),mat);m.userData.fits=bs;m.raycast=()=>{};return m;}
 /* ---------- edge banding (кромка) of LDSP boards: BAND mm thick, within the board's size (makeMats({band})) ----------
    Along each banded edge a strip as thick as the board: at a corner with the next banded edge mitred at 45° (in the board's plane),
    at an edge left bare cut square, flush with it; its two long edges bevelled BAND_BEVEL off the faces toward the board (the trimmer's

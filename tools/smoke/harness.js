@@ -399,7 +399,8 @@ function joints(v) {
 /* tt.shapes(v): the faults of the shapes of view v's cabinets' fittings (fittingShape: furniture.js; texts, none — []): each kind of FITTINGS
    (a set aside) has its shape, each fitting of the list its bodies, each body a board of its to go with; a body that sits in the holes (in) —
    wholly within them (its holes and mates, the gap a dowel crosses, a confirmat's sunk head), any other — within them or in no board.
-   Its points: a cylinder's axis and 8 round it (a hexagon's — at its flats) every mm along it, a box's 5 × 5 × 5. Page code */
+   Its points: a cylinder's axis and 8 round it (a hexagon's — at its flats; as its profile goes, a thread's — its core) every mm along it,
+   a box's 5 × 5 × 5. Page code */
 function shapes(v) {
   const AX = 'xyz', e = 1e-6, bad = [], { parts, fits } = tt.fur(v).current;
   Object.keys(FITTINGS).filter((k) => !FITTINGS[k].of && !FIT_SHAPE[k]).forEach((k) => bad.push('крепёж без формы — ' + k));
@@ -410,9 +411,14 @@ function shapes(v) {
     const r = [];
     if (b.kind === 'box') { const g = ([a, c]) => [0, 0.25, 0.5, 0.75, 1].map((u) => a + (c - a) * u);
       g(b.box[0]).forEach((x) => g(b.box[1]).forEach((y) => g(b.box[2]).forEach((z) => r.push([x, y, z])))); return r; }
-    const i = AX.indexOf(b.ax), [j0, j1] = [0, 1, 2].filter((j) => j !== i), R = b.d / 2 * (b.n ? Math.cos(Math.PI / b.n) : 1) * 0.99;
-    const n = Math.max(2, Math.ceil(b.len)), ring = [[0, 0], ...[...Array(8)].map((_, q) => [Math.cos(q * Math.PI / 4) * R, Math.sin(q * Math.PI / 4) * R])];
-    for (let a = 0; a <= n; a++) ring.forEach(([u, w]) => { const p = [...b.at]; p[i] += b.s * b.len * a / n; p[j0] += u; p[j1] += w; r.push(p); });
+    const i = AX.indexOf(b.ax), [j0, j1] = [0, 1, 2].filter((j) => j !== i), k = (b.n ? Math.cos(Math.PI / b.n) : 1) * 0.99;
+    // its Ø t along it: a thread's core (cut), else as its profile goes (at a step — the wider)
+    const D = (t) => b.cut || (b.prof || [[0, b.d], [b.len, b.d]]).reduce((m, [t1, d1], q, P) => { if (!q) return m; const [t0, d0] = P[q - 1];
+      return t < t0 - e || t > t1 + e ? m : Math.max(m, t1 - t0 > e ? d0 + (d1 - d0) * Math.min(1, Math.max(0, (t - t0) / (t1 - t0))) : Math.max(d0, d1)); }, 0);
+    const n = Math.max(2, Math.ceil(b.len));
+    for (let a = 0; a <= n; a++) { const t = b.len * a / n, R = D(t) / 2 * k;
+      [[0, 0], ...[...Array(8)].map((_, q) => [Math.cos(q * Math.PI / 4) * R, Math.sin(q * Math.PI / 4) * R])]
+        .forEach(([u, w]) => { const p = [...b.at]; p[i] += b.s * t; p[j0] += u; p[j1] += w; r.push(p); }); }
     return r;
   };
   fits.forEach((f) => {

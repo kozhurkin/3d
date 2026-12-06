@@ -438,6 +438,14 @@ check('прихожая: крепёж в сборке — шканты в сто
     || !Number.isInteger(u.cw) || !Number.isInteger(u.cl) || Math.abs(Math.min(...u.box.map((r) => r[1][0]))) > 1e-6
     || u.box.some((r) => r[0][0] < -u.cw / 2 || r[0][1] > u.cw / 2 || r[2][0] < -u.cl / 2 || r[2][1] > u.cl / 2));
   assert.deepStrictEqual(off.map((u) => u.id), []);
+  /* each of a kind (of the same sizes) lies the same way, by its holes: a confirmat's head toward the front (+z), a cam's housing open up
+     (from its mouth down), the hinge's plate screws down (into the side) */
+  const laid = (u) => JSON.stringify(u.bs.map((b) => [b.k, b.ax, b.s, ...(b.kind === 'cyl' ? b.at : b.box.flat()).map((v) => +v.toFixed(2))]));
+  const ways = {}; units.forEach((u) => { const k = u.id + JSON.stringify(u.own.map(sig)); (ways[k] = ways[k] || new Set()).add(laid(u)); });
+  assert.deepStrictEqual(Object.entries(ways).filter(([, v]) => v.size > 1).map(([k]) => k.split('[')[0]), []);
+  const body = (id, k) => units.find((u) => u.id === id).bs.filter((b) => b.k === k);
+  assert.deepStrictEqual([body('confirmat', 'head')[0].at[2] > body('confirmat', 'thread')[0].at[2], [body('cam', 'case')[0].ax, body('cam', 'case')[0].s],
+    body('hinge', 'screw').filter((b) => b.ax === 'y').map((b) => b.s)], [true, ['y', -1], [-1, -1]]);
   const one = (id) => units.find((u) => u.id === id).bs.map(sig).sort();
   assert.deepStrictEqual([one('confirmat'), one('connector'), one('cam')], [['head Ø10 L1.00', 'neck Ø8 L15.00', 'thread Ø5 L34.00'],
     ['bolt Ø5 L32.00', 'head Ø10 L2.00', 'nut Ø10 L2.00'], ['case Ø15 L12.00', 'rod Ø8 L34.00', 'thread Ø5 L12.00']]);

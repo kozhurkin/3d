@@ -76,14 +76,17 @@ function fitPose(g,t){
    bodies (fittingShape), put together as in its place, laid flat (fitLaid), in a grid on a pad; each gone from it as it starts going in
    (the first to go: the last in the grid); under the cursor its name for many (FITTINGS: many) and how many are left of how many */
 /* fitting f of fits as it lies in its heap: its bodies (fittingShape; not a foot's puck and pin: drawn apart) as in its place, turned by
-   right angles — its longest along z, its shortest up, its middle across (x) — from its box's middle, on the floor (y 0); its cell — FIT.cell
-   more each way (whole mm) → {bs (mm, from the cell's middle on the floor), w: across, l: along} */
+   right angles — its longest along z, its shortest up, its middle across (x) — from its box's middle, on the floor (y 0); each of a kind the
+   same way, by its holes: along z — the first one's way into its board away (−z: a confirmat's head toward the front), up — a hole's along
+   it down (a cam's housing open up, a hinge's plate on its back); across — as a turn has it (not a mirror). Its cell — FIT.cell more each
+   way (whole mm) → {bs (mm, from the cell's middle on the floor), w: across, l: along} */
 function fitLaid(f,fits){
   const bs=fittingShape(f,fits).filter(b=>!b.apart);if(!bs.length)return {bs,w:0,l:0};
   const B=bs.map(b=>b.kind==='box'?b.box:holeBox({...b,depth:b.len})),lo=[0,1,2].map(j=>Math.min(...B.map(r=>r[j][0])));
   const hi=[0,1,2].map(j=>Math.max(...B.map(r=>r[j][1]))),e=hi.map((v,j)=>v-lo[j]),o=[0,1,2].sort((a,b)=>e[a]-e[b]),p=[o[1],o[0],o[2]];
-  const fx=(p[0]>p[1])+(p[0]>p[2])+(p[1]>p[2])&1?-1:1,sg=[fx,1,1];   // (a turn, not a mirror: x the other way when p is odd)
-  const at=v=>p.map((j,i)=>i===1?v[j]-lo[j]:sg[i]*(v[j]-(lo[j]+hi[j])/2));
+  const way=j=>{const h=[...f.holes,...f.mates].find(h=>'xyz'.indexOf(h.ax)===j);return h?-h.s:1;},sg=[1,way(p[1]),way(p[2])];
+  sg[0]=((p[0]>p[1])+(p[0]>p[2])+(p[1]>p[2])&1?-1:1)*sg[1]*sg[2];   // (a turn: p's parity × the signs = +1)
+  const at=v=>p.map((j,i)=>i!==1?sg[i]*(v[j]-(lo[j]+hi[j])/2):sg[1]>0?v[j]-lo[j]:hi[j]-v[j]);
   return {w:Math.ceil(e[p[0]]+2*FIT.cell),l:Math.ceil(e[p[2]]+2*FIT.cell),bs:bs.map(b=>{
     if(b.kind==='box'){const a=at(b.box.map(r=>r[0])),c=at(b.box.map(r=>r[1]));return {...b,box:a.map((v,i)=>[Math.min(v,c[i]),Math.max(v,c[i])])};}
     const i=p.indexOf('xyz'.indexOf(b.ax));return {...b,at:at(b.at),ax:'xyz'[i],s:b.s*sg[i]};})};

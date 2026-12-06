@@ -62,7 +62,9 @@ function shots(tl,W,plan){
   tl.fsegs.forEach(G=>{const qs=G.ps?G.ps.map(([f,q])=>q||f.part):G.fs.map(f=>f.part),ms=(marks.get(G.j)||[]).filter(m=>m.v).flatMap(m=>m.pts);
     put(G.j,'fit',ms.length?close(ms):qs.flatMap(q=>{const w=where(q,G.j);return box8(w.c,w.e);}));});
   tl.units.forEach((x,u)=>{
-    if(x.up>=0)put(x.up,'rise',[0,.5,1].flatMap(e=>unitAt(u,x.up+e)),x.rise.some(m=>m.ax==='x')?SHOT.rise:null);
+    // (on its side first: its roll, then its tipping up)
+    [x.up,x.up2].filter(i=>i>=0).forEach(i=>put(i,'rise',[0,.5,1].flatMap(e=>unitAt(u,i+e)),
+      x.rise.some(m=>m.ax==='x'&&(x.up2<0||i===x.up2))?SHOT.rise:null));
     // (an arc h high: its corners halfway, as high again over that)
     const flight=(v,i,h)=>[...unitAt(v,i),...unitAt(v,i+1),...unitAt(v,i+.5).map(p=>[p[0],p[1]+h,p[2]])],G=W.units.get(u);
     if(x.join)put(x.join.i,'join',[...flight(u,x.join.i,G.hj||0),...unitAt(x.join.to,x.join.i),...unitAt(x.join.to,x.join.i+1)],SHOT.put);

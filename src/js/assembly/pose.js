@@ -30,7 +30,7 @@ function geo(tl,plan){
 // carcass x's turn (3×3) on its way to its place at g (0…1: over's share of it) — how it stood up (yaw) turned back
 const putQ=(x,g)=>rotY(x.yaw*(1-g));
 function frame(x,G,t){
-  const e=x.up<0?0:Math.max(0,Math.min(1,t-x.up));let Q=x.R,c=G.cL.slice();
+  const e=riseE(x,t);let Q=x.R,c=G.cL.slice();
   if(e>0){Q=riseQ(x,e);c=G.cL.map((v,j)=>v+(G.cA[j]-v)*smooth(e));c[1]=-Math.min(...x.cl.map(p=>mv3(Q,p)[1]));}
   if(e>=1)Q=rotY(x.yaw);
   if(x.put>=0&&t>x.put){const s=Math.min(1,t-x.put),p=pre(x.cS,x.go);

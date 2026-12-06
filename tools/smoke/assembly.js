@@ -421,6 +421,7 @@ check('санузел: сценарий сборки — корпуса на р�
     const D = JSON.parse(JSON.stringify(c.order)); D.tallU[1] = { ...D.tallU[1], down: '-z' };
     return [assembly.scenario(c.parts, c.fits, c.units, O, c.stages).errors, assembly.scenario(c.parts, c.fits, c.units, D, c.stages).errors]; });
   assert.deepStrictEqual(flat, [['Пенал, нижний корпус: конфирмат в «Бок нижнего корпуса пенала» — снизу, из-под пола',
+    'Пенал, нижний корпус: «стоймя» на «Бок нижнего корпуса пенала» — перекатом её вниз не положить',   // (it lies on that side already)
     'Пенал, верхний корпус: конфирмат в «Бок верхнего корпуса пенала» — снизу, из-под пола', 'Ниша над инсталляцией: конфирмат в «Бок ниши над инсталляцией» — снизу, из-под пола',
     'Шкаф над инсталляцией: конфирмат в «Бок верхнего шкафа» — снизу, из-под пола'],
   ['Пенал, верхний корпус: «Дно верхнего корпуса пенала» — как лежит изделие задаёт только его основа']]);
@@ -444,6 +445,26 @@ check('санузел: сценарий сборки — корпуса на р�
     ['Gc', 'Gw', 'Hi', 'Du', 'Nu', 'Gap', 'Dm', 'Dt', 'Pl', 'Nh', 'Nb', 'Wc'].forEach((k) => { const [lo, hi, was] = ends(k);
       [lo, hi].forEach((v) => { set(k, v); assert.deepStrictEqual(faults(), [], `${t}/${u} ${k} ${v}`); }); set(k, was); }); });
 }, { alone: true });
+
+check('санузел: пенал — на бок перед эксцентриком цоколя (лёжа на спине он снизу), закрутили — стоймя', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  p.document.querySelector('[data-panel="bath"]').querySelector('#b-layout').click(); p.tick(200);
+  const r = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('bath').current)), x = tl.units.get('tallB'), i = x.up, G = tl.fsegs.find((g) => g.j === i + 1);
+    const A = VIEWS.bath.assembly, sh = A.shots()[i + 1], y = A.sight(i + 1, sh.theta, sh.phi);
+    return { i, up2: x.up2, names: tl.names.slice(i, i + 4), fits: G && G.ps.map(([f]) => f.id + ' ' + f.part.name), seen: [y.seen, y.n], from: y.from.map(Math.round) }; });
+  // the carcass's boards at t: each one's box (mm, the layout's: [lo, hi]; its middle, turn, half sizes), the first side's
+  const at = (t) => { p.run((t) => VIEWS.bath.assembly.seek(t), t); p.tick(1);
+    return p.run(() => tt.boards('bath').filter((o) => o.userData.part.u === 'tallB').map((o) => ({ n: o.userData.part.name, c: ['x', 'y', 'z'].map((k) => o.position[k] / MM),
+      q: [o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w], h: ['x', 'y', 'z'].map((k) => (o.userData.part[k + '1'] - o.userData.part[k + '0']) / 2) }))); };
+  const box = (b) => { const Q = new Quat(...b.q), A = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((v) => Q.rot(v)), e = [0, 1, 2].map((j) => A.reduce((s, u, k) => s + Math.abs(u[j]) * b.h[k], 0));
+    return [b.c.map((v, j) => Math.round(v - e[j])), b.c.map((v, j) => Math.round(v + e[j]))]; };
+  const [a, m, e] = [r.i + 1, r.i + 1.5, r.i + 1.99].map(at), side = box(a.find((b) => b.n === 'Бок нижнего корпуса пенала'));
+  assert.deepStrictEqual(r.names, ['Положить на бок', 'Крепёж', 'Поднять стоймя', 'На место']);
+  assert.deepStrictEqual(r.fits, ['cam Цоколь пенала']);
+  assert.ok(r.up2 === r.i + 2 && side[1][1] - side[0][1] === 16 && side[0][1] === Math.min(...a.map((b) => box(b)[0][1])), 'on its first side, flat: ' + JSON.stringify(side));
+  assert.ok(JSON.stringify(a) === JSON.stringify(m) && JSON.stringify(m) === JSON.stringify(e), 'still while the cam goes in');
+  assert.deepStrictEqual([r.seen, r.from], [[1, 1], [1, 0, 0]], 'its hole: from the right, seen');
+});
 
 check('санузел: сборка в «Раскладке» — шкаф над инсталляцией на нишу сверху, потом вместе на место; в конце всё на месте; ни одна деталь не проходит сквозь другую', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();

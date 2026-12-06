@@ -27,15 +27,16 @@ const NICHE_MAX=400;
    the back panel last). The bottom, the top (the open section's lower carcass has none), the ribs — a caravan (before the shelves:
    they stand in front of them), the shelves one by one (lying they stand on edge: the next would come through the one before);
    a plinth from below (onto its dowel and cam's stud — the section's: its dowel — in the bottom); the other side onto all their ends, its
-   feet with it, lying. The section's carcass then stood up (the riser cladding goes on its left side from the left: lying, it would come
+   feet with it, lying. The tall cabinet's lower carcass is stood up through its first side (roll: rolled over onto it — its plinth's cam,
+   turned from below while it lies, on its side then, from the right). The section's carcass then stood up (the riser cladding goes on its left side from the left: lying, it would come
    from under the floor) — its cladding onto its dowels and cams' studs */
 const ORDER=(p,has)=>{
   // (its boards toward the floor: go as down)
-  const box=(nm,{down,back,ribs,plinth,side='-x',clad,lid=true}={})=>{const g=s=>({p:s,go:down});
+  const box=(nm,{down,back,ribs,plinth,side='-x',clad,lid=true,roll}={})=>{const g=s=>({p:s,go:down});
     return [{p:'Бок '+nm,down},g('Дно '+nm),...lid?[g('Крышка '+nm)]:[],...ribs?[{...g('Ребро жёсткости '+nm+'*'),caravan:true}]:[],
       g('Полка '+nm+'*'),...plinth?[plinth]:[],...back?[g('Задняя стенка '+nm)]:[],{p:'Бок '+nm,go:side},
-      ...clad?[{stand:true},`Облицовка короба, ${clad} (фасад, глухой)`]:[]];};
-  const o={tallB:box('нижнего корпуса пенала',{down:'-z',ribs:true,plinth:'Цоколь пенала'}),tallU:box('верхнего корпуса пенала',{down:'-z',ribs:true})};
+      ...clad?[{stand:true},`Облицовка короба, ${clad} (фасад, глухой)`]:[],...roll?[{stand:true,onto:'Бок '+nm}]:[]];};
+  const o={tallB:box('нижнего корпуса пенала',{down:'-z',ribs:true,plinth:'Цоколь пенала',roll:true}),tallU:box('верхнего корпуса пенала',{down:'-z',ribs:true})};
   if(has('secB'))Object.assign(o,{secB:box('нижнего корпуса секции у короба',{down:'+z',back:true,plinth:'Цоколь секции у короба',clad:'нижняя',lid:p.LayT===3}),
     secU:box('верхнего корпуса секции у короба',{down:'+z',back:true,clad:'верхняя'})});
   if(has('niche'))o.niche=box('ниши над инсталляцией',{down:'+x',back:true,side:'-z'});

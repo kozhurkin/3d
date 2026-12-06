@@ -5,7 +5,8 @@
    the one before (timeline.js); {sub: [entries], go} — a sub-assembly: put together on its own
    (its first board its base), then into its place as one; {stand: true, onto} — the carcass, put together lying, is stood up where it is
    put together (onto: the name of a board of it, the base's neighbour — rolled over onto it before, then tipped up: it stands as that
-   leaves it): what comes after goes on it standing (none: it stands up when it is put up). How a board comes there (go: [axis, ±1], the way
+   leaves it): what comes after goes on it standing (none: it stands up when it is put up; rolled over — the screws from below while it lies
+   go in on its side, then it is tipped up: timeline.js). How a board comes there (go: [axis, ±1], the way
    it moves) is what joins it to the boards already there: a dowel and a cam's stud stand in one of the two before (pins: PIN) — it
    slides onto them along their axis; a confirmat, a cam's turn, a connector, a hinge go in after (screws): they leave the way free —
    then its go ('+x', '-y'…), else from the front ('-z'). The base's down ('-z': {p, down}) — the way of the carcass that is down while it

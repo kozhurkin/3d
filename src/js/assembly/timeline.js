@@ -29,7 +29,9 @@
    stages: [{name, t0, t1, parts: its boards, u: the carcass built (none: null)}], at: Map(part → {i: its segment, bench, u: its carcass (null: on the places), off: [mm]
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, cl: its
-   lying boards' box's, up: its standing up's segment (−1: none), spot: it stands up where it is put together, rise: its standing up —
+   lying boards' box's, up: its standing up's segment (−1: none; rolled over onto its side first — that one's, up2: the tipping up's;
+   none: −1), side: the screws coming from below while it lies (rolled over first: they go in on its side, between), spot: it stands up
+   where it is put together, rise: its standing up —
    [{ax, a: radians, e0, e1: its share of it}] in turn (standing, riseQ), yaw — how it stands then (about y; turned back onto its place), put: its
    putting up's segment, go, low: its lowest lying (from cS, mm), box: [x0, x1, z0, z1] it takes there lying and standing up (from cS);
    put up with others: the first's group — [u, …] (all of them), each other's join — {i: its segment onto the first, to: the first's u};
@@ -64,6 +66,9 @@ function standing(g){
   const off=riseQ({R,rise},1).some((r,i)=>r.some((v,j)=>Math.abs(v-Y[i][j])>1e-9));   // (up: not as yaw has it)
   return {R,rise,yaw,fault:g.onto&&!roll?'onto':off?'stood':null};
 }
+/* how far carcass x is stood up at t (0…1, its rise's e): over its up segment; on its side first (side: the screws that come from below
+   while it lies go in then) — its roll over up (to .5), its tipping up over up2 */
+const riseE=(x,t)=>{const c=v=>Math.max(0,Math.min(1,v));if(x.up<0)return 0;return x.up2<0?c(t-x.up):t<x.up2?c(t-x.up)/2:.5+c(t-x.up2)/2;};
 // carcass x's turn at e (0…1) of its standing up (3×3: standing → as it is): its rise's moves in turn, each smooth over its share
 const riseQ=(x,e)=>x.rise.reduce((Q,m)=>mm3(rot[m.ax](m.a*smooth(Math.max(0,Math.min(1,(e-m.e0)/(m.e1-m.e0))))),Q),x.R);
 function timeline(sc){
@@ -86,7 +91,12 @@ function timeline(sc){
   const note=s=>{const A=new Set(s.parts);[...fitPre(s),...fitPost(s)].forEach(f=>{const q=A.has(f.part)?f.part:f.into;
     if(!fits.has(f))fits.set(f,{there:q===f.part?f.into:f.part,pin:null,screw:null,by:new Map()});});};
   const pins=s=>{const P=fitPre(s);if(!P.length)return null;note(s);return fseg(null,'pin',P);};   // (its step's first segment; none: null)
-  const screws=(s,all)=>{const S=all?[...new Set([...fitPre(s),...fitPost(s)])]:fitPost(s);if(!S.length)return;note(s);fseg(lead[names.length-1],'screw',S);};
+  /* (x: the carcass lying it goes into — rolled over onto its side before it stands up: the ones coming from below (fitFrom) go in then,
+     x.side) */
+  const screws=(s,all,x)=>{let S=all?[...new Set([...fitPre(s),...fitPost(s)])]:fitPost(s);if(!S.length)return;note(s);
+    if(x&&x.rise.length>1&&x.rise[0].ax==='z'){const low=f=>fitFrom(f,sc.fits).some(w=>mv3(x.R,w.v)[1]<-.5);
+      x.side.push(...S.filter(low));S=S.filter(f=>!low(f));if(!S.length)return;}
+    fseg(lead[names.length-1],'screw',S);};
   // the steps es onto frame M of carcass u (null: the places), each board off from its place; fl: how low a sub-assembly may go in M
   const run=(es,u,M,fl,off,lie)=>es.forEach(s=>{
     if(!s.sub){const n=s.parts.length,c=s.caravan?ASM.train:0,q0=s.parts[0],nm=q0.name+(n>1?' ×'+n:'');
@@ -96,24 +106,30 @@ function timeline(sc){
         note(s);fseg(b,'pin',fitPre(s),q0);i=seg(nm,b);bench={i:b,from};}
       else i=seg(nm,pins(s));
       s.parts.forEach((q,k)=>at.set(q,{i:i+k*c,bench,u,off,go:s.base?null:s.go,lie,moves:[]}));
-      for(let k=1;k<Math.ceil(1+(n-1)*c-1e-9);k++)seg(names[i],lead[i]);screws(s);return;}
+      for(let k=1;k<Math.ceil(1+(n-1)*c-1e-9);k++)seg(names[i],lead[i]);screws(s,false,lie&&units.get(u));return;}
     const o=s.go?pre(off,s.go):off.slice();
     const low=Math.min(...s.sub.flatMap(t=>t.parts.map(q=>Math.min(lowAt(M,q,o),t.go?lowAt(M,q,pre(o,t.go)):Infinity))));
     if(low<fl){const r=M[1],j=r.findIndex(v=>Math.abs(v)>.5);o[j]+=Math.sign(r[j])*(fl-low);}
     run(s.sub,u,M,fl,o,lie);
-    if(o.some((v,j)=>v!==off[j])){const i=seg(s.parts[0].name+' (в сборе)',pins(s));s.parts.forEach(q=>at.get(q).moves.push({i,from:o,to:off}));screws(s);}
-    else screws(s,true);
+    const x=lie&&units.get(u);
+    if(o.some((v,j)=>v!==off[j])){const i=seg(s.parts[0].name+' (в сборе)',pins(s));s.parts.forEach(q=>at.get(q).moves.push({i,from:o,to:off}));screws(s,false,x);}
+    else screws(s,true,x);
   });
+  /* carcass x standing up: its segment; its screws on its side (x.side) — rolled over onto it (its rise's first move, over up), they go
+     in, then it is tipped up (the rest, over up2) */
+  const up=x=>{if(!x.side.length){x.up=seg('Поднять стоймя');return;}
+    x.up=seg('Положить на бок');fseg(x.up,'screw',x.side);x.up2=seg('Поднять стоймя');
+    x.rise=x.rise.map((m,k)=>({...m,e0:k?.5:0,e1:k?1:.5}));};
   sc.stages.forEach(g=>{t0=names.length;
     if(g.kind==='build'){
       const ps=g.steps.flatMap(s=>s.parts),lie=g.steps.slice(0,g.stand),lp=lie.flatMap(s=>s.parts),{R,rise,yaw}=standing(g);
       const b=corners(ps,O),cS=b[0].map((v,j)=>(v+b[7][j])/2);   // (corner 0: the least, 7: the most)
-      const x={R,cS,cs:corners(ps,cS),cl:corners(lp,cS),rise,yaw,up:-1,spot:false,put:-1,go:null};units.set(g.u,x);
+      const x={R,cS,cs:corners(ps,cS),cl:corners(lp,cS),rise,yaw,up:-1,up2:-1,side:[],spot:false,put:-1,go:null};units.set(g.u,x);
       run(lie,g.u,R,Math.min(...lp.map(q=>lowAt(R,q,O))),O,true);
       if(g.feet&&g.feet.length){g.feet.forEach(f=>fits.set(f,{there:f.part,pin:null,screw:null,by:new Map()}));fsegs.push({j:seg('Опоры'),k:'screw',fs:g.feet});}
-      if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))x.up=seg('Поднять стоймя');
+      if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))up(x);
         run(g.steps.slice(g.stand),g.u,I3,b[0][1],O,false);}
-    }else if(g.kind==='install'){const xs=g.us.map(u=>units.get(u)),x0=xs[0];xs.forEach(x=>{if(!x.spot&&!isI3(x.R))x.up=seg('Поднять стоймя');});
+    }else if(g.kind==='install'){const xs=g.us.map(u=>units.get(u)),x0=xs[0];xs.forEach(x=>{if(!x.spot&&!isI3(x.R))up(x);});
       // (several: the others onto the first first — the fittings between them then)
       const own=f=>g.us.includes(f.part.u)&&f.into&&g.us.includes(f.into.u),of=(k,y)=>(g[k]||[]).filter(f=>own(f)===y);
       if(xs.length>1){const s={parts:g.parts,pins:of('pins',true),screws:of('screws',true)},j=seg('Состыковать',pins(s));

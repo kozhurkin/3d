@@ -468,7 +468,10 @@ function shapes(v) {
    boards (not the fittings' heaps, outlines…), tt.board(v, name) — the one of them named so;
    tt.bands(g): what is wrong with the edge banding of g's LDSP boards (furniture.js: bandGeo), [] — nothing: each has its strips, one an
    edge of its p.band (none — none), within the board and out to each banded edge,
-   the board under them BAND smaller across each banded edge, the strips' outsides BAND·tan BAND_BEVEL short of its faces */
+   the board under them BAND smaller across each banded edge, the strips' outsides BAND·tan BAND_BEVEL short of its faces;
+   tt.fitSeen(v): view v's cabinets' fitting meshes and holes (furniture.js: buildParts — userData.fit, hole; not the layout's), shown or
+   not — fit, hole: the rest's, offFit, offHole: those that go with a front's (userData.offFront), each [shown or not, once each]; n — how
+   many of each; off — the kinds of those bodies that go with a front (sorted, once each), cams — how many cams' housings among them */
 const PAGE_KIT = `var tt={
   fur:(v='kitchen')=>VIEWS[v].furniture(),
   item:(k,v)=>tt.fur(v).extra.children.find(o=>o.userData[k]===true),
@@ -497,6 +500,11 @@ const PAGE_KIT = `var tt={
       const out=[];for(let j=0;j<a.length;j+=3)if([0,1,2].some(i=>i!==t&&sd[i][a[j+i]>0?1:0]&&r(Math.abs(a[j+i]))===r(h[i])))out.push(Math.abs(a[j+t]));
       if(r(Math.max(...out))!==r(h[t]-BAND*Math.tan(BAND_BEVEL*Math.PI/180)))bad.push('скос кромки не тот — '+q.name);});
     return bad;},
+  fitSeen:v=>{const o={fit:[],hole:[],offFit:[],offHole:[]},ks=new Set();let cams=0;
+    tt.fur(v).model.children.filter(g=>!g.userData.layout).forEach(g=>tt.meshes(g,()=>true).forEach(b=>b.children.forEach(c=>{const u=c.userData;
+      const k=u.fit?'fit':u.hole?'hole':null;if(!k)return;o[u.offFront?(u.fit?'offFit':'offHole'):k].push(c.visible);
+      if(u.fit&&u.offFront)u.fits.forEach(x=>{ks.add(x.k);if(x.k==='case')cams++;});})));
+    const r={n:{},off:[...ks].sort().join(' '),cams};Object.entries(o).forEach(([k,a])=>{r[k]=[...new Set(a)];r.n[k]=a.length;});return r;},
 };tt.joints=${joints};tt.shapes=${shapes};`;
 
 /* ---------- run a page's inline scripts in one context, like a browser does ---------- */

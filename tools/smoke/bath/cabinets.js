@@ -688,11 +688,9 @@ check('санузел: «Фурнитура» — по умолчанию кре
   const open = () => { const p = runPage(PAGES.app, { storage, parentWin: { appView: 'bath' } }); p.tick(); p.run(() => showView('bath')); p.tick(100); return p; };
   let p = open();
   const box = () => p.document.querySelector('#b-tFits');
-  // the cabinets' fitting meshes (furniture.js: buildParts — userData.fit) and holes, shown or not, each as many (not the layout's)
-  const seen = () => p.run(() => { const m = tt.fur('bath').model, o = { fit: [], hole: [] };
-    m.children.filter((g) => !g.userData.layout).forEach((g) => tt.meshes(g, () => true).forEach((b) => b.children.forEach((c) => {
-      const k = c.userData.fit ? 'fit' : c.userData.hole ? 'hole' : null; if (k) o[k].push(c.visible); })));
-    return [o.fit.length > 0 && o.hole.length > 0, [...new Set(o.fit)], [...new Set(o.hole)], VS['bath'].fits !== false]; });
+  // the cabinets' fitting meshes and holes (tt.fitSeen; the fronts on: those that go with them too), shown or not, each as many
+  const seen = () => p.run(() => { const s = tt.fitSeen('bath'), u = (a, b) => [...new Set([...a, ...b])];
+    return [s.n.fit > 0 && s.n.hole > 0, u(s.fit, s.offFit), u(s.hole, s.offHole), VS['bath'].fits !== false]; });
   assert.deepStrictEqual([box().checked, seen()], [true, [true, [true], [false], true]]);
   box().checked = false; box().dispatch('change'); p.tick();
   assert.deepStrictEqual(seen(), [true, [false], [true], false]);
@@ -704,15 +702,9 @@ check('санузел: «Фурнитура» — по умолчанию кре
 check('санузел: без фасадов — эксцентрики, что держали фасад из корпуса, сняты с ним: на их месте отверстия; шканты и прочий крепёж — на месте', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick(); p.run(() => showView('bath')); p.tick(100);
   const q = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
-  /* the cabinets' fitting meshes and holes (not the layout's): those that go with a front (userData.offFront — the cams into the fronts:
-     their housings, 2 of them, their holes in the carcass boards, 4) and the rest, shown or not */
-  const seen = () => p.run(() => { const o = { off: [], offHole: [], fit: [], hole: [] }, ks = new Set();
-    tt.fur('bath').model.children.filter((g) => !g.userData.layout).forEach((g) => tt.meshes(g, () => true).forEach((b) => b.children.forEach((c) => {
-      const u = c.userData;if (u.fit && u.offFront) { o.off.push(c.visible); u.fits.forEach((x) => ks.add(x.k)); } else if (u.hole && u.offFront) o.offHole.push(c.visible);
-      else if (u.fit) o.fit.push(c.visible); else if (u.hole) o.hole.push(c.visible); })));
-    const c = tt.fur('bath').model.children.filter((g) => !g.userData.layout).flatMap((g) => tt.meshes(g, () => true))
-      .flatMap((b) => b.children.filter((c) => c.userData.offFront && c.userData.fit)).flatMap((c) => c.userData.fits).filter((x) => x.k === 'case').length;
-    return [[...ks].sort().join(' '), c, o.offHole.length, ...['off', 'offHole', 'fit', 'hole'].map((k) => [...new Set(o[k])])]; });
+  /* the cabinets' fitting meshes and holes (tt.fitSeen): those that go with a front (the cams into the fronts: their housings, 2 of them,
+     their holes in the carcass boards, 4) and the rest, shown or not */
+  const seen = () => p.run(() => { const s = tt.fitSeen('bath'); return [s.off, s.cams, s.n.offHole, s.offFit, s.offHole, s.fit, s.hole]; });
   const base = ['case socket wall', 2, 4];
   assert.deepStrictEqual(seen(), [...base, [true], [false], [true], [false]]);
   q('[data-door="hidden"]').click(); p.tick();

@@ -14,7 +14,8 @@
   - Новый код для страницы — функцией: `p.run(() => tt.item('tray', 'bath').visible)`; что нужно из проверки — аргументами: `p.run((k) => …, k)`
     (функция уходит в страницу текстом и переменных проверки не видит). Старые строки `p.run('…')` переводить, когда правишь саму проверку (образец — `bath/tray.js`).
   - В коде для страницы (`p.run(...)`) — помощники `tt` (`harness.js`: `PAGE_KIT`): `tt.fur()` / `tt.fur("bath")` (мебель вида, а не `VIEWS.kitchen.furniture()`),
-    `tt.item("sofa")` / `tt.item("wash","bath")`, `tt.parts(g, q=>…)`, `tt.box(ps,'xzy')`, `tt.mm(v)`, `tt.doors(g)`, доски «Раскладки» — `tt.boards("hall")` / `tt.board("hall", имя)`; обходы и min/max вручную не писать.
+    `tt.item("sofa")` / `tt.item("wash","bath")`, `tt.parts(g, q=>…)`, `tt.box(ps,'xzy')`, `tt.mm(v)`, `tt.doors(g)`, доски «Раскладки» — `tt.boards("hall")` / `tt.board("hall", имя)`,
+    видимость крепежа и отверстий шкафов — `tt.fitSeen("hall")`; обходы и min/max вручную не писать.
   - Крепёж шкафов (`FITTINGS`) — общей проверкой `tt.joints("hall")` / `tt.joints("bath")` (ошибки соединений, `[]` — нет); новый вид крепежа — и в неё.
 
 ## Устройство

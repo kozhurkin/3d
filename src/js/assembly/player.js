@@ -4,8 +4,9 @@
    start (reset): a new layout group (a rebuilt cabinet), away from the room, the layout put away.
    api — VIEWS[id].assembly: play() — from where it is (from the start at the end), next() — the step it is in or about to start (the
    timeline's lead: a step's segments) to its end, then it waits (at the end: the first one), pause(), stop() — back to the start, seek(t) — t
-   segments in, stages() → [{name, t0, t1}] (segments), state() → {t, n, play, step: the name of the segment t is in or starts (the last
-   at the end), stage: the one that segment is in}. Nothing to put together: false, [] */
+   segments in, stages() → [{name, t0, t1}] (segments), shots() — where the camera looks on each segment (shots.js), state() → {t, n,
+   play, step: the name of the segment t is in or starts (the last at the end), stage: the one that segment is in}. Nothing to put
+   together: false, [] */
 function player(tlNow,geoOf){
   const A={tl:null,geo:null,t:0,play:false,until:null},reset=()=>Object.assign(A,{tl:null,geo:null,t:0,play:false,until:null});
   const take=()=>{if(A.tl)return true;const tl=tlNow();if(!tl)return false;Object.assign(A,{tl,geo:geoOf(tl)});return true;};
@@ -22,6 +23,7 @@ function player(tlNow,geoOf){
     stop(){A.play=false;A.until=null;A.t=0;},
     seek(t){if(!take())return false;A.t=Math.max(0,Math.min(A.tl.n,t));return true;},
     stages:()=>take()?A.tl.stages.map(({name,t0,t1})=>({name,t0,t1})):[],
+    shots:()=>take()?A.geo.shots:[],
     state(){take();const tl=A.tl,t=A.t;if(!tl)return {t,n:0,play:A.play,stage:-1,step:null};
       const k=Math.min(tl.n-1,Math.floor(t+1e-9));return {t,n:tl.n,play:A.play,stage:tl.stages.findIndex(g=>k<g.t1),step:tl.names[k]};}
   };

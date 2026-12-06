@@ -22,7 +22,9 @@
    segments (its own, not a caravan's): onto the bench (pose.js: geo — by its carcass; on the places: its own spot in its heap; laid flat,
    the side they go in from up), its fittings' segment (its pins and the ones into the boards there), onto its place: at's bench — {i: its
    segment, from: the way they come from, standing (a unit vector)}. A carcass lies on its base as the build stage's down has it (lying).
-   → {n, names: each segment's, lead: each segment's step's first segment, heads: each step's name (at its first segment), fits,
+   fsegs: [{j: its segment, k: 'pin' or 'screw', ps: [[fitting, the board it goes into there]] (a carcass's feet: fs — them), ax, v: the
+   axis they go along there, the way along it they come from (standing; fitSides — none: not known), bench: into the board on its bench}].
+   → {n, names: each segment's, lead: each segment's step's first segment, heads: each step's name (at its first segment), fits, fsegs,
    stages: [{name, t0, t1, parts: its boards, u: the carcass built (none: null)}], at: Map(part → {i: its segment, bench, u: its carcass (null: on the places), off: [mm]
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, cl: its
@@ -75,9 +77,10 @@ function timeline(sc){
   const fits=new Map(),fsegs=[],pinned=new Set();
   const fseg=(l,k,fs,b)=>{const gs=[],none=[];
     fs.forEach(f=>{const a=fits.get(f),ss=fitSides(f,sc.fits,k,a.there,k==='screw'&&pinned.has(f));if(k==='pin')pinned.add(f);if(!ss.length)none.push(f);
-      ss.forEach(o=>{const key=[o.q===b,o.ax,o.v,o.at].join();let g=gs.find(g=>g.key===key);if(!g)gs.push(g={key,b:o.q===b,ps:[]});g.ps.push([f,o.q]);});});
+      ss.forEach(o=>{const key=[o.q===b,o.ax,o.v,o.at].join();let g=gs.find(g=>g.key===key);if(!g)gs.push(g={key,b:o.q===b,ax:o.ax,v:o.v,ps:[]});
+      g.ps.push([f,o.q]);});});
     if(!gs.length)gs.push({ps:[]});gs.sort((x,y)=>!!y.b-!!x.b);gs[0].ps.push(...none.map(f=>[f,null]));
-    let j0=null;gs.forEach(g=>{const j=seg('Крепёж',j0==null?l:l??j0);if(j0==null)j0=j;fsegs.push({j,k,ps:g.ps});});return j0;};
+    let j0=null;gs.forEach(g=>{const j=seg('Крепёж',j0==null?l:l??j0);if(j0==null)j0=j;fsegs.push({j,k,ps:g.ps,ax:g.ax,v:g.v,bench:!!g.b});});return j0;};
   let t0=0;
   const note=s=>{const A=new Set(s.parts);[...fitPre(s),...fitPost(s)].forEach(f=>{const q=A.has(f.part)?f.part:f.into;
     if(!fits.has(f))fits.set(f,{there:q===f.part?f.into:f.part,pin:null,screw:null,by:new Map()});});};
@@ -134,5 +137,5 @@ function timeline(sc){
   // each step's name (at its first segment; the others: null): its first segment's not of the fittings (none: its first)
   const fj=new Set(fsegs.map(F=>F.j)),heads=lead.map((l,i)=>{if(l!==i)return null;let k=i;while(k<names.length&&(lead[k]!==i||fj.has(k)))k++;
     return names[k<names.length?k:i];});
-  return {n:names.length,names,lead,heads,stages,at,units,fits};
+  return {n:names.length,names,lead,heads,stages,at,units,fits,fsegs};
 }

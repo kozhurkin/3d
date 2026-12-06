@@ -7,7 +7,8 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'standing', 'riseQ', 'putQ', 'timeline',
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
     'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitBlocks', 'fitBlocksOf', 'fitHeapHover',
-    'fitLaid', 'reach', 'inHole', 'holesOff', 'fitFrom', 'bodyAxis', 'follow', 'joinAt'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
+    'fitLaid', 'reach', 'inHole', 'holesOff', 'fitFrom', 'bodyAxis', 'follow', 'joinAt',
+    'SHOT', 'shots', 'box8', 'apex', 'slideLook', 'faceLook'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
   assert.deepStrictEqual(p.run(() => { const c = tt.fur('hall').current, a = assembly.of(c);
@@ -811,3 +812,26 @@ check('прихожая: дорожная карта сборки в панел�
   hq('#h-layout').click(); p.tick(1); assert.strictEqual(map.hidden, true);
   p.tick(100); assert.strictEqual(p.run(() => tt.meshes(tt.fur('hall').model, (q, o) => !!o.userData.solid).length), 0, 'put away: nothing see-through');
 });
+
+check('сборка: план камеры на каждый сегмент — в его точках всё, что на нём движется, и доски, куда идёт крепёж; спереди, не из-за стены', () => {
+  for (const [v, set] of [['hall', null], ['hall', twoBoxes], ['bath', null]]) {
+    const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick(); if (set) set(p);
+    p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
+    const S = p.run((v) => VIEWS[v].assembly.shots(), v), n = p.run((v) => VIEWS[v].assembly.state().n, v);
+    assert.strictEqual(S.length, n, v);
+    S.forEach((s, i) => assert.ok(s.kind && s.pts.length && Math.abs(s.theta) < Math.PI / 2 && s.phi > 0 && s.phi < Math.PI / 2, `${v} ${i}: ${JSON.stringify(s).slice(0, 200)}`));
+    // where each board is (mm) at t; the boards fittings go into on segment i
+    const at = (t) => { p.run((v, t) => VIEWS[v].assembly.seek(t), v, t); p.tick(1);
+      return p.run((v) => tt.boards(v).map((o) => [o.userData.part.name, ...['x', 'y', 'z'].map((k) => tt.mm(o.position[k]))]), v); };
+    const fit = p.run((v) => tt.boards(v).map((o) => o.children.map((c) => c.userData.fitAt).filter((w) => w && w.i0 != null)
+      .map((w) => Math.floor(w.i0 + 1e-9))), v);
+    const P = [...Array(2 * n + 1)].map((_, k) => at(k / 2)), miss = [];
+    S.forEach((s, i) => {
+      const lo = [0, 1, 2].map((j) => Math.min(...s.pts.map((q) => q[j])) - 2), hi = [0, 1, 2].map((j) => Math.max(...s.pts.map((q) => q[j])) + 2);
+      const inside = (b) => [0, 1, 2].every((j) => b[j + 1] >= lo[j] && b[j + 1] <= hi[j]), [a, m, e] = [P[2 * i], P[2 * i + 1], P[2 * i + 2]];
+      a.forEach((b, k) => { const moved = [m[k], e[k]].some((c) => c.join() !== b.join());
+        if ((moved || fit[k].includes(i)) && ![b, m[k], e[k]].every(inside)) miss.push(`${i} «${s.kind}»: ${b[0]}`); });
+    });
+    assert.deepStrictEqual(miss, [], v + (set ? ' (две антресоли)' : ''));
+  }
+}, { alone: true });

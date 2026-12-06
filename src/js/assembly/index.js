@@ -17,6 +17,12 @@ const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3,bench:100};
    mm about it in its cell; in its carcass's heap (fitBlocks) — apart: mm between its
    stages' heaps, near — between the kinds of one stage */
 const FIT={s:.8,in:40,axis:10,cell:4,apart:200,near:60,before:new Set(['hinge']),stud:{cam:['thread','collar','rod','sleeve','head','headSocket']},go:{connector:b=>b.on==='into'?1:-1}};
+/* the camera on each segment (shots.js): phi — from above, as over the layout (common.js: LAY_PHI); th — how far round from the front it
+   goes at most either way (the wall behind), ph — how low and how high (radians from straight down); side — round from the front, low —
+   lower, to see a board slide in along it (along x: across the screen as it is), face — onto the face fittings come in by, rise — from
+   the side a carcass tips over about */
+const SHOT={phi:.62,th:1.1,ph:[.3,1.3],side:{x:[0,.75],y:[.4,1.05],z:[.75,.8]},face:{x:[.85,.75],up:[.3,.5],down:[.4,1.25],front:[.35,.8],back:[.9,.6]},
+  rise:[.9,.9]};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows
 const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));

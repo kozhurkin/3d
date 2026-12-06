@@ -33,7 +33,7 @@ function attach(id,layout){
       const lay=layout.lay();if(!layout.on())P.api.pause();
       P.tick(dt,lay>=1);
       if(A.tl){pose(g,1-lay,A.tl,A.geo,P.shown());fitPose(g,P.shown());}
-      fitHeapsPose(g,A.tl?P.shown():0);
+      fitHeapsPose(g,A.tl?P.shown():0,lay);
       g.children.forEach(o=>{if(o.userData.slot)o.userData.slot.visible=lay>=1&&P.off(o);});
     },
     sync(){if(map)map.sync(layout.on()&&P.take()?A.tl:null);},

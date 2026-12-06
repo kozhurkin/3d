@@ -125,7 +125,11 @@ check('прихожая: сборка в «Раскладке» — весь ш�
     return [+(['x', 'z'].map(d).reduce((s, v, j) => s + v * (L.to[['x', 'z'][j]] - L.from[['x', 'z'][j]]), 0) / ((L.to.x - L.from.x) ** 2 + (L.to.z - L.from.z) ** 2 || 1)).toFixed(2),
       o.position.y > Math.max(L.from.y, L.to.y) + 1e-3]; }));
   assert.ok(new Set(fly.map(([e]) => e)).size > 3 && fly.some(([, up]) => up), 'staggered, arcing: ' + JSON.stringify(fly.slice(0, 5)));
-  p.tick(100);
+  // the fittings' heaps with the heaps' names: not while the boards fly, once they lie
+  const shown = () => A(() => { const g = tt.lay('hall'); return [...new Set(g.userData.labels.map((s) => s.visible))].concat(g.userData.fitHeaps.map((h) => h.grp.visible))
+    .filter((v, i, a) => a.indexOf(v) === i); });
+  assert.deepStrictEqual(shown(), [false]);
+  p.tick(100); assert.deepStrictEqual(shown(), [true]);
   // the stages in turn, end to end (segments: a board, a sub-assembly coming in, standing up, onto the place — its putting up the end of its stage)
   assert.deepStrictEqual(api('stages').map((g) => [g.name, g.t0, g.t1]), [['Правая колонна', 0, 26], ['Левая колонна', 26, 39], ['Антресоль', 39, 62],
     ['Фасады антресоли', 62, 74]]);
@@ -140,6 +144,23 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   api('pause'); p.tick(1); assert.deepStrictEqual(cam(), c1, 'paused: stays');
   api('stop'); p.tick(1); assert.deepStrictEqual(cam(), c0, 'at the start: over the heaps');
   api('play'); p.tick(1); assert.deepStrictEqual(cam(), c1, 'going: over all of it');
+  api('stop'); p.tick(1);
+  /* close in, in the middle: on the screen (−1…1 each way) the boards lying in their heaps (their corners), the heaps' names (all: the
+     cabinet's top too) within LAY.cam, up as far off the middle as down (across: the heaps are wider than their boards), one way out to it */
+  const scr = (all) => A((all) => {
+    const T = goalT, P = [T.x, T.y + goal.r * Math.cos(goal.phi), T.z + goal.r * Math.sin(goal.phi)], c = Math.cos(goal.phi), s = Math.sin(goal.phi);
+    const tv = Math.tan(camera.fov * Math.PI / 360), q = tt.fur('hall').current.parts, [x0, x1, , y1, z0, z1] = tt.box(q).map((v) => v / 1000);
+    const pts = [...tt.boards('hall').flatMap((b) => { const t = b.userData.lay.to, z = b.userData.size;
+      return [-1, 1].flatMap((i) => [-1, 1].map((k) => [t.x + i * z.B / 2000, 0, t.z + k * z.L / 2000])); }),
+    ...tt.lay('hall').userData.labels.map((o) => [o.position.x, 0, o.position.z + LAY.name / 1000]), ...all ? [x0, x1].flatMap((x) => [[x, y1, z0], [x, y1, z1]]) : []];
+    const sc = pts.map(([x, y, z]) => { const d = [x - P[0], y - P[1], z - P[2]], dp = -d[1] * c - d[2] * s;
+      return [d[0] / (dp * tv * camera.aspect), (d[1] * s - d[2] * c) / (dp * tv)]; });
+    return [0, 1].map((j) => [Math.min(...sc.map((v) => v[j])), Math.max(...sc.map((v) => v[j]))]).map(([a, b]) => [a, b, Math.abs(a + b)]);
+  }, all);
+  for (const [t, all] of [[0, false], [.5, true]]) {
+    api('seek', t); p.tick(1); const v = scr(all), L = A(() => LAY.cam);
+    assert.ok(v.every(([a, b]) => a >= -L - .01 && b <= L + .01) && v[1][2] < .01 && v.some(([, b]) => b > L - .15), 'close in, in the middle: ' + JSON.stringify(v));
+  }
   api('stop'); p.tick(1);
   /* every board: its carcass, name, where it is (mm), where it stands in the cabinet, in its heap or not, its sizes along x, y, z standing */
   const at = () => A(() => tt.boards('hall')

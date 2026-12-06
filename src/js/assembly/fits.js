@@ -122,16 +122,16 @@ function fitHeaps(g,tl,plan,mats){
       [...new Set(pc.bs.map(b=>b.mat))].forEach(mat=>{const m=new THREE.Mesh(geo(pc.bs.filter(b=>b.mat===mat)),mats[mat]);m.userData.fitHeap=h;it.add(m);});
       it.position.copy(V(h.x0+(k%h.cols+.5)*h.cw,0,h.z0+(Math.floor(k/h.cols)+.5)*h.cl));grp.add(it);return {it,t0};});
     const pad=new THREE.Mesh(new THREE.BoxGeometry((h.w+20)*MM,MM,(h.d+20)*MM),padMat);pad.position.copy(V(cx,.5,cz));pad.userData.fitHeap=h;grp.add(pad);
-    h.left=h.n;g.add(grp);});
+    h.left=h.n;h.grp=grp;grp.visible=false;g.add(grp);});
   g.userData.fitHeaps=hs;
 }
 // heap h of layout group g under the cursor: its carcass's heap's name and its line → [label, its line]
 function fitNote(g,h){const s=g.userData.labels.find(s=>s.userData.u===h.u);
   return [s,`${FITTINGS[h.id].many}${s&&s.userData.name!==h.stage?' · '+h.stage:''}: ${h.left} из ${h.n} шт`];}
-// the heaps of layout group g at t (segments): each one there till it starts going in; the one under the cursor — its line, as many as are left
-// (drawn anew only when that changes: relabel)
-function fitHeapsPose(g,t){
-  (g.userData.fitHeaps||[]).forEach(h=>{let n=0;h.items.forEach(x=>{const on=t<=x.t0+1e-9;x.it.visible=on;n+=on;});h.left=n;});
+// the heaps of layout group g at t (segments), lay — how far laid out: shown with the heaps' names (LAY.shown); each one there till it starts
+// going in; the one under the cursor — its line, as many as are left (drawn anew only when that changes: relabel)
+function fitHeapsPose(g,t,lay){
+  (g.userData.fitHeaps||[]).forEach(h=>{h.grp.visible=lay>LAY.shown;let n=0;h.items.forEach(x=>{const on=t<=x.t0+1e-9;x.it.visible=on;n+=on;});h.left=n;});
   const h=g.userData.fitHover;if(h){const [s,note]=fitNote(g,h);if(s)relabel(s,note,LAY.ink);}
 }
 // under the cursor (o: the object hit; none: nothing) → its heap's line on its carcass's heap's name: {u, note} (none: null)

@@ -332,8 +332,10 @@ function roomKit(id,cfg){
    mm: between the boards, between the heaps, between the rows (the heaps' names between them), from the wall, between a row's strip
    where its carcasses are put together and its heaps; s: the flight, seconds; late: the last board starts this far into it; see: how
    opaque a see-through board is; dim: the hovered board's dimension lines off its edges; ink: its name on its heap's label (a second line);
-   fit: between a heap's boards and what else lies in it in front of them (layoutPlan: fit) */
-const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,ink:'#626b66',fit:100};
+   fit: between a heap's boards and what else lies in it in front of them (layoutPlan: fit); shown: how far laid out the heaps' names (and
+   what else lies in them: ext's) show; cam: the part of the view's half what the camera over the layout shows takes; name: a heap's name
+   in front of it (its middle) */
+const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,ink:'#626b66',fit:100,shown:.95,cam:.92,name:170};
 /* where each board lies: its biggest face down; a standing one as if the cabinet were tipped back — its bottom toward the viewer, its top
    away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
@@ -426,7 +428,7 @@ function roomLayout(id,cfg){
       g.add(m);
     });
     // the heaps' names on the floor in front of them
-    heaps.forEach(h=>{const s=dimLabel(h.name,.12);s.userData.name=h.name;s.userData.u=h.u;s.position.copy(V((h.x0+h.x1)/2,20,h.z1+170));s.visible=false;
+    heaps.forEach(h=>{const s=dimLabel(h.name,.12);s.userData.name=h.name;s.userData.u=h.u;s.position.copy(V((h.x0+h.x1)/2,20,h.z1+LAY.name));s.visible=false;
       g.add(s);g.userData.labels.push(s);});
     if(ext)ext.built(g);
     model.add(g);return g;
@@ -441,10 +443,26 @@ function roomLayout(id,cfg){
     if(!all)return [box[0],box[1],Math.min(...boards.map(b=>b.z-b.L/2)),box[3]];
     return [Math.min(box[0],...c.parts.map(q=>q.x0)),Math.max(box[1],...c.parts.map(q=>q.x1)),0,box[3]];
   }
+  /* the camera there: from the front (theta 0) at LAY_PHI, as near as takes in every point of it — its box's corners on the floor, its
+     heaps' names in front (as far again past them; all: the cabinet's top too, as high as it stands) — within LAY.cam of the view's half each way,
+     in the middle of it both ways. A point v seen at its depth v·F over the camera's place P, off the middle by (v−P)·U up, (v−P).x across:
+     each bound on P linear: the nearest P (most along F) they let, there with the points in the middle of the screen both ways, mm */
+  const LAY_PHI=.62;
   function layCam(){
-    const [x0,x1,z0,z1]=layBox(camAll),[ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360),a=camera.aspect||1;
-    goal.theta=0;goal.phi=.62;goal.r=Math.max((x1-x0)*MM/2/(tv*a),(z1-z0)*MM*.7/tv)*1.2;
-    goalT.set(ox+(x0+x1)/2*MM,0,oz+(z0+z1)/2*MM);shortWay();
+    const [x0,x1,z0,z1]=layBox(camAll),[ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360)*LAY.cam,th=tv*(camera.aspect||1);
+    const c=fur().current,cb=[0,2].map(j=>[Math.min(...c.parts.map(q=>q['xyz'[j]+'0'])),Math.max(...c.parts.map(q=>q['xyz'[j]+'1']))]);
+    const top=Math.max(...c.parts.map(q=>q.y1)),zn=z1+2*LAY.name;
+    const pts=[[x0,0,z0],[x1,0,z0],[x0,0,zn],[x1,0,zn],...camAll?[0,1].flatMap(i=>[0,1].map(k=>[cb[0][i],top,cb[1][k]])):[]];
+    const cs=Math.cos(LAY_PHI),sn=Math.sin(LAY_PHI),F=v=>-v[1]*cs-v[2]*sn,U=v=>v[1]*sn-v[2]*cs;
+    // the nearest along F the bounds along w let (half view t), either way meeting; then at that F the shift along w that puts the
+    // points as far off the middle on the screen one way as the other: each one's place there (w(v) − a)/depth, its extremes halved
+    const near=(w,t)=>{const m=s=>Math.min(...pts.map(v=>F(v)+s*w(v)/t));return (m(1)+m(-1))/2;};
+    const pf=Math.min(near(U,tv),near(v=>v[0],th)),dp=pts.map(v=>F(v)-pf);
+    const mid=w=>{let lo=-1e6,hi=1e6;for(let k=0;k<60;k++){const a=(lo+hi)/2,s=pts.map((v,i)=>(w(v)-a)/dp[i]);if(Math.max(...s)+Math.min(...s)>0)lo=a;else hi=a;}
+      return (lo+hi)/2;};
+    const pu=mid(U),px=mid(v=>v[0]);
+    const py=pu*sn-pf*cs,pz=-pu*cs-pf*sn,r=py/cs;
+    goal.theta=0;goal.phi=LAY_PHI;goal.r=r*MM;goalT.set(ox+px*MM,0,oz+(pz-r*sn)*MM);shortWay();
   }
   const pressed=v=>{pq('layout').setAttribute('aria-pressed',v);panel.toggleAttribute('data-laid',v);};
   function setLayout(v){
@@ -501,7 +519,7 @@ function roomLayout(id,cfg){
       const all=ext.busy();if(on&&all!==camAll){camAll=all;layCam();}   // (the camera: busy — over all of it)
     }
     if(g.userData.hover&&(lay<1||away(g.userData.hover.userData.of)))hover(null);
-    const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>.95;});
+    const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>LAY.shown;});
     fitLabels(g.userData.hover?ls.concat(g.userData.hover.children):ls);
     [f.extra,f.dims,f.foot,wallGroup,doorGroup,arcs].forEach(o=>{if(o)o.visible=false;});
   }

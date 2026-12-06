@@ -889,7 +889,7 @@ check('сборка: камера по ходу — на каждом сегме
   }
 }, { alone: true });
 
-check('сборка ждёт камеру: каждый сегмент — на своём начале, пока камера едет к его кадру; не следит или без движения (reduce) — не ждёт', () => {
+check('сборка ждёт камеру: каждый сегмент — на своём начале, пока камера едет к его кадру; караван — одним кадром, без остановок; не следит или без движения (reduce) — не ждёт', () => {
   const open = (o) => { const p = runPage(PAGES.app, { parentWin: { appView: 'hall' }, ...o }); p.tick();
     p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(200); return p; };
   const p = open(), api = (k, ...a) => p.run((k, a) => VIEWS.hall.assembly[k](...a), k, a), t = () => api('state').t, n = api('state').n;
@@ -903,7 +903,9 @@ check('сборка ждёт камеру: каждый сегмент — на 
   for (let k = 0; k < 20000 && api('state').play; k++) { p.tick(1); const x = t();
     if (Number.isInteger(x) && x < n) held.set(x, (held.get(x) || 0) + 1); else if (!went.has(Math.floor(x))) went.set(Math.floor(x), look()); }
   assert.strictEqual(t(), n);
-  const ks = [...Array(n - 1)].map((_, i) => i + 1), S = api('shots'), want = (s) => [Math.cos(s.theta), Math.sin(s.theta), s.phi].map((x) => +x.toFixed(6)).join();
+  const ties = p.run(() => [...assembly.timeline(assembly.of(tt.fur('hall').current)).ties]);
+  assert.ok(ties.length >= 2 && ties.every((k) => (held.get(k) || 0) <= 1), 'a caravan: not stopped ' + ties.filter((k) => held.get(k) > 1));
+  const ks = [...Array(n - 1)].map((_, i) => i + 1).filter((k) => !ties.includes(k)), S = api('shots'), want = (s) => [Math.cos(s.theta), Math.sin(s.theta), s.phi].map((x) => +x.toFixed(6)).join();
   assert.deepStrictEqual(ks.filter((k) => !held.has(k)), [], 'each start reached');
   assert.ok(ks.every((k) => held.get(k) <= 33), 'at most the glide: ' + Math.max(...held.values()));
   assert.ok(ks.filter((k) => held.get(k) > 20).length > n / 4 && ks.some((k) => held.get(k) === 1), 'waits where it moves, not where it hardly does');

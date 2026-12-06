@@ -72,8 +72,12 @@ function shots(tl,W,plan){
      as it can be (SHOT.split less at most) and its look lets it; else the angles of SHOT.grid and prev as little off them as the look
      lets — the one that shows most of it, less what turning off prev costs, going off the look, round past SHOT.th (each a radian:
      SHOT.cost); round past it only where more is seen than from anywhere within it */
+  /* a caravan's segments (tl.ties: a board flies across their starts) — one shot: the first one's, all they show (and should be seen),
+     the camera still till the last board is in (hd: each one's first) */
+  const hd=S.map((_,i)=>i);S.forEach((s,i)=>{if(!tl.ties.has(i))return;const h=hd[i]=hd[i-1];S[h].pts.push(...s.pts);
+    if(marks.has(i))(marks.get(h)||marks.set(h,[]).get(h)).push(...marks.get(i));marks.delete(i);});
   S.forEach(s=>{s.pts=s.pts.map(p=>p.map(Math.round));});
-  const sight=sights(tl,L,marks,i=>S[i].pts);
+  const sight=sights(tl,L,marks,i=>S[hd[i]].pts);
   // the grid (SHOT.grid apart; round: th each way too), then about the best of it: halfway to its neighbours each way
   const [gt,gf]=SHOT.grid,ts=[-SHOT.th,SHOT.th],grid=[];for(let t=-SHOT.far;t<=SHOT.far+1e-9;t+=gt)ts.push(t);
   ts.forEach(t=>{for(let f=SHOT.ph[0];f<=SHOT.ph[1]+1e-9;f+=gf)grid.push([t,f]);});
@@ -94,8 +98,8 @@ function shots(tl,W,plan){
     const cs=[c0,...grid],in0=top(cs.filter(c=>!far(c)),seen),inner=Math.max(...[in0,...fine(in0)].filter(c=>!far(c)).map(seen));
     const ok=c=>!far(c)||seen(c)>inner+1e-9,c=top(cs.filter(ok),score)||c0;
     return top([c,...fine(c)].filter(ok),score)||c;};
-  // segment i's shot, from c ([theta, phi]: where the camera is) — once, when it is first asked for
-  const out=[],at=(i,c)=>{prev=c;const [theta,phi]=pick(i);out[i]={kind:S[i].kind,pts:S[i].pts,theta,phi};};
+  // segment i's shot, from c ([theta, phi]: where the camera is) — once, when it is first asked for (a caravan's: its first one's)
+  const out=[],at=(i,c)=>{const h=hd[i];if(!out[h]){prev=c;const [theta,phi]=pick(h);out[h]={kind:S[h].kind,pts:S[h].pts,theta,phi};}out[i]=out[h];};
   // (theta within −π…π)
   const round=c=>[Math.atan2(Math.sin(c[0]),Math.cos(c[0])),c[1]];
   return {sight,

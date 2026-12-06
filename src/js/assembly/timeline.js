@@ -9,7 +9,8 @@
    boards on the places go on where they stand. A sub-assembly is put together
    IN out from its place, raised so nothing of it goes lower than the base's outer face (standing: the carcass's bottom, the floor).
    A carcass put up right after it is built: no stage of its own — the end of that one.
-   A caravan's step: its boards each ASM.train of a segment after the one before, as many whole segments as that takes.
+   A caravan's step: its boards each ASM.train of a segment after the one before, as many whole segments as that takes (ties: the
+   segments' starts a board flies across — not stopped at: player.js, one shot: shots.js).
    The fittings go in segments of their own («Крепёж»), nothing else moving then: a step's pins in one before its boards come (a sub-assembly:
    before it comes in as one; a carcass: before it goes onto its place), its screws in one after — each of that step (lead: its pins' one
    its first, its name in the roadmap its board's: heads). A sub-assembly not coming in as one: all its fittings after. A carcass's feet
@@ -24,7 +25,7 @@
    segment, from: the way they come from, standing (a unit vector)}. A carcass lies on its base as the build stage's down has it (lying).
    fsegs: [{j: its segment, k: 'pin' or 'screw', ps: [[fitting, the board it goes into there]] (a carcass's feet: fs — them), ax, v: the
    axis they go along there, the way along it they come from (standing; fitSides — none: not known), bench: into the board on its bench}].
-   → {n, names: each segment's, lead: each segment's step's first segment, heads: each step's name (at its first segment), fits, fsegs,
+   → {n, names: each segment's, lead: each segment's step's first segment, heads: each step's name (at its first segment), fits, fsegs, ties,
    stages: [{name, t0, t1, parts: its boards, u: the carcass built (none: null)}], at: Map(part → {i: its segment, bench, u: its carcass (null: on the places), off: [mm]
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, cl: its
@@ -137,5 +138,6 @@ function timeline(sc){
   // each step's name (at its first segment; the others: null): its first segment's not of the fittings (none: its first)
   const fj=new Set(fsegs.map(F=>F.j)),heads=lead.map((l,i)=>{if(l!==i)return null;let k=i;while(k<names.length&&(lead[k]!==i||fj.has(k)))k++;
     return names[k<names.length?k:i];});
-  return {n:names.length,names,lead,heads,stages,at,units,fits,fsegs};
+  const ties=new Set([...at.values()].filter(a=>a.i%1>1e-9).map(a=>Math.floor(a.i)+1));
+  return {n:names.length,names,lead,heads,stages,at,units,fits,fsegs,ties};
 }

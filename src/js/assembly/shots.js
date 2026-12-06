@@ -5,7 +5,8 @@
    from where (SHOT): a board sliding in — from the side of the way it slides; fittings — from the side they come from (into one on its
    bench: from above); a carcass tipping over x — from the side; the rest — from the front, as over the layout. Round from the front: to
    the side of the layout the segment's points are on (from outside it, nothing else in the way).
-   → [{kind: what moves first on it — 'board', 'bench', 'move', 'fit', 'rise', 'join', 'put', pts: [[x, y, z]] (mm), theta, phi}], each
+   One for each step (its segments: the same one) — so the camera does not go from one side to the other each segment.
+   → [{kind: what moves on its step — 'board', 'bench', 'move', 'fit', 'rise', 'join', 'put', pts: [[x, y, z]] (mm), theta, phi}], each
    segment's */
 // the corners of a box: its middle c, half sizes e (mm)
 const box8=(c,e)=>[...Array(8)].map((_,i)=>c.map((v,j)=>v+(i>>j&1?e[j]:-e[j])));
@@ -53,8 +54,13 @@ function shots(tl,W,plan){
     if(x.join)put(x.join.i,'join',[...flight(u,x.join.i,G.hj||0),...unitAt(x.join.to,x.join.i),...unitAt(x.join.to,x.join.i+1)]);
     if(x.put>=0)put(x.put,'put',(x.group||[u]).flatMap(v=>flight(v,x.put,G.h)));
   });
-  // from where: round to the side of the layout the points are on, within SHOT's
-  return S.map(({kind,pts,look})=>{const [t,f,side]=look||[0,SHOT.phi,false],m=pts.length?pts.reduce((s,p)=>s+p[0],0)/pts.length:cx;
+  /* one for each step (tl.lead: its segments — its pins, its board, its screws): all their points, from where its first not of the
+     fittings looks (none: the first that does); round to the side of the layout the points are on, within SHOT's */
+  const steps=new Map();S.forEach((s,i)=>{const l=tl.lead[i];(steps.get(l)||steps.set(l,[]).get(l)).push(s);});
+  const shot=ss=>{const m0=ss.find(s=>s.kind!=='fit'&&s.look)||ss.find(s=>s.look)||ss.find(s=>s.kind!=='fit')||ss[0],pts=ss.flatMap(s=>s.pts);
+    const [t,f,side]=m0.look||[0,SHOT.phi,false],m=pts.length?pts.reduce((s,p)=>s+p[0],0)/pts.length:cx;
     const theta=Math.max(-SHOT.th,Math.min(SHOT.th,side?t*(m<cx?-1:1):t)),phi=Math.max(SHOT.ph[0],Math.min(SHOT.ph[1],f));
-    return {kind,pts:pts.map(p=>p.map(Math.round)),theta,phi};});
+    return {kind:m0.kind,pts:pts.map(p=>p.map(Math.round)),theta,phi};};
+  const by=new Map([...steps].map(([l,ss])=>[l,shot(ss)]));
+  return S.map((_,i)=>by.get(tl.lead[i]));
 }

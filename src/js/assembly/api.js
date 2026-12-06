@@ -3,7 +3,8 @@
    laid out, 0…1), mats (the room's: the fittings'), current() (the room's cabinet: computeParts), plan() (layoutPlan: where it lays the boards), el(name) (#px-name in its panel).
    → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
    (none: no room kept for them), built(g) — a new layout group, reset() — the layout away, frame(g, dt) — every frame it lies, after its
-   flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), busy() — being put together (off the start, or going: the camera over the cabinet's place too);
+   flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), busy() — being put together (off the
+   start, or going: the camera over the cabinet's place too), cam() — where the camera looks then ({pts, theta, phi}; none: as busy has it);
    fit() — u → [w, d] each carcass's fittings take in its heap (fitBlocks; none: null), hover(g, o) — o under the cursor (none: nothing) → a line
    more on a heap's name ({u, note}: a fittings' heap's; none: null) */
 // where a board lay in its heap, once it has gone: its outline on the floor
@@ -42,7 +43,11 @@ function attach(id,layout){
     // the fittings' heaps: what each carcass's take in its heap (none: null), the one under the cursor (o: the object hit)
     fit(){const tl=tlOf();return tl&&new Map([...fitBlocks(tl)].map(([u,b])=>[u,[b.w,b.d]]));},
     hover:(g,o)=>fitHeapHover(g,o),
-    busy:()=>!!A.tl&&(A.t>0||A.play)
+    busy:()=>!!A.tl&&(A.t>0||A.play),
+    /* where the camera looks (shots.js) while it is being put together: the step of the segment going (paused: of the one just over,
+       at its end) — none: at the start, not going; at the end */
+    cam(){if(!A.tl||!(A.t>0||A.play)||A.t>=A.tl.n-1e-9)return null;const k=A.play?Math.floor(A.t+1e-9):Math.max(0,Math.ceil(A.t-1e-9)-1);
+      return A.geo.shots[k];}
   };
 }
 /* assembly.of(current) — the scenario of a room's cabinet, checked (order.js; assembly.scenario — of any order); assembly.timeline(scenario)

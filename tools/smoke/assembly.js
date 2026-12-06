@@ -169,14 +169,14 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.deepStrictEqual(st(), { t: 0, n: 100, play: false, stage: 0, step: 'Боковина правой колонны у несущей стены' });   // (the step about to start)
   // laid out: not cut at the walls' height (a carcass goes up standing up)
   assert.strictEqual(A(() => tt.fur('hall').clip[1].constant), 100);
-  /* the camera: over the heaps; put together off the start (or going) — farther, over the strip and the cabinet's place by the wall too;
-     back at the start — over the heaps again */
+  /* the camera: over the heaps; put together to the end — farther, over the strip and the cabinet's place by the wall too; back at the
+     start — over the heaps again; going (or paused on the way) — on its step (shots.js; the assembly's checks of the camera) */
   const cam = () => A(() => [+goal.r.toFixed(3), +goalT.z.toFixed(3)]), c0 = cam();
-  api('seek', .5); p.tick(1); const c1 = cam();
+  api('seek', 100); p.tick(1); const c1 = cam();
   assert.ok(c1[0] > c0[0] && c1[1] < c0[1], 'farther, toward the wall: ' + [c0, c1]);
   api('pause'); p.tick(1); assert.deepStrictEqual(cam(), c1, 'paused: stays');
   api('stop'); p.tick(1); assert.deepStrictEqual(cam(), c0, 'at the start: over the heaps');
-  api('play'); p.tick(1); assert.deepStrictEqual(cam(), c1, 'going: over all of it');
+  api('play'); p.tick(1); assert.notDeepStrictEqual(cam(), c0, 'going: on its step');
   api('stop'); p.tick(1);
   /* close in, in the middle: on the screen (−1…1 each way) the boards lying in their heaps (their corners), the heaps' names (all: the
      cabinet's top too) within LAY.cam, up as far off the middle as down (across: the heaps are wider than their boards), one way out to it */
@@ -190,7 +190,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
       return [d[0] / (dp * tv * camera.aspect), (d[1] * s - d[2] * c) / (dp * tv)]; });
     return [0, 1].map((j) => [Math.min(...sc.map((v) => v[j])), Math.max(...sc.map((v) => v[j]))]).map(([a, b]) => [a, b, Math.abs(a + b)]);
   }, all);
-  for (const [t, all] of [[0, false], [.5, true]]) {
+  for (const [t, all] of [[0, false], [100, true]]) {
     api('seek', t); p.tick(1); const v = scr(all), L = A(() => LAY.cam);
     assert.ok(v.every(([a, b]) => a >= -L - .01 && b <= L + .01) && v[1][2] < .01 && v.some(([, b]) => b > L - .15), 'close in, in the middle: ' + JSON.stringify(v));
   }
@@ -833,5 +833,43 @@ check('сборка: план камеры на каждый сегмент — 
         if ((moved || fit[k].includes(i)) && ![b, m[k], e[k]].every(inside)) miss.push(`${i} «${s.kind}»: ${b[0]}`); });
     });
     assert.deepStrictEqual(miss, [], v + (set ? ' (две антресоли)' : ''));
+  }
+}, { alone: true });
+
+check('сборка: камера по ходу — на шаге с ракурса его плана, всё в кадре, в середине; «Шаг» — на законченном; в начале и в конце — общий вид', () => {
+  for (const v of ['hall', 'bath']) {
+    const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick();
+    p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
+    const api = (k, ...a) => p.run((v, k, a) => VIEWS[v].assembly[k](...a), v, k, a), S = api('shots'), n = S.length;
+    const lead = p.run((v) => assembly.timeline(assembly.of(tt.fur(v).current)).lead, v), L = p.run(() => LAY.cam);
+    // the goal's angles; shot s's points on the screen (−1…1 each way) as the goal has the camera: [[min, max] across, up]
+    const look = () => p.run(() => [Math.cos(goal.theta), Math.sin(goal.theta), goal.phi].map((x) => +x.toFixed(6)));
+    const scr = (s) => p.run((s) => {
+      const T = goalT, th = goal.theta, f = goal.phi, d = [Math.sin(f) * Math.sin(th), Math.cos(f), Math.sin(f) * Math.cos(th)];
+      const P = [0, 1, 2].map((j) => [T.x, T.y, T.z][j] + goal.r * d[j]), R = [Math.cos(th), 0, -Math.sin(th)];
+      const U = [d[1] * R[2] - d[2] * R[1], d[2] * R[0] - d[0] * R[2], d[0] * R[1] - d[1] * R[0]], tv = Math.tan(camera.fov * Math.PI / 360);
+      const o = { x: 0, y: 0, z: 0 };   // (the layout's group: where it is in the scene — its parents moved, not turned)
+      for (let g = tt.lay(view); g; g = g.parent) ['x', 'y', 'z'].forEach((k) => { o[k] += g.position[k]; });
+      const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const sc = s.pts.map((q) => { const w = [o.x + q[0] / 1000 - P[0], o.y + q[1] / 1000 - P[1], o.z + q[2] / 1000 - P[2]], dp = -dot(w, d);
+        return [dot(w, R) / (dp * tv * camera.aspect), dot(w, U) / (dp * tv)]; });
+      return [0, 1].map((j) => [Math.min(...sc.map((v) => v[j])), Math.max(...sc.map((v) => v[j]))]);
+    }, s);
+    const want = (s) => [Math.cos(s.theta), Math.sin(s.theta), s.phi].map((x) => +x.toFixed(6));
+    const steps = [...new Set(lead)];
+    steps.forEach((l) => {
+      api('seek', l + .5); p.tick(1); const s = S[l], v2 = scr(s);
+      assert.deepStrictEqual(look(), want(s), `${v} ${l}`);
+      assert.ok(p.run(() => goal.r > 0 && goalPosition().y > .3), `${v} ${l}: in front of them, over the floor`);
+      assert.ok(v2.every(([a, b]) => a >= -L - .01 && b <= L + .01 && Math.abs(a + b) < .01) && v2.some(([, b]) => b > L - .02),
+        `${v} ${l} «${s.kind}»: в кадре, в середине ${JSON.stringify(v2)}`);
+    });
+    // «Шаг»: going — on it; over — stays on it, not on the next
+    api('stop'); p.tick(1); const c0 = look();
+    api('next'); p.tick(1); assert.deepStrictEqual(look(), want(S[0]), v + ': going');
+    p.tick(400); const st = api('state'); assert.ok(!st.play && st.t > 0 && st.t < n);
+    assert.deepStrictEqual(look(), want(S[Math.ceil(st.t) - 1]), v + ': the step over');
+    api('seek', n); p.tick(1); assert.deepStrictEqual(look().slice(0, 2), [1, 0], v + ': at the end — from the front');
+    api('stop'); p.tick(1); assert.deepStrictEqual(look(), c0, v + ': at the start');
   }
 }, { alone: true });

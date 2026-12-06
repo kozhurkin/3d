@@ -443,8 +443,9 @@ function roomLayout(id,cfg){
   }
   const smooth=e=>e*e*(3-2*e);
   /* the camera over the layout, a little from the front: over the heaps; while the extension is busy (ext.busy: the cabinet being put
-     together) over the cabinet's place by the wall too; not — over the heaps again */
-  let camAll=false;
+     together) over the cabinet's place by the wall too; not — over the heaps again. Where the extension has it look then (ext.cam: a
+     shot — {pts, theta, phi}) — there (aim); camKey: what it was last put by (the shot, or busy) */
+  let camAll=false,camKey=false;
   // what it shows (mm, [x0, x1, z0, z1])
   function layBox(all){
     const c=fur().current,{box,boards}=plan();
@@ -457,11 +458,16 @@ function roomLayout(id,cfg){
      each bound on P linear: the nearest P (most along F) they let, there with the points in the middle of the screen both ways, mm */
   const LAY_PHI=.62;
   function layCam(){
-    const [x0,x1,z0,z1]=layBox(camAll),[ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360)*LAY.cam,th=tv*(camera.aspect||1);
-    const c=fur().current,cb=[0,2].map(j=>[Math.min(...c.parts.map(q=>q['xyz'[j]+'0'])),Math.max(...c.parts.map(q=>q['xyz'[j]+'1']))]);
+    const [x0,x1,z0,z1]=layBox(camAll),c=fur().current,cb=[0,2].map(j=>[Math.min(...c.parts.map(q=>q['xyz'[j]+'0'])),Math.max(...c.parts.map(q=>q['xyz'[j]+'1']))]);
     const top=Math.max(...c.parts.map(q=>q.y1)),zn=z1+2*LAY.name;
-    const pts=[[x0,0,z0],[x1,0,z0],[x0,0,zn],[x1,0,zn],...camAll?[0,1].flatMap(i=>[0,1].map(k=>[cb[0][i],top,cb[1][k]])):[]];
-    const cs=Math.cos(LAY_PHI),sn=Math.sin(LAY_PHI),F=v=>-v[1]*cs-v[2]*sn,U=v=>v[1]*sn-v[2]*cs;
+    aim([[x0,0,z0],[x1,0,z0],[x0,0,zn],[x1,0,zn],...camAll?[0,1].flatMap(i=>[0,1].map(k=>[cb[0][i],top,cb[1][k]])):[]],0,LAY_PHI,true);
+  }
+  /* the camera from theta (round from the front), phi on points pts (mm, the layout's) as layCam has it: in the scene turned by −theta
+     about y it is from the front; looking at the floor (floor), else at the depth of the points' middle (it turns about what it shows) */
+  function aim(pts0,theta,phi,floor){
+    const [ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360)*LAY.cam,th=tv*(camera.aspect||1);
+    const ct=Math.cos(theta),st=Math.sin(theta),pts=pts0.map(([x,y,z])=>[x*ct-z*st,y,x*st+z*ct]);
+    const cs=Math.cos(phi),sn=Math.sin(phi),F=v=>-v[1]*cs-v[2]*sn,U=v=>v[1]*sn-v[2]*cs;
     // the nearest along F the bounds along w let (half view t), either way meeting; then at that F the shift along w that puts the
     // points as far off the middle on the screen one way as the other: each one's place there (w(v) − a)/depth, its extremes halved
     const near=(w,t)=>{const m=s=>Math.min(...pts.map(v=>F(v)+s*w(v)/t));return (m(1)+m(-1))/2;};
@@ -469,13 +475,13 @@ function roomLayout(id,cfg){
     const mid=w=>{let lo=-1e6,hi=1e6;for(let k=0;k<60;k++){const a=(lo+hi)/2,s=pts.map((v,i)=>(w(v)-a)/dp[i]);if(Math.max(...s)+Math.min(...s)>0)lo=a;else hi=a;}
       return (lo+hi)/2;};
     const pu=mid(U),px=mid(v=>v[0]);
-    const py=pu*sn-pf*cs,pz=-pu*cs-pf*sn,r=py/cs;
-    goal.theta=0;goal.phi=LAY_PHI;goal.r=r*MM;goalT.set(ox+px*MM,0,oz+(pz-r*sn)*MM);shortWay();
+    const py=pu*sn-pf*cs,pz=-pu*cs-pf*sn,r=floor?py/cs:pts.reduce((s,v)=>s+F(v),0)/pts.length-pf,tx=px,ty=py-r*cs,tz=pz-r*sn;
+    goal.theta=theta;goal.phi=phi;goal.r=r*MM;goalT.set(ox+(tx*ct+tz*st)*MM,ty*MM,oz+(tz*ct-tx*st)*MM);shortWay();
   }
   const pressed=v=>{pq('layout').setAttribute('aria-pressed',v);panel.toggleAttribute('data-laid',v);};
   function setLayout(v){
     if(v===on)return;on=v;pressed(v);
-    if(v){cam0={theta:goal.theta,phi:goal.phi,r:goal.r,t:goalT.clone()};camAll=false;layCam();}
+    if(v){cam0={theta:goal.theta,phi:goal.phi,r:goal.r,t:goalT.clone()};camAll=camKey=false;layCam();}
     else if(cam0){goal.theta=cam0.theta;goal.phi=cam0.phi;goal.r=cam0.r;goalT.copy(cam0.t);shortWay();cam0=null;}
   }
   // the cabinet itself in its group (not the extras, the dimensions, the footprint, the layout); back as «Фасады» has it
@@ -524,7 +530,8 @@ function roomLayout(id,cfg){
       o.position.copy(L.from).lerp(L.to,e);o.position.y+=Math.sin(Math.PI*e)*.3;o.quaternion.identity().slerp(L.q,e);});
     if(ext){
       ext.frame(g,dt);
-      const all=ext.busy();if(on&&all!==camAll){camAll=all;layCam();}   // (the camera: busy — over all of it)
+      // (the camera: a shot — there; busy — over all of it)
+      const sh=ext.cam&&ext.cam(),k=sh||ext.busy();if(on&&k!==camKey){camKey=k;if(sh)aim(sh.pts,sh.theta,sh.phi);else{camAll=k;layCam();}}
     }
     if(g.userData.hover&&(lay<1||away(g.userData.hover.userData.of)))hover(null);
     const ls=g.userData.labels;ls.forEach(s=>{s.visible=lay>LAY.shown;});

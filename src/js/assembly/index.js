@@ -13,9 +13,9 @@ const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3,bench:100};
    kinds that go in before the board comes, as pins do, each body into its own board (a hinge: its cup into the door, its plate onto the side
    — then the door is hung); stud — a kind's bodies that are its pin (the rest go in after; none: all of it); go — which way a kind's body
    goes in, along its axis (+1: its own way, as its hole's; none: +1); axis — mm its axis's line goes on past its way, each side; in its heap
-   on the floor of «Раскладка» (fits.js: fitLaid) — cell: mm about it in its cell; heapZ — mm the heaps'
-   row is in front of the boards' heaps, apart — between the stages' heaps, near — between the kinds of one stage */
-const FIT={s:.8,in:40,axis:10,cell:4,heapZ:450,apart:200,near:60,before:new Set(['hinge']),stud:{cam:['thread','rod']},go:{connector:k=>k==='screw'||k==='screwHead'?1:-1}};
+   on the floor of «Раскладка» (fits.js: fitLaid) — cell: mm about it in its cell; in its carcass's heap (fitBlocks) — apart: mm between its
+   stages' heaps, near — between the kinds of one stage */
+const FIT={s:.8,in:40,axis:10,cell:4,apart:200,near:60,before:new Set(['hinge']),stud:{cam:['thread','rod']},go:{connector:k=>k==='screw'||k==='screwHead'?1:-1}};
 const smooth=e=>e*e*(3-2*e);
 // 3×3 turns, by rows
 const I3=[[1,0,0],[0,1,0],[0,0,1]],isI3=M=>M.every((r,i)=>r.every((v,j)=>Math.abs(v-(i===j))<1e-9));

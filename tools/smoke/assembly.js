@@ -6,7 +6,7 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'standing', 'riseQ', 'putQ', 'timeline',
     'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
-    'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitHeapBox', 'fitHeapHover',
+    'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitBlocks', 'fitBlocksOf', 'fitHeapHover',
     'laidGeo', 'fitLaid', 'reach', 'inHole', 'holesOff'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),
   ['object', ['attach', 'of', 'scenario', 'timeline'], []]);
   // the cabinet's model has only its scenario's data; the module puts it together once for each built cabinet
@@ -432,25 +432,29 @@ check('прихожая: крепёж в сборке — шканты в сто
   assert.deepStrictEqual([...new Set(feet().flatMap((m) => m.ks))].sort(), ['insert', 'pin', 'puck']);
   seek(19.99); assert.ok(feet().every((m) => !m.on)); seek(20.4); assert.ok(feet().every((m) => m.on && m.off.filter((v) => v).length === 1));
   seek(20.9); assert.ok(feet().every((m) => m.on && m.off.every((v) => v === 0)));
-  /* the fittings' heaps (fits.js: fitHeaps) in a row in front of the boards' heaps: one of a kind for each that goes in (all its stages'
+  /* the fittings' heaps (fits.js: fitHeaps) in their carcasses' heaps of boards: one of a kind for each that goes in (all its stages'
      heaps of it), each gone as it starts going in; under the cursor its name for many, its stage, how many are left */
   const heaps = () => p.run(() => { const o = {}; (tt.lay('hall').userData.fitHeaps || []).forEach((h) => { const x = (o[h.id] = o[h.id] || [h.id, 0, 0]);
     x[1] += h.n; x[2] += h.items.filter((x) => x.it.visible).length; }); return Object.values(o); });
   const want = Object.entries(r.ids).sort();
   seek(0); assert.deepStrictEqual(heaps().map(([id, n, k]) => [id, n, k]).sort(), want.map(([id, n]) => [id, n, n]));
-  assert.ok(p.run(() => { const hs = tt.lay('hall').userData.fitHeaps, z = Math.max(...tt.boards('hall').map((o) => o.userData.lay.to.z));
-    return hs.every((h) => h.z0 * MM > z && h.items.every((x) => x.it.position.y === 0)) && hs.every((h, i) => !i || h.x0 >= hs[i - 1].x0 + hs[i - 1].w); }), 'in a row, in front');
-  /* by the stage they go in: each stage's kinds side by side (60 apart), under its carcass's heap of boards, from its left (the fronts' — the
-     mezzanine's: after its own, 200 off) */
+  assert.ok(p.run(() => tt.lay('hall').userData.fitHeaps.every((h) => h.items.every((x) => x.it.position.y === 0))), 'on the floor');
+  /* by the stage they go in: each stage's kinds side by side (60 apart), in its carcass's heap (the fronts' — the mezzanine's: after its
+     own, 200 off): 100 in front of its boards (LAY.fit), in its middle, its name in front of them */
   const st = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), hs = tt.lay('hall').userData.fitHeaps, out = {};
     hs.forEach((h) => { const g = tl.stages.find((g) => g.name === h.stage), o = (out[h.stage] = out[h.stage] || { ids: [], in: true, x: [] });
       o.ids.push(h.id); o.in = o.in && h.units.every(([, t]) => t >= g.t0 && t < g.t1); o.x.push([h.x0, h.w]); }); return out; });
   assert.deepStrictEqual(Object.entries(st).map(([n, o]) => [n, o.ids.join(' '), o.in, o.x.every(([x, w], i) => !i || x === o.x[i - 1][0] + o.x[i - 1][1] + 60)]),
     [['Левая колонна', 'dowel cam confirmat foot', true, true], ['Правая колонна', 'dowel cam confirmat foot', true, true],
       ['Антресоль', 'dowel cam confirmat', true, true], ['Фасады антресоли', 'dowel hinge connector', true, true]]);
-  // (each carcass's from left of the middle of its heap of boards, under it)
-  const cx = p.run(() => Object.fromEntries(tt.lay('hall').userData.labels.map((s) => [s.userData.name, tt.mm(s.position.x)])));
-  assert.ok(['Левая колонна', 'Правая колонна', 'Антресоль'].every((n, i, a) => st[n].x[0][0] < cx[n] && (!i || st[n].x[0][0] > cx[a[i - 1]])), JSON.stringify([st, cx]));
+  const inHeap = p.run(() => { const g = tt.lay('hall'), by = {};
+    tt.boards('hall').forEach((o) => { const u = o.userData.part.u, L = o.userData.lay.to, s = o.userData.size, b = (by[u] = by[u] || [Infinity, -Infinity]);
+      b[0] = Math.min(b[0], L.x / MM - s.B / 2); b[1] = Math.max(b[1], L.z / MM + s.L / 2); });
+    const U = { 'Левая колонна': 'left', 'Правая колонна': 'right', 'Антресоль': 'mezz', 'Фасады антресоли': 'mezz' };
+    return g.userData.labels.map((s) => { const hs = g.userData.fitHeaps.filter((h) => U[h.stage] === s.userData.u);
+      const x0 = Math.min(...hs.map((h) => h.x0)), x1 = Math.max(...hs.map((h) => h.x0 + h.w)), z1 = Math.max(...hs.map((h) => h.z0 + h.d));
+      return [s.userData.name, Math.abs((x0 + x1) / 2 - s.position.x / MM) <= 1, hs.every((h) => Math.abs(h.z0 - by[s.userData.u][1] - 100) < 1e-6), s.position.z / MM > z1]; }); });
+  assert.deepStrictEqual(inHeap, [['Левая колонна', true, true, true], ['Правая колонна', true, true, true], ['Антресоль', true, true, true]]);
   const mz = st['Антресоль'].x, me = mz[mz.length - 1][0] + mz[mz.length - 1][1];
   assert.strictEqual(st['Фасады антресоли'].x[0][0], me + 200, 'the fronts after the mezzanine');
   /* each one in its heap — its own bodies (fittingShape: of the same kinds and sizes, none lost; a foot's puck and pin too), put
@@ -481,16 +485,23 @@ check('прихожая: крепёж в сборке — шканты в сто
     tl.fits.forEach((a, f) => { if (Math.min(...[a.pin, a.screw].filter(Boolean).map((w) => w.i)) >= t - 1e-9) n[f.id] = (n[f.id] || 0) + 1; }); return n; }, t);
   [3.5, 20, 40, 66].forEach((t) => { seek(t); const n = leftAt(t); assert.deepStrictEqual(heaps().map(([id, , k]) => [id, k]).sort(), want.map(([id]) => [id, n[id] || 0]), 't ' + t); });
   seek(74); assert.ok(heaps().every(([, , k]) => k === 0), 'all gone');
-  // under the cursor: «Шканты», how many left of how many; off it — none
+  // under the cursor: as a board — a line more on its carcass's heap's name: «Шканты», how many left of how many; off it — none
   const c = p.document.getElementById('c'), move = () => c.dispatch('pointermove', { pointerId: 1, clientX: 300, clientY: 200, pointerType: 'mouse' });
-  seek(20); const nd = p.run(() => { const h = tt.lay('hall').userData.fitHeaps.find((h) => h.id === 'dowel' && h.stage === 'Правая колонна');
-    return [h.units.filter(([, t]) => t >= 20 - 1e-9).length, h.n]; });
+  const dl = (t) => p.run((t) => { const h = tt.lay('hall').userData.fitHeaps.find((h) => h.id === 'dowel' && h.stage === 'Правая колонна');
+    return [h.units.filter(([, u]) => u >= t - 1e-9).length, h.n]; }, t);
+  seek(3); const nd = dl(3);
   p.run(() => { const h = tt.lay('hall').userData.fitHeaps.find((h) => h.id === 'dowel' && h.stage === 'Правая колонна'), m = h.items[0].it.children[0];
     m.isLine = m.isSprite = false;
     ray.intersectObjects = () => [{ object: m, point: m.position }]; });
   move(); p.tick(1);
-  const lab = () => p.run(() => tt.lay('hall').userData.fitHeaps.filter((h) => h.label.visible).map((h) => [h.label.userData.text, h.label.userData.note]));
-  assert.deepStrictEqual(lab(), [['Шканты', `Правая колонна: ${nd[0]} из ${nd[1]} шт`]]);
+  const lab = () => p.run(() => tt.lay('hall').userData.labels.filter((s) => s.userData.note).map((s) => [s.userData.text, s.userData.note]));
+  assert.deepStrictEqual(lab(), [['Правая колонна', `Шканты: ${nd[0]} из ${nd[1]} шт`]]);
+  // going on under it: as many as are left then
+  seek(12); p.tick(1); assert.deepStrictEqual([lab(), nd[0] > dl(12)[0], dl(12)[0] < nd[1]], [[['Правая колонна', `Шканты: ${dl(12)[0]} из ${nd[1]} шт`]], true, true]);
+  // the fronts' in the mezzanine's heap: with their stage
+  p.run(() => { const h = tt.lay('hall').userData.fitHeaps.find((h) => h.id === 'hinge'), m = h.items[0].it.children[0]; m.isLine = m.isSprite = false;
+    ray.intersectObjects = () => [{ object: m, point: m.position }]; });
+  move(); p.tick(1); assert.deepStrictEqual(lab(), [['Антресоль', 'Петли · Фасады антресоли: 6 из 6 шт']]);
   p.run(() => { ray.intersectObjects = () => []; }); move(); p.tick(1); assert.deepStrictEqual(lab(), []);
   // put away and laid out again: anew, from the start
   p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);

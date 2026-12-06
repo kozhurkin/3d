@@ -2,8 +2,9 @@
    attach(id, layout) — the room's cabinet put together while laid out. layout: what «Раскладка» gives — on() (asked for), lay() (how far
    laid out, 0…1), mats (the room's: the fittings'), current() (the room's cabinet: computeParts), plan() (layoutPlan: where it lays the boards), el(name) (#px-name in its panel). → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
    (none: no room kept for them), built(g) — a new layout group, reset() — the layout away, frame(g, dt) — every frame it lies, after its
-   flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), busy() — being put together (off the start, or going: the camera over the cabinet's place too); more() —
-   what else it lays on the floor ([x0, x1, z0, z1] mm: the fittings' heaps; none: null), hover(g, o) — o under the cursor (none: nothing) */
+   flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), busy() — being put together (off the start, or going: the camera over the cabinet's place too); fit() —
+   u → [w, d] each carcass's fittings take in its heap (fitBlocks; none: null), hover(g, o) — o under the cursor (none: nothing) → a line
+   more on a heap's name ({u, note}: a fittings' heap's; none: null) */
 // where a board lay in its heap, once it has gone: its outline on the floor
 const slotMat=new THREE.LineBasicMaterial({color:0x7d8a85,transparent:true,opacity:.75});
 function attach(id,layout){
@@ -32,14 +33,14 @@ function attach(id,layout){
       const lay=layout.lay();if(!layout.on())P.api.pause();
       P.tick(dt,lay>=1);
       if(A.tl){pose(g,1-lay,A.tl,A.geo,P.shown());fitPose(g,P.shown());}
-      fitHeapsPose(g,A.tl?P.shown():0,lay);
+      fitHeapsPose(g,A.tl?P.shown():0);
       g.children.forEach(o=>{if(o.userData.slot)o.userData.slot.visible=lay>=1&&P.off(o);});
     },
     sync(){if(map)map.sync(layout.on()&&P.take()?A.tl:null);},
     off:P.off,
-    // the fittings' heaps: what they take on the floor (none: null), the one under the cursor (o: the object hit)
-    more(){const tl=tlOf();return tl?fitHeapBox(tl,layout.plan()):null;},
-    hover(g,o){fitHeapHover(g,o);},
+    // the fittings' heaps: what each carcass's take in its heap (none: null), the one under the cursor (o: the object hit)
+    fit(){const tl=tlOf();return tl&&new Map([...fitBlocks(tl)].map(([u,b])=>[u,[b.w,b.d]]));},
+    hover:(g,o)=>fitHeapHover(g,o),
     busy:()=>!!A.tl&&(A.t>0||A.play)
   };
 }

@@ -331,18 +331,20 @@ function roomKit(id,cfg){
    room's cabinets are put together, from their fronts: they stand up there), each row's middle at cfg.layout.mid() ----------
    mm: between the boards, between the heaps, between the rows (the heaps' names between them), from the wall, between a row's strip
    where its carcasses are put together and its heaps; s: the flight, seconds; late: the last board starts this far into it; see: how
-   opaque a see-through board is; dim: the hovered board's dimension lines off its edges; ink: its name on its heap's label (a second line) */
-const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,ink:'#626b66'};
+   opaque a see-through board is; dim: the hovered board's dimension lines off its edges; ink: its name on its heap's label (a second line);
+   fit: between a heap's boards and what else lies in it in front of them (layoutPlan: fit) */
+const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:60,ink:'#626b66',fit:100};
 /* where each board lies: its biggest face down; a standing one as if the cabinet were tipped back — its bottom toward the viewer, its top
    away, its face up; a flat one with its long side away. In a heap, columns of boards one behind another, the deepest first, none
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
    foot (roomLayout's ext: its carcasses put together where they lie): u → [w, d] its carcass takes put together — its heap as wide at least (its boards in the middle), and
-   in each row a strip that deep for the deepest, LAY.strip behind its heaps.
+   in each row a strip that deep for the deepest, LAY.strip behind its heaps. fit (roomLayout's ext: the fittings that come with each carcass):
+   u → [w, d] what else lies in its heap — in front of its boards, LAY.fit off them, in its middle (the heap as wide at least).
    → boards {p, o: its sides [away, across, up], ax: its turn, L, B, t (their sizes), x, z — the middle, mm}, heaps {u, name, row, x0, x1, z1, zs: its row's
-   strip [z0, z1]}, box [x0, x1, z0, z1] */
+   strip [z0, z1], fit: [x0, z0] where that lies (its left back corner; none: null)}, box [x0, x1, z0, z1] */
 // how board p lies laid out: o — its sides [away, across, up]; L, B, t — their sizes (a standing board: its height away)
 const layDims=p=>{const {s:d,t}=board(p),o=t!==1?[1,t===0?2:0,t]:d[0]>=d[2]?[0,2,1]:[2,0,1];return {o,L:d[o[0]],B:d[o[1]],t:d[o[2]]};};
-function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0,foot){
+function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0,foot,fit){
   const bs=parts.map(p=>{const {o}=layDims(p),d=board(p).s;
     // its sides turned (ax: where its x, y, z go): o[0] along z (a standing board's up away from the viewer: −z), o[1] across (x), o[2]
     // up (y); a turn, not a mirror: the way across goes with the sides' order and the way along z
@@ -358,8 +360,8 @@ function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0,foot){
       if(!c){c={x:cols.length?w+LAY.gap:0,w:b.B,d:-LAY.gap};cols.push(c);w=c.x+c.w;}
       b.x=c.x+b.B/2;b.z=c.d+LAY.gap+b.L/2;c.d+=LAY.gap+b.L;d=Math.max(d,b.z+b.L/2);
     });
-    const fw=foot&&foot.has(u)?foot.get(u)[0]:0;if(fw>w){mine.forEach(b=>{b.x+=(fw-w)/2;});w=fw;}
-    hs.push({u,name,w,d,boards:mine});
+    const F=fit&&fit.get(u),fw=Math.max(foot&&foot.has(u)?foot.get(u)[0]:0,F?F[0]:0);if(fw>w){mine.forEach(b=>{b.x+=(fw-w)/2;});w=fw;}
+    hs.push({u,name,w,d:F?d+LAY.fit+F[1]:d,F:F&&[(w-F[0])/2,d+LAY.fit],boards:mine});
   });
   // the rows: a heap goes to the next row when the row comes nearer the even width without it
   const width=r=>r.reduce((s,h)=>s+h.w,0)+LAY.apart*(r.length-1),even=width(hs)/rows,rs=[[]];
@@ -368,7 +370,7 @@ function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0,foot){
   rs.forEach((r,i)=>{
     let x=mid-width(r)/2;x0=Math.min(x0,x);x1=Math.max(x1,x+width(r));
     const sd=foot?Math.max(0,...r.map(h=>foot.has(h.u)?foot.get(h.u)[1]:0)):0,zs=[z,z+sd];if(sd)z+=sd+LAY.strip;
-    r.forEach(h=>{h.boards.forEach(b=>{b.x+=x;b.z+=z;boards.push(b);});heaps.push({u:h.u,name:h.name,row:i,x0:x,x1:x+h.w,z1:z+h.d,zs});x+=h.w+LAY.apart;});
+    r.forEach(h=>{h.boards.forEach(b=>{b.x+=x;b.z+=z;boards.push(b);});heaps.push({u:h.u,name:h.name,row:i,x0:x,x1:x+h.w,z1:z+h.d,zs,fit:h.F?[x+h.F[0],z+h.F[1]]:null});x+=h.w+LAY.apart;});
     z+=Math.max(...r.map(h=>h.d))+LAY.row;
   });
   return {boards,heaps,box:[x0,x1,z0,z-LAY.row]};
@@ -406,8 +408,8 @@ function roomLayout(id,cfg){
   let on=false,lay=0,cam0=null;   // asked for, how far laid out (0…1), the camera before it
   /* (its carcasses put together where they stand — ext's foot: its rows LAY.z0 in front of its cabinets; in each, a strip they are
      put together on) */
-  const plan=()=>{const c=fur().current,foot=ext&&ext.foot();
-    return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,foot?Math.max(...c.parts.map(q=>q.z1))+LAY.z0:LAY.z0,foot);};
+  const plan=()=>{const c=fur().current,foot=ext&&ext.foot(),fit=ext&&ext.fit&&ext.fit();
+    return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,foot?Math.max(...c.parts.map(q=>q.z1))+LAY.z0:LAY.z0,foot,fit);};
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // what the extension is given (assembly: api.js, attach); none — the layout on its own
   const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,el:pq}):null;
@@ -435,8 +437,7 @@ function roomLayout(id,cfg){
   let camAll=false;
   // what it shows (mm, [x0, x1, z0, z1])
   function layBox(all){
-    const c=fur().current,{box:b0,boards}=plan(),mb=ext&&ext.more&&ext.more();   // (and what the extension lays: its more)
-    const box=mb?[Math.min(b0[0],mb[0]),Math.max(b0[1],mb[1]),b0[2],Math.max(b0[3],mb[3])]:b0;
+    const c=fur().current,{box,boards}=plan();
     if(!all)return [box[0],box[1],Math.min(...boards.map(b=>b.z-b.L/2)),box[3]];
     return [Math.min(box[0],...c.parts.map(q=>q.x0)),Math.max(box[1],...c.parts.map(q=>q.x1)),0,box[3]];
   }
@@ -467,12 +468,11 @@ function roomLayout(id,cfg){
   function hover(e){
     const g=group();if(!g)return;
     const h=e&&lay>=1&&!ownMouse()?hitAt(e):null,m=h&&h.object.userData.lay&&!away(h.object)?h.object:null,was=g.userData.hover;
-    if(ext&&ext.hover)ext.hover(g,h&&h.object);
+    const x=ext&&ext.hover?ext.hover(g,h&&h.object):null;   // (what else is under it: a line on a heap's name — {u, note})
+    // its name, grey, under its heap's name (the heap's label, a line more); the others' — their name only
+    g.userData.labels.forEach(s=>relabel(s,m?s.userData.u===m.userData.part.u&&m.userData.part.name:!!x&&s.userData.u===x.u&&x.note,LAY.ink));
     if(was&&was.userData.of===m)return;
     if(was){disposeGroup(was);g.userData.hover=null;}
-    // its name, grey, under its heap's name (the heap's label, a line more); the others' — their name only
-    const hl=m&&g.userData.labels.find(s=>s.userData.u===m.userData.part.u);
-    g.userData.labels.forEach(s=>relabel(s,s===hl&&m.userData.part.name,LAY.ink));
     if(m)g.add(g.userData.hover=boardDims(m));
     syncSee();
   }

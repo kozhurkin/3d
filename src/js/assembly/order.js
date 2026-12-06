@@ -17,7 +17,7 @@
    → {stages: [{kind: 'build', name, u, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up, onto: a board, down,
       feet: its feet (fits: foot) — screwed in as it lies, before it stands up}
       | {kind: 'install', name, u: its carcass (several: null), us: its carcasses, parts, go, pins, screws} | {kind: 'place', name, steps}],
-      errors: [texts]}.
+      errors: [texts], fits}.
    The errors: a carcass with no order, not built or put up, built or put up twice, put up before built, put up with others it is not
    joined to; a name no board left has, a board
    of no step; a board joined to none already there (its fittings, a door's hinges), or one going on its place joined to one not there
@@ -115,7 +115,7 @@ function scenario(parts,fits,units,order,stages){
   units.forEach(([u,n])=>{if(!built.has(u)){if(!some.has(u))errors.push(`изделие «${n}» не собрано`);}else if(!up.has(u))errors.push(`изделие «${n}» не установлено`);});
   parts.filter(q=>!taken.has(q)&&(order[q.u]||some.has(q.u))).forEach(q=>errors.push(`${nm[q.u]}: «${q.name}» не в порядке сборки`));
   Object.keys(order).filter(u=>!nm[u]).forEach(u=>errors.push(`порядок сборки корпуса «${u}», которого нет`));
-  return {stages:stg,errors};
+  return {stages:stg,errors,fits};
 }
 // the scenario of a room's cabinet (current: computeParts — its order, stages), once for each built (none: a room with no order)
 const scenarios=new WeakMap();

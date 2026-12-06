@@ -15,7 +15,9 @@
    its first, its name in the roadmap its board's: heads). A sub-assembly not coming in as one: all its fittings after. A carcass's feet
    (scenario: feet) — in a segment of their own («Опоры», a step of its own) once it is put together lying, before it stands up.
    fits: Map(fitting → {there: the board of it there before, pin, screw: {i: when it goes in (segments), d: for how long} — as one of its
-   step's pins (and FIT.before's: a hinge), its screws (none: not one)}) — each fitting of a step (scenario: pins, screws).
+   step's pins (and FIT.before's: a hinge), its screws (none: not one; in several boards: the first), by: Map(board → {pin, screw}) — its
+   bodies in each board}) — each fitting of a step (scenario: pins, screws). A step's pins, its screws — a segment for each board they go
+   in by, one after another (fitSides: a cam's screws into the board on the bench, then the dowels into the carcass).
    A board that takes pins of its own (a cam's screw: FIT.stud — into it; a hinge's cup: FIT.before — its own) comes in one step of three
    segments (its own, not a caravan's): onto the bench (pose.js: geo — by its carcass; on the places: its own spot in its heap; laid flat,
    the side they go in from up), its fittings' segment (its pins and the ones into the boards there), onto its place: at's bench — {i: its
@@ -67,10 +69,18 @@ function timeline(sc){
      step s (its boards coming: s.parts): its pins before (pins: before its boards' segment), its screws after (all: its pins too) */
   // a step's fittings before its boards come (pins; FIT.before's), after (screws)
   const fitPre=s=>[...(s.pins||[]),...(s.screws||[]).filter(f=>FIT.before.has(f.id))],fitPost=s=>(s.screws||[]).filter(f=>!FIT.before.has(f.id));
-  const fits=new Map(),fsegs=[],fseg=(l,k,fs)=>{const j=seg('Крепёж',l);fsegs.push({j,k,fs});return j;};
+  /* fittings fs going in at k: a segment for each way they go in (fitSides) — one after another: the ones into board b first (its own: on
+     its bench), the others by the axis, the way and the plane they come in by (the dowels in the shelves' ends — one; a hinge — into the
+     door, then the side) */
+  const fits=new Map(),fsegs=[],pinned=new Set();
+  const fseg=(l,k,fs,b)=>{const gs=[],none=[];
+    fs.forEach(f=>{const a=fits.get(f),ss=fitSides(f,sc.fits,k,a.there,k==='screw'&&pinned.has(f));if(k==='pin')pinned.add(f);if(!ss.length)none.push(f);
+      ss.forEach(o=>{const key=[o.q===b,o.ax,o.v,o.at].join();let g=gs.find(g=>g.key===key);if(!g)gs.push(g={key,b:o.q===b,ps:[]});g.ps.push([f,o.q]);});});
+    if(!gs.length)gs.push({ps:[]});gs.sort((x,y)=>!!y.b-!!x.b);gs[0].ps.push(...none.map(f=>[f,null]));
+    let j0=null;gs.forEach(g=>{const j=seg('Крепёж',j0==null?l:l??j0);if(j0==null)j0=j;fsegs.push({j,k,ps:g.ps});});return j0;};
   let t0=0;
   const note=s=>{const A=new Set(s.parts);[...fitPre(s),...fitPost(s)].forEach(f=>{const q=A.has(f.part)?f.part:f.into;
-    if(!fits.has(f))fits.set(f,{there:q===f.part?f.into:f.part,pin:null,screw:null});});};
+    if(!fits.has(f))fits.set(f,{there:q===f.part?f.into:f.part,pin:null,screw:null,by:new Map()});});};
   const pins=s=>{const P=fitPre(s);if(!P.length)return null;note(s);return fseg(null,'pin',P);};   // (its step's first segment; none: null)
   const screws=(s,all)=>{const S=all?[...new Set([...fitPre(s),...fitPost(s)])]:fitPost(s);if(!S.length)return;note(s);fseg(lead[names.length-1],'screw',S);};
   // the steps es onto frame M of carcass u (null: the places), each board off from its place; fl: how low a sub-assembly may go in M
@@ -79,7 +89,7 @@ function timeline(sc){
       const mine=n===1?fitPre(s).filter(f=>FIT.stud[f.id]?f.into===q0:FIT.before.has(f.id)&&f.part===q0):[];
       let i,bench=null;
       if(mine.length){const b=seg(nm),f=mine[0],h=f.holes[0],from=[0,0,0];from['xyz'.indexOf(h.ax)]=(f.part===q0?-1:1)*h.s;
-        note(s);fseg(b,'pin',fitPre(s));i=seg(nm,b);bench={i:b,from};}
+        note(s);fseg(b,'pin',fitPre(s),q0);i=seg(nm,b);bench={i:b,from};}
       else i=seg(nm,pins(s));
       s.parts.forEach((q,k)=>at.set(q,{i:i+k*c,bench,u,off,go:s.base?null:s.go,lie,moves:[]}));
       for(let k=1;k<Math.ceil(1+(n-1)*c-1e-9);k++)seg(names[i],lead[i]);screws(s);return;}
@@ -96,7 +106,7 @@ function timeline(sc){
       const b=corners(ps,O),cS=b[0].map((v,j)=>(v+b[7][j])/2);   // (corner 0: the least, 7: the most)
       const x={R,cS,cs:corners(ps,cS),cl:corners(lp,cS),rise,yaw,up:-1,spot:false,put:-1,go:null};units.set(g.u,x);
       run(lie,g.u,R,Math.min(...lp.map(q=>lowAt(R,q,O))),O,true);
-      if(g.feet&&g.feet.length){g.feet.forEach(f=>fits.set(f,{there:f.part,pin:null,screw:null}));fsegs.push({j:seg('Опоры'),k:'screw',fs:g.feet});}
+      if(g.feet&&g.feet.length){g.feet.forEach(f=>fits.set(f,{there:f.part,pin:null,screw:null,by:new Map()}));fsegs.push({j:seg('Опоры'),k:'screw',fs:g.feet});}
       if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))x.up=seg('Поднять стоймя');
         run(g.steps.slice(g.stand),g.u,I3,b[0][1],O,false);}
     }else if(g.kind==='install'){const xs=g.us.map(u=>units.get(u)),x0=xs[0];xs.forEach(x=>{if(!x.spot&&!isI3(x.R))x.up=seg('Поднять стоймя');});
@@ -111,8 +121,9 @@ function timeline(sc){
     if(g.kind==='install'&&g.u&&last&&last.u===g.u)last.t1=names.length;
     else stages.push({name:g.name,t0,t1:names.length,parts:g.kind==='install'?g.parts:g.steps.flatMap(s=>s.parts),u:g.kind==='build'?g.u:null});
   });
-  // each fitting in its segment, all of it
-  fsegs.forEach(F=>F.fs.forEach(f=>{fits.get(f)[F.k]={i:F.j,d:1};}));
+  // each fitting in its segments: its bodies in each board — in that one's (by), its pin, screw — the first
+  fsegs.forEach(F=>(F.ps||F.fs.map(f=>[f,null])).forEach(([f,q])=>{const a=fits.get(f),w={i:F.j,d:1};if(!a[F.k]||w.i<a[F.k].i)a[F.k]=w;
+    if(q)(a.by.get(q)||a.by.set(q,{}).get(q))[F.k]=w;}));
   units.forEach((x,u)=>{
     const es=[...at].filter(([,a])=>a.u===u&&a.lie),c1=mv3(x.R,x.cS)[1];
     x.low=Math.min(...es.flatMap(([q,a])=>[a.off,...a.go?[pre(a.off,a.go)]:[],...a.moves.map(m=>m.from)].map(o=>lowAt(x.R,q,o))))-c1;

@@ -395,7 +395,8 @@ check('санузел: сценарий сборки — корпуса на р�
   const box = (nm, ...more) => [['Бок ' + nm, '', '', ''], ['Дно ' + nm, 'z-1', '', 'confirmat'], ['Крышка ' + nm, 'z-1', '', 'confirmat'],
     ['Ребро жёсткости ' + nm + ' ×2', 'z-1', '', 'confirmat'], ...more, ['Бок ' + nm, 'x-1', '', 'confirmat']];
   const door = ['Фасад пенала', 'z-1', '', 'hinge'], X = (n, pins = '', screws = 'confirmat', go = 'x-1') => [n, go, pins, screws];
-  const shelf = (nm, n) => Array(n).fill(['Полка ' + nm, 'z-1', '', 'confirmat']);   // (one by one: lying on its back they stand on edge)
+  // (the tall cabinet's one by one: lying on its back they stand on edge, the next would come through the one before)
+  const shelf = (nm, n) => Array(n).fill(['Полка ' + nm, 'z-1', '', 'confirmat']);
   const a = look();
   assert.deepStrictEqual(a.errors, []);
   assert.deepStrictEqual(a.stages, [
@@ -411,7 +412,7 @@ check('санузел: сценарий сборки — корпуса на р�
     ['Ниша над инсталляцией', 'build', [['Бок ниши над инсталляцией', '', '', ''], X('Дно ниши над инсталляцией', '', 'confirmat', 'x1'),
       X('Крышка ниши над инсталляцией', '', 'confirmat', 'x1'), X('Задняя стенка ниши над инсталляцией', '', 'confirmat', 'x1'), ['Бок ниши над инсталляцией', 'z-1', '', 'confirmat']]],
     ['Шкаф над инсталляцией', 'build', [['Бок верхнего шкафа', '', '', ''], X('Дно верхнего шкафа'), X('Крышка верхнего шкафа'), X('Ребро жёсткости верхнего шкафа ×2'),
-      X('Полка верхнего шкафа'), X('Полка верхнего шкафа'), ['Бок верхнего шкафа', 'z-1', '', 'confirmat']]],
+      X('Полка верхнего шкафа ×2'), ['Бок верхнего шкафа', 'z-1', '', 'confirmat']]],
     // (the upper cabinet on the niche's dowels: between the two — in its pins)
     ['Установка ниши и шкафа над инсталляцией', 'install', ['x-1', 'dowel', '']],
     ['Фасады шкафа над инсталляцией', 'place', [X('Фасад верхнего шкафа', '', 'hinge'), X('Фасад верхнего шкафа', '', 'hinge')]]]);

@@ -4,5 +4,6 @@ require('./order');
 require('./player');
 require('./pose');
 require('./fits');
+require('./record');
 require('./roadmap');
 require('./shots');

@@ -19,7 +19,7 @@ function attach(id,layout){
   const P=player(()=>layout.on()&&tlOf(),tl=>{const pl=layout.plan(),W=geo(tl,pl);Object.assign(W,shots(tl,W,pl,{walls:layout.walls(),eye:layout.eye}));return W;}),A=P.A;
   VIEWS[id].assembly=P.api;
   camHands.push(()=>{if(layout.on())A.hands=true;});   // (the user moving the camera: theirs)
-  const el=layout.el('asm'),map=el&&roadmap(el,P.api);
+  const el=layout.el('asm'),map=el&&roadmap(el,P.api,recorder(P.api,()=>b3dName(id)+' — сборка'));
   return {
     // (and its bench beside it: benchOf)
     foot(){const tl=tlOf();return tl&&new Map([...tl.units].map(([u,x])=>{const b=benchOf(tl,u);

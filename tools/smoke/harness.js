@@ -16,8 +16,11 @@ function stub(name = 'stub') {
       const o = stub('new ' + name);
       // the camera has a real position: the cut-mode rules of the walls look at it
       if (name === 'THREE.PerspectiveCamera') Object.assign(o, { fov: args[0], aspect: args[1], position: new Vec3() });
+      // the sun too, where it aims and its shadow map's size: its shadows' square in the mini view (engine.js: sunFootprint)
+      if (name === 'THREE.DirectionalLight') { const t = stub(name + '.target'); t.position = new Vec3(); const s = stub(name + '.shadow'); s.mapSize = new Vec3();
+        Object.assign(o, { position: new Vec3(), target: t, shadow: s }); }
       // meshes and lines keep what they were made of, so checks can see their materials
-      if (['THREE.Mesh', 'THREE.LineSegments', 'THREE.Line'].includes(name)) Object.assign(o, { geometry: args[0], material: args[1] });
+      if (['THREE.Mesh', 'THREE.LineSegments', 'THREE.Line', 'THREE.LineLoop'].includes(name)) Object.assign(o, { geometry: args[0], material: args[1] });
       // a sprite knows where it is in the scene (places up the parents): the dimension labels are sized by their distance
       // a sprite: its anchor (center) kept, as THREE has it — (.5, .5) its middle
       if (name === 'THREE.Sprite') Object.assign(o, { material: args[0], center: new Vec3(0.5, 0.5, 0),
@@ -44,7 +47,7 @@ function stub(name = 'stub') {
         setXYZ: (i, x, y, z) => { o.array[i * 3] = x; o.array[i * 3 + 1] = y; o.array[i * 3 + 2] = z; return o; } });
       // an extruded one has its vertices (none here), so code walking them runs (the wardrobe's faceted panels shade theirs)
       if (name === 'THREE.ExtrudeGeometry') o.attributes = { position: { count: 0, getY: () => 0 } };
-      if (['THREE.Mesh', 'THREE.LineSegments', 'THREE.Line', 'THREE.Sprite', 'THREE.Group', 'THREE.Scene'].includes(name)) {
+      if (['THREE.Mesh', 'THREE.LineSegments', 'THREE.Line', 'THREE.LineLoop', 'THREE.Sprite', 'THREE.Group', 'THREE.Scene'].includes(name)) {
         // userData plain and no parent till added, as THREE's: what is not put there is not there, and a walk up the parents ends
         Object.assign(o, { position: new Vec3(), quaternion: new Quat(), scale: new Vec3(1, 1, 1), children: [], userData: {}, parent: null });
         o.add = (...c) => { c.forEach((x) => { x.parent = o; o.children.push(x); }); return o; };
@@ -527,8 +530,10 @@ function runPage(html, { hash = '', storage = new Map(), parentWin = {}, reduce 
     removeItem: (k) => storage.delete(k),
   };
   const THREE = stub('THREE'); THREE.Vector3 = Vec3; THREE.Box3 = Box3; THREE.Color = Color; THREE.Quaternion = Quat; THREE.Matrix4 = Mat4;
+  // what the page writes to the console kept, not printed (the shadows' line: engine.js updateDebug); its warnings and errors printed
+  const logs = [], pageConsole = { ...console, log: (...a) => logs.push(a.join(' ')) };
   const win = {
-    THREE, document, localStorage, console, setTimeout, clearTimeout, Math, JSON,
+    THREE, document, localStorage, console: pageConsole, setTimeout, clearTimeout, Math, JSON,
     performance: { now: () => clock.t },   // page time moves only with tick(): 16 ms a frame
     devicePixelRatio: 1, location: { hash }, innerWidth: 1280, innerHeight: 800,
     matchMedia: (q) => ({ matches: reduce && q.includes('reduce'), addEventListener() {} }),
@@ -554,7 +559,7 @@ function runPage(html, { hash = '', storage = new Map(), parentWin = {}, reduce 
     const src = typeof code === 'function' ? `(${code})(...${JSON.stringify(args)})` : code;
     const s = vm.runInContext('JSON.stringify(' + src + ')', ctx); return s === undefined ? undefined : JSON.parse(s);
   };
-  return { ctx, doc, document, storage, tick, fly, key, run };
+  return { ctx, doc, document, storage, logs, tick, fly, key, run };
 }
 
 /* ---------- the built file ---------- */

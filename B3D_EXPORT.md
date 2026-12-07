@@ -17,9 +17,9 @@
 - Детали шкафа — `VIEWS[id].furniture().current.parts`: прямоугольные плиты `{name, mat, x0…x1, y0…y1, z0…z1, u, holes, band}` в мм, в осях комнаты.
   Фасады в обеих комнатах смотрят в +Z, как в Базисе: оси совпадают, нужен только сдвиг к нулю.
 - `u` — корпус («Раскладка», `current.units` → `[[u, имя]]`, имя — в `unit(u, имя)` в `computeParts`): санузел — `tallB`, `tallU`, `secB`, `secU`, `clad`, `niche`, `upper`; прихожая — `left`, `right`, `mezz`, `mezzR`.
-- Кромка: `band` — кромленые торцы (`'x0'`, `'z1'`…), считает `bandEdges` (`furniture.js`); её толщина — `mats.band`.
+- Кромка: `band` — кромленые торцы (`'x0'`, `'z1'`…), считает `bandEdges` (`furniture/parts.js`); её толщина — `mats.band`.
 - Материал: `matName(mat)` и `FIN` (`rooms/common.js`, `cabinets.js`, `hall.js`), список деталей — `cutList()` там же.
-- Отверстия: `fittingHoles` / `fittingMates` по реестру `FITTINGS` (`furniture.js`), отверстие — `{k, at, ax, s, d, depth, through}`.
+- Отверстия: `fittingHoles` / `fittingMates` по реестру `FITTINGS` (`furniture/fittings.js`), отверстие — `{k, at, ax, s, d, depth, through}`.
 - Формат: дерево узлов, ориентации панелей (бок, горизонталь, фронталь), контур, кромка `Butts`, фурнитура `3001` + `FurnList` — `B3D_FORMAT.md` §2, §5–§7;
   сборка изделия — `viewer/src/maker.js` (`article`: `panel`, `hardware`, `takeFurn`, `block`, `document`, `header`; `rectContour`, `butt`, `Mesh`, `triBlob`),
   образец — `viewer/tools/gen_wall.mjs`. Разбор и запись — `viewer/src/parser.js`, `viewer/src/bz.js`. Всё — ESM, браузер и Node.

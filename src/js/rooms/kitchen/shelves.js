@@ -55,7 +55,7 @@ function backGrooves(d,{deep,dark,tone}){
     o.position.set(m((a.x1+b.x0)/2),m((a.y0+a.y1)/2),m(z1/2));o.receiveShadow=true;o.userData.groove=true;d.model.add(o);});
 }
 /* a shaped piece of a shelf: a shape (m) extruded, its faces the carcass's finish, its cut edges the end's; the decor's u, v in its
-   repeats (furniture.js: RU × RV m), the grain along the shape's x (alongX) or its y */
+   repeats (furniture/materials.js: RU × RV m), the grain along the shape's x (alongX) or its y */
 function shapedPiece(model,mats,sh,depth,alongX){
   const geo=new THREE.ExtrudeGeometry(sh,{depth:depth*MM,bevelEnabled:false,curveSegments:10}),uv=geo.attributes&&geo.attributes.uv;
   if(uv&&uv.setXY)for(let i=0;i<uv.count;i++){const u=uv.getX(i),v=uv.getY(i);if(alongX)uv.setXY(i,v/RU,u/RV);else uv.setXY(i,u/RU,v/RV);}

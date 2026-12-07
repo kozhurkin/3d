@@ -11,7 +11,7 @@ const T=16, HDF=4, G=2; let TF=16;
 // door's casing and slides over the columns; to the ceiling up to GC_MAX (not GAP_MAX). The reveals' cladding Gr off the reveals
 // (0…GAP_MAX): they are not true either
 const GC_MAX=20;
-/* the right column's fittings (furniture.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN), the
+/* the right column's fittings (furniture/fittings.js: FITTINGS), mm in from the edges of a board's end: into its two sides (FIX_IN), the
    confirmats of the bottom and the top into its back panel (CONF_IN), the plinth's dowels from its top and bottom (PLINTH_IN, a quarter
    of its height at most), the back panel's into the sides from its top and bottom (SIDE_IN; a third between), the right reveal's cladding's cam fittings into the
    side by the bearing wall from its bottom and top, the top one's into the mezzanine's bottom from its ends (REV_IN); the left column's: the ribs' dowels into its side, the back post's fittings
@@ -34,7 +34,7 @@ const DOOR_OUT=2,RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=
 const P={W:1200,H:2590,Gc:10,Gw:4,Gr:2,D:400,Ht:590,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:true,Ec:30,TF:16,L:1900};
 // the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
 const FEET=10;
-/* the plinth: no higher than PL_MAX, no lower than PL_MIN (furniture.js: the cam fixing it to the bottom); its slider stops there, a value
+/* the plinth: no higher than PL_MAX, no lower than PL_MIN (furniture/fittings.js: the cam fixing it to the bottom); its slider stops there, a value
    kept from before comes within */
 // the right column's shelves: no more than N_MAX; its slider stops there, a value kept from before comes within
 const N_MAX=8;
@@ -80,7 +80,7 @@ const STAGES=p=>{const m=p.mezzOne?'антресоли':'большой антр
 function computeParts(p){
   const [parts,add,unit,fits,units]=partList(), W=p.W, Dc=p.D-TF, Hb=p.H-p.Ht, FL=FEET;   // FL: floor-standing parts sit on the feet
   const xa=p.Gw, xb=W-p.Gw;   // the cabinet's outer faces, Gw in from the walls (x is from the left wall)
-  // a fitting of a board's end: its holes in the board (returned), its mates in the board «into» (furniture.js: fitter, spreadMm)
+  // a fitting of a board's end: its holes in the board (returned), its mates in the board «into» (furniture/fittings.js: fitter, spreadMm)
   const fit=fitter(T,()=>TF,fits),spread=spreadMm;
   // each board belongs to what is made and put up as one piece (unit: its u): the columns, the mezzanine boxes («Раскладка»)
   unit('left','Левая колонна');
@@ -122,7 +122,7 @@ function computeParts(p){
   const sy=spread(FL+SIDE_IN,Hb-SIDE_IN,3),half=FITTINGS.dowelCam.of[1][1]/2;
   backP.holes.push(...ends.flatMap(([z,s])=>[[sy[0],1],[sy[1]-half,1],[sy[2],-1]].flatMap(([y,i])=>
     join('dowelCam',[xb-T/2,y,z],{n:['z',s],m:['y',i],f:['x',1],h:T/2}))));
-  // the plinth, PLINTH_SET in from the sides' front edges (furniture.js), on dowels into the sides: two in each end, PLINTH_IN from its top and bottom
+  // the plinth, PLINTH_SET in from the sides' front edges (furniture/fittings.js), on dowels into the sides: two in each end, PLINTH_IN from its top and bottom
   const u=Math.min(PLINTH_IN,Math.round(pl/4)),px=rx+PLINTH_SET,plinth=add('Цоколь правой колонны','carcass',px,px+T,FL,FL+pl,T,Dc,
     {holes:ends.flatMap(([z,s])=>[FL+u,FL+pl-u].flatMap(y=>join('dowel',[px+T/2,y,z],{n:['z',s],m:['y',1],f:['x',1],h:T/2})))});
   let bottom=null;
@@ -222,7 +222,7 @@ function computeParts(p){
     {holes:ox.flatMap((x,i)=>fit(i%2?'dowel':'dowelCam',at(x),{...on,m:['x',i?-1:1]},mb))});
   const mid=(p.Lw+rx)/2;
   /* a door on two hinges: their cups in its inner face by its hinge-side edge, their plates on the board sd it hangs on, PLATE_IN behind
-     it, off the shelf (furniture.js: hingeHang, hingeCups) */
+     it, off the shelf (furniture/fittings.js: hingeHang, hingeCups) */
   const door=(nm,x0,x1,hinge,sd)=>{const [x,s]=hinge==='L'?[x0,1]:[x1,-1],y0=Hb+G,z=Dm+DOOR_OUT;
     const ys=hingeHang(parts,fits,sd,s>0?[sd.x1,'x0']:[sd.x0,'x1'],['x',-s],['z',z],['z',-1],y0,p.H);
     add(nm,'front',x0,x1,y0,p.H,z,z+TF,{hinge,holes:hingeCups([x,z+TF/2],y0,p.H,{n:['x',s],f:['z',-1],h:TF/2,ys,fits})});};
@@ -231,7 +231,7 @@ function computeParts(p){
   door('Фасад антресоли',p.Lw+G,mid-G/2,'L',hangs[0]);
   door('Фасад антресоли',mid+G/2,rx-G,'R',hangs[1]);
   /* the false panel on its strip, as the bathroom's cladding: on the left box's left side, the side's height (on the left column's side,
-     or on the bottom in one box) (furniture.js: stripHang; its bolts' heads inside the box off its bottom, shelf, top and the left door's hinges) */
+     or on the bottom in one box) (furniture/fittings.js: stripHang; its bolts' heads inside the box off its bottom, shelf, top and the left door's hinges) */
   /* the panel on three plain dowels (no cam fitting in the middle); the strip up to the carcass's front edge, as without DOOR_OUT:
      the dowels across the DOOR_OUT gap to the panel. No cam in it: FP_STRIP deep is enough; the bolts FP_BOLT from its ends (clear of
      the hinges and the dowels), in the middle of its depth; its back edge (to the wall) bare */
@@ -248,7 +248,7 @@ function computeParts(p){
      board standing on it; where its insert would come nearer than FOOT_WALL to a hole there, it goes in along the board FOOT_STEP at a
      time ([x, z, the way in, the puck's turn]) */
   const Q=Math.PI/2,FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,Q],[xb-FOOT_IN,z,-1,0,Q]];
-  const feet=placeFeet(parts,fits,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture.js)
+  const feet=placeFeet(parts,fits,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture/fittings.js)
   // (order, stages: how it is put together — assembly.of)
   return {parts,fits:fitOwners(parts,fits),units,Dc,Hb,FL,feet,order:ORDER(p),stages:STAGES(p)};
 }
@@ -268,7 +268,7 @@ function fromModel(){
 /* ---------- finishes and materials ---------- */
 // finish per part group: wood decor or plain colour (no worktop here)
 const FIN={carcass:{type:'wood',decor:'H1386'},front:{type:'wood',decor:'H1386'}};
-const mats=makeMats({band:BAND});   // its LDSP boards edge-banded (furniture.js: bandGeo)
+const mats=makeMats({band:BAND});   // its LDSP boards edge-banded (furniture/parts.js: bandGeo)
 applyMaterials(mats,FIN,P.Ec);
 
 /* ---------- the tool box on the floor in the far right corner, by the way into the kitchen (next to the kitchen's racks

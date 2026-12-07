@@ -32,12 +32,12 @@ function stub(name = 'stub') {
       // whether it is see-through and writes the depth (the camera's x-ray in the mini view: engine.js dbgPart)
       if (/Material$/.test(name) && args[0]) ['transparent', 'depthWrite'].forEach((k) => { if (k in args[0]) o[k] = args[0][k]; });
       if (/Material$/.test(name) && args[0] && args[0].polygonOffset) Object.assign(o, { polygonOffset: true, polygonOffsetFactor: args[0].polygonOffsetFactor });
-      // its colours real, so checks can see them in numbers (the edge contrast: furniture.js applyContrast); white and black, as THREE's
+      // its colours real, so checks can see them in numbers (the edge contrast: furniture/materials.js applyContrast); white and black, as THREE's
       if (/Material$/.test(name)) Object.assign(o, { color: new Color(args[0] && args[0].color != null ? args[0].color : 0xffffff), emissive: new Color(args[0] && args[0].emissive || 0) });
       // objects of the scene have a real place and real children, so checks can see where things stand
       // a geometry keeps its sizes, so a box of a mesh can be found (Box3.setFromObject)
       if (/Geometry$/.test(name)) o.args = args, o.kind = name;
-      // one built of its vertices keeps them (a board's edge banding: furniture.js bandGeo), so its box can be found
+      // one built of its vertices keeps them (a board's edge banding: furniture/parts.js bandGeo), so its box can be found
       if (name === 'THREE.BufferGeometry') o.setAttribute = (k, a) => { o.attributes[k] = a; return o; };
       // and writes them (the camera's frustum in the mini view: engine.js updateDebug)
       if (name === 'THREE.Float32BufferAttribute') Object.assign(o, { array: args[0], itemSize: args[1],
@@ -408,7 +408,7 @@ function joints(v) {
   return bad;
 }
 
-/* tt.shapes(v): the faults of the shapes of view v's cabinets' fittings (fittingShape: furniture.js; texts, none — []): each kind of FITTINGS
+/* tt.shapes(v): the faults of the shapes of view v's cabinets' fittings (fittingShape: furniture/shapes.js; texts, none — []): each kind of FITTINGS
    (a set aside) has its shape, each fitting of the list its bodies, each body a board of its to go with; a body that sits in the holes (in) —
    wholly within them (its holes and mates, the gap a dowel crosses, a confirmat's sunk head), any other — within them or in no board.
    Its points: a cylinder's axis and 8 round it (a hexagon's — at its flats; as its profile goes, a thread's — its core) every mm along it,
@@ -467,10 +467,10 @@ function shapes(v) {
    tt.lay(v): the laid-out boards' group of view v's cabinet («Раскладка»: common.js, roomLayout; none — undefined); tt.boards(v) — its
    boards (not the fittings' heaps, outlines…), tt.board(v, name) — the one of them named so, tt.heapAt(o) — where board o lies in its
    heap now (at rest the heaps close, put together — spread: common.js, layFrame);
-   tt.bands(g): what is wrong with the edge banding of g's LDSP boards (furniture.js: bandGeo), [] — nothing: each has its strips, one an
+   tt.bands(g): what is wrong with the edge banding of g's LDSP boards (furniture/parts.js: bandGeo), [] — nothing: each has its strips, one an
    edge of its p.band (none — none), within the board and out to each banded edge,
    the board under them BAND smaller across each banded edge, the strips' outsides BAND·tan BAND_BEVEL short of its faces;
-   tt.fitSeen(v): view v's cabinets' fitting meshes and holes (furniture.js: buildParts — userData.fit, hole; not the layout's), shown or
+   tt.fitSeen(v): view v's cabinets' fitting meshes and holes (furniture/parts.js: buildParts — userData.fit, hole; not the layout's), shown or
    not — fit, hole: the rest's, offFit, offHole: those that go with a front's (userData.offFront), each [shown or not, once each]; n — how
    many of each; off — the kinds of those bodies that go with a front (sorted, once each), cams — how many cams' housings among them */
 const PAGE_KIT = `var tt={

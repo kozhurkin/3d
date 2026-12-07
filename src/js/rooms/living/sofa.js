@@ -18,7 +18,7 @@ function buildSofaShelf(g){
    plastic legs. The seat 1300 wide and 750 deep in front of a thin back (100 mm, 680 high: the height laid out without the cushions),
    530 in front of the cushions; the chaise 650 wide out to 1530. Two arms alike, 55 wide, from the legs up to 635, as deep as the seat;
    three back cushions 650 × 460 × 220 over the seat and the chaise, two throw pillows 480 × 360; the base stands
-   20 mm back under the seat, stitched upright. Every soft piece rounded (furniture.js: roundBoxGeo). Its back against the right wall, opposite the desk, its window end 150 mm from the
+   20 mm back under the seat, stitched upright. Every soft piece rounded (furniture/materials.js: roundBoxGeo). Its back against the right wall, opposite the desk, its window end 150 mm from the
    window wall (SF.gap; the desk's is DK.gap); the chaise at that end (corner on the right, seen from the front: the shop's picture mirrored).
    Own axes (mm): x across its front, y up, z from its back to its front, described with the chaise at x 0 and mirrored onto x W − x;
    turned onto the kitchen's: its x along z, its z along −x. Two groups — the sofa and the chaise —
@@ -34,7 +34,7 @@ const LID_MAX=40*Math.PI/180;   // rad: how far the chaise's lid opens: 40°, as
 const LID_EASE=1-Math.sqrt(1-.09),LID_HOLD=HOLD_RATE/2;   // it goes half as fast as a cabinet front (common.js), on a click and held
 const BED_TILT=22*Math.PI/180;  // rad: the bed block's front up over the drawer's front as it comes out
 const BED_S=1.4,BED_HOLD_S=3;   // s: the whole way of the bed, out or in, evenly (the drawer 40 % of it, the block the rest): on a click, held
-// beige-grey velour as in the shop's pictures; the colours are sRGB, as the plain finishes (furniture.js: applyMaterials)
+// beige-grey velour as in the shop's pictures; the colours are sRGB, as the plain finishes (furniture/materials.js: applyMaterials)
 const velourMat=new THREE.MeshStandardMaterial({color:new THREE.Color('#b4aba3').convertSRGBToLinear(),roughness:.95});
 const seamMat=new THREE.MeshStandardMaterial({color:new THREE.Color('#968c84').convertSRGBToLinear(),roughness:.95});
 const sofaLegMat=new THREE.MeshStandardMaterial({color:0x1b1b1b,roughness:.6});

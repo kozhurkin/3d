@@ -7,7 +7,7 @@ check('санузел: шкафы по нише с «Планировки»', ()
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   assert.deepStrictEqual(p.run('(f=>[f.P.W,f.P.L,f.P.H,f.P.Rx,f.P.Rz,f.current.parts.length])(tt.fur("bath"))'), [1250, 1100, 2600, 250, 250, 42]);
   assert.match(PAGES.app.slice(PAGES.app.indexOf('«Санузел» view')), /^const P=\{W:1250,H:2600,Gc:0,Gw:0,Rx:250,Rz:250,/m);
-  // the tall cabinet's own plinth: between its sides, under its bottom, across the front 1 mm in from the sides' front edges (furniture.js: PLINTH_SET)
+  // the tall cabinet's own plinth: between its sides, under its bottom, across the front 1 mm in from the sides' front edges (furniture/fittings.js: PLINTH_SET)
   const pl = p.run(() => (f => ['Цоколь пенала', 'Цоколь пенала и короба (заподлицо с фасадами)']
     .map((n) => f.current.parts.filter((q) => q.name === n).map((q) => [q.mat, q.x0, q.x1, q.y0, q.y1, q.z0, q.z1])))(tt.fur('bath')));
   assert.deepStrictEqual(pl, [[['carcass', 466, 1234, 10, 90, 267, 283]], [['front', 451, 1249, 10, 89, 284, 300]]],
@@ -836,7 +836,7 @@ check('санузел: ЛДСП-детали шкафов и шкафчика н
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   assert.deepStrictEqual(p.run(() => tt.bands(tt.fur('bath').model)), []);
   assert.ok(p.run(() => tt.meshes(tt.item('wash', 'bath'), (q) => q.mat === 'carcass' || q.mat === 'front').length) > 0, 'the sink cabinet\'s boards among them');
-  /* the edges banded (furniture.js: bandEdges): all but those hidden all over by other LDSP boards — the walls, the floor, the installation's
+  /* the edges banded (furniture/parts.js: bandEdges): all but those hidden all over by other LDSP boards — the walls, the floor, the installation's
      box hide none. The tall cabinet's lower side: underneath, in front and behind, on top too (bandAdd: under the upper one's side); the niche's side over the installation: all four (the upper
      cabinet's side on it 16 shallower); its back: underneath (on the box); the upper cabinet's door: all four; the sink cabinet's side: all four;
      the fronts' plinth: all four (bandSet), its left end by the section's side too (layout 2) */

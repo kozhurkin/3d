@@ -82,7 +82,7 @@ check('прихожая: крепёж правой колонны — шкант
      cam screws (Ø5 × 13) and dowels (Ø8 × 13), then bottom up the plinth's dowels, the bottom's and the top's, the shelves' */
   const panels = p.run(() => ['Боковина правой колонны у несущей стены', 'Фасадная боковина правой колонны'].map((n) => tt.fur('hall').current.parts.find((q) => q.name === n).holes));
   const h = (k, d, at, s) => ({ k, at, ax: 'z', s, d, depth: 13 }), pq = r.parts.find((q) => /^Цоколь/.test(q.name));
-  // the plinth 1 mm in from the sides' front edges (by the opening; furniture.js: PLINTH_SET), its fittings with it
+  // the plinth 1 mm in from the sides' front edges (by the opening; furniture/fittings.js: PLINTH_SET), its fittings with it
   const px = rx + 1;
   assert.deepStrictEqual(p.run(() => tt.box([tt.fur('hall').current.parts.find((q) => /^Цоколь/.test(q.name))], 'xz')), [px, px + T, T, Dc]);
   // (on the feet: from FL up)

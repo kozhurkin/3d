@@ -1,4 +1,4 @@
-// крепёж шкафа: петли, соединения, «Фурнитура», без фасадов (src/js/furniture.js, src/js/rooms/hall.js)
+// крепёж шкафа: петли, соединения, «Фурнитура», без фасадов (src/js/furniture/fittings.js, src/js/rooms/hall.js)
 const { runPage, PAGES, check, twoBoxes, assert } = require('../harness');
 
 check('прихожая: створки антресоли — по две петли, чашки Ø35 × 13 во внутренней стороне, в 22,5 от края у петель, в 100 от верха и низа', () => {

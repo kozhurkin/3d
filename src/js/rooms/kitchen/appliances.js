@@ -3,7 +3,7 @@
 const SK={z:300,rw:400,rd:440,w:340,d:380,r:20,wall:1,deep:170,drain:35};
 
 // appliances
-const chromeMat=mats.chrome;   // (furniture.js: makeMats — the room's own, cut by its planes)
+const chromeMat=mats.chrome;   // (furniture/materials.js: makeMats — the room's own, cut by its planes)
 const blackMat=new THREE.MeshStandardMaterial({color:0x1d1e20,roughness:.35});
 const burnerMat=new THREE.MeshStandardMaterial({color:0x7a2a24,roughness:.4,emissive:0x2a0705});
 const ovenMat=new THREE.MeshStandardMaterial({color:0xb9bcbf,roughness:.3,metalness:.6});
@@ -19,7 +19,7 @@ const shelfMat=new THREE.MeshStandardMaterial({color:0xcfe0e2,roughness:.05,meta
 const ovenGlassMat=new THREE.MeshStandardMaterial({color:0x111214,roughness:.08,metalness:.3,transparent:true,opacity:.75,depthWrite:false});   // tinted: the cavity shows through
 const cavityMat=new THREE.MeshStandardMaterial({color:0x2a2c2f,roughness:.55});   // the oven's enamel
 
-/* a door of an appliance: its holder g turns or slides as a cabinet front does (furniture.js: turnDoor); by its key it keeps
+/* a door of an appliance: its holder g turns or slides as a cabinet front does (furniture/parts.js: turnDoor); by its key it keeps
    how open it was through a rebuild; it opens and closes on a click or in the walk, not with the kitchen's fronts (loose).
    A new one starts closed, or open already if it has startOpen */
 function applDoor(g,extra,{prev=[]}={}){

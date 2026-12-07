@@ -211,7 +211,7 @@ function wardSlats(g){
   const bp=backPanels(),{head,tail,pieces}=panelLay(),z0=wardAt()-bp.t,z1=wardAt(),H=WR.H;
   const q=new THREE.Group();q.userData.slats=true;q.userData.info=INFO.wardBack;q.userData.click=wardBack.click;g.add(q);
   const b=boxIn(q),box=(x0,x1,za,zb,mat)=>b(mm(x0),mm(x1),0,mm(H),mm(za),mm(zb),mat);
-  // a piece of its profile pts (kitchen x, z; round from the back), floor to top: its edges as the furniture's (furniture.js: buildParts), from its
+  // a piece of its profile pts (kitchen x, z; round from the back), floor to top: its edges as the furniture's (furniture/parts.js: buildParts), from its
   // colour (lineMat) — only where its face turns more than thr°; its face darker the deeper (shade at deep under its full thickness, 1 at it), the back and
   // the ends' lower part as they are
   const piece=(pts,deep,thr=1)=>{

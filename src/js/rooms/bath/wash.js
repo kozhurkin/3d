@@ -86,7 +86,7 @@ function buildWash(sani,opts){
   const drain=new THREE.Mesh(new THREE.CylinderGeometry(.022,.022,.004,24),chromeMat);drain.position.set(cx,y0+.022,(deck+sd)/2);g.add(drain);
   mixer(g,cx,y1,deck/2);
   // the cabinet over the sink; a 4 mm mirror glued on each door edge to edge, swings with it
-  const cp=sinkCabParts();bandEdges(cp);   // its edges banded as the cabinets' (furniture.js)
+  const cp=sinkCabParts();bandEdges(cp);   // its edges banded as the cabinets' (furniture/parts.js)
   const cab=buildParts({parts:cp},mats,opts);
   cab.doors.forEach(d=>{const p=d.g.children[0].userData.part,hp=d.g.position;
     const mr=new THREE.Mesh(new THREE.BoxGeometry((p.x1-p.x0)*MM,(p.y1-p.y0)*MM,.004),mirrorMat);

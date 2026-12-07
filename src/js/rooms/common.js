@@ -58,7 +58,7 @@ function roomKit(id,cfg){
   // the sizes as chosen: P has them as they fit the walls now
   const wish=cfg.wish||[],want={},takeWant=()=>wish.forEach(k=>{want[k]=P[k];});
   takeWant();
-  // the parts as the sizes make them; with edge banding (mats.band) each LDSP board knows its banded edges (furniture.js: bandEdges)
+  // the parts as the sizes make them; with edge banding (mats.band) each LDSP board knows its banded edges (furniture/parts.js: bandEdges)
   const fromModel=w=>{const c=cfg.fromModel(w);if(mats.band)bandEdges(c.parts);return c;};
   let cur=fromModel(want);
 
@@ -402,7 +402,7 @@ function showThrough(m,on){
   if(on){const cs=new Map();m.userData.solid=m.material;m.material=m.material.map(x=>{if(!cs.has(x)){const c=x.clone();
     Object.assign(c,{clippingPlanes:x.clippingPlanes,transparent:true,opacity:LAY.see,depthWrite:false});cs.set(x,c);}return cs.get(x);});}
   else if(m.userData.solid){new Set(m.material).forEach(c=>c.dispose());m.material=m.userData.solid;delete m.userData.solid;}
-  m.children.forEach(c=>{if(c.userData.band)showThrough(c,on);});   // its edge banding with it (furniture.js: partMesh)
+  m.children.forEach(c=>{if(c.userData.band)showThrough(c,on);});   // its edge banding with it (furniture/parts.js: partMesh)
 }
 // a group's boards, however deep (not in skip: the room's extras — the sanitary ware, the sink's cabinet — are no boards of its cabinets)
 const boardsIn=(o,f,skip)=>{if(o===skip)return;if(o.userData.part&&o.material)f(o);o.children.forEach(c=>boardsIn(c,f,skip));};

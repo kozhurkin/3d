@@ -40,7 +40,7 @@ function b3dFile(name,build,{deflate,...o}={}){
    Each fitting (fits) — hardware 3001 with its holes and its mates, no mesh, in the block of the board it is given for, after the panels;
    its FastID its own (b3dFittings).
    A door — a block 1005 of its panel and the fittings given for it (its hinges' cups) in its carcass's, in its place among the parts,
-   its Anim as the app opens it (doorAxis, furniture.js: a turning one — 1 about its axis, a sliding one — 2 along it, as far).
+   its Anim as the app opens it (doorAxis, furniture/parts.js: a turning one — 1 about its axis, a sliding one — 2 along it, as far).
    The names of the boards and the bands — as the factory's base has them (CUTTING.md, step 5): b3dMat, b3dBand */
 /* a finish → {code, name} of its decor: a wood one — its DECORS entry (a stand-in with no code, as H1386 «Базовый коричневый декор» —
    the decor coded by its key: C1386 «Дуб Каселла коричневый», H1386 ST40); a plain colour — its PALETTE_UNI entry. None — an error */
@@ -71,7 +71,7 @@ const B3D_LIE=[
 // a fitting's name in the file: «name\rarticle» as Bazis has them (FITTINGS: art), none — the name alone
 const b3dFitName=f=>{const F=FITTINGS[f.id],n=fittingName(f);return F.art?n+'\r'+F.art:n;};
 /* the cabinet's fittings (fits) → [{name, at, part: the board it is given for, u: its carcass, holes: its holes and its mates}];
-   a hole of the parts in none of them, or a fitting in no board — an error (fitter, hingeCups… make the holes: furniture.js).
+   a hole of the parts in none of them, or a fitting in no board — an error (fitter, hingeCups… make the holes: furniture/fittings.js).
    A hinge — for now two: its cup (its name and type) with the door, its plate's screws (FITTINGS.hinge.plate) with the side */
 function b3dFittings(parts,fits){
   const all=new Set(fits.flatMap(f=>[...f.holes,...f.mates]));

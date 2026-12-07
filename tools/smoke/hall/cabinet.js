@@ -86,7 +86,7 @@ check('прихожая: ЛДСП-детали шкафа в кромке 0,8 п
   twoBoxes(p);
   assert.deepStrictEqual(p.run(() => tt.bands(tt.fur('hall').model)), []);
   assert.ok(p.run(() => tt.meshes(tt.fur('hall').model, (q) => q.mat === 'carcass' || q.mat === 'front').length) > 20);
-  /* the edges banded (furniture.js: bandEdges): all but those hidden all over by other LDSP boards against them (not a door) — those to a wall,
+  /* the edges banded (furniture/parts.js: bandEdges): all but those hidden all over by other LDSP boards against them (not a door) — those to a wall,
      the floor, the ceiling, the entrance door's frame too; a door all four. The right column's shelf: to the opening (x0); the reveal's right
      cladding: set (bandSet), all four (by itself the side by the bearing wall would hide its back edge, the top cladding its top); the left false
      panel's middle rib: to the opening; the mezzanine's side: all four (the ceiling over it, the walls behind); the left false panel: all four

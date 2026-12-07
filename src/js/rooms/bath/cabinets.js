@@ -1,5 +1,5 @@
 /* ---------- parts (mm) ---------- */
-/* the fittings (furniture.js: FITTINGS), mm. Every carcass's boards hide their outer faces (the walls, the riser box, the cladding, the
+/* the fittings (furniture/fittings.js: FITTINGS), mm. Every carcass's boards hide their outer faces (the walls, the riser box, the cladding, the
    neighbouring carcass), so the bottom, the top and the shelves go into its sides on confirmats: two in each end, EDGE_IN in from the
    board's front and back edges (one in the middle of an end shorter than EDGE_TWO); the bottom and the top into an LDSP back as a long edge
    (below; the section is narrow: one in the middle).
@@ -7,7 +7,7 @@
    (below) when they are its long ones (the section's backs, 1110 and 1400 high: three and four).
    The ribs: a confirmat in the middle of each end into the sides; the bottom and the top into them on confirmats along their long edge
    (below). The cladding into the section's side by its end (its face shows: no confirmat through it): dowels with cam fittings and a
-   dowel between (furniture.js: endPairs), the cams from behind it. A plinth: into the sides on a confirmat in the middle of each end (an
+   dowel between (furniture/fittings.js: endPairs), the cams from behind it. A plinth: into the sides on a confirmat in the middle of each end (an
    end shorter than EDGE_TWO); the tall cabinet's with a dowel and a cam fitting from its top into the bottom in the middle, the cam
    behind it (unseen; a confirmat there would show its head inside the carcass; the plinth no lower than PL_MIN for it).
    A board's long edge into a board (a bottom's and a top's into a back or into the ribs): LONG_IN from the ends, evenly
@@ -79,9 +79,9 @@ function computeParts(p){
   const confs=(q,ends,n,m,ps)=>q.holes.push(...ends.flatMap(([at,s,into])=>ps.flatMap(v=>{const c={y:q.y0+T/2};c[n]=at;c[m]=v;
     return fit('confirmat',[c.x,c.y,c.z],{n:[n,s],m:[m,1],f:['y',1]},into);})));
   const zf=Math.max(p.Dt,p.Rz+TF), zc=zf-TF;   // front plane of the back run (tall cabinet + riser cladding)
-  // the hinges of a door in the run's front (its inner face at zc): by its edge at x, s the way into it, at the heights ys (furniture.js: hingeCups)
+  // the hinges of a door in the run's front (its inner face at zc): by its edge at x, s the way into it, at the heights ys (furniture/fittings.js: hingeCups)
   const cups=([x,s],y0,y1,ys)=>hingeCups([x,zc+TF/2],y0,y1,{n:['x',s],f:['z',-1],h:TF/2,ys,fits});
-  const hang=(...a)=>hingeHang(parts,fits,...a);   // a door's hinges on a side: their heights, the plates (furniture.js)
+  const hang=(...a)=>hingeHang(parts,fits,...a);   // a door's hinges on a side: their heights, the plates (furniture/fittings.js)
   // (the cabinets Gw off the side walls: the tall cabinet off the right one, the niche and the upper cabinet off the wall at the niche end;
   // the cladding starts behind the installation box, off the left wall; against the back wall and the left wall behind the upper cabinet they are fixed)
   const xb=W-p.Gw, xa=xb-Math.min(p.Wc,xb-p.Rx);     // carcass at the right; cladding over the riser box and the filler on the left
@@ -136,7 +136,7 @@ function computeParts(p){
   // the fronts' plinth: under the tall cabinet's doors, G/2 in from its sides' outer faces as they are; banded all round
   const plinth=(x0,x1)=>add('Цоколь пенала и короба (заподлицо с фасадами)','front',x0,x1,FL,FL+pl-G/2,zc,zf,{bandSet:['x0','x1','y0','y1']});
   const fp=plinth(xa+G/2,xb-G/2);   // the cladding goes down to the floor, no plinth under it
-  // the tall cabinet's own plinth: across the front between its sides, under its bottom, PLINTH_SET in from their front edges (furniture.js)
+  // the tall cabinet's own plinth: across the front between its sides, under its bottom, PLINTH_SET in from their front edges (furniture/fittings.js)
   plinthFix(add('Цоколь пенала','carcass',xa+T,xb-T,FL,FL+pl,zc-T-PLINTH_SET,zc-PLINTH_SET),[[xa+T,1,tb.sides[0]],[xb-T,-1,tb.sides[1]]],tb.bottom);
   // the fronts' plinth on the sides' front ends: two dowels in each, 32 apart, centred on its height (whole mm), blind in it — unseen
   const yp=FL+Math.round(pl/2)-16;
@@ -179,7 +179,7 @@ function computeParts(p){
     sd.holes.push(...[sd.y0+STRIP_IN,sd.y1-STRIP_IN].map(near).flatMap(y=>fit('connector',[xa,y,z],{n:['x',-1],m:['y',1],f:['z',1]},ts)));});
   /* the cladding, two pieces: with the section's carcass of its level, when there is the section — its end into the section's left side
      (as deep as the run), the cams from behind it, a dowel between them; in layout 1 on its strip, behind it on the tall cabinet's side
-     of its level (two, as the carcasses; no feet of their own): the strip's front end into it (furniture.js: stripHang) */
+     of its level (two, as the carcasses; no feet of their own): the strip's front end into it (furniture/fittings.js: stripHang) */
   [['нижняя','tallB','secB'],['верхняя','tallU','secU']].forEach(([nm,un,su],i)=>{const [y0,y1]=lv[i];
     if(os)unit(su);else unit('clad','Облицовка короба');const cl=add('Облицовка короба, '+nm+' (фасад, глухой)','front',xc0,xc,y0<sp?FL:y0,y1,zc,zf);
     const sd=os&&sec[i].sides[0],ts=tall[i].sides[0];
@@ -256,7 +256,7 @@ function computeParts(p){
      their back and front edges — the tall cabinet's front ones FOOT_FRONT (by its front ends the fronts' plinth's dowels and the plinth's
      confirmats); the pucks turned along the board: flats to its faces, 16 across them as the board — under it whole (so clear of the walls
      and the riser box), flat to flat with the neighbouring carcass's. Each goes in along its side off the holes there and the pucks before
-     it (furniture.js: placeFeet); the fronts' plinth and the riser cladding have none */
+     it (furniture/fittings.js: placeFeet); the fronts' plinth and the riser cladding have none */
   const FOOT_IN=24,FOOT_FRONT=32,ft=(x0,x1,zd,fi=FOOT_IN)=>[x0+T/2,x1-T/2].flatMap(x=>[[x,FOOT_IN,0,1,0],[x,zd-fi,0,-1,0]]);
   const feet=placeFeet(parts,fits,FL,[...ft(xa,xb,zc,FOOT_FRONT),...(os?ft(xs,xa,zf):[])]);
   // (order, stages: how it is put together — assembly.of; the carcasses there are)
@@ -280,10 +280,10 @@ function fromModel(w){clampGaps(P);P.Pl=Math.max(PL_MIN,Math.min(P.Pl,PL_MAX));P
 /* ---------- finishes and materials ---------- */
 // finish per part group, as in the bath tab: wood decor or plain colour (no worktop here)
 const FIN={carcass:{type:'uni',color:'#6E7173',name:'Диамант серый U963 ST9'},front:{type:'wood',decor:'H1386'}};
-const mats=makeMats({band:BAND});   // its LDSP boards edge-banded (furniture.js: bandGeo)
+const mats=makeMats({band:BAND});   // its LDSP boards edge-banded (furniture/parts.js: bandGeo)
 applyMaterials(mats,FIN,P.Ec);
 const tileMat=new THREE.MeshStandardMaterial({color:0x6b6e70,roughness:.6});
 const whiteMat=new THREE.MeshStandardMaterial({color:0xf4f4f2,roughness:.25,metalness:.05});
-const chromeMat=mats.chrome;   // (furniture.js: makeMats — the room's own, cut by its planes)
+const chromeMat=mats.chrome;   // (furniture/materials.js: makeMats — the room's own, cut by its planes)
 const darkMat=new THREE.MeshStandardMaterial({color:0x2b2d2f,roughness:.35,metalness:.2});
 

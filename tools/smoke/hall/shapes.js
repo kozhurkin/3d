@@ -1,4 +1,4 @@
-// форма крепежа и тела в сцене (src/js/furniture.js: fittingShape)
+// форма крепежа и тела в сцене (src/js/furniture/shapes.js: fittingShape)
 const { round, runPage, PAGES, check, assert } = require('../harness');
 
 check('прихожая: крепёж формой (fittingShape) — из своих отверстий: шкант через стык, петля с изгибом по заходу двери; tt.shapes ловит лишнее', () => {

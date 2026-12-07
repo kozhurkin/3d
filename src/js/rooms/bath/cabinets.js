@@ -100,7 +100,7 @@ function computeParts(p){
      its sides from y0 to y1, the bottom at yd (over the plinth) and the top between them, n shelves evenly between those;
      behind — two ribs or an LDSP back (back); the shelves SHELF_DOOR short of its front edge (an overlay door's inner face) or flush with it (flush);
      lid false: no top, the carcass above closes it (no two boards at the joint where it shows); zl: its left side that deep (the rest zd);
-     band: its sides' ends banded besides the rule's ('y0', 'y1': at the joint of two carcasses, under or over the other's side too — bandAdd).
+     band: its sides' and back's ends banded besides the rule's ('y0', 'y1': at the joint of two carcasses, under or over the other's too — bandAdd).
      Its fittings as above; → its sides, its bottom, its top */
   const body=(nm,x0,x1,y0,yd,y1,zd,n,{back=false,flush=false,lid=true,zl=zd,band=[]}={})=>{
     const zb=back?T:0,yt=lid?y1-T:y1,so={bandAdd:band};   // yt: the underside of what closes it from above
@@ -111,7 +111,7 @@ function computeParts(p){
     const ribs=[];   // (the shelves keep in front of them)
     if(back){
       // the back between the sides, the bottom and the top in front of it: it into the sides by its ends, they into it by their back ends
-      const bk=add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T);
+      const bk=add('Задняя стенка '+nm,'carcass',x0+T,x1-T,yd,y1,0,T,so);   // (at the joint banded too, as the sides)
       bk.holes.push(...ends.flatMap(([x,s,into])=>backs(yd,y1,x1-x0-2*T).flatMap(y=>fit('confirmat',[x,y,T/2],{n:['x',s],m:['y',1],f:['z',1]},into))));
       [bottom,top].filter(Boolean).forEach(q=>q.holes.push(...bx.flatMap(x=>fit('confirmat',[x,q.y0+T/2,T],{n:['z',1],m:['x',1],f:['y',1]},bk))));
     }else [[bottom,yd+T,1],[top,y1-T,-1]].forEach(([on,y,s])=>{

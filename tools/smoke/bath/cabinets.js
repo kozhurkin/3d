@@ -860,8 +860,12 @@ check('санузел: ЛДСП-детали шкафов и шкафчика н
   p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="2"]').click(); p.tick();
   assert.deepStrictEqual(band('Цоколь пенала и короба (заподлицо с фасадами)'), ['x0', 'x1', 'y0', 'y1']);
   assert.deepStrictEqual([sides().length, all()], [10, []]);
+  // the section's backs at the joint too (bandAdd): the lower one's top, the upper one's bottom; their other ends by the rule
+  const backs = () => ['нижнего', 'верхнего'].map((k) => band(`Задняя стенка ${k} корпуса секции у короба`));
+  assert.deepStrictEqual(backs(), [['y0', 'y1'], ['y0', 'y1']]);
   p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="3"]').click(); p.tick();
   assert.deepStrictEqual([sides().length, all()], [10, []]);
+  assert.deepStrictEqual(backs(), [['y0', 'y1'], ['y0', 'y1']]);
   p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="1"]').click(); p.tick();
   // the cabinets' own boards' strips (not the sink cabinet's: «Рентген» leaves the room's items as they are)
   const see = () => p.run(() => (f => tt.meshes(f.model, (q, o) => q.mat === 'carcass' && !tt.find(f.extra, (x) => x === o))

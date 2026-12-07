@@ -842,3 +842,23 @@ check('partList: корпуса (unit) — с именем, по порядку 
     assert.deepStrictEqual(r.units.filter((u) => !r.us.includes(u)), [], v + ': корпус без досок');
   });
 });
+
+check('кадр: frameStep(dt) двигает сцену на dt и рисует; пока кадры ведёт другой (frameOwner), цикл не двигает и не рисует; отпустил — снова цикл', () => {
+  const p = runPage(PAGES.app, { hash: '#plan' }); p.tick();
+  // the camera on its way to a goal, the hooks' dt and the draws counted
+  const at = () => p.run(() => { const x = [+cam.theta.toFixed(6), window.dts.slice(), window.draws]; window.dts.length = 0; window.draws = 0; return x; });
+  p.run(() => { window.dts = []; window.draws = 0; frameHooks.push((dt) => window.dts.push(+dt.toFixed(4)));
+    renderer.render = () => { window.draws++; }; goal.theta = cam.theta + 1; });
+  const [t0] = at();
+  // held: the loop's frames move nothing, draw nothing
+  p.run(() => { frameOwner = 'rec'; }); p.tick(5);
+  assert.deepStrictEqual(at(), [t0, [], 0]);
+  // stepped by the one holding them: at its dt, each drawn
+  p.run(() => { frameStep(1 / 30); frameStep(1 / 30); });
+  const [t1, dts, draws] = at();
+  assert.ok(t1 > t0, 'the camera moved'); assert.deepStrictEqual([dts, draws], [[0.0333, 0.0333], 2]);
+  // let go: the loop's again, at its own dt (16 ms a frame here)
+  p.run(() => { frameOwner = null; }); p.tick(3);
+  const [t2, dts2, draws2] = at();
+  assert.ok(t2 > t1, 'the camera moved on'); assert.deepStrictEqual([dts2, draws2], [[0.016, 0.016, 0.016], 3]);
+});

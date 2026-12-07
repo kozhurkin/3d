@@ -473,9 +473,16 @@ function fitLabels(list){
     s.scale.set(h*s.userData.ar,h*(s.userData.k||1),1);s.material.opacity=Math.min(1,Math.max(0,(px-LABEL_FADE[0])/(LABEL_FADE[1]-LABEL_FADE[0])));});
 }
 const _d=new THREE.Vector3();
-let lastT=performance.now();
+/* one frame: the scene moved on by dt s (the hooks, the camera) and drawn. The loop steps it each frame at the real dt (no more than .1 s);
+   frameOwner — who steps the frames instead (record.js: a video's, each at its own dt), none: the loop — while one does, the loop
+   draws nothing */
+let lastT=performance.now(),frameOwner=null;
 function loop(){
   const now=performance.now(),dt=Math.min(.1,(now-lastT)/1000);lastT=now;
+  if(!frameOwner)frameStep(dt);
+  requestAnimationFrame(loop);
+}
+function frameStep(dt){
   // easing per second, not per frame: the same speed at 60 and 120 Hz (factors are per 1/120 s)
   const ease=f=>reduce?1:1-Math.pow(1-f,dt*120);
   preHooks.forEach(f=>f(dt));
@@ -498,5 +505,4 @@ function loop(){
       insetR.render(scene,ovCam);
       insetHide.forEach((o,i)=>o.visible=was[i]);}
   }
-  requestAnimationFrame(loop);
 }

@@ -7,7 +7,7 @@
 - `lift` — высота дуг полёта (раз на шкалу);
 - `shots` — план камеры на каждый сегмент (когда он начинается) и что с какого ракурса видно (`sights`);
 - `fits` — крепёж по ходу сборки; `record` — запись сборки в видео (кнопка ⬇ карты; покадрово, файл — `src/js/mp4.js`); `roadmap` — дорожная карта;
-  `overlay` — плеер на сцене (полоса внизу `#viewer`); `api` — `attach`.
+  `thumbs` — картинки этапов (изделие в сборе); `overlay` — плеер на сцене (полоса внизу `#viewer`); `api` — `attach`.
 
 В раскладку (`roomLayout`, `common.js`) — только через её `ext`: у комнаты `layout.ext: assembly.attach` в `roomKit(…)`; сценарий — `ORDER`, `STAGES` в её файле.
 Сборки нет в `furniture/` и `common.js`. Открытое — `ASSEMBLY-PLAYER.md`, плеер на сцене — `ASSEMBLY-OVERLAY.md`, сделанное и решения (камера, подъём, проходы) — `docs/done/ASSEMBLY-PLAYER.md`;

@@ -20,14 +20,19 @@ function attach(id,layout){
   VIEWS[id].assembly=P.api;
   camHands.push(()=>{if(layout.on())A.hands=true;});   // (the user moving the camera: theirs)
   // the roadmap in the panel (a room with its block), the player over the scene (overlay.js): both with the one recorder
-  const el=layout.el('asm'),rec=el&&recorder(P.api,()=>b3dName(id)+' — сборка'),map=el&&roadmap(el,P.api,rec),ovl=overlay(P.api,rec);
+  /* the layout group (built; none: put away), the stages' pictures of timeline tl (thumbs.js; once for each group and timeline; no group:
+     null — not yet) */
+  let G=null,pics={g:null,tl:null,list:null};
+  const picsOf=tl=>{if(!G||!tl)return null;if(pics.g!==G||pics.tl!==tl)pics={g:G,tl,list:tl.stages.map(s=>{
+    try{return thumbShot(G,s.parts);}catch(e){return null;}})};return pics.list;};
+  const el=layout.el('asm'),rec=el&&recorder(P.api,()=>b3dName(id)+' — сборка'),map=el&&roadmap(el,P.api,rec),ovl=overlay(P.api,rec,picsOf);
   return {
     // (and its bench beside it: benchOf)
     foot(){const tl=tlOf();return tl&&new Map([...tl.units].map(([u,x])=>{const b=benchOf(tl,u);
       return [u,[x.box[1]-x.box[0]+(b?b.B+ASM.bench:0),Math.max(x.box[3]-x.box[2],b?b.L:0)]];}));},
     // back to the start; each board's place in its heap outlined, 1 mm over the floor (shown once it has gone: frame)
     built(g){
-      P.reset();const tl=tlOf(),c=layout.current();
+      P.reset();G=g;const tl=tlOf(),c=layout.current();
       if(tl&&c.fits){fitMeshes(c.fits,tl,new Map(g.children.filter(m=>m.userData.lay).map(m=>[m.userData.part,m])),layout.mats);
         fitHeaps(g,tl,layout.plan(),layout.mats);}
       g.children.filter(m=>m.userData.lay).forEach(m=>{const {to}=m.userData.lay,{B,L}=m.userData.size;
@@ -35,7 +40,7 @@ function attach(id,layout){
         const sl=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(c.flatMap((v,j)=>[v,c[(j+1)%4]])),slotMat);
         sl.position.set(to.x,MM,to.z);sl.visible=false;m.userData.slot=sl;g.add(sl);});
     },
-    reset:P.reset,
+    reset(){P.reset();G=null;},
     // on while laid out; the layout going away pauses it, its boards from where they are to their places; a board gone: its outline
     frame(g,dt){
       const lay=layout.lay();if(!layout.on())P.api.pause();

@@ -832,7 +832,7 @@ check('санузел: пенал, вариант 1 — облицовка от 
   [[[250, 266], [250, 266]], [[120, 265], [120, 265]], [true, true]]);
 });
 
-check('санузел: ЛДСП-детали шкафов и шкафчика над раковиной в кромке 0,8 по торцам, не закрытым другой ЛДСП-деталью — в размер детали; «Рентген» просвечивает и её', () => {
+check('санузел: ЛДСП-детали шкафов и шкафчика над раковиной в кромке 0,8 по торцам, не закрытым другой ЛДСП-деталью, боковины корпусов — по всем — в размер детали; «Рентген» просвечивает и её', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   assert.deepStrictEqual(p.run(() => tt.bands(tt.fur('bath').model)), []);
   assert.ok(p.run(() => tt.meshes(tt.item('wash', 'bath'), (q) => q.mat === 'carcass' || q.mat === 'front').length) > 0, 'the sink cabinet\'s boards among them');
@@ -844,8 +844,16 @@ check('санузел: ЛДСП-детали шкафов и шкафчика н
   assert.deepStrictEqual([band('Бок нижнего корпуса пенала'), band('Бок ниши над инсталляцией'), band('Задняя стенка ниши над инсталляцией'),
     band('Фасад верхнего шкафа'), band('Бок шкафчика над раковиной', 'wash'), band('Цоколь пенала и короба (заподлицо с фасадами)')],
     [['y0', 'y1', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1'], ['y0'], ['y0', 'y1', 'z0', 'z1'], ['y0', 'y1', 'z0', 'z1'], ['x0', 'x1', 'y0', 'y1']]);
+  /* the sides at the joint of two carcasses banded there too (bandAdd), all four ends: the tall cabinet's upper ones underneath, the upper
+     cabinet's over the niche, the section's at the riser box (layouts 2, 3) on top and underneath */
+  const sides = () => p.run(() => tt.fur('bath').current.parts.filter((q) => /^Бок (верхнего|нижнего)/.test(q.name)).map((q) => q.name + ': ' + q.band.join(' ')));
+  const all = () => sides().filter((s) => !s.endsWith('y0 y1 z0 z1') && !s.endsWith('x0 x1 y0 y1'));
+  assert.deepStrictEqual([sides().length, all()], [6, []]);
   p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="2"]').click(); p.tick();
   assert.deepStrictEqual(band('Цоколь пенала и короба (заподлицо с фасадами)'), ['x0', 'x1', 'y0', 'y1']);
+  assert.deepStrictEqual([sides().length, all()], [10, []]);
+  p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="3"]').click(); p.tick();
+  assert.deepStrictEqual([sides().length, all()], [10, []]);
   p.document.querySelector('[data-panel="bath"] [data-for="LayT"][data-lay="1"]').click(); p.tick();
   // the cabinets' own boards' strips (not the sink cabinet's: «Рентген» leaves the room's items as they are)
   const see = () => p.run(() => (f => tt.meshes(f.model, (q, o) => q.mat === 'carcass' && !tt.find(f.extra, (x) => x === o))

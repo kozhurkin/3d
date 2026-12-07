@@ -838,13 +838,15 @@ check('санузел: пенал, вариант 1 — облицовка от 
   [[[250, 266], [250, 266]], [[120, 265], [120, 265]], [true, true]]);
 });
 
-check('санузел: ЛДСП-детали шкафов и шкафчика над раковиной в кромке 0,8 по торцам, не закрытым другой ЛДСП-деталью, боковины корпусов — по всем — в размер детали; «Рентген» просвечивает и её', () => {
+check('санузел: ЛДСП-детали шкафов и шкафчика над раковиной в кромке 0,8 по торцам, не закрытым другой ЛДСП-деталью, боковины корпусов — по всем — ' +
+  'в размер детали; «Рентген» просвечивает и её', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   assert.deepStrictEqual(p.run(() => tt.bands(tt.fur('bath').model)), []);
   assert.ok(p.run(() => tt.meshes(tt.item('wash', 'bath'), (q) => q.mat === 'carcass' || q.mat === 'front').length) > 0, 'the sink cabinet\'s boards among them');
   /* the edges banded (furniture/parts.js: bandEdges): all but those hidden all over by other LDSP boards — the walls, the floor, the installation's
      box hide none. The tall cabinet's lower side: underneath, in front and behind, on top too (bandAdd: under the upper one's side); the niche's side over the installation: all four (the upper
-     cabinet's side on it 16 shallower); its back: underneath (on the box), on top too (bandAdd: under the upper cabinet's bottom); the upper cabinet's door: all four; the sink cabinet's side: all four;
+     cabinet's side on it 16 shallower); its back: underneath (on the box), on top too (bandAdd: under the upper cabinet's bottom);
+     the upper cabinet's door: all four; the sink cabinet's side: all four;
      the fronts' plinth: all four (bandSet), its left end by the section's side too (layout 2) */
   const band = (n, g) => p.run((n, g) => tt.parts(g ? tt.item(g, 'bath') : tt.fur('bath').model, (q) => q.name === n)[0].band, n, g);
   assert.deepStrictEqual([band('Бок нижнего корпуса пенала'), band('Бок ниши над инсталляцией'), band('Задняя стенка ниши над инсталляцией'),

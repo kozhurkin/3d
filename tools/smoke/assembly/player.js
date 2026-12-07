@@ -200,7 +200,8 @@ check('раскладка: в покое ряды кучек вплотную, �
   // the hall: one row — nothing moves, nothing to wait for
   const h = open('hall');
   assert.ok(shifts(h, 'hall').every(([, ...d]) => d.every((x) => x === 0)), 'one row: as it was');
-  h.run(() => { VIEWS.hall.assembly.follow(false); VIEWS.hall.assembly.play(); }); h.tick(2);   // (nor for the camera) assert.ok(h.run(() => VIEWS.hall.assembly.state().t) > 0, 'one row: no waiting');
+  h.run(() => { VIEWS.hall.assembly.follow(false); VIEWS.hall.assembly.play(); }); h.tick(2);   // (nor for the camera)
+  assert.ok(h.run(() => VIEWS.hall.assembly.state().t) > 0, 'one row: no waiting');
   // the bathroom: its second row — nearer the first by the strip (z only), the first where it was
   const p = open('bath'), api = (k, ...a) => p.run((k, a) => VIEWS.bath.assembly[k](...a), k, a), t = () => api('state').t;
   const rows = p.run(() => { const S = tt.lay('bath').userData.shift, by = new Map();

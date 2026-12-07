@@ -30,8 +30,9 @@ const NICHE_MAX=400;
    a plinth from below (onto its dowel and cam's stud — the section's: its dowel — in the bottom); the other side onto all their ends, its
    feet with it, lying. The tall cabinet's lower carcass is stood up through its first side (roll: rolled over onto it — its plinth's cam,
    turned from below while it lies, on its side then, from the right). The upper cabinet takes the studs of the cams joining it to the
-   niche (from below standing) lying on its back, before it stands up (assembly: timeline.js, lieP). The section's carcass then stood up (the riser cladding goes on its left side from the left: lying, it would come
-   from under the floor) — its cladding onto its dowels and cams' studs */
+   niche (from below standing) lying on its back, before it stands up (assembly: timeline.js, lieP). The section's carcass then stood up
+   (the riser cladding goes on its left side from the left: lying, it would come from under the floor) — its cladding onto its dowels and
+   cams' studs */
 const ORDER=(p,has)=>{
   // (its boards toward the floor: go as down)
   const box=(nm,{down,back,ribs,plinth,side='-x',clad,lid=true,roll}={})=>{const g=s=>({p:s,go:down});

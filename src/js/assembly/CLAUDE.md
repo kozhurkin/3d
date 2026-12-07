@@ -9,4 +9,5 @@
 - `fits` — крепёж по ходу сборки; `record` — запись сборки в видео (кнопка ⬇ карты; покадрово, файл — `src/js/mp4.js`); `roadmap` — дорожная карта; `api` — `attach`.
 
 В раскладку (`roomLayout`, `common.js`) — только через её `ext`: у комнаты `layout.ext: assembly.attach` в `roomKit(…)`; сценарий — `ORDER`, `STAGES` в её файле.
-Сборки нет в `furniture/` и `common.js`. Открытое — `ASSEMBLY-PLAYER.md`, сделанное и решения (камера, подъём, проходы) — `docs/done/ASSEMBLY-PLAYER.md`; видео — `ASSEMBLY-VIDEO.md` (сделанное — `docs/done/`); проверки — часть `assembly` (`tools/smoke/assembly/`, по модулям).
+Сборки нет в `furniture/` и `common.js`. Открытое — `ASSEMBLY-PLAYER.md`, сделанное и решения (камера, подъём, проходы) — `docs/done/ASSEMBLY-PLAYER.md`;
+видео — сделанное и решения — `docs/done/ASSEMBLY-VIDEO.md`; проверки — часть `assembly` (`tools/smoke/assembly/`, по модулям).

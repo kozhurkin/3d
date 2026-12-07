@@ -375,7 +375,8 @@ function aimSun(x,y,z,half){
   placeSun();
 }
 const camBtn=document.getElementById('camBtn');
-camBtn.addEventListener('click',()=>{showDebug=!showDebug;shadeTxt='';camBtn.setAttribute('aria-expanded',showDebug);dbg.visible=showDebug;inset.hidden=!showDebug;viewer.classList.toggle('dbg-on',showDebug);});
+camBtn.addEventListener('click',()=>{showDebug=!showDebug;shadeTxt='';camBtn.setAttribute('aria-expanded',showDebug);dbg.visible=showDebug;
+  inset.hidden=!showDebug;viewer.classList.toggle('dbg-on',showDebug);});
 
 const infoBtn=document.getElementById('infoBtn');
 infoBtn.addEventListener('click',()=>infoBtn.setAttribute('aria-expanded',infoBtn.getAttribute('aria-expanded')!=='true'));

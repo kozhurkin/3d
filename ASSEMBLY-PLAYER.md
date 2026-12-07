@@ -15,7 +15,7 @@
 ## Правила
 
 - Один шаг — один коммит, затем отчёт и вопрос; следующий шаг только после «да».
-- После шага с правкой в `src/`: `npm run build`, полный `npm run check`. Новое поведение — новые проверки (`tools/smoke/assembly.js` — сборка,
+- После шага с правкой в `src/`: `npm run build`, полный `npm run check`. Новое поведение — новые проверки (`tools/smoke/assembly/` — сборка,
   `tools/smoke/app.js` — общее, `tools/smoke/bath/cabinets.js` — порядок своих изделий).
 - Сборка — модулем `src/js/assembly/` (наружу только `assembly`), у комнаты — только её сценарий: `ORDER` и `STAGES` в её файле (у прихожей —
   над `computeParts`) и `layout.ext: assembly.attach` в её `roomKit`.

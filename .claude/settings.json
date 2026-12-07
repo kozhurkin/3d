@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "f=$(jq -r \".tool_input.file_path // empty\"); case \"$f\" in \"$CLAUDE_PROJECT_DIR\"/src/*) out=$(cd \"$CLAUDE_PROJECT_DIR\" && node build.js 2>&1) || { printf \"Сборка упала:\\n%s\\n\" \"$out\" | tail -20 >&2; exit 2; };; esac",
+            "timeout": 60,
+            "statusMessage": "Сборка index.html"
+          }
+        ]
+      }
+    ]
+  }
+}

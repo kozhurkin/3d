@@ -1,9 +1,8 @@
 /* ---------- the assembly recorded as a video file (the roadmap's ⬇: roadmap.js) ----------
    recorder(api, name) — api: the player's (player.js), name() — the file's name, no extension. The canvas (what is over it, the panel,
    is not in it), from the start (■, then ▶) to where it stops going. → {can() — the browser records (none: no button), on() — recording:
-   'frames' or 'live' (none: false),
-   start() — on (on already: as cancel(), or, live, stopped there and saved), cancel() — stopped, nothing saved (■), sync() — every
-   frame (roadmap.js)}. Two ways:
+   'frames' or 'live' (none: false), start() — on (on already: as cancel(), or, live, stopped there and saved), cancel() — stopped,
+   nothing saved (■), sync() — every frame (roadmap.js)}. Two ways:
    - frame by frame (VideoEncoder, VideoFrame; a config REC.codecs has that it takes): drawn at REC.size, each frame the scene stepped
      by 1/REC.fps s (engine.js: frameStep; frameOwner — the loop draws nothing meanwhile), not waiting for the screen: as fast as it
      can be drawn and encoded, no frame dropped; a key frame each REC.key s; its end — the file (.mp4: mp4.js); stopped before it

@@ -69,7 +69,8 @@ function framesPage(codecs = ['avc1.640028']) {
 const settle = () => new Promise((res) => setTimeout(res, 5));
 const until = async (f) => { for (let i = 0; i < 2000 && !f(); i++) await settle(); assert.ok(f(), 'never came'); };
 
-check('прихожая, ⬇ покадрово (VideoEncoder): сборка с начала до конца — кадр за кадром по 1/30 с на холсте 1920×1080 под заглушкой, ключевой раз в 2 с, файл .mp4; после — холст как окно, сцена как была до ⬇', async () => {
+check('прихожая, ⬇ покадрово (VideoEncoder): сборка с начала до конца — кадр за кадром по 1/30 с на холсте 1920×1080 под заглушкой, ключевой раз в 2 с, ' +
+  'файл .mp4; после — холст как окно, сцена как была до ⬇', async () => {
   const { p, encs, made, blobs, links, map, btn, st } = framesPage(['avc1.4d0028']);
   assert.strictEqual(btn().getAttribute('aria-label'), 'Записать сборку в видео');
   // where it was: 40 segments in, paused, the camera turned its own way
@@ -96,7 +97,8 @@ check('прихожая, ⬇ покадрово (VideoEncoder): сборка с 
   p.tick(1); assert.strictEqual(map.hasAttribute('data-rec'), false);
 });
 
-check('прихожая, ⬇ покадрово: ■, ⬇ ещё раз или «Отменить» на заглушке — отмена, ⏸ — стоп до конца: без файла; заглушка — сколько записано; кодировщик не берёт H.264 — запись как идёт (MediaRecorder)', async () => {
+check('прихожая, ⬇ покадрово: ■, ⬇ ещё раз или «Отменить» на заглушке — отмена, ⏸ — стоп до конца: без файла; заглушка — сколько записано; ' +
+  'кодировщик не берёт H.264 — запись как идёт (MediaRecorder)', async () => {
   const { p, encs, links, map, btn, st } = framesPage();
   // held at frame 50: ■ — cancelled
   p.ctx.VideoEncoder.prototype.hold = 50; btn().click(); await until(() => encs[0] && encs[0].got.length === 50);

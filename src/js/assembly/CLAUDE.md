@@ -6,7 +6,7 @@
 - `timeline` — шкала; `player` — `VIEWS[id].assembly`; `pose` — где детали в момент t;
 - `lift` — высота дуг полёта (раз на шкалу);
 - `shots` — план камеры на каждый сегмент (когда он начинается) и что с какого ракурса видно (`sights`);
-- `fits` — крепёж по ходу сборки; `record` — запись сборки в видео (кнопка ⬇ карты); `roadmap` — дорожная карта; `api` — `attach`.
+- `fits` — крепёж по ходу сборки; `record` — запись сборки в видео (кнопка ⬇ карты; покадрово, файл — `src/js/mp4.js`); `roadmap` — дорожная карта; `api` — `attach`.
 
 В раскладку (`roomLayout`, `common.js`) — только через её `ext`: у комнаты `layout.ext: assembly.attach` в `roomKit(…)`; сценарий — `ORDER`, `STAGES` в её файле.
-Сборки нет в `furniture/` и `common.js`. Открытое — `ASSEMBLY-PLAYER.md`, сделанное и решения (камера, подъём, проходы) — `docs/done/ASSEMBLY-PLAYER.md`; проверки — часть `assembly` (`tools/smoke/assembly/`, по модулям).
+Сборки нет в `furniture/` и `common.js`. Открытое — `ASSEMBLY-PLAYER.md`, сделанное и решения (камера, подъём, проходы) — `docs/done/ASSEMBLY-PLAYER.md`; видео — `ASSEMBLY-VIDEO.md` (сделанное — `docs/done/`); проверки — часть `assembly` (`tools/smoke/assembly/`, по модулям).

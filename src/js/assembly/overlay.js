@@ -1,6 +1,9 @@
 /* ---------- the player over the scene (ASSEMBLY-OVERLAY.md): a bar at the bottom of #viewer, as a video player has it ----------
-   ▶/⏸, ⏭ (the next step's start — going or not, as it was; on the last: none), «Шаг k из N · its stage › its step» (the step t is in or
-   about to start, player.js: state; a step — the segments of one lead, as in the roadmap; its name — heads), the scale.
+   ▶/⏸, ⏭ (the next step's start — going or not, as it was; on the last: none), «Шаг k из N», its stage (a button: the cards), its step
+   (the step t is in or about to start, player.js: state; a step — the segments of one lead, as in the roadmap; its name — heads), the scale.
+   The cards («Изделия», over the scale; its stage's button, ✕, Esc — open, closed): a card for each stage — its picture, its name, its first
+   step's number; the one it is in marked (data-now), the ones done too (data-done); a click — to its start (seek t0), still open. Open:
+   the bar kept; not there (the layout put away, recording) — closed. A new timeline: closed.
    The scale: the stages each a piece as long as it is (segments), OVL.gap px apart, filled as far as it is put together, a knob there.
    The pointer over it: the piece under it thicker (data-hover), over it a tip — the stage's picture, the stage and the step there. Pressed — there, dragged —
    on with it: it waits meanwhile, let go — on, if it was going (as a slider of the roadmap). The camera stays as it is (the canvas does
@@ -13,22 +16,27 @@
    before (held: step by step). Not with Ctrl, Cmd, Alt (Shift: ← → kept for the stages), not in a field, a list, a slider (their own
    keys). A key shows the bar for OVL.idle.
    The pictures: pics(tl) — each of its stages' (thumbs.js: a data URL; none: null; not yet: null for all), asked for once the scale is
-   hovered (its first time), from sync only (drawn on the canvas, before the frame is drawn over it).
+   hovered or the cards opened (the first time), from sync only (drawn on the canvas, before the frame is drawn over it).
    All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: no bar)} */
 const OVL={idle:2500,gap:2,back:.5};
 function overlay(api,rec,pics){
   const el=document.createElement('div');el.className='ovl';el.hidden=true;
-  el.innerHTML=`<div class="ovl-scale" aria-hidden="true"><div class="ovl-chs"></div><i class="ovl-knob"></i>
+  el.innerHTML=`<div class="ovl-panel" hidden><div class="ovl-panel-head"><b>Изделия</b>
+    <button type="button" class="ovl-panel-x" aria-label="Закрыть">${svg('x')}</button></div><div class="ovl-cards"></div></div>
+    <div class="ovl-scale" aria-hidden="true"><div class="ovl-chs"></div><i class="ovl-knob"></i>
     <span class="ovl-tip" hidden><img class="ovl-tip-pic" alt="" hidden><b class="ovl-tip-stage"></b><span class="ovl-tip-step"></span></span></div><div class="ovl-row">
     <button type="button" class="ovl-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
-    <button type="button" class="ovl-next" aria-label="Следующий шаг">${svg('next')}</button><span class="ovl-label"></span></div>`;
+    <button type="button" class="ovl-next" aria-label="Следующий шаг">${svg('next')}</button><span class="ovl-label"></span>
+    <button type="button" class="ovl-chap" aria-expanded="false" title="Изделия шкафа: к началу сборки любого"></button><span class="ovl-step"></span></div>`;
   viewer.appendChild(el);
   const q=c=>el.querySelector(c),playBtn=q('.ovl-play'),nextBtn=q('.ovl-next'),scale=q('.ovl-scale'),label=q('.ovl-label');
   const chsEl=q('.ovl-chs'),knob=q('.ovl-knob'),tip=q('.ovl-tip'),tipStage=q('.ovl-tip-stage'),tipStep=q('.ovl-tip-step'),tipPic=q('.ovl-tip-pic');
+  const panel=q('.ovl-panel'),cardsEl=q('.ovl-cards'),chap=q('.ovl-chap'),stepEl=q('.ovl-step');
   chsEl.style.gap=OVL.gap+'px';
   /* the timeline shown, its steps' starts (segments), its stages' pieces ({c, g, fill}); the pointer: last moved (ms), on the scene, over the
-     bar; last touched; seen; the scale dragged ({was: going}); the stages' pictures (none yet: null), wanted; the stage the tip is over */
-  let shown=null,starts=[],chs=[],seen=-Infinity,inside=false,over=false,tap=-Infinity,show=false,key0='',drag=null,live=false,space=false,urls=null,want=false,tipI=-1;
+     bar; last touched; seen; the scale dragged ({was: going}); the stages' pictures (none yet: null), wanted; the stage the tip is over;
+     the cards ({b, g, img}), open */
+  let shown=null,starts=[],chs=[],seen=-Infinity,inside=false,over=false,tap=-Infinity,show=false,key0='',drag=null,live=false,space=false,urls=null,want=false,tipI=-1,cards=[],open=false;
   // the segment t is in or about to start, the start of its step
   const segAt=t=>Math.min(shown.n-1,Math.floor(t+1e-9)),stepAt=t=>shown.lead[segAt(t)];
   function build(tl){
@@ -36,7 +44,12 @@ function overlay(api,rec,pics){
     chsEl.innerHTML=tl?tl.stages.map(()=>'<i class="ovl-ch"><i class="ovl-ch-fill"></i></i>').join(''):'';
     chs=tl?[...chsEl.querySelectorAll('.ovl-ch')].map((c,i)=>{const g=tl.stages[i];c.style.flexGrow=String(g.t1-g.t0);
       return {c,g,fill:c.querySelector('.ovl-ch-fill')};}):[];
-    tipOff();
+    cardsEl.innerHTML=tl?tl.stages.map(()=>`<button type="button" class="ovl-card"><span class="ovl-card-pic"><img alt="" hidden></span>
+      <span class="ovl-card-name"></span><span class="ovl-card-at"></span></button>`).join(''):'';
+    cards=tl?[...cardsEl.querySelectorAll('.ovl-card')].map((b,i)=>{const g=tl.stages[i];b.querySelector('.ovl-card-name').textContent=g.name;
+      b.querySelector('.ovl-card-at').textContent=`Шаг ${starts.indexOf(tl.lead[g.t0])+1}`;b.addEventListener('click',()=>api.seek(g.t0));
+      return {b,g,img:b.querySelector('img')};}):[];
+    tipOff();setOpen(false);
   }
   // t at x px on the screen (the pieces: as long as their stages, gap px apart; in a gap — the end of the piece before it)
   function tAt(x){
@@ -52,8 +65,13 @@ function overlay(api,rec,pics){
     chs.forEach((c,j)=>c.c.toggleAttribute('data-hover',j===i));
   }
   function tipOff(){tip.hidden=true;tipI=-1;chs.forEach(c=>c.c.removeAttribute('data-hover'));}
-  // the tip's picture: its stage's (none, not yet: none shown)
-  function tipPicOf(){const u=urls&&tipI>=0&&urls[tipI];tipPic.hidden=!u;if(u&&tipPic.getAttribute('src')!==u)tipPic.setAttribute('src',u);}
+  // a picture into img: u (none: none shown)
+  const picIn=(img,u)=>{img.hidden=!u;if(u&&img.getAttribute('src')!==u)img.setAttribute('src',u);};
+  // the tip's picture: its stage's (none, not yet: none shown); the cards'
+  const tipPicOf=()=>picIn(tipPic,urls&&tipI>=0&&urls[tipI]);
+  const showPics=()=>{tipPicOf();cards.forEach((c,i)=>picIn(c.img,urls&&urls[i]));};
+  function setOpen(v){open=!!v;panel.hidden=!open;chap.setAttribute('aria-expanded',open);if(open)want=true;}
+  chap.addEventListener('click',()=>setOpen(!open));q('.ovl-panel-x').addEventListener('click',()=>setOpen(false));
   // ▶/⏸; the next step's start (none: nothing); back — the start of the step it is in (just past it: of the one before)
   const toggle=()=>{if(api.state().play)api.pause();else api.play();};
   const next=()=>{if(!shown)return;const s=stepAt(api.state().t),e=starts.find(k=>k>s);if(e!=null)api.seek(e);};
@@ -61,6 +79,7 @@ function overlay(api,rec,pics){
   playBtn.addEventListener('click',toggle);nextBtn.addEventListener('click',next);
   const typing=e=>{const x=e.target;return !!x&&(/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName||'')||!!x.isContentEditable);};
   document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){if(open)setOpen(false);return;}
     if(!live||e.ctrlKey||e.metaKey||e.altKey||typing(e))return;
     const k=e.code;if(k!=='Space'&&(e.shiftKey||k!=='ArrowLeft'&&k!=='ArrowRight'))return;
     e.preventDefault();tap=performance.now();
@@ -85,16 +104,17 @@ function overlay(api,rec,pics){
   function sync(tl){
     const on=!!tl&&!(rec&&rec.on());
     if((tl||null)!==shown)build(tl);
-    el.hidden=!on;live=on;
-    const now=performance.now(),st=on&&api.state(),vis=on&&(over||!!drag||inside&&(!st.play||now-seen<OVL.idle)||now-tap<OVL.idle);
+    el.hidden=!on;live=on;if(!on&&open)setOpen(false);
+    const now=performance.now(),st=on&&api.state(),vis=on&&(over||!!drag||open||inside&&(!st.play||now-seen<OVL.idle)||now-tap<OVL.idle);
     if(vis!==show){show=vis;el.toggleAttribute('data-show',vis);viewer.toggleAttribute('data-ovl',vis);}
     if(!on)return;
-    if(want&&!urls){urls=pics(tl);if(urls)tipPicOf();}   // (drawn now, before the frame)
+    if(want&&!urls){urls=pics(tl);if(urls)showPics();}   // (drawn now, before the frame)
     const key=[st.t,st.play].join();if(key===key0)return;key0=key;
     const s=stepAt(st.t),j=starts.indexOf(s),g=tl.stages[st.stage];
     el.toggleAttribute('data-play',st.play);playBtn.setAttribute('aria-label',st.play?'Пауза':'Собрать');
     nextBtn.disabled=j>=starts.length-1;
-    label.textContent=`Шаг ${j+1} из ${starts.length}`+(g?` · ${g.name} › ${tl.heads[s]}`:'');
+    label.textContent=`Шаг ${j+1} из ${starts.length}`;chap.hidden=!g;chap.textContent=g?g.name:'';stepEl.textContent=tl.heads[s];
+    cards.forEach(({b,g},i)=>{b.toggleAttribute('data-now',i===st.stage);b.toggleAttribute('data-done',st.t>=g.t1);});
     // each piece filled as far as its stage is; the knob there (past the gaps of the pieces before)
     chs.forEach(({g,fill})=>{fill.style.width=+(Math.max(0,Math.min(1,(st.t-g.t0)/(g.t1-g.t0)))*100).toFixed(2)+'%';});
     const i=Math.max(0,chs.findIndex(({g})=>st.t<g.t1||g===chs[chs.length-1].g));

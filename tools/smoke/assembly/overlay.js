@@ -42,7 +42,8 @@ check('прихожая: плеер на сцене — ▶/⏸, ⏭ к нача
   'заливка этапов', () => {
   const { p, hq, bar, st, move, seek } = laid();
   hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false)); move(); p.tick(1);
-  const q = (s) => bar().querySelector(s), label = () => q('.ovl-label').textContent, next = () => { q('.ovl-next').click(); p.tick(1); };
+  const q = (s) => bar().querySelector(s);
+  const label = () => `${q('.ovl-label').textContent} · ${q('.ovl-chap').textContent} › ${q('.ovl-step').textContent}`, next = () => { q('.ovl-next').click(); p.tick(1); };
   const heads = p.run(() => { const tl = assembly.timeline(assembly.of(VIEWS.hall.furniture().current)); return tl.heads.filter(Boolean); });
   const fills = () => bar().querySelectorAll('.ovl-ch-fill').map((f) => f.style.width);
   assert.deepStrictEqual([heads.length, label(), fills()], [36, `Шаг 1 из 36 · Правая колонна › ${heads[0]}`, ['0%', '0%', '0%', '0%']]);
@@ -150,6 +151,45 @@ check('прихожая: плеер на сцене — клавиши: проб
   // the layout put away: none
   hq('#h-layout').click(); p.tick(100); const t1 = st().t; key('Space'); key('ArrowRight'); assert.deepStrictEqual([st().play, st().t], [false, t1]);
   assert.strictEqual(viewer.hasAttribute('data-ovl'), false);
+});
+
+check('прихожая: плеер на сцене — карточки изделий: кнопка с именем этапа открывает ряд над шкалой (миниатюра, имя, первый шаг), ' +
+  'клик — к началу этапа, ряд открыт; текущая и пройденные отмечены; ✕, Esc, кнопка — закрыть; открыт — полоса не прячется', () => {
+  const { p, hq, viewer, bar, st, move, seek } = laid();
+  let urls = 0; const mk = p.document.createElement;
+  p.document.createElement = (t) => { const e = mk(t); if (t === 'canvas') e.toDataURL = () => 'data:' + ++urls; return e; };
+  hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false)); move(); p.tick(1);
+  const q = (s) => bar().querySelector(s), chap = q('.ovl-chap'), panel = q('.ovl-panel'), cards = () => panel.querySelectorAll('.ovl-card');
+  const marks = () => cards().map((c) => (c.hasAttribute('data-now') ? '>' : c.hasAttribute('data-done') ? '+' : '-')).join('');
+  // closed at first; its stage on the button
+  assert.deepStrictEqual([panel.hidden, chap.textContent, chap.getAttribute('aria-expanded')], [true, 'Правая колонна', 'false']);
+  // opened: a card for each stage — its name, its first step (12, 7, 12, 5 steps), its picture (drawn on the next frame), the first marked
+  chap.click(); p.tick(1);
+  assert.deepStrictEqual([panel.hidden, chap.getAttribute('aria-expanded'), cards().map((c) => [c.querySelector('.ovl-card-name').textContent,
+    c.querySelector('.ovl-card-at').textContent, c.querySelector('img').hidden, c.querySelector('img').getAttribute('src')]), marks()],
+    [false, 'true', [['Правая колонна', 'Шаг 1', false, 'data:1'], ['Левая колонна', 'Шаг 13', false, 'data:2'],
+      ['Антресоль', 'Шаг 20', false, 'data:3'], ['Фасады антресоли', 'Шаг 32', false, 'data:4']], '>---']);
+  // a card: to its stage's start, still open, paused still; the ones before done
+  cards()[2].click(); p.tick(1);
+  assert.deepStrictEqual([st().t, st().play, panel.hidden, marks(), chap.textContent], [49, false, false, '++>-', 'Антресоль']);
+  // going: still going from there; the bar kept while open, the pointer still and off the scene
+  q('.ovl-play').click(); p.tick(5); cards()[1].click(); p.tick(1); assert.deepStrictEqual([st().play, st().t >= 33 && st().t < 33.2], [true, true]);
+  viewer.dispatch('pointerleave', { pointerType: 'mouse' }); p.tick(200);
+  assert.deepStrictEqual([bar().hasAttribute('data-show'), viewer.hasAttribute('data-ovl')], [true, true]);
+  // closed: ✕ — the bar hides as ever
+  q('.ovl-panel-x').click(); p.tick(1); assert.deepStrictEqual([panel.hidden, chap.getAttribute('aria-expanded'), bar().hasAttribute('data-show')], [true, 'false', false]);
+  q('.ovl-play').click();
+  // its button again, Esc
+  move(); chap.click(); p.tick(1); chap.click(); p.tick(1); assert.strictEqual(panel.hidden, true);
+  chap.click(); p.key('keydown', 'Escape'); p.tick(1); assert.strictEqual(panel.hidden, true);
+  p.key('keydown', 'Escape'); p.tick(1); assert.strictEqual(panel.hidden, true, 'closed: nothing');
+  // at the end: all done, the last one it is in
+  seek(100); assert.strictEqual(marks(), '+++>');
+  // a new timeline (two mezzanine boxes): its cards, closed; the layout put away — closed
+  chap.click(); p.tick(1); const m = hq('#h-tMezzOne'); m.checked = false; m.dispatch('change'); p.tick(2);
+  assert.deepStrictEqual([panel.hidden, cards().map((c) => c.querySelector('.ovl-card-name').textContent)],
+    [true, ['Правая колонна', 'Левая колонна', 'Большая антресоль', 'Малая антресоль', 'Фасады антресоли']]);
+  chap.click(); p.tick(1); hq('#h-layout').click(); p.tick(1); assert.strictEqual(panel.hidden, true);
 });
 
 check('прихожая: плеер на сцене — во время записи видео его нет', () => {

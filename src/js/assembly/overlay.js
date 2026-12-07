@@ -1,4 +1,4 @@
-/* ---------- the player over the scene (ASSEMBLY-OVERLAY.md): a bar at the bottom of #viewer, as a video player has it ----------
+/* ---------- the player over the scene (docs/done/ASSEMBLY-OVERLAY.md): a bar at the bottom of #viewer, as a video player has it ----------
    ▶/⏸, ⏭ (the next step's start — going or not, as it was; on the last: none), «Шаг k из N», its stage (a button: the cards), its step
    (the step t is in or about to start, player.js: state; a step — the segments of one lead, as in the roadmap; its name — heads), the scale.
    The cards («Изделия», over the scale; its stage's button, ✕, Esc — open, closed): a card for each stage — its picture, its name, its first
@@ -15,7 +15,7 @@
    The keys, while the bar is there (seen or not; not while recording): Space — ▶/⏸ (held: once; a focused button does not take it
    then — not its own click too); → — as ⏭; ← — the start of the step it is in, if more than OVL.back segments past it, else of the one
    before (held: step by step). Not with Ctrl, Cmd, Alt (Shift: ← → kept for the stages), not in a field, a list, a slider (their own
-   keys). A key shows the bar for OVL.idle.
+   keys). A key shows the bar for OVL.idle. While the bar is there #viewer has data-asm: the keys in the hint under «i» (app.html).
    The pictures: pics(tl) — each of its stages' (thumbs.js: a data URL; none: null; not yet: null for all), asked for once the scale is
    hovered or the cards opened (the first time), from sync only (drawn on the canvas, before the frame is drawn over it).
    All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: no bar)} */
@@ -106,7 +106,7 @@ function overlay(api,rec,pics){
   function sync(tl){
     const on=!!tl&&!(rec&&rec.on());
     if((tl||null)!==shown)build(tl);
-    el.hidden=!on;live=on;if(!on&&open)setOpen(false);
+    el.hidden=!on;if(on!==live)viewer.toggleAttribute('data-asm',on);live=on;   // (on its change only: each room's bar syncs)if(!on&&open)setOpen(false);
     const now=performance.now(),st=on&&api.state(),vis=on&&(over||!!drag||open||inside&&(!st.play||now-seen<OVL.idle)||now-tap<OVL.idle);
     if(vis!==show){show=vis;el.toggleAttribute('data-show',vis);viewer.toggleAttribute('data-ovl',vis);}
     if(!on)return;

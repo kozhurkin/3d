@@ -115,11 +115,11 @@ check('прихожая: плеер на сцене — клавиши: проб
   const { p, hq, viewer, bar, st, seek } = laid();
   const key = (code, ev = {}) => { p.key('keydown', code, ev); p.key('keyup', code, ev); p.tick(1); };
   // not laid out: none of it
-  key('Space'); key('ArrowRight'); assert.deepStrictEqual([st().play, st().t], [false, 0]);
+  key('Space'); key('ArrowRight'); assert.deepStrictEqual([st().play, st().t, viewer.hasAttribute('data-asm')], [false, 0, false]);
   hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false));
   const S = p.run(() => assembly.timeline(assembly.of(VIEWS.hall.furniture().current)).lead.flatMap((l, i) => (l === i ? [i] : [])));
-  // the bar not seen: a key shows it for 2.5 s
-  assert.strictEqual(bar().hasAttribute('data-show'), false);
+  // the bar not seen: a key shows it for 2.5 s; the keys in the hint under «i» (#viewer: data-asm)
+  assert.deepStrictEqual([bar().hasAttribute('data-show'), viewer.hasAttribute('data-asm')], [false, true]);
   key('ArrowRight'); assert.deepStrictEqual([st().t, bar().hasAttribute('data-show')], [S[1], true]);
   p.tick(180); assert.strictEqual(bar().hasAttribute('data-show'), false);
   // → : step by step (held: too), paused still; at the last step — nothing
@@ -150,7 +150,7 @@ check('прихожая: плеер на сцене — клавиши: проб
   key('ArrowRight', { target: hq('#h-layout') }); assert.ok(st().t > t0);
   // the layout put away: none
   hq('#h-layout').click(); p.tick(100); const t1 = st().t; key('Space'); key('ArrowRight'); assert.deepStrictEqual([st().play, st().t], [false, t1]);
-  assert.strictEqual(viewer.hasAttribute('data-ovl'), false);
+  assert.deepStrictEqual([viewer.hasAttribute('data-ovl'), viewer.hasAttribute('data-asm')], [false, false]);
 });
 
 check('прихожая: плеер на сцене — карточки изделий: кнопка с именем этапа открывает ряд над шкалой (миниатюра, имя, первый шаг), ' +

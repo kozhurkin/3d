@@ -10,5 +10,5 @@
   `thumbs` — картинки этапов (изделие в сборе); `overlay` — плеер на сцене (полоса внизу `#viewer`); `api` — `attach`.
 
 В раскладку (`roomLayout`, `common.js`) — только через её `ext`: у комнаты `layout.ext: assembly.attach` в `roomKit(…)`; сценарий — `ORDER`, `STAGES` в её файле.
-Сборки нет в `furniture/` и `common.js`. Открытое — `ASSEMBLY-PLAYER.md`, плеер на сцене — `ASSEMBLY-OVERLAY.md`, сделанное и решения (камера, подъём, проходы) — `docs/done/ASSEMBLY-PLAYER.md`;
+Сборки нет в `furniture/` и `common.js`. Открытое — `ASSEMBLY-PLAYER.md`, плеер на сцене — сделанное и решения — `docs/done/ASSEMBLY-OVERLAY.md`, сделанное и решения (камера, подъём, проходы) — `docs/done/ASSEMBLY-PLAYER.md`;
 видео — сделанное и решения — `docs/done/ASSEMBLY-VIDEO.md`; проверки — часть `assembly` (`tools/smoke/assembly/`, по модулям).

@@ -1,7 +1,8 @@
 /* ---------- furniture (js/furniture/): what every cabinet set shares — one scope, plain scripts in this order ----------
    materials — decor textures (decors.js), panel geometry with the grain along the panel, materials and their finishes, end-face contrast;
-   parts — a cabinet's parts list, a board's sizes, how a front opens, edge banding, parts → meshes (buildParts);
+   model — a cabinet's parts list, a board's sizes, how a front opens (mm, no three.js);
    fittings — FITTINGS, their holes and mates, hinges, strips, feet; shapes — the fittings' bodies (fittingShape, fitMesh);
+   parts — doors turning, edge banding, parts → meshes (buildParts);
    room — a room's dimension lines, clipping, footprint, disposal; ui — palette, context menu, long press, files, clipboard.
    Rooms (js/rooms/<room>/, js/rooms/hall.js) call these with their own parts and finishes. */
 

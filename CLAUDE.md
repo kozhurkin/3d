@@ -34,7 +34,7 @@
   и ответные), по нему `fittingCount` и выгрузка в Базис (`b3d.js`). Отверстие не из списка — ошибка выгрузки и `tt.joints`.
 - Сборка шкафа в «Раскладке» — модуль `src/js/assembly/` (наружу только `assembly`; в раскладку — через её `ext`). Его файлы и правила —
   `src/js/assembly/CLAUDE.md`, прочесть перед правкой сборки. Сборки нет в `furniture/` и `common.js`.
-- `rooms/hall.js` — прихожая одним файлом. Не в комнатах: стены, двери (наличники, добор), ступенька, окно — `walls.js`; общее у шкафов — `src/js/furniture/` (`materials`, `parts`, `fittings`, `shapes`, `room`, `ui`; что где — README).
+- `rooms/hall.js` — прихожая одним файлом. Не в комнатах: стены, двери (наличники, добор), ступенька, окно — `walls.js`; общее у шкафов — `src/js/furniture/` (`materials`, `model`, `fittings`, `shapes`, `parts`, `room`, `ui`; что где — README).
 
 ## Новый предмет
 1. Файл `src/js/rooms/<комната>/<предмет>.js`: `build<Предмет>(g, opts)` сам создаёт свою группу, кладёт её в `g`, ставит `userData.<ключ>=true`

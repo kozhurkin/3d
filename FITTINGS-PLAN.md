@@ -2,7 +2,7 @@
 
 Сделанные шаги — `docs/done/FITTINGS-PLAN.md` (номера те же).
 
-Сейчас крепёж шкафа — только отверстия. Запись в списке шкафа `fits` (`partList` в `furniture/parts.js`; ставят её `fitter`, `hingeCups`,
+Сейчас крепёж шкафа — только отверстия. Запись в списке шкафа `fits` (`partList` в `furniture/model.js`; ставят её `fitter`, `hingeCups`,
 `hingeHang`, `placeFeet`) — вид из `FITTINGS`, точка, оси, деталь с торцом `part`, ответная `into`, отверстия `holes` и `mates`.
 От неё берут: отверстия деталей (`fittingHoles`, `fittingMates`), счёт (`fittingCount`), выгрузку в Базис (`b3dFittings` в `b3d.js`:
 фурнитура 3001 без сетки), порядок сборки (`assembly/order.js`: у шага `pins` — шканты, `screws` — что закручивается после).

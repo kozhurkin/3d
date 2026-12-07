@@ -198,6 +198,7 @@ function el(tag, attrs = {}) {
       if (c.parentElement) c.parentElement.children = c.parentElement.children.filter((x) => x !== c);
       c.parentElement = this; this.children.push(c); return c;
     },
+    remove() { const p = this.parentElement; if (p) { p.children = p.children.filter((x) => x !== this); this.parentElement = null; } },
     addEventListener(t, f) { (this.listeners[t] ||= []).push(f); },
     dispatch(t, ev = {}) { (this.listeners[t] || []).forEach((f) => f({ target: this, preventDefault() {}, ...ev })); },
     click() { this.dispatch('click'); },

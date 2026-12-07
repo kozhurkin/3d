@@ -6,13 +6,24 @@
    frame (roadmap.js)}. Two ways:
    - frame by frame (VideoEncoder, VideoFrame; a config REC.codecs has that it takes): drawn at REC.size, each frame the scene stepped
      by 1/REC.fps s (engine.js: frameStep; frameOwner — the loop draws nothing meanwhile), not waiting for the screen: as fast as it
-     can be drawn and encoded, no frame dropped; a key frame each REC.key s; its end — the file (.mp4: mp4.js), ⏸ too. The page let
-     go each REC.yield ms (what is on it drawn, clicks taken), the encoder waited for past REC.queue frames;
+     can be drawn and encoded, no frame dropped; a key frame each REC.key s; its end — the file (.mp4: mp4.js); stopped before it
+     (⏸, the layout gone) — none. The scene under a cover meanwhile (recCover: seen through it, how far, «Отменить»; the mouse not
+     reaching it); after — the scene as it was: how far it was put together, going or not, the camera. The page let go each
+     REC.yield ms (what is on it drawn, clicks taken), the encoder waited for past REC.queue frames;
    - live (MediaRecorder, the canvas's stream) — no encoder: as it is drawn, as long as it goes, at the window's size; ⏸ or ⬇ again —
      stopped there, saved. */
 const REC={fps:30,bits:8e6,size:{w:1920,h:1080},key:2,queue:8,yield:100,
   codecs:['avc1.640028','avc1.4d0028','avc1.42e028'],   // H.264 High, Main, Baseline; level 4
   types:[['video/mp4;codecs=avc1','mp4'],['video/mp4','mp4'],['video/webm;codecs=vp9','webm'],['video/webm','webm']]};
+// the cover over the scene while it is recorded frame by frame: «Запись видео…», how far (set(f): 0…1), «Отменить» (cancel); off() — gone
+function recCover(cancel){
+  const el=document.createElement('div');el.className='rec-cover';el.setAttribute('role','status');
+  el.innerHTML=`<div class="rec-box"><div class="rec-head"><i class="rec-dot"></i>Запись видео…<span class="rec-pct">0 %</span></div>
+    <div class="rec-bar"><i></i></div><button type="button" class="rec-x">Отменить</button></div>`;
+  viewer.appendChild(el);el.querySelector('.rec-x').addEventListener('click',cancel);
+  const pct=el.querySelector('.rec-pct'),bar=el.querySelector('.rec-bar i');let p=0;
+  return {set(f){const k=Math.max(0,Math.min(100,Math.floor(f*100)));if(k===p)return;p=k;pct.textContent=k+' %';bar.style.width=k+'%';},off:()=>el.remove()};
+}
 function recorder(api,name){
   const live=()=>typeof MediaRecorder==='function'&&typeof canvas.captureStream==='function';
   const frames=()=>typeof VideoEncoder==='function'&&typeof VideoFrame==='function';
@@ -28,7 +39,9 @@ function recorder(api,name){
   async function byFrames(x){
     const c=await config();if(r!==x)return;
     if(!c){r=null;startLive();return;}   // (no H.264 encoder: live)
-    let mux=null,failed=null,k=0;
+    let mux=null,failed=null,k=0,cover=null;
+    // as it was: how far, going, the camera following or theirs, where it is
+    const s0=api.state(),f0=api.follow(),c0={cam:{...cam,target:cam.target.clone()},goal:{...goal},goalT:goalT.clone()};
     const enc=new VideoEncoder({error:e=>{failed=e;},output:(chunk,meta)=>{
       const d=meta&&meta.decoderConfig&&meta.decoderConfig.description;   // (with the first key frame)
       if(!mux){if(!d){failed=new Error('no avcC');return;}
@@ -36,21 +49,24 @@ function recorder(api,name){
       const b=new Uint8Array(chunk.byteLength);chunk.copyTo(b);mux.add(b,chunk.type==='key');}});
     const go=()=>r===x&&!failed;
     try{
-      enc.configure(c);shotAt(REC.size);frameOwner=x;api.stop();
+      enc.configure(c);hideItemDot();closeItemCard();cover=recCover(()=>end(false));shotAt(REC.size);frameOwner=x;api.stop();
       if(api.play()){
         let t0=performance.now();
         while(go()&&api.state().play){
-          frameStep(1/REC.fps);
+          frameStep(1/REC.fps);const st=api.state();cover.set(st.t/st.n);
           const f=new VideoFrame(canvas,{timestamp:Math.round(k*1e6/REC.fps),duration:Math.round(1e6/REC.fps)});   // (µs)
           enc.encode(f,{keyFrame:k%(REC.key*REC.fps)===0});f.close();k++;
           while(go()&&enc.encodeQueueSize>REC.queue)await new Promise(res=>setTimeout(res,1));
           if(performance.now()-t0>REC.yield){await new Promise(res=>setTimeout(res,0));t0=performance.now();}
         }
-        if(go()){await enc.flush();const parts=go()&&mux&&mux.done();if(parts)saveFile(new Blob(parts,{type:'video/mp4'}),name()+'.mp4','video/mp4');}
+        const st=api.state();   // (all of it: to the end)
+        if(go()&&st.t>=st.n){await enc.flush();const parts=go()&&mux&&mux.done();if(parts)saveFile(new Blob(parts,{type:'video/mp4'}),name()+'.mp4','video/mp4');}
       }
     }catch(e){failed=e;}
     finally{
-      if(r===x)r=null;if(frameOwner===x)frameOwner=null;shotAt(null);
+      if(r===x)r=null;if(frameOwner===x)frameOwner=null;shotAt(null);if(cover)cover.off();
+      api.pause();api.seek(s0.t);if(s0.play)api.play();if(!f0&&api.follow())hands();   // (theirs: as their moving it)
+      Object.assign(cam,c0.cam,{target:cam.target.copy(c0.cam.target)});Object.assign(goal,c0.goal);goalT.copy(c0.goalT);
       if(enc.state!=='closed')enc.close();
       if(failed)console.error('video:',failed);
     }

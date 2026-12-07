@@ -54,8 +54,9 @@ function framesPage(codecs = ['avc1.640028']) {
   };
   p.ctx.VideoFrame = class { constructor(src, o) { Object.assign(this, o, { closed: false }); if (!made.length) made.push(p.ctx.peek()); made.push(this); }
     close() { this.closed = true; } };
-  // the page while the first frame is made: the canvas at the frame's size, the loop's frames held
-  p.ctx.peek = () => p.run(() => [shotSize, +camera.aspect.toFixed(4), canvas.style.objectFit, viewH(), !!frameOwner]);
+  // the page while the first frame is made: the canvas at the frame's size, the loop's frames held, the scene under the cover
+  p.ctx.peek = () => p.run(() => [shotSize, +camera.aspect.toFixed(4), canvas.style.objectFit, viewH(), !!frameOwner, viewer.querySelectorAll('.rec-cover').length]);
+  p.ctx.cover = () => p.run(() => { const c = viewer.querySelector('.rec-cover'); return c && [c.querySelector('.rec-pct').textContent, c.querySelector('.rec-bar i').style.width]; });
   p.ctx.URL = { createObjectURL: (b) => { blobs.push(b); return 'blob:v'; }, revokeObjectURL() {} };
   const mk = p.document.createElement;
   p.document.createElement = (t) => { const e = mk(t); if (t === 'a') Object.assign(e, { click: () => links.push(e.download), remove() {} }); return e; };
@@ -68,40 +69,54 @@ function framesPage(codecs = ['avc1.640028']) {
 const settle = () => new Promise((res) => setTimeout(res, 5));
 const until = async (f) => { for (let i = 0; i < 2000 && !f(); i++) await settle(); assert.ok(f(), 'never came'); };
 
-check('прихожая, ⬇ покадрово (VideoEncoder): сборка с начала до конца — кадр за кадром по 1/30 с на холсте 1920×1080, ключевой раз в 2 с, файл .mp4; после — холст как окно', async () => {
+check('прихожая, ⬇ покадрово (VideoEncoder): сборка с начала до конца — кадр за кадром по 1/30 с на холсте 1920×1080 под заглушкой, ключевой раз в 2 с, файл .mp4; после — холст как окно, сцена как была до ⬇', async () => {
   const { p, encs, made, blobs, links, map, btn, st } = framesPage(['avc1.4d0028']);
   assert.strictEqual(btn().getAttribute('aria-label'), 'Записать сборку в видео');
-  p.run(() => VIEWS.hall.assembly.seek(40)); p.tick(1); btn().click();
+  // where it was: 40 segments in, paused, the camera turned its own way
+  p.run(() => { VIEWS.hall.assembly.seek(40); goal.theta = cam.theta = 1.234; }); p.tick(1);
+  const was = p.run(() => [cam.theta, cam.phi, cam.r, goal.theta, goal.r, goalT.x]);
+  btn().click();
   assert.deepStrictEqual([p.run(() => VIEWS.hall.assembly.state().t), map.hasAttribute('data-rec') || null], [40, null]);   // (the config asked for)
   await until(() => links.length);
   const e = encs[0], n = e.got.length;
   // the config the encoder takes (High not: Main), the page as the first frame is made
   assert.deepStrictEqual([e.c.codec, e.c.width, e.c.height, e.c.framerate, e.c.bitrate, JSON.stringify(e.c.avc)], ['avc1.4d0028', 1920, 1080, 30, 8e6, '{"format":"avc"}']);
-  assert.deepStrictEqual(made[0], [{ w: 1920, h: 1080 }, 1.7778, 'contain', 1080, true]);
+  assert.deepStrictEqual(made[0], [{ w: 1920, h: 1080 }, 1.7778, 'contain', 1080, true, 1]);
   // every frame: 1/30 s after the one before, a key one each 60, each let go once encoded; to the end
   assert.ok(n > 300, 'frames: ' + n);
   assert.deepStrictEqual(e.got.filter((g, k) => g.ts !== Math.round(k * 1e6 / 30) || g.dur !== 33333 || g.key !== (k % 60 === 0) || !g.open), []);
-  assert.deepStrictEqual([made.slice(1).every((f) => f.closed), e.flushed, e.state, st().play, st().t === st().n], [true, true, 'closed', false, true]);
+  assert.deepStrictEqual([made.slice(1).every((f) => f.closed), e.flushed, e.state], [true, true, 'closed']);
   // the file: the room's name, .mp4, every frame in it
   assert.deepStrictEqual(links, [p.run(() => b3dName('hall')) + ' — сборка.mp4']);
   const b = new Uint8Array(await blobs[0].arrayBuffer()), s = Buffer.from(b).indexOf('stsz');
   assert.deepStrictEqual([Buffer.from(b.slice(4, 8)).toString(), blobs[0].type, Buffer.from(b).readUInt32BE(s + 12)], ['ftyp', 'video/mp4', n]);
-  // after: the loop's, the canvas as the window is
+  // after: the loop's, the canvas as the window is, no cover; the scene as it was — 40 in, paused, the camera where it was
   assert.deepStrictEqual(p.run(() => [shotSize, +camera.aspect.toFixed(4), canvas.style.objectFit, frameOwner]), [null, 1.3333, '', null]);
+  assert.deepStrictEqual([p.ctx.cover(), st().t, st().play, p.run(() => [cam.theta, cam.phi, cam.r, goal.theta, goal.r, goalT.x])], [null, 40, false, was]);
   p.tick(1); assert.strictEqual(map.hasAttribute('data-rec'), false);
 });
 
-check('прихожая, ⬇ покадрово: ■ или ⬇ ещё раз — отмена, без файла; кодировщик не берёт H.264 — запись как идёт (MediaRecorder)', async () => {
+check('прихожая, ⬇ покадрово: ■, ⬇ ещё раз или «Отменить» на заглушке — отмена, ⏸ — стоп до конца: без файла; заглушка — сколько записано; кодировщик не берёт H.264 — запись как идёт (MediaRecorder)', async () => {
   const { p, encs, links, map, btn, st } = framesPage();
   // held at frame 50: ■ — cancelled
   p.ctx.VideoEncoder.prototype.hold = 50; btn().click(); await until(() => encs[0] && encs[0].got.length === 50);
-  assert.deepStrictEqual([btn().getAttribute('aria-label'), map.hasAttribute('data-rec')], ['Отменить запись', true]);
+  const pct = p.ctx.cover();
+  assert.deepStrictEqual([btn().getAttribute('aria-label'), map.hasAttribute('data-rec'), pct[0] === pct[1].replace('%', ' %'), parseInt(pct[0]) >= 0],
+    ['Отменить запись', true, true, true]);
   map.querySelector('.asm-stop').click(); encs[0].encodeQueueSize = 0; await until(() => encs[0].state === 'closed');
   assert.deepStrictEqual([links, encs[0].flushed, encs[0].got.length, st().t, p.run(() => [shotSize, frameOwner])], [[], false, 50, 0, [null, null]]);
   // ⬇ again: the same
   btn().click(); await until(() => encs[1] && encs[1].got.length === 50); btn().click(); encs[1].encodeQueueSize = 0;
   await until(() => encs[1].state === 'closed'); p.tick(1);
-  assert.deepStrictEqual([links, encs[1].flushed, p.run(() => [shotSize, frameOwner]), map.hasAttribute('data-rec')], [[], false, [null, null], false]);
+  assert.deepStrictEqual([links, encs[1].flushed, p.run(() => [shotSize, frameOwner]), map.hasAttribute('data-rec'), p.ctx.cover()], [[], false, [null, null], false, null]);
+  // «Отменить» on the cover: the same
+  btn().click(); await until(() => encs[2] && encs[2].got.length === 50); p.run(() => viewer.querySelector('.rec-cover .rec-x').click());
+  encs[2].encodeQueueSize = 0; await until(() => encs[2].state === 'closed');
+  assert.deepStrictEqual([links, encs[2].flushed, p.ctx.cover(), st().t], [[], false, null, 0]);
+  // ⏸ on the way: stopped before the end — no file either
+  btn().click(); await until(() => encs[3] && encs[3].got.length === 50); map.querySelector('.asm-play').click(); encs[3].encodeQueueSize = 0;
+  await until(() => encs[3].state === 'closed');
+  assert.deepStrictEqual([links, encs[3].flushed, p.ctx.cover(), st().t, st().play], [[], false, null, 0, false]);
   // no codec it takes: live, as before
   const q = framesPage([]), recs = [];
   q.p.ctx.MediaRecorder = class { constructor(s, o) { Object.assign(this, { s, o }); recs.push(this); } static isTypeSupported(t) { return t === 'video/webm'; }

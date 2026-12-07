@@ -3,7 +3,8 @@
    its own settings (remembered per view) and its panel. Light and wall colour are shared by all views:
    their block (#shared) moves into the panel of the view on screen. */
 const VIEWS={};     // id → {rooms, fade, frame(), sun(), anchor(), furniture(), defaults, panel, home(), sync(), onDoors(),
-                   //       mouse: the view takes the mouse itself (no orbit), info: its hint under «i» (data-info)}
+                   //       mouse: the view takes the mouse itself (no orbit), info: its hint under «i» (data-info),
+                   //       a room's: persp() — the angles home() turns the camera to, [theta, phi]}
 const VS={};        // id → the view's own settings
 let view=null;      // the view on screen
 const vs=()=>VS[view];

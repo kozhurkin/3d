@@ -309,6 +309,7 @@ function roomKit(id,cfg){
     furniture:()=>Object.assign({model,doors,P,current:cur,dims:dimsGroup,clip,foot,extra},cfg.extra?{[cfg.extra.name]:extra}:{}),
     panel,
     home:()=>setCam('persp'),
+    persp:()=>cfg.cam.views(1).persp.slice(0,2),   // (its camera's angles there, [theta, phi]: a picture of its boards — boardSnap)
     sync,
     onDoors:syncDoorMode
   },viewDef,{sun:()=>layout&&layout.sun()||viewDef.sun()},cfg.b3d?{b3d:()=>({parts:cur.parts,fits:cur.fits,units:cur.units,FIN,band:mats.band})}:{}));

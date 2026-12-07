@@ -24,7 +24,7 @@ function attach(id,layout){
      null — not yet) */
   let G=null,pics={g:null,tl:null,list:null};
   const picsOf=tl=>{if(!G||!tl)return null;if(pics.g!==G||pics.tl!==tl)pics={g:G,tl,list:tl.stages.map(s=>{
-    try{return thumbShot(G,s.parts);}catch(e){return null;}})};return pics.list;};
+    try{return thumbShot(G,s.parts,VIEWS[id].persp());}catch(e){return null;}})};return pics.list;};
   const el=layout.el('asm'),rec=el&&recorder(P.api,()=>b3dName(id)+' — сборка'),ctl=el&&controls(el,P.api,rec),ovl=overlay(P.api,rec,picsOf);
   return {
     // (and its bench beside it: benchOf)

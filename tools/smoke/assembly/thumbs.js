@@ -35,3 +35,24 @@ check('прихожая: миниатюры этапов — по картинк
   hover(10); p.tick(2);
   assert.deepStrictEqual([shots().length, tip().hidden, pic().hidden, tip().querySelector('.ovl-tip-stage').textContent], [13, false, true, 'Правая колонна']);
 });
+
+check('прихожая: миниатюры этапов — с ракурса, с которого открывается вкладка (persp комнаты), весь этап в кадре', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), viewer = p.document.querySelector('#viewer');
+  // the angles: those home() turns the camera to
+  const home = p.run(() => { VIEWS.hall.home(); return [goal.theta, goal.phi]; });
+  assert.deepStrictEqual(p.run(() => VIEWS.hall.persp()), home);
+  hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false));
+  // each picture's camera: where it is from its stage's middle (the stub's matrices: none — the room's axes, MM)
+  p.run(() => { window.cams = []; const r = renderer.render;
+    renderer.render = (s, c) => { if (s !== scene) window.cams.push(c.position.clone()); return r(s, c); }; });
+  viewer.dispatch('pointermove', { pointerType: 'mouse' }); p.tick(1);
+  const bar = viewer.querySelectorAll('.ovl').find((o) => !o.hidden);
+  bar.querySelector('.ovl-scale').dispatch('pointermove', { clientX: 10, pointerType: 'mouse' }); p.tick(1);
+  const ways = p.run(() => { const tl = assembly.timeline(assembly.of(VIEWS.hall.furniture().current)), bs = tt.boards('hall');
+    return tl.stages.map((s, i) => { const b = tt.box(bs.filter((m) => s.parts.includes(m.userData.part)).map((m) => m.userData.part));
+      const c = window.cams[i], v = [c.x, c.y, c.z].map((u, j) => u / MM - (b[2 * j] + b[2 * j + 1]) / 2), n = Math.hypot(...v);
+      return v.map((u) => +(u / n).toFixed(6)); }); });
+  const [th, ph] = home, want = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)].map((u) => +u.toFixed(6));
+  assert.deepStrictEqual([ways.length, ways], [4, ways.map(() => want)]);
+});

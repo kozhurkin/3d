@@ -264,24 +264,20 @@ const frusFill=dbgPart(THREE.Mesh,dbgPos(12),THREE.MeshBasicMaterial,{transparen
   o.userData.dbgAll.forEach(m=>{m.renderOrder=m.userData.faint?r-20:r;});o.layers.set(1);o.frustumCulled=false;dbg.add(noRay(o));
 });
 /* the sun's shadows (only in the inset): the square they cover (aimSun) — through where the sun aims, across its rays — down its rays
-   onto the floor: where on the floor there are shadows (past it none, and what stands across its edge has its shadow cut). Seen through
-   everything, a little over the floor */
-const SUN_COL=0xe0a000;
-const sunFoot=new THREE.LineSegments(dbgPos(8),new THREE.LineBasicMaterial({color:SUN_COL,depthTest:false,transparent:true}));
-const sunFill=new THREE.Mesh(dbgPos(6),new THREE.MeshBasicMaterial({color:SUN_COL,depthTest:false,depthWrite:false,transparent:true,opacity:.1,side:THREE.DoubleSide}));
-[[sunFoot,38],[sunFill,37]].forEach(([o,r])=>{o.renderOrder=r;o.layers.set(1);o.frustumCulled=false;dbg.add(noRay(o));});
+   onto the floor: where on the floor there are shadows (past it none, and what stands across its edge has its shadow cut). Its outline,
+   a grey line, 4 mm over the floor: what stands on the floor (furniture, walls, the boards laid out) hides it */
+const sunFoot=new THREE.LineLoop(dbgPos(4),new THREE.LineBasicMaterial({color:0x7a7a7a}));
+sunFoot.layers.set(1);sunFoot.frustumCulled=false;dbg.add(noRay(sunFoot));
 const _sf=new THREE.Vector3(),_sx=new THREE.Vector3(),_sy=new THREE.Vector3(),_sc=[0,1,2,3].map(()=>new THREE.Vector3());
 function sunFootprint(){
   const T=sun.target.position,f=_sf.subVectors(T,sun.position).normalize();   // down the rays
-  const on=f.y<-1e-3;sunFoot.visible=sunFill.visible=on;if(!on)return;
+  const on=f.y<-1e-3;sunFoot.visible=on;if(!on)return;
   // its sides as the shadow camera's (it looks from the sun at its target, y up): x = up × back, y = back × x (back = −f; the sun straight over: any x)
   const l=Math.hypot(f.x,f.z);if(l>1e-6)_sx.set(-f.z/l,0,f.x/l);else _sx.set(1,0,0);
   _sy.set(-f.y*_sx.z,f.x*_sx.z-f.z*_sx.x,f.y*_sx.x);
   _sc.forEach((c,j)=>{c.copy(T).addScaledVector(_sx,(j===1||j===2?1:-1)*sunHalf).addScaledVector(_sy,(j>1?1:-1)*sunHalf);
     c.addScaledVector(f,(.004-c.y)/f.y);});   // (down its ray to 4 mm over the floor)
-  const lp=sunFoot.geometry.attributes.position,fp=sunFill.geometry.attributes.position;
-  _sc.forEach((c,j)=>{const n=_sc[(j+1)%4];lp.setXYZ(2*j,c.x,c.y,c.z);lp.setXYZ(2*j+1,n.x,n.y,n.z);});
-  [0,1,2,0,2,3].forEach((k,i)=>fp.setXYZ(i,_sc[k].x,_sc[k].y,_sc[k].z));lp.needsUpdate=fp.needsUpdate=true;
+  const fp=sunFoot.geometry.attributes.position;_sc.forEach((c,j)=>fp.setXYZ(j,c.x,c.y,c.z));fp.needsUpdate=true;
 }
 const ovCam=new THREE.PerspectiveCamera(36,1.4,.05,200);ovCam.layers.enableAll();
 // the overview looks at the apartment from _od: from above, from the window side (like the «Весь план» view) till it is turned (ov)

@@ -224,45 +224,41 @@ check('мини-вид: перетаскивание по нему повора�
   cv.dispatch('dblclick'); near(far().zoom, 1, 'a double click: back');
 });
 
-check('мини-вид: квадрат теней солнца — рамкой на полу по лучам; его сторона, рамка на полу и мм на точку карты — в консоль, когда меняются; следует за видом', () => {
-  // what the page writes to the console about the shadows (the rest goes on as it was)
-  const logs = [], was = console.log;
-  console.log = (...a) => { if (/^Тени:/.test(a[0])) logs.push(a[0]); else was(...a); };
-  try {
-    const p = runPage(PAGES.app, { hash: '#hall' }); p.tick();
-    assert.deepStrictEqual(logs, [], 'the debug off: nothing');
-    p.document.getElementById('camBtn').click(); p.tick();
-    /* the frame: shown, its corners on the floor (4 mm over it), each its own and the next's (a loop); each back up its ray onto the plane
-       across the rays through where the sun aims — the square's corners: half × √2 from its middle, 2 half from the next; its sides on the
-       floor (m: across the rays, down them), the sin of how high the sun is */
-    const st = () => p.run(() => {
-      updateDebug();
-      const a = sunFoot.geometry.attributes.position.array, cs = [0, 1, 2, 3].map((j) => [0, 1, 2].map((k) => a[6 * j + k]));
-      const T = sun.target.position, P = sun.position, f = [T.x - P.x, T.y - P.y, T.z - P.z], l = Math.hypot(...f), d = f.map((v) => v / l);
-      const up = cs.map((c) => { const t = [T.x - c[0], T.y - c[1], T.z - c[2]].reduce((s, v, k) => s + v * d[k], 0); return c.map((v, k) => v + d[k] * t); });
-      const r = (v) => Math.round(v * 1000) / 1000, len = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
-      return { seen: sunFoot.visible && sunFill.visible, y: [...new Set(cs.map((c) => r(c[1])))],
-        loop: [0, 1, 2, 3].every((j) => [0, 1, 2].every((k) => a[6 * j + 3 + k] === a[6 * ((j + 1) % 4) + k])),
-        mid: [...new Set(up.map((q) => r(Math.hypot(q[0] - T.x, q[1] - T.y, q[2] - T.z) / Math.SQRT2)))],
-        side: [...new Set(up.map((q, j) => r(len(q, up[(j + 1) % 4]) / 2)))], half: sunHalf, floor: [len(cs[0], cs[1]), len(cs[1], cs[2])], sin: -d[1] };
-    });
-    // as each is: the frame round the square (h: its half, rounded), on the floor as long across the rays, 1 / sin longer down them; the line
-    const m = (v) => v.toFixed(1).replace('.', ','), r = (v) => Math.round(v * 1000) / 1000;
-    const sure = (s, what) => {
-      const h = r(s.half);
-      assert.deepStrictEqual([s.seen, s.y, s.loop, s.mid, s.side, r(s.floor[0]), r(s.floor[1] * s.sin)], [true, [0.004], true, [h], [h], 2 * h, 2 * h], what);
-      assert.strictEqual(logs[logs.length - 1], `Тени: квадрат ${m(2 * s.half)} × ${m(2 * s.half)} м поперёк лучей, на полу ${m(s.floor[0])} × ${m(s.floor[1])} м; `
-        + `точка карты ${m(2 * s.half * 1000 / 2048)} мм (2048²)`, what);
-    };
-    // the hall: 6 × 6 m round its cabinet, the line as the debug comes on — once
-    let s = st(); assert.strictEqual(s.half, 3); sure(s, 'the hall'); assert.strictEqual(logs.length, 1, 'as the debug comes on');
-    p.tick(10); st(); assert.strictEqual(logs.length, 1, 'not again while it is as it was');
-    // laid out: over all of the layout (common.js: laySun) — the square bigger
-    p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
-    s = st(); assert.ok(s.half > 3, 'bigger: ' + s.half); sure(s, 'laid out');
-    // the plan: the whole apartment
-    p.run(() => showView('plan')); p.fly(); s = st(); assert.strictEqual(s.half, 4.6); sure(s, 'the plan');
-  } finally { console.log = was; }
+check('мини-вид: квадрат теней солнца — серой линией на полу по лучам (мебель её закрывает); его сторона, рамка на полу и мм на точку карты — в консоль, когда меняются; следует за видом', () => {
+  const p = runPage(PAGES.app, { hash: '#hall' }); p.tick();
+  // what the page writes to the console about the shadows
+  const shade = () => p.logs.filter((x) => /^Тени:/.test(x));
+  assert.deepStrictEqual(shade(), [], 'the debug off: nothing');
+  p.document.getElementById('camBtn').click(); p.tick();
+  /* the outline: a closed line, shown, hidden by what stands in front (the depth test on); its corners on the floor (4 mm over it), each
+     back up its ray onto the plane across the rays through where the sun aims — the square's corners: half × √2 from its middle, 2 half
+     from the next; its sides on the floor (m: across the rays, down them), the sin of how high the sun is */
+  const st = () => p.run(() => {
+    updateDebug();
+    const a = sunFoot.geometry.attributes.position.array, cs = [0, 1, 2, 3].map((i) => [0, 1, 2].map((k) => a[3 * i + k]));
+    const T = sun.target.position, P = sun.position, f = [T.x - P.x, T.y - P.y, T.z - P.z], l = Math.hypot(...f), d = f.map((v) => v / l);
+    const up = cs.map((c) => { const t = [T.x - c[0], T.y - c[1], T.z - c[2]].reduce((s, v, k) => s + v * d[k], 0); return c.map((v, k) => v + d[k] * t); });
+    const r = (v) => Math.round(v * 1000) / 1000, len = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
+    return { seen: a.length === 12 && sunFoot.visible && sunFoot.material.depthTest !== false, y: [...new Set(cs.map((c) => r(c[1])))],
+      mid: [...new Set(up.map((q) => r(Math.hypot(q[0] - T.x, q[1] - T.y, q[2] - T.z) / Math.SQRT2)))],
+      side: [...new Set(up.map((q, j) => r(len(q, up[(j + 1) % 4]) / 2)))], half: sunHalf, floor: [len(cs[0], cs[1]), len(cs[1], cs[2])], sin: -d[1] };
+  });
+  // as each is: the outline round the square (h: its half, rounded), on the floor as long across the rays, 1 / sin longer down them; the line in the console
+  const m = (v) => v.toFixed(1).replace('.', ','), r = (v) => Math.round(v * 1000) / 1000;
+  const sure = (s, what) => {
+    const h = r(s.half);
+    assert.deepStrictEqual([s.seen, s.y, s.mid, s.side, r(s.floor[0]), r(s.floor[1] * s.sin)], [true, [0.004], [h], [h], 2 * h, 2 * h], what);
+    assert.strictEqual(shade().pop(), `Тени: квадрат ${m(2 * s.half)} × ${m(2 * s.half)} м поперёк лучей, на полу ${m(s.floor[0])} × ${m(s.floor[1])} м; `
+      + `точка карты ${m(2 * s.half * 1000 / 2048)} мм (2048²)`, what);
+  };
+  // the hall: 6 × 6 m round its cabinet, the line as the debug comes on — once
+  let s = st(); assert.strictEqual(s.half, 3); sure(s, 'the hall'); assert.strictEqual(shade().length, 1, 'as the debug comes on');
+  p.tick(10); st(); assert.strictEqual(shade().length, 1, 'not again while it is as it was');
+  // laid out: over all of the layout (common.js: laySun) — the square bigger
+  p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
+  s = st(); assert.ok(s.half > 3, 'bigger: ' + s.half); sure(s, 'laid out');
+  // the plan: the whole apartment
+  p.run(() => showView('plan')); p.fly(); s = st(); assert.strictEqual(s.half, 4.6); sure(s, 'the plan');
 });
 
 check('солнце: лучи под высотой с ползунка, как высоко ни целится вид (комната — на половину высоты, план — в пол)', () => {

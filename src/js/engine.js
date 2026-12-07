@@ -211,7 +211,13 @@ canvas.addEventListener('wheel',e=>{
   focus.p.copy(_zp);focus.until=performance.now()+800;
 },{passive:false});
 
-function resize(){const w=viewer.clientWidth,h=viewer.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+/* the canvas drawn at a set size: shotAt({w, h}) — px, a video's frame (record.js), shown whole in the viewer (object-fit: contain);
+   shotAt(null) — as the viewer is, at the screen's pixel ratio. viewH() — the height it is drawn at, px of the screen or the frame */
+let shotSize=null;
+const viewH=()=>shotSize?shotSize.h:viewer.clientHeight;
+function resize(){const s=shotSize,w=s?s.w:viewer.clientWidth,h=s?s.h:viewer.clientHeight;
+  renderer.setPixelRatio(s?1:Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+function shotAt(s){shotSize=s?{w:s.w,h:s.h}:null;canvas.style.objectFit=s?'contain':'';resize();}
 new ResizeObserver(resize).observe(viewer);
 
 /* ---------- camera debug: while the camera moves, its focus (gizmo, ray, distance); at rest, the distance and a faint ray to what is
@@ -467,7 +473,7 @@ function dimLabel(text,h,depth=false){
 function relabel(s,note,ink){note=note||null;if((s.userData.note||null)===note)return;s.userData.note=note;labelSkin(s,labelPlate(s.userData.text,s.userData.ink,note,ink));}
 const _lv=new THREE.Vector3();
 function fitLabels(list){
-  const k=2*Math.tan(camera.fov*Math.PI/360)/(viewer.clientHeight||1);   // m per px at 1 m
+  const k=2*Math.tan(camera.fov*Math.PI/360)/(viewH()||1);   // m per px at 1 m
   list.forEach(s=>{const H=s.userData.h;if(typeof H!=='number')return;   // a label (the lines beside it are left alone)
     const px=H/Math.max(1e-9,s.getWorldPosition(_lv).distanceTo(camera.position)*k),h=H*Math.min(1,LABEL_PX/px);   // its own height on screen, px
     s.scale.set(h*s.userData.ar,h*(s.userData.k||1),1);s.material.opacity=Math.min(1,Math.max(0,(px-LABEL_FADE[0])/(LABEL_FADE[1]-LABEL_FADE[0])));});

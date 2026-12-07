@@ -109,6 +109,49 @@ check('прихожая: плеер на сцене — шкала по этап
   ptr('pointerdown', X(5), { button: 2 }); assert.ok(near(st().t, 70));
 });
 
+check('прихожая: плеер на сцене — клавиши: пробел ▶/⏸, → к следующему шагу, ← к началу текущего (у самого начала — предыдущего); ' +
+  'не в полях и ползунках, не с Ctrl/Cmd/Alt, не без «Раскладки»; клавиша показывает полосу', () => {
+  const { p, hq, viewer, bar, st, seek } = laid();
+  const key = (code, ev = {}) => { p.key('keydown', code, ev); p.key('keyup', code, ev); p.tick(1); };
+  // not laid out: none of it
+  key('Space'); key('ArrowRight'); assert.deepStrictEqual([st().play, st().t], [false, 0]);
+  hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false));
+  const S = p.run(() => assembly.timeline(assembly.of(VIEWS.hall.furniture().current)).lead.flatMap((l, i) => (l === i ? [i] : [])));
+  // the bar not seen: a key shows it for 2.5 s
+  assert.strictEqual(bar().hasAttribute('data-show'), false);
+  key('ArrowRight'); assert.deepStrictEqual([st().t, bar().hasAttribute('data-show')], [S[1], true]);
+  p.tick(180); assert.strictEqual(bar().hasAttribute('data-show'), false);
+  // → : step by step (held: too), paused still; at the last step — nothing
+  key('ArrowRight'); p.key('keydown', 'ArrowRight', { repeat: true }); p.tick(1); assert.deepStrictEqual([st().t, st().play], [S[3], false]);
+  seek(99.5); key('ArrowRight'); assert.strictEqual(st().t, 99.5);
+  // ← : the start of its step, far from it; just past it (no more than 0.5) — the one before; at the very start — there
+  seek(S[2] + .7); key('ArrowLeft'); assert.strictEqual(st().t, S[2]);
+  key('ArrowLeft'); assert.strictEqual(st().t, S[1]);
+  seek(S[2] + .3); key('ArrowLeft'); assert.strictEqual(st().t, S[1]);
+  seek(.2); key('ArrowLeft'); assert.strictEqual(st().t, 0);
+  seek(100); key('ArrowLeft'); assert.strictEqual(st().t, S[S.length - 1]);
+  // Space: going, again — paused; held — once; the page's own (a focused button's click, the scroll) not
+  seek(0); let n = 0; const pd = { preventDefault: () => n++ };
+  key('Space', pd); assert.deepStrictEqual([st().play, n], [true, 2]);
+  p.key('keydown', 'Space', { repeat: true }); p.tick(1); assert.strictEqual(st().play, true);
+  key('Space'); assert.strictEqual(st().play, false);
+  // going: ← → keep it going
+  key('Space'); key('ArrowRight'); assert.strictEqual(st().play, true); key('Space');
+  // not with Ctrl, Cmd, Alt; Shift — not ← → (the stages, later); not in a field, a slider, a list
+  const t0 = st().t;
+  [{ ctrlKey: true }, { metaKey: true }, { altKey: true }].forEach((m) => { key('Space', m); key('ArrowRight', m); });
+  key('ArrowRight', { shiftKey: true }); key('ArrowLeft', { shiftKey: true });
+  const sl = hq('#h-asm .asm-t'), sel = p.document.createElement('select'), ta = p.document.createElement('textarea');
+  [sl, sel, ta].forEach((target) => { key('Space', { target }); key('ArrowRight', { target }); });
+  key('Space', { target: { tagName: 'DIV', isContentEditable: true } });
+  assert.deepStrictEqual([st().play, st().t], [false, t0]);
+  // a button in focus (the panel's): the keys are the player's
+  key('ArrowRight', { target: hq('#h-layout') }); assert.ok(st().t > t0);
+  // the layout put away: none
+  hq('#h-layout').click(); p.tick(100); const t1 = st().t; key('Space'); key('ArrowRight'); assert.deepStrictEqual([st().play, st().t], [false, t1]);
+  assert.strictEqual(viewer.hasAttribute('data-ovl'), false);
+});
+
 check('прихожая: плеер на сцене — во время записи видео его нет', () => {
   const { p, hq, bars, move } = laid();
   p.ctx.MediaRecorder = class { constructor() { this.state = 'inactive'; } static isTypeSupported(t) { return t === 'video/webm'; }

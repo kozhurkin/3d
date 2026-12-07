@@ -8,8 +8,12 @@
    Seen (data-show): the pointer moved over the scene; going and the pointer still OVL.idle ms — not; paused — while the pointer is on the
    scene; over the bar itself or dragging the scale — kept; off the scene — not; touched — for OVL.idle. None while recording (rec.on()).
    Seen — #viewer has data-ovl: the scene's own buttons at its bottom («i», the camera's, the mini view) above it.
+   The keys, while the bar is there (seen or not; not while recording): Space — ▶/⏸ (held: once; a focused button does not take it
+   then — not its own click too); → — as ⏭; ← — the start of the step it is in, if more than OVL.back segments past it, else of the one
+   before (held: step by step). Not with Ctrl, Cmd, Alt (Shift: ← → kept for the stages), not in a field, a list, a slider (their own
+   keys). A key shows the bar for OVL.idle.
    All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: no bar)} */
-const OVL={idle:2500,gap:2};
+const OVL={idle:2500,gap:2,back:.5};
 function overlay(api,rec){
   const el=document.createElement('div');el.className='ovl';el.hidden=true;
   el.innerHTML=`<div class="ovl-scale" aria-hidden="true"><div class="ovl-chs"></div><i class="ovl-knob"></i>
@@ -22,7 +26,7 @@ function overlay(api,rec){
   chsEl.style.gap=OVL.gap+'px';
   /* the timeline shown, its steps' starts (segments), its stages' pieces ({c, g, fill}); the pointer: last moved (ms), on the scene, over the
      bar; last touched; seen; the scale dragged ({was: going}) */
-  let shown=null,starts=[],chs=[],seen=-Infinity,inside=false,over=false,tap=-Infinity,show=false,key0='',drag=null;
+  let shown=null,starts=[],chs=[],seen=-Infinity,inside=false,over=false,tap=-Infinity,show=false,key0='',drag=null,live=false,space=false;
   // the segment t is in or about to start, the start of its step
   const segAt=t=>Math.min(shown.n-1,Math.floor(t+1e-9)),stepAt=t=>shown.lead[segAt(t)];
   function build(tl){
@@ -46,8 +50,20 @@ function overlay(api,rec){
     chs.forEach((c,j)=>c.c.toggleAttribute('data-hover',j===i));
   }
   function tipOff(){tip.hidden=true;chs.forEach(c=>c.c.removeAttribute('data-hover'));}
-  playBtn.addEventListener('click',()=>{if(api.state().play)api.pause();else api.play();});
-  nextBtn.addEventListener('click',()=>{if(!shown)return;const s=stepAt(api.state().t),e=starts.find(k=>k>s);if(e!=null)api.seek(e);});
+  // ▶/⏸; the next step's start (none: nothing); back — the start of the step it is in (just past it: of the one before)
+  const toggle=()=>{if(api.state().play)api.pause();else api.play();};
+  const next=()=>{if(!shown)return;const s=stepAt(api.state().t),e=starts.find(k=>k>s);if(e!=null)api.seek(e);};
+  const back=()=>{if(!shown)return;const t=api.state().t,s=stepAt(t),i=starts.indexOf(s);api.seek(t-s>OVL.back||i<1?s:starts[i-1]);};
+  playBtn.addEventListener('click',toggle);nextBtn.addEventListener('click',next);
+  const typing=e=>{const x=e.target;return !!x&&(/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName||'')||!!x.isContentEditable);};
+  document.addEventListener('keydown',e=>{
+    if(!live||e.ctrlKey||e.metaKey||e.altKey||typing(e))return;
+    const k=e.code;if(k!=='Space'&&(e.shiftKey||k!=='ArrowLeft'&&k!=='ArrowRight'))return;
+    e.preventDefault();tap=performance.now();
+    if(k==='Space'){space=true;if(!e.repeat)toggle();}else if(k==='ArrowRight')next();else back();
+  });
+  // (a focused button clicks on Space let go: not then)
+  document.addEventListener('keyup',e=>{if(e.code==='Space'&&space){space=false;e.preventDefault();}});
   const mouse=e=>e.pointerType!=='touch';
   scale.addEventListener('pointerdown',e=>{if(!shown||e.button>0)return;scale.setPointerCapture(e.pointerId);
     drag={was:api.state().play};api.pause();api.seek(tAt(e.clientX));tipAt(e.clientX);el.toggleAttribute('data-drag',true);});
@@ -65,7 +81,7 @@ function overlay(api,rec){
   function sync(tl){
     const on=!!tl&&!(rec&&rec.on());
     if((tl||null)!==shown)build(tl);
-    el.hidden=!on;
+    el.hidden=!on;live=on;
     const now=performance.now(),st=on&&api.state(),vis=on&&(over||!!drag||inside&&(!st.play||now-seen<OVL.idle)||now-tap<OVL.idle);
     if(vis!==show){show=vis;el.toggleAttribute('data-show',vis);viewer.toggleAttribute('data-ovl',vis);}
     if(!on)return;

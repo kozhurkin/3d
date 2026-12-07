@@ -152,7 +152,7 @@ function fitHeaps(g,tl,plan,mats){
       [...new Set(pc.bs.map(b=>b.mat))].forEach(mat=>{const m=new THREE.Mesh(geo(pc.bs.filter(b=>b.mat===mat)),mats[mat]);m.userData.fitHeap=h;it.add(m);});
       it.position.copy(V(h.x0+(k%h.cols+.5)*h.cw,0,h.z0+(Math.floor(k/h.cols)+.5)*h.cl));grp.add(it);return {it,t0};});
     const pad=new THREE.Mesh(new THREE.BoxGeometry((h.w+20)*MM,MM,(h.d+20)*MM),padMat);pad.position.copy(V(cx,.5,cz));pad.userData.fitHeap=h;grp.add(pad);
-    h.left=h.n;h.grp=grp;grp.visible=false;g.add(grp);});
+    h.left=h.n;h.grp=grp;grp.visible=false;Object.assign(grp.userData,{u:h.u,base:new THREE.Vector3()});g.add(grp);});   // (with its heap: common.js)
   g.userData.fitHeaps=hs;
 }
 // heap h of layout group g under the cursor: its carcass's heap's name and its line → [label, its line]

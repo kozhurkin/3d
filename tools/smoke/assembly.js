@@ -487,7 +487,7 @@ check('санузел: сборка в «Раскладке» — шкаф на�
     'Ниша над инсталляцией', 'Шкаф над инсталляцией', 'Установка ниши и шкафа над инсталляцией', 'Фасады шкафа над инсталляцией']);
   assert.ok(!bq('#b-asm').hidden && bq('#b-asm').querySelectorAll('.asm-stage').length === 8, 'the roadmap in the panel');
   const at = () => p.run(() => tt.boards('bath').map((o) => { const L = o.userData.lay, mm = (v) => ['x', 'y', 'z'].map((k) => tt.mm(v[k])).join();
-    return [mm(o.position) === mm(L.from), mm(o.position) === mm(L.to)]; }));
+    return [mm(o.position) === mm(L.from), mm(o.position) === mm(tt.heapAt(o))]; }));
   api('seek', 0); p.tick(1); assert.ok(at().every(([, heap]) => heap), 'at the start: every board in its heap');
   // the upper cabinet onto the niche where it stands: over it, then straight down; from there with it — as they stand at the end
   const j = p.run(() => assembly.timeline(assembly.of(tt.fur('bath').current)).names.indexOf('Состыковать'));
@@ -864,7 +864,9 @@ check('сборка: план камеры на каждый сегмент — 
       && Math.floor(c.userData.fitAxis.i0 + 1e-9) === i).flatMap((c) => { const a = c.geometry.attributes.position.array, out = [];
       for (let k = 0; k < a.length; k += 3) { const w = o.quaternion.rot([a[k], a[k + 1], a[k + 2]]);
         out.push(["x", "y", "z"].map((j, n) => tt.mm(o.position[j] + w[n]))); } return out; })), v, i); };
-    const P = [...Array(2 * n + 1)].map((_, k) => at(k / 2)), miss = [], size = (s) => Math.max(...[0, 1, 2].map((j) =>
+    // (the heaps spread first — at rest they are close: from just after the start)
+    p.run((v) => VIEWS[v].assembly.seek(.5), v); p.tick(60);
+    const P = [...Array(2 * n + 1)].map((_, k) => at(k / 2 || 1e-6)), miss = [], size = (s) => Math.max(...[0, 1, 2].map((j) =>
       Math.max(...s.pts.map((q) => q[j])) - Math.min(...s.pts.map((q) => q[j]))));
     S.forEach((s, i) => {
       const lo = [0, 1, 2].map((j) => Math.min(...s.pts.map((q) => q[j])) - 2), hi = [0, 1, 2].map((j) => Math.max(...s.pts.map((q) => q[j])) + 2);
@@ -922,6 +924,39 @@ check('сборка: камера по ходу — на каждом сегме
     api('stop'); p.tick(1); assert.deepStrictEqual(look(), c0, v + ': at the start');
   }
 }, { alone: true });
+
+check('раскладка: в покое ряды кучек вплотную, без места под сборку между ними; ▶ — разъезжаются (сборка ждёт), ■ — съезжаются; перемотка — сразу', () => {
+  const open = (v) => { const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick();
+    p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200); return p; };
+  const shifts = (p, v) => p.run((v) => [...tt.lay(v).userData.shift].map(([u, d]) => [u, ...['x', 'y', 'z'].map((k) => tt.mm(d[k]))]), v);
+  // the hall: one row — nothing moves, nothing to wait for
+  const h = open('hall');
+  assert.ok(shifts(h, 'hall').every(([, ...d]) => d.every((x) => x === 0)), 'one row: as it was');
+  h.run(() => { VIEWS.hall.assembly.follow(false); VIEWS.hall.assembly.play(); }); h.tick(2);   // (nor for the camera) assert.ok(h.run(() => VIEWS.hall.assembly.state().t) > 0, 'one row: no waiting');
+  // the bathroom: its second row — nearer the first by the strip (z only), the first where it was
+  const p = open('bath'), api = (k, ...a) => p.run((k, a) => VIEWS.bath.assembly[k](...a), k, a), t = () => api('state').t;
+  const rows = p.run(() => { const S = tt.lay('bath').userData.shift, by = new Map();
+    tt.lay('bath').userData.labels.forEach((s) => by.set(s.userData.u, tt.mm(S.get(s.userData.u).z))); return [...by]; });
+  const moved = rows.filter(([, z]) => z > 0);
+  assert.ok(moved.length >= 2 && moved.length < rows.length && new Set(moved.map(([, z]) => z)).size === 1 &&
+    shifts(p, 'bath').every(([, x, y]) => x === 0 && y === 0), 'the second row nearer: ' + JSON.stringify(rows));
+  /* how far each heap is from its place for putting together (along its shift; 0: there, 1: close), the same for its boards in it, its
+     name, its fittings' heap — none off it */
+  const off = () => p.run(() => { const g = tt.lay('bath'), S = g.userData.shift, r = new Set();
+    const of = (o, u, at) => { const d = S.get(u), l = d.length(), w = at.clone().sub(o.position); if (l < 1e-9) return;
+      r.add(+((w.x * d.x + w.y * d.y + w.z * d.z) / l / l).toFixed(3)); };
+    tt.boards('bath').filter((o) => o.position.distanceTo(tt.heapAt(o)) < 1e-6).forEach((o) => of(o, o.userData.part.u, o.userData.lay.to));
+    g.userData.labels.forEach((s) => of(s, s.userData.u, s.userData.base)); g.userData.fitHeaps.forEach((h) => of(h.grp, h.u, h.grp.userData.base));
+    return [...r]; });
+  assert.deepStrictEqual(off(), [1], 'at rest: close');
+  // ▶: at the start while they spread (LAY.glide), then on — spread
+  api('play'); let f = 0; while (t() === 0 && f < 100) { p.tick(1); f++; }
+  assert.ok(f >= 28 && f <= 40, 'waits for them: ' + f); assert.deepStrictEqual(off(), [0], 'going: spread');
+  // ■: close again, over LAY.glide; a seek off the start — spread at once
+  api('stop'); p.tick(10); const mid = off(); p.tick(30);
+  assert.ok(mid.length === 1 && mid[0] > 0 && mid[0] < 1, 'on their way back ' + mid); assert.deepStrictEqual(off(), [1], 'back: close');
+  api('seek', 5); p.tick(1); assert.deepStrictEqual(off(), [0], 'a seek: spread at once');
+});
 
 check('сборка ждёт камеру: каждый сегмент — на своём начале, пока камера едет к его кадру; караван — одним кадром, без остановок; не следит или без движения (reduce) — не ждёт', () => {
   const open = (o) => { const p = runPage(PAGES.app, { parentWin: { appView: 'hall' }, ...o }); p.tick();

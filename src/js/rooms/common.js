@@ -348,12 +348,13 @@ const LAY={gap:40,apart:300,row:450,z0:100,strip:200,s:1.4,late:.35,see:.5,dim:6
    deeper than the deepest board of the cabinet. The heaps in rows as even in width as their order lets, the first by the wall.
    foot (roomLayout's ext: its carcasses put together where they lie): u → [w, d] its carcass takes put together — its heap as wide at least (its boards in the middle), and
    in each row a strip that deep for the deepest, LAY.strip behind its heaps. fit (roomLayout's ext: the fittings that come with each carcass):
-   u → [w, d] what else lies in its heap — in front of its boards, LAY.fit off them, in its middle (the heap as wide at least).
+   u → [w, d] what else lies in its heap — in front of its boards, LAY.fit off them, in its middle (the heap as wide at least). close: no
+   strip in the rows after the first (the heaps close to the row before — room for the carcasses only while they are put together).
    → boards {p, o: its sides [away, across, up], ax: its turn, L, B, t (their sizes), x, z — the middle, mm}, heaps {u, name, row, x0, x1, z1, zs: its row's
    strip [z0, z1], fit: [x0, z0] where that lies (its left back corner; none: null)}, box [x0, x1, z0, z1] */
 // how board p lies laid out: o — its sides [away, across, up]; L, B, t — their sizes (a standing board: its height away)
 const layDims=p=>{const {s:d,t}=board(p),o=t!==1?[1,t===0?2:0,t]:d[0]>=d[2]?[0,2,1]:[2,0,1];return {o,L:d[o[0]],B:d[o[1]],t:d[o[2]]};};
-function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0,foot,fit){
+function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0,foot,fit,close){
   const bs=parts.map(p=>{const {o}=layDims(p),d=board(p).s;
     // its sides turned (ax: where its x, y, z go): o[0] along z (a standing board's up away from the viewer: −z), o[1] across (x), o[2]
     // up (y); a turn, not a mirror: the way across goes with the sides' order and the way along z
@@ -378,7 +379,7 @@ function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0,foot,fit){
   const boards=[],heaps=[];let z=z0,x0=Infinity,x1=-Infinity;
   rs.forEach((r,i)=>{
     let x=mid-width(r)/2;x0=Math.min(x0,x);x1=Math.max(x1,x+width(r));
-    const sd=foot?Math.max(0,...r.map(h=>foot.has(h.u)?foot.get(h.u)[1]:0)):0,zs=[z,z+sd];if(sd)z+=sd+LAY.strip;
+    const sd=foot&&!(close&&i)?Math.max(0,...r.map(h=>foot.has(h.u)?foot.get(h.u)[1]:0)):0,zs=[z,z+sd];if(sd)z+=sd+LAY.strip;
     r.forEach(h=>{h.boards.forEach(b=>{b.x+=x;b.z+=z;boards.push(b);});heaps.push({u:h.u,name:h.name,row:i,x0:x,x1:x+h.w,z1:z+h.d,zs,fit:h.F?[x+h.F[0],z+h.F[1]]:null});x+=h.w+LAY.apart;});
     z+=Math.max(...r.map(h=>h.d))+LAY.row;
   });
@@ -388,7 +389,7 @@ function layoutPlan(parts,units,mid,rows=1,z0=LAY.z0,foot,fit){
    width in front of it, each with extension lines from its corners (a little past the line); whole mm */
 function boardDims(m){
   const L=m.userData.lay,b=m.userData.size,d=new THREE.Group(),V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),X=new THREE.Vector3(1,0,0),Z=new THREE.Vector3(0,0,1);
-  const x=L.to.x/MM,z=L.to.z/MM,x0=x-b.B/2,x1=x+b.B/2,z0=z-b.L/2,z1=z+b.L/2,y=b.t+2,o=LAY.dim,e=o+20;
+  const x=m.position.x/MM,z=m.position.z/MM,x0=x-b.B/2,x1=x+b.B/2,z0=z-b.L/2,z1=z+b.L/2,y=b.t+2,o=LAY.dim,e=o+20;
   const t=[b.L,b.B].map(v=>String(Math.round(v)));
   roomDim(d,V(x0-o,y,z0),V(x0-o,y,z1),t[0],X);
   roomDim(d,V(x0,y,z1+o),V(x1,y,z1+o),t[1],Z);
@@ -417,18 +418,24 @@ const boardsOf=new WeakMap(),boardList=o=>{let r=boardsOf.get(o);if(!r){r=[];boa
    → {laid() — any of it out of the cabinet (roomKit: no top cut then)} */
 function roomLayout(id,cfg){
   const {panel,mats}=cfg,pq=s=>panel.querySelector('#'+cfg.px+'-'+s),fur=()=>VIEWS[id].furniture();
-  let on=false,lay=0,cam0=null;   // asked for, how far laid out (0…1), the camera before it
+  let on=false,lay=0,cam0=null,sp=0;   // asked for, how far laid out (0…1), the camera before it, how far spread (0…1)
   /* (its carcasses put together where they stand — ext's foot: its rows LAY.z0 in front of its cabinets; in each, a strip they are
-     put together on) */
-  const plan=()=>{const c=fur().current,foot=ext&&ext.foot(),fit=ext&&ext.fit&&ext.fit();
-    return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,foot?Math.max(...c.parts.map(q=>q.z1))+LAY.z0:LAY.z0,foot,fit);};
+     put together on — spread; not: the rows after the first close to the one before, no strip in them) */
+  const plan=(spread=true)=>{const c=fur().current,foot=ext&&ext.foot(),fit=ext&&ext.fit&&ext.fit();
+    return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,foot?Math.max(...c.parts.map(q=>q.z1))+LAY.z0:LAY.z0,foot,fit,!spread);};
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // what the extension is given (assembly: api.js, attach); none — the layout on its own
-  const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,el:pq,moving:()=>!!glide&&!glide.small}):null;
-  // the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies
+  const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,el:pq,moving:()=>!!glide&&!glide.small,
+    spread:()=>sp}):null;
+  /* the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies (spread:
+     plan; close — each heap shift (userData.shift: its carcass → m) nearer: k of it, −1…0, layFrame; heapAt(o) — where board o lies in
+     its heap now) */
   function build(model){
     const parts=fur().current.parts,g=new THREE.Group(),seed=partSeeder(),seeds=new Map(parts.map(p=>[p,seed(p)])),{boards,heaps}=plan();
-    g.userData.layout=true;g.userData.labels=[];
+    const near=new Map(plan(false).boards.map(b=>[b.p,b])),shift=new Map();
+    boards.forEach(b=>{const c=near.get(b.p);if(!shift.has(b.p.u))shift.set(b.p.u,new THREE.Vector3((b.x-c.x)*MM,0,(b.z-c.z)*MM));});
+    g.userData.layout=true;g.userData.labels=[];g.userData.shift=shift;g.userData.k=-1;
+    g.userData.heapAt=o=>{const L=o.userData.lay.to,d=shift.get(o.userData.part.u);return d?L.clone().addScaledVector(d,g.userData.k):L;};
     const V=(x,y,z)=>new THREE.Vector3(x*MM,y*MM,z*MM),n=boards.length;
     boards.forEach((b,i)=>{
       const p=b.p,m=partMesh(p,mats,seeds.get(p));
@@ -439,7 +446,7 @@ function roomLayout(id,cfg){
     });
     // the heaps' names on the floor in front of them
     heaps.forEach(h=>{const s=dimLabel(h.name,.12);s.userData.name=h.name;s.userData.u=h.u;s.position.copy(V((h.x0+h.x1)/2,20,h.z1+LAY.name));s.visible=false;
-      g.add(s);g.userData.labels.push(s);});
+      s.userData.base=s.position.clone();g.add(s);g.userData.labels.push(s);});
     if(ext)ext.built(g);
     model.add(g);return g;
   }
@@ -452,7 +459,7 @@ function roomLayout(id,cfg){
   let camAll=false,camKey=false,glide=null;
   // what it shows (mm, [x0, x1, z0, z1])
   function layBox(all){
-    const c=fur().current,{box,boards}=plan();
+    const c=fur().current,{box,boards}=plan(all);
     if(!all)return [box[0],box[1],Math.min(...boards.map(b=>b.z-b.L/2)),box[3]];
     return [Math.min(box[0],...c.parts.map(q=>q.x0)),Math.max(box[1],...c.parts.map(q=>q.x1)),0,box[3]];
   }
@@ -534,15 +541,21 @@ function roomLayout(id,cfg){
         if(cam0&&camMem[id])camMem[id]={theta:cam0.theta,phi:cam0.phi,r:cam0.r,t:cam0.t.clone().sub(anchorOf(id))};
         cam0=null;
       }
-      lay=0;if(ext)ext.reset();if(g){hover(null);unlay(g);putBack(m,f);if(wallGroup)wallGroup.visible=true;}
+      lay=0;sp=0;if(ext)ext.reset();if(g){hover(null);unlay(g);putBack(m,f);if(wallGroup)wallGroup.visible=true;}
       return;
     }
     lay=reduce?(on?1:0):Math.max(0,Math.min(1,lay+(on?1:-1)*dt/LAY.s));
-    if(!lay){if(ext)ext.reset();if(g){unlay(g);putBack(m,f);}return;}
+    if(!lay){sp=0;if(ext)ext.reset();if(g){unlay(g);putBack(m,f);}return;}
     if(!g)g=build(m);   // (a rebuilt cabinet: its new group)
     ownParts(m,f).forEach(o=>{o.visible=false;});   // every frame: «Фасады» shows the fronts again
-    g.children.forEach(o=>{const L=o.userData.lay;if(!L)return;const e=smooth(Math.max(0,Math.min(1,(lay-L.k)/(1-LAY.late))));
-      o.position.copy(L.from).lerp(L.to,e);o.position.y+=Math.sin(Math.PI*e)*.3;o.quaternion.identity().slerp(L.q,e);});
+    /* (the rows spread — room for the carcasses put together between them — while the extension is busy, over LAY.glide (any of it put
+       together already — ext.out: at once); not: close again — each heap, its boards in it, its name, what else of it there is
+       (userData.base, u: an extension's — the fittings' heaps), nearer by its shift) */
+    const S=g.userData.shift,to=ext&&ext.busy()?1:0,still=reduce||ext&&ext.out()||![...S.values()].some(d=>d.length()>1e-9);   // (nothing to move: at once)
+    sp=still?to:to>sp?Math.min(to,sp+dt/LAY.glide):Math.max(to,sp-dt/LAY.glide);const k=g.userData.k=smooth(sp)-1;
+    g.children.forEach(o=>{const L=o.userData.lay;if(!L){const d=o.userData.base&&S.get(o.userData.u);if(d)o.position.copy(o.userData.base).addScaledVector(d,k);return;}
+      const e=smooth(Math.max(0,Math.min(1,(lay-L.k)/(1-LAY.late))));
+      o.position.copy(L.from).lerp(g.userData.heapAt(o),e);o.position.y+=Math.sin(Math.PI*e)*.3;o.quaternion.identity().slerp(L.q,e);});
     if(ext){
       // (the camera: a shot — there; busy — over all of it; before the extension's frame: it waits for the camera on its way)
       const sh=ext.cam&&ext.cam(),k=sh||ext.busy();

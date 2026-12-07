@@ -1,12 +1,12 @@
 /* ---------- into the room's «Раскладка» (common.js: roomLayout, cfg.layout.ext), and what the module gives out ----------
    attach(id, layout) — the room's cabinet put together while laid out. layout: what «Раскладка» gives — on() (asked for), lay() (how far
    laid out, 0…1), mats (the room's: the fittings'), current() (the room's cabinet: computeParts), plan() (layoutPlan: where it lays the boards), el(name) (#px-name in its panel),
-   moving() (the camera on its way to a shot, not a small one: cam).
+   moving() (the camera on its way to a shot, not a small one: cam), spread() (how far its heaps are spread: room for the carcasses, 0…1).
    → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
    (none: no room kept for them), built(g) — a new layout group, reset() — the layout away, frame(g, dt) — every frame it lies, after its
    flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), busy() — being put together (off the
-   start, or going: the camera over the cabinet's place too), cam() — where the camera looks then ({pts, theta, phi}; none: as busy has it;
-   false: left as it is);
+   start, or going: the camera over the cabinet's place too; its heaps spread), out() — any of it off the start (its heaps spread
+   at once), cam() — where the camera looks then ({pts, theta, phi}; none: as busy has it; false: left as it is);
    fit() — u → [w, d] each carcass's fittings take in its heap (fitBlocks; none: null), hover(g, o) — o under the cursor (none: nothing) → a line
    more on a heap's name ({u, note}: a fittings' heap's; none: null) */
 // where a board lay in its heap, once it has gone: its outline on the floor
@@ -36,7 +36,7 @@ function attach(id,layout){
     // on while laid out; the layout going away pauses it, its boards from where they are to their places; a board gone: its outline
     frame(g,dt){
       const lay=layout.lay();if(!layout.on())P.api.pause();
-      P.tick(dt,lay>=1,layout.moving());
+      P.tick(dt,lay>=1&&layout.spread()>=1,layout.moving());   // (going: once the heaps are spread)
       if(A.tl){pose(g,1-lay,A.tl,A.geo,P.shown());fitPose(g,P.shown());}
       fitHeapsPose(g,A.tl?P.shown():0,lay);
       g.children.forEach(o=>{if(o.userData.slot)o.userData.slot.visible=lay>=1&&P.off(o);});
@@ -46,7 +46,7 @@ function attach(id,layout){
     // the fittings' heaps: what each carcass's take in its heap (none: null), the one under the cursor (o: the object hit)
     fit(){const tl=tlOf();return tl&&new Map([...fitBlocks(tl)].map(([u,b])=>[u,[b.w,b.d]]));},
     hover:(g,o)=>fitHeapHover(g,o),
-    busy:()=>!!A.tl&&(A.t>0||A.play),
+    busy:()=>!!A.tl&&(A.t>0||A.play),out:()=>!!A.tl&&A.t>0,
     /* where the camera looks (shots.js) while it is being put together: the segment going's shot (paused: the one just over's, at its
        end; worked out from where the camera is, the first time) — none: at the start, not going; at the end; false: it
        does not follow (player.js: follow) — the camera theirs */

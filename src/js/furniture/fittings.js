@@ -25,9 +25,15 @@ const FITTINGS={
     body:{len:50,socket:4,flare:1.5,neck:7,taper:3,core:4.5,thread:7,pitch:3}},
   /* its insert, in the board's end over it (no mate); its puck (FOOT_R), puck high; its pin (an M6 stud: d across, its thread's core, every
      pitch — a metric one's fins, edge to edge) from the puck up through the board's face into the insert, 1 short of its far end; the insert
-     (steel, len deep) — its core (core across, in the hole), its fins (d across, every pitch) cut their way into the wood (threadProf) */
-  foot:{name:'Опора регулируемая',many:'Опоры регулируемые',holes:[{k:'foot',d:10,depth:16}],
+     (steel, len deep) — its core (core across, in the hole), its fins (d across, every pitch) cut their way into the wood (threadProf).
+     feet: a cabinet stands on it (placeFeet); spec — its sizes in the cabinet's list of them (roomKit: «Опоры регулируемые М6…: 4 шт») */
+  foot:{name:'Опора регулируемая',many:'Опоры регулируемые',spec:'М6, шестигранник 16×5',feet:true,holes:[{k:'foot',d:10,depth:16}],
     body:{puck:5,pin:{d:6,core:4.9,pitch:1},insert:{len:15,core:9,d:11,pitch:2.5}}},
+  /* a glide on a nail, no hole: its round puck (d across, puck high; its lower edge rounded in, edge high, to bottom across on the floor);
+     its nail (len long, from the puck's top) driven up into the end of the board over it, its own way (footDriven: what keeps off the holes
+     there) — rings (d across, core between them, every pitch) its lower «ringed», above them core across, its point tip long */
+  glide:{name:'Подпятник с гвоздиком',many:'Подпятники с гвоздиком',spec:'Ø15×5',feet:true,holes:[],
+    body:{puck:5,d:15,bottom:13.8,edge:3.5,nail:{len:15,d:2,core:1.7,pitch:1,ringed:8,tip:3}}},
   /* a hinge — one entry, as Bazis keeps one (viewer/B3D_FORMAT.md §7.5): its cup's hole in the door (the board it is given for), its middle
      22.5 in from the hinge-side edge (the hinge's own size: not whole mm), 13 deep; its two screws (Ø3 × 3) 28 in from that edge, 24 up and
      down from the cup's middle (u: along the edge); its mounting plate's two screws in the side the door hangs on
@@ -85,9 +91,10 @@ function fittingMates(id,at,{n,m,thick,gap=0}){
 const fittingUnits=(id,at,o,thick)=>{const F=FITTINGS[id];
   return F.of?F.of.flatMap(([q,u])=>fittingUnits(q,holeGo(at,o.m,u),o,thick))
     :[{id,at,n:o.n,holes:fittingHoles(id,at,o),mates:thick==null?[]:fittingMates(id,at,{...o,thick})}];};
-// the board each fitting is given for: the one its holes are in (none: a hole of it in no board — the export fails on it) → fits
+/* the board each fitting is given for: the one its holes are in (none: a hole of it in no board — the export fails on it); one with no
+   holes keeps the board it was given (a glide: placeFeet) → fits */
 function fitOwners(parts,fits){const of=new Map();parts.forEach(q=>(q.holes||[]).forEach(h=>of.set(h,q)));
-  fits.forEach(f=>{f.part=of.get(f.holes[0]);});return fits;}
+  fits.forEach(f=>{f.part=f.holes.length?of.get(f.holes[0]):f.part;});return fits;}
 // a count with its word in the right form: plural(21,'деталь','детали','деталей') — «21 деталь»
 const plural=(n,one,few,many)=>`${n} ${n%10===1&&n%100!==11?one:n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?few:many}`;
 // a cabinet's fittings (fits) by name (FITTINGS): {name: how many}; a hinge once — by its cup (its plate is of it)
@@ -179,28 +186,33 @@ const hingeCups=([x,z],y0,y1,{n,f,h,ys=hingeYs(y0,y1),fits})=>ys.flatMap(y=>{con
   let e=fits.find(e=>e.id==='hinge'&&!e.holes.length&&hingeOff(c,e)!=null);
   if(!e)fits.push(e={id:'hinge',mates:[]});
   const off=hingeOff(c,e);Object.assign(e,{at,n,holes:hs},off!=null?{type:hingeType(off)}:{});return hs;});
-/* adjustable feet under a cabinet's boards on the floor (FL: their height). Each starts at [x, z] and goes in along its board [dx, dz]
-   FOOT_STEP at a time until its insert (Ø10 × 16 up into the end of the board standing on it) is no nearer than FOOT_WALL to a hole there,
-   its puck keeps off the pucks placed before it (a puck FOOT_FLAT from its middle to a flat, FOOT_R to a corner). turns: its puck's turn
-   about the vertical, or the turns it may take, the first that fits (0: corners toward ±z, flats toward ±x; π/2: flats toward ±z). Two
-   pucks keep off each other when their boxes do not overlap along x or z, or when they are no nearer than across their corners (pucks
-   flat to flat side by side touch). Each found gets its insert in that board → [x, z, turn]; one found nowhere stays where it started,
-   bare (the joints' check finds it); each insert into fits */
+/* feet (id: a fitting of FITTINGS' feet — adjustable ones, foot; glides, glide) under a cabinet's boards on the floor (FL: their height).
+   Each starts at [x, z] and goes in along its board [dx, dz] FOOT_STEP at a time until what it has in the end of the board standing on it
+   (a foot's insert, Ø10 × 16; a glide's nail, Ø2 × 15, no hole: footDriven) is no nearer than FOOT_WALL to a hole there, and its puck keeps
+   off the pucks placed before it (a foot's: FOOT_FLAT from its middle to a flat, FOOT_R to a corner; a glide's round). turns: its puck's
+   turn about the vertical, or the turns it may take, the first that fits (0: corners toward ±z, flats toward ±x; π/2: flats toward ±z; a
+   round one's: any). Two pucks keep off each other when their boxes do not overlap along x or z, or when they are no nearer than across
+   their corners (pucks flat to flat side by side touch). Each found gets its holes in that board → [x, z, turn]; one found nowhere stays
+   where it started, bare (the joints' check finds it); each into fits, with the board (part: a glide has no hole to tell it) */
 const FOOT_STEP=8,FOOT_WALL=3,FOOT_FLAT=8,FOOT_R=FOOT_FLAT/Math.cos(Math.PI/6);
 const footBox=t=>t?[FOOT_R,FOOT_FLAT]:[FOOT_FLAT,FOOT_R];   // a puck's half-extents along x and z at its turn
-function placeFeet(parts,fits,FL,list){
+// a puck's half-extents (as footBox) and its corners' reach from its middle: a round one's — its radius
+const puckBox=(id,t)=>{const d=FITTINGS[id].body.d;return d?[d/2,d/2]:footBox(t);},puckR=id=>FITTINGS[id].body.d/2||FOOT_R;
+// what fitting id at «at» drives into the board over it with no hole (a glide's nail), as a hole there: what keeps off the holes in it
+const footDriven=(id,at)=>{const N=(FITTINGS[id].body||{}).nail;return N?[{k:'nail',at,ax:'y',s:1,d:N.d,depth:N.len}]:[];};
+function placeFeet(parts,fits,FL,list,id='foot'){
   const done=[];
   return list.map(([x0,z0,dx,dz,turns])=>{
     for(let k=0;k<20;k++){
       const x=x0+dx*k*FOOT_STEP,z=z0+dz*k*FOOT_STEP,q=parts.find(q=>q.y0===FL&&q.x0<x&&x<q.x1&&q.z0<z&&z<q.z1);
       if(!q)continue;
-      const h=fittingHoles('foot',[x,FL,z],{n:['y',1]});
-      if((q.holes||[]).some(o=>h.some(f=>holesMeet(o,f,FOOT_WALL))))continue;
-      const off=(t,[a,b,u])=>{const [ex,ez]=footBox(t),[fx,fz]=footBox(u);
-        return Math.abs(a-x)>=ex+fx-1e-6||Math.abs(b-z)>=ez+fz-1e-6||Math.hypot(a-x,b-z)>=2*FOOT_R;};
+      const h=fittingHoles(id,[x,FL,z],{n:['y',1]}),own=[...h,...footDriven(id,[x,FL,z])];
+      if((q.holes||[]).some(o=>own.some(f=>holesMeet(o,f,FOOT_WALL))))continue;
+      const off=(t,[a,b,u])=>{const [ex,ez]=puckBox(id,t),[fx,fz]=puckBox(id,u);
+        return Math.abs(a-x)>=ex+fx-1e-6||Math.abs(b-z)>=ez+fz-1e-6||Math.hypot(a-x,b-z)>=2*puckR(id);};
       const turn=[].concat(turns).find(t=>done.every(d=>off(t,d)));
       if(turn===undefined)continue;
-      (q.holes=q.holes||[]).push(...h);fits.push({id:'foot',at:[x,FL,z],n:['y',1],turn,holes:h,mates:[]});done.push([x,z,turn]);return [x,z,turn];
+      (q.holes=q.holes||[]).push(...h);fits.push({id,at:[x,FL,z],n:['y',1],turn,holes:h,mates:[],part:q});done.push([x,z,turn]);return [x,z,turn];
     }
     return [x0,z0,[].concat(turns)[0]];
   });

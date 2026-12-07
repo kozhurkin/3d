@@ -273,7 +273,7 @@ function matches(e, sel) {
    hole is comes from FITTINGS — a hole in a board's end (and its mate, by kind), one from a face (the cam, a hinge's cup), or one with no mate
    (a foot's insert); across a gap — a dowel alone. Every hole within its board, at whole mm (a cup aside: 22.5 off the door's edge is the hinge's own size); each in an end
    has one mate in the board it meets; a connector through two boards has its pair and its heads are clear of other boards; a cam reaches its screw;
-   one insert under each foot; no two holes of a board nearer than 3 mm; a hinge's place on a side (its plate's screws carry it: pad)
+   under each foot its holes (an insert; a glide: none, its nail clear of the holes); no two holes of a board nearer than 3 mm; a hinge's place on a side (its plate's screws carry it: pad)
    takes no board against that face and no connector's head (3 mm off); each cup in a door has its plate on the side, each plate its cup;
    a hinge is one entry (its cup and its plate's screws), of the type its cup's place says (FITTINGS.hinge.types, 2 mm off at most).
    Each hole is one fitting's of the cabinet's list (current.fits: partList): its own in the board it is given for (part), its mates in the
@@ -300,7 +300,9 @@ function joints(v) {
   fits.forEach((f) => {
     const F = FITTINGS[f.id];
     if (!F || F.of) { bad.push('в списке крепежа не крепёж: ' + f.id); return; }
-    if (!f.holes.length || f.holes.length % F.holes.length || f.holes.some((o, j) => o.k !== F.holes[j % F.holes.length].k)) bad.push('отверстия не по FITTINGS — ' + fname(f));
+    if (F.holes.length ? !f.holes.length || f.holes.length % F.holes.length || f.holes.some((o, j) => o.k !== F.holes[j % F.holes.length].k) : f.holes.length) {
+      bad.push('отверстия не по FITTINGS — ' + fname(f)); }
+    if (!F.holes.length && !f.part) bad.push('без отверстий и ни в одной доске — ' + fname(f));   // (a glide: placeFeet gives it its board)
     if (f.mates.length && (f.mates.length !== (F.mate || []).length || f.mates.some((o, j) => o.k !== F.mate[j].k))) bad.push('ответные не по FITTINGS — ' + fname(f));
     if (f.mates.length !== (f.into ? (F.mate || []).length : 0)) bad.push('ответных не столько, сколько у FITTINGS — ' + fname(f));
     [[f.holes, f.part], [f.mates, f.into]].forEach(([os, q]) => os.forEach((o) => {
@@ -379,10 +381,22 @@ function joints(v) {
     if (Math.abs(T[k].cup - off) > 2 + 1e-6) bad.push(`петля ни одного типа: чашка в ${off} от бока — ` + fname(f));
     else if (f.type !== k) bad.push(`тип петли «${f.type}», а по чашке — «${k}» — ` + fname(f));
   });
-  // a foot's insert: up into the board standing on it, right over it; one under each foot
+  /* the feet: each in the list (a fitting of FITTINGS' feet right there); its holes (a foot's insert) up into the board standing on it, right
+     over it, as many as its kind has (a glide: none); what it drives in with no hole (a glide's nail: footDriven) — in that board, whole
+     (within its box, short of its top), FOOT_WALL off its holes */
   const { feet, FL } = tt.fur(v).current, over = (o, [fx, fz]) => o.ax === 'y' && o.s === 1 && eq(o.at[0], fx) && eq(o.at[1], FL) && eq(o.at[2], fz);
   hs.filter((x) => isSolo(x.o) && !feet.some((ft) => over(x.o, ft))).forEach((x) => bad.push('не над ножкой — ' + name(x)));
-  feet.forEach((ft) => { const n = hs.filter((x) => isSolo(x.o) && over(x.o, ft)).length; if (n !== 1) bad.push(`под ножкой [${ft}] отверстий: ${n}`); });
+  feet.forEach((ft) => {
+    const f = fits.find((f) => FITTINGS[f.id].feet && eq(f.at[0], ft[0]) && eq(f.at[1], FL) && eq(f.at[2], ft[1]));
+    if (!f) { bad.push(`ножка [${ft}] не в списке крепежа`); return; }
+    const n = hs.filter((x) => isSolo(x.o) && over(x.o, ft)).length;
+    if (n !== FITTINGS[f.id].holes.length) bad.push(`под ножкой [${ft}] отверстий: ${n}`);
+    footDriven(f.id, f.at).forEach((o) => { const q = f.part;
+      if (!q || !eq(q.y0, FL) || o.at[0] - o.d / 2 < q.x0 || o.at[0] + o.d / 2 > q.x1 || o.at[2] - o.d / 2 < q.z0 || o.at[2] + o.d / 2 > q.z1
+        || o.depth >= q.y1 - q.y0) bad.push(`${o.k} ножки [${ft}] не в доске над ней`);
+      else if ((q.holes || []).some((h) => holesMeet(h, o, FOOT_WALL))) bad.push(`${o.k} ножки [${ft}] у отверстия — ${q.name}`);
+    });
+  });
   // a cam reaches its screw: across the board to the screw's axis, along it over the screw's end; one screw for each cam
   const ownScrew = new Map();
   hs.filter((x) => x.o.k === 'cam' && isFace(x.o)).forEach((c) => {
@@ -455,6 +469,11 @@ function shapes(v) {
       if (!f[b.on]) bad.push(`${b.k}: ни с какой доской (${b.on}) — ` + fname);
       const out = pts(b).filter((p) => !voids.some((o) => inHole(p, o)));
       if (b.in && out.length) { bad.push(`${b.k}: вне отверстий — ` + fname); return; }
+      // (one making its own way, no hole — a glide's nail: in its own board, in none of its holes; in no other board)
+      if (b.driven) { const q0 = f[b.on], hs = (q0 && q0.holes) || [];
+        if (!out.some((p) => q0 && inBoard(p, q0))) bad.push(`${b.k}: не в своей доске — ` + fname);
+        if (out.some((p) => hs.some((o) => inHole(p, o)))) bad.push(`${b.k}: в отверстии доски — ` + fname);
+        const q = near(out).find((q) => q !== q0 && out.some((p) => inBoard(p, q))); if (q) bad.push(`${b.k}: в доске «${q.name}» — ` + fname); return; }
       const q = out.length && near(out).find((q) => out.some((p) => inBoard(p, q)));
       if (q) bad.push(`${b.k}: в доске «${q.name}» — ` + fname);
     });

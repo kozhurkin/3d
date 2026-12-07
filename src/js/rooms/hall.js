@@ -32,8 +32,8 @@ const FP_STRIP=50,FP_BOLT=150,LEDGE_IN=60;
 const DOOR_OUT=2,RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=100,PART_IN=100;
 // cabinet sizes; W, Lw, Rw, Ht, Rv come from the plan's hall and entrance opening, L (the hall's length: where the tool box stands) too
 const P={W:1200,H:2590,Gc:10,Gw:4,Gr:2,D:400,Ht:590,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:true,Ec:30,TF:16,L:1900};
-// the columns stand on feet this high (adjustable), the plinth under the right one, the opening's reveals clad: always
-const FEET=10;
+// the columns stand on glides (a puck on a nail: FITTINGS.glide) — as high as its puck; the plinth under the right one, the opening's reveals clad: always
+const FEET=FITTINGS.glide.body.puck;
 /* the plinth: no higher than PL_MAX, no lower than PL_MIN (furniture/fittings.js: the cam fixing it to the bottom); its slider stops there, a value
    kept from before comes within */
 // the right column's shelves: no more than N_MAX; its slider stops there, a value kept from before comes within
@@ -243,12 +243,11 @@ function computeParts(p){
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});
   /* feet: in the middle of the boards' ends, FOOT_IN in — under the left column's side by the opening (along z), from the bearing wall's
      face (the side goes on into the opening, lining its reveal: no foot there) and from its front end; under the right column's two sides
-     (along x: by the bearing wall and the front one), from their ends (by the opening and by the right wall). The pucks along the board
-     (flats to its faces: 16 across them — under a carcass side whole, clear of the walls and the front's face). Each in the end of the
-     board standing on it; where its insert would come nearer than FOOT_WALL to a hole there, it goes in along the board FOOT_STEP at a
-     time ([x, z, the way in, the puck's turn]) */
-  const Q=Math.PI/2,FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,Q],[xb-FOOT_IN,z,-1,0,Q]];
-  const feet=placeFeet(parts,fits,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)]);   // (furniture/fittings.js)
+     (along x: by the bearing wall and the front one), from their ends (by the opening and by the right wall). The pucks Ø15 — under a
+     carcass side (16) whole, clear of the walls and the front's face. Each nailed into the end of the board standing on it; where its nail
+     would come nearer than FOOT_WALL to a hole there, it goes in along the board FOOT_STEP at a time ([x, z, the way in, the puck's turn]) */
+  const FOOT_IN=24,cnr=(z)=>[[rx+FOOT_IN,z,1,0,0],[xb-FOOT_IN,z,-1,0,0]];
+  const feet=placeFeet(parts,fits,FL,[[p.Lw-T/2,FOOT_IN,0,1,0],[p.Lw-T/2,Dc-FOOT_IN,0,-1,0],...cnr(T/2),...cnr(Dc+TF/2)],'glide');   // (furniture/fittings.js)
   // (order, stages: how it is put together — assembly.of)
   return {parts,fits:fitOwners(parts,fits),units,Dc,Hb,FL,feet,order:ORDER(p),stages:STAGES(p)};
 }

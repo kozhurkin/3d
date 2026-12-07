@@ -132,11 +132,12 @@ function marksOf(tl,W,L){
   const by=new Map(),mark=(i,t,not,pts,v)=>{const k=Math.floor(i+1e-9);(by.get(k)||by.set(k,[]).get(k)).push({t,not,pts,v});};
   tl.at.forEach((a,q)=>{const B=W.bench.get(q),box=w=>[w.c,...[[1,1],[1,-1],[-1,1],[-1,-1]].map(([x,z])=>add(w.c,[x*w.e[0]*SIGHT.in,0,z*w.e[2]*SIGHT.in]))];
     if(B)mark(B.i,B.i+1,q,box(L.where(q,B.i+1)));mark(a.i,a.i+1,q,box(L.where(q,a.i+1)));});
-  /* fitting f going into board q at segment G's start: its holes in q along G's axis, each at where it comes in — the farthest mouth
-     its way of its holes there (q's; the other board's too once that is in where it goes with q: a screw through it into q) */
+  /* fitting f going into board q at segment G's start: its holes in q along G's axis (one with none: what it drives in there as them — a
+     glide's nail, footDriven), each at where it comes in — the farthest mouth its way of its holes there (q's; the other board's too once
+     that is in where it goes with q: a screw through it into q) */
   const there=(q,t)=>tl.at.get(q).i+1<=t;
   tl.fsegs.forEach(G=>{(G.ps||G.fs.map(f=>[f,null])).forEach(([f,q0])=>{
-    const q=q0||f.part,o=q===f.part?f.into:f.part,mine=q===f.part?f.holes:f.mates,ax=G.ax||(mine[0]&&mine[0].ax);if(!ax)return;
+    const q=q0||f.part,o=q===f.part?f.into:f.part,mine=q===f.part?(f.holes.length?f.holes:footDriven(f.id,f.at)):f.mates,ax=G.ax||(mine[0]&&mine[0].ax);if(!ax)return;
     const j='xyz'.indexOf(ax),hs=mine.filter(h=>h.ax===ax),s=G.ax?G.v:-hs[0].s,v=unit(ax,s),w=L.dirAt(q,G.j,v);
     const os=o&&!G.bench&&tl.at.has(o)&&there(o,G.j)&&tl.at.get(o).u===tl.at.get(q).u?(q===f.part?f.mates:f.holes).filter(h=>h.ax===ax):[];
     const e=Math.max(...[...hs,...os].flatMap(h=>[h.at[j],h.at[j]+h.s*h.depth].map(x=>s*x)))*s;

@@ -232,7 +232,7 @@ function roomKit(id,cfg){
       return head+`<tr><td>${r.name}</td><td class="n">${r.L} × ${r.B}</td><td class="n">${r.n}</td></tr>`;}).join('');
     const total=rows.reduce((s,r)=>s+r.n,0);
     pq('tot').innerHTML=`<span>${plural(total,'деталь','детали','деталей')}</span>`+Object.entries(area).map(([k,v])=>`<span>${k}: ${v.toFixed(2)} м²</span>`).join('')
-      +(cur.FL>0?`<span>Опоры регулируемые М6, шестигранник 16×5: ${cur.feet.length} шт</span>`:'');
+      +(cur.FL>0?(F=>`<span>${F.many} ${F.spec}: ${cur.feet.length} шт</span>`)(FITTINGS[((cur.fits||[]).find(f=>FITTINGS[f.id].feet)||{id:'foot'}).id]):'');
     pq('csv').value='Деталь;Материал;Длина;Ширина;Толщина;Кол-во\n'+rows.map(r=>[r.name,matName(r.mat),r.L,r.B,r.t,r.n].join(';')).join('\n');
   }
   pq('copy').addEventListener('click',()=>{const ta=pq('csv');copyText(ta,ta.value,pq('copied'),'Скопировано');});

@@ -16,7 +16,7 @@
    their fittings between them in its pins and screws), {name, steps: [entries]} — boards that go on where all stands (the doors…: any
    carcass's, onto what is put up). A carcass all of whose boards go on so (in steps) is neither built nor put up.
    → {stages: [{kind: 'build', name, u, steps: [{parts, base | go, pins, screws, sub}], stand: the steps before it stands up, onto: a board, down,
-      feet: its feet (fits: foot) — screwed in as it lies, before it stands up}
+      feet: its feet (fits: FITTINGS' feet) — screwed (a glide: driven) in as it lies, before it stands up}
       | {kind: 'install', name, u: its carcass (several: null), us: its carcasses, parts, go, pins, screws} | {kind: 'place', name, steps}],
       errors: [texts], fits}.
    The errors: a carcass with no order, not built or put up, built or put up twice, put up before built, put up with others it is not
@@ -92,7 +92,7 @@ function scenario(parts,fits,units,order,stages){
         .forEach(t=>errors.push(`${n}: ${t} — снизу, из-под пола`));}
     if(f==='onto')errors.push(`${n}: «стоймя» на «${on}» — перекатом её вниз не положить`);
     if(f==='stood')errors.push(`${n}: поднять стоймя нельзя — встав, повёрнуто не только вокруг вертикали`);
-    const feet=fits.filter(f=>f.id==='foot'&&f.part&&f.part.u===u),upright=new Set(steps.slice(k).flatMap(s=>s.parts));
+    const feet=fits.filter(f=>FITTINGS[f.id].feet&&f.part&&f.part.u===u),upright=new Set(steps.slice(k).flatMap(s=>s.parts));
     new Set(feet.filter(f=>upright.has(f.part)).map(f=>f.part.name)).forEach(q=>errors.push(`${n}: опоры в «${q}» — она ставится, когда изделие уже стоит`));
     return {kind,name,u,steps,stand:k,onto,feet,down};
   });

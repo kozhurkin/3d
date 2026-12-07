@@ -132,11 +132,11 @@ function buildParts(c,mats,{prev=[],open=false}={}){
       holder.add(mesh);holder.userData.front=true;model.add(holder);
     }else{mesh.position.set(cx,cy,cz);(p.inSlide&&slideHolders[p.inSlide]||model).add(mesh);}
   });
-  // adjustable feet (hexagonal, 16 mm across the flats) under floor-standing cabinets; not part of the panel cut list. A foot [x, z, turn]: its puck
-  // turned that much about the vertical (radians; none — a corner toward the back and the front)
-  /* black plastic hexagonal puck 16 mm across the flats (8 from its middle: a foot 8 in from a face, turned a flat to it, stays within;
-     ≈18.5 across the corners), 5 high, on the floor + M6 steel pin screwed into its insert in the panel edge (footShape: threaded) */
-  if(c.FL>0)(c.feet||[]).forEach(([x,z,turn])=>footShape(x,z,turn,c.FL).forEach(b=>{const m=bodyMesh(b,mats[b.mat]);
+  /* the feet under floor-standing cabinets (their fits: FITTINGS' feet), not part of the panel cut list: what of them is drawn apart (fittingShape)
+     — an adjustable one's black plastic hexagonal puck 16 mm across the flats (8 from its middle: a foot 8 in from a face, turned a flat to it,
+     stays within; ≈18.5 across the corners; turned so about the vertical: its fit's turn), 5 high, on the floor + M6 steel pin screwed into
+     its insert in the panel edge (footShape: threaded); a glide's round black puck Ø15 × 5 + its nail driven into the edge (glideShape) */
+  if(c.FL>0)(c.fits||[]).filter(f=>FITTINGS[f.id].feet).forEach(f=>fittingShape(f,c.fits).filter(b=>b.apart).forEach(b=>{const m=bodyMesh(b,mats[b.mat]);
     if(b.k==='puck')m.castShadow=true;m.userData.foot=b.k;model.add(m);}));
   /* the fittings (c.fits: fittingShape) in the boards their bodies go with (a door's with it), a mesh of each material (userData.fit); every
      hole of the boards is a fitting's (tt.joints) — hidden: the fitting is there instead (the laid-out boards keep theirs: roomLayout;

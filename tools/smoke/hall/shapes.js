@@ -8,7 +8,7 @@ check('прихожая: крепёж формой (fittingShape) — из св�
     fits.forEach((f) => { o[f.id] = o[f.id] || new Set(); o[f.id].add(fittingShape(f, fits).map((b) => b.k).join(' ')); });
     return Object.fromEntries(Object.entries(o).map(([k, v]) => [k, [...v]])); });
   assert.deepStrictEqual(kinds, { cam: ['case socket wall thread collar rod sleeve head headSocket'], dowel: ['dowel'], confirmat: ['head socket neck thread'],
-    hinge: ['cup screw screw flange boss wings screw screw rail arm'], connector: ['sleeve knurl head socket screw screwHead socket'], foot: ['puck pin insert'] });
+    hinge: ['cup screw screw flange boss wings screw screw rail arm'], connector: ['sleeve knurl head socket screw screwHead socket'], glide: ['puck nail'] });
   /* a dowel: Ø8 × 30 from 1 short of its mate's bottom, toward the end (across the gap at the false panel too); 16 flat faces, its ends
      chamfered 1 at 45° (Ø6 at the ends) */
   assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current;
@@ -117,31 +117,35 @@ check('прихожая: крепёж формой (fittingShape) — из св�
   [JSON.stringify([true, [['thread', -12, 6, 12, 'fitSteel'], ['collar', 0, 7.5, 0.8, 'fitSteel'], ['rod', 0.8, 3.1, 29.2, 'fitSteel'],
     ['sleeve', 6, 7, 17.6, 'fitPlastic'], ['head', 30, 6.4, 3.5, 'fitSteel'], ['headSocket', 32.9, 3, 0.6, 'fitDark']], true, 3.5, [0, 1.5], [12, 3.5], 5,
     [0, 4.4], [3.5, 4], 6.4, [3, 0.7], true, 0.5, true, 0.7, 0, true])]);
-  /* the feet drawn from their shape: a puck and a pin each (the pin threaded: its triangles, bodyTris — Ø6 at most, from the puck's top 19 up
-     — the board 5 over it, 14 into the insert) */
+  /* the feet — glides (a puck on a nail, FITTINGS.glide) — drawn from their shape: a puck and a nail each (both turned to their profiles: their
+     triangles, bodyTris) — the puck Ø15 on the floor, 5 high (up to the boards: FL), the nail Ø2 at most from its top 15 up into the board */
   assert.deepStrictEqual(p.run(() => { const m = tt.fur('hall').model, ch = m.children.filter((o) => o.geometry), n = tt.fur('hall').current.feet.length;
-    const pins = ch.filter((o) => o.userData.foot === 'pin').map((o) => { const a = o.geometry.attributes.position.array, y = a.filter((_, j) => j % 3 === 1);
+    const body = (k) => ch.filter((o) => o.userData.foot === k).map((o) => { const a = o.geometry.attributes.position.array, y = a.filter((_, j) => j % 3 === 1);
       const c = [0, 2].map((j) => { const v = a.filter((_, q) => q % 3 === j); return (Math.min(...v) + Math.max(...v)) / 2; });
       let r = 0; for (let q = 0; q < a.length; q += 3) r = Math.max(r, Math.hypot(a[q] - c[0], a[q + 2] - c[1]));
       return [o.geometry.kind, tt.mm(2 * r), tt.mm(Math.min(...y)), tt.mm(Math.max(...y))].join(); });
-    return [ch.filter((o) => o.geometry.kind === 'THREE.CylinderGeometry').length / n, pins.length / n, [...new Set(pins)]]; }),
-  [1, 1, ['THREE.BufferGeometry,6,5,24']]);
-  /* the thread on a foot's pin (an M6 stud: its core 4.9, a fin Ø6 every 1, edge to edge — 0.5 each way —, its tip chamfered 1, 1 short of
-     the insert's far end) and on its insert (from the board's face 15 in: its core Ø9 in the hole's Ø10, its fins Ø11 every 2.5 cut their way) */
-  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((x) => x.id === 'foot'), bs = fittingShape(f, fits);
-    const B = (k) => bs.find((b) => b.k === k), fins = (b, d) => b.prof.filter(([, x]) => x === d).map(([t]) => t);
-    return [B('pin').len, B('pin').prof.slice(0, 4), fins(B('pin'), 6).length, B('pin').prof.slice(-2).map((x) => x.map((v) => +v.toFixed(6))), B('insert').len, B('insert').cut,
-      B('insert').prof[0], fins(B('insert'), 11), B('insert').prof.slice(-1)[0]]; }),
-  [19, [[0, 4.9], [0, 4.9], [0.5, 6], [1, 4.9]], 18, [[18, 4.9], [19, 2.9]], 15, 9, [0, 9], [1.25, 3.75, 6.25, 8.75, 11.25], [15, 7]]);
+    return [n, tt.fur('hall').current.FL, ...['puck', 'nail'].map((k) => [body(k).length / n, [...new Set(body(k))]])]; }),
+  [6, 5, [1, ['THREE.BufferGeometry,15,0,5']], [1, ['THREE.BufferGeometry,2,5,20']]]);
+  /* the puck: round (no sides), its lower edge rounded in — Ø13.8 on the floor to Ø15 3.5 up (a quarter of a sine), on up so; the nail: rings
+     (Ø2, its core 1.7 between, every 1, edge to edge) its lower 8, on the core up to its point, 3 long (Ø0.3 at its tip); driven — no hole */
+  assert.deepStrictEqual(p.run(() => { const { fits } = tt.fur('hall').current, f = fits.find((x) => x.id === 'glide'), bs = fittingShape(f, fits);
+    const B = (k) => bs.find((b) => b.k === k), r6 = (x) => x.map((v) => +v.toFixed(6));
+    return [f.holes.length, B('puck').n, B('puck').prof.map(r6), B('nail').len, B('nail').driven, B('nail').prof.filter(([, d]) => d === 2).map(([t]) => t),
+      B('nail').prof.slice(0, 2), B('nail').prof.slice(-2)]; }),
+  [0, null, [[0, 13.8], [0.875, 14.25922], [1.75, 14.648528], [2.625, 14.908655], [3.5, 15], [5, 15]], 15, true, [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5],
+    [[0, 1.7], [0.5, 2]], [[12, 1.7], [15, 0.3]]]);
   assert.deepStrictEqual(p.run(() => tt.shapes('hall')), []);
-  /* what it finds: a dowel longer than its holes, a puck up into the board, a kind without a shape, a confirmat's thread with its core wider
-     than its hole (its fins wider: they cut their way) */
-  assert.deepStrictEqual(p.run(() => { const B = FITTINGS.dowel.body.len, P = FITTINGS.foot.body.puck, C = FIT_SHAPE.connector, K = FITTINGS.confirmat.body.core;
-    FITTINGS.dowel.body.len = 40; FITTINGS.foot.body.puck = 200; delete FIT_SHAPE.connector; FITTINGS.confirmat.body.core = 6;
-    const r = [...new Set(tt.shapes('hall').map((s) => s.split(' — ').slice(0, 2).join(' — ').replace(/ в \[.*/, '').replace(/«.*»/, '«…»')))];
-    FITTINGS.dowel.body.len = B; FITTINGS.foot.body.puck = P; FIT_SHAPE.connector = C; FITTINGS.confirmat.body.core = K; return r.sort(); }),
-  ['dowel: вне отверстий — Шкант', 'pin: в доске «…» — Опора регулируемая', 'puck: в доске «…» — Опора регулируемая', 'thread: вне отверстий — Конфирмат',
-    'крепёж без формы — connector']);
+  /* what it finds: a dowel longer than its holes, a puck up into the board, a nail through its board into the next, a kind without a shape,
+     a confirmat's thread with its core wider than its hole (its fins wider: they cut their way) */
+  assert.deepStrictEqual(p.run(() => { const B = FITTINGS.dowel.body.len, G = FITTINGS.glide.body, C = FIT_SHAPE.connector, K = FITTINGS.confirmat.body.core;
+    const P = G.puck, N = G.nail.len;
+    FITTINGS.dowel.body.len = 40; G.puck = 200; delete FIT_SHAPE.connector; FITTINGS.confirmat.body.core = 6;
+    const sh = () => [...new Set(tt.shapes('hall').map((s) => s.replace(/«.*?»/g, '«…»').split(' — ').slice(0, 2).join(' — ').replace(/ в \[.*/, '')))];
+    // (the nail on so high a puck: wherever it comes)
+    const r = sh().filter((s) => !/^nail/.test(s)); G.puck = P; G.nail.len = 2000; const n = sh().filter((s) => /^nail/.test(s));
+    FITTINGS.dowel.body.len = B; G.nail.len = N; FIT_SHAPE.connector = C; FITTINGS.confirmat.body.core = K; return [r.sort(), n.sort()]; }),
+  [['dowel: вне отверстий — Шкант', 'puck: в доске «…» — Подпятник с гвоздиком', 'thread: вне отверстий — Конфирмат', 'крепёж без формы — connector'],
+  ['nail: в доске «…» — Подпятник с гвоздиком', 'nail: в отверстии доски — Подпятник с гвоздиком']]);   // (through its board's holes into the next)
 });
 
 check('прихожая: крепёж в сцене — тела у своих досок (у петли чашка — в створке, плечо — на боку), отверстия под ним скрыты, в «Рентгене» не просвечивает; в «Раскладке» доски без крепежа', () => {
@@ -176,7 +180,7 @@ check('прихожая: крепёж в сцене — тела у своих �
       over: ms.flatMap(fm).every((o) => o.material.polygonOffset !== true),
       holes: ms.flatMap((m) => m.children.filter((o) => o.userData.hole)).filter((o) => o.visible).length };
   });
-  assert.deepStrictEqual(r, { same: true, n: 593, spans: true, door: ['boss', 'cup', 'flange', 'screw'], mats: ['fitDark', 'fitPlastic', 'fitSteel', 'fitWood'], over: true, holes: 0 });
+  assert.deepStrictEqual(r, { same: true, n: 587, spans: true, door: ['boss', 'cup', 'flange', 'screw'], mats: ['fitDark', 'fitPlastic', 'fitSteel', 'fitWood'], over: true, holes: 0 });
   // «Рентген»: the boards see-through (their own copies of the finish), the fittings as they are — their materials the same
   const fitMats = () => p.run(() => tt.meshes(tt.fur('hall').model, () => true).flatMap((m) => m.children.filter((o) => o.userData.fits)).map((o) => o.material));
   const was = fitMats();

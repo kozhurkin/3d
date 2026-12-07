@@ -82,7 +82,10 @@ check('прихожая: «Раскладка» — детали на полу �
   const H = p.run(() => tt.fur('hall').current.Hb - tt.fur('hall').current.FL), D = p.run(() => tt.fur('hall').current.Dc), T = 16;
   // outside it, 60 off its edges at its top's height: the length by its left edge, the width in front of it; no thickness
   // (the back panel stands between the column's sides: Dc − T wide)
-  assert.deepStrictEqual(dims(), ['Задняя стенка правой колонны', [H, D - T].map(String), [[-(D - T) / 2 - 60, T + 2, 0], [0, T + 2, Math.round(H / 2 + 60)]]]);   // (whole mm)
+  // (whole mm: half of an odd length — either way)
+  const dm = dims(), zl = dm[2][1][2];
+  assert.ok(Math.abs(zl - (H / 2 + 60)) <= 0.5, `the length's line ${zl}`); dm[2][1][2] = H / 2 + 60;
+  assert.deepStrictEqual(dm, ['Задняя стенка правой колонны', [H, D - T].map(String), [[-(D - T) / 2 - 60, T + 2, 0], [0, T + 2, H / 2 + 60]]]);
   /* its name under its heap's: one label — the heap's, a second line (smaller, grey; its first line where it was); the other heaps'
      — their names only; another heap's board — under that one's; off the boards — none */
   const notes = () => p.run(() => tt.lay('hall').userData.labels.filter((s) => s.userData.note)

@@ -74,7 +74,9 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   const zr = span(R, 2, (b) => b.s[1]), gap = zr[0] - front - 400;   // (gap: the strip deeper than it lies, each way — standing up it takes more: below)
   const cxR = (span(R, 0, (b) => b.s[0])[0] + span(R, 0, (b) => b.s[0])[1]) / 2;
   const benchR = A(() => layDims(tt.fur('hall').current.parts.find((q) => q.name === 'Фасадная боковина правой колонны')).B) + 100;   // (ASM.bench: 100)
-  assert.deepStrictEqual([span(R, 1, (b) => b.s[2])[0], zr[1] + 200 + gap, gap > 0, Math.abs(cxR - (label('Правая колонна') - benchR / 2)) <= 1], [0, heaps, true, true]);
+  // (its boards' places in whole mm: an odd height lying — its middle half a mm off)
+  assert.deepStrictEqual([span(R, 1, (b) => b.s[2])[0], Math.abs(zr[1] + 200 + gap - heaps) <= 0.5, gap > 0, Math.abs(cxR - (label('Правая колонна') - benchR / 2)) <= 1],
+    [0, true, true, true]);
   assert.strictEqual(zr[1] - zr[0], R.reduce((m, b) => Math.max(m, b.from[1] + b.s[1] / 2), 0) - Math.min(...R.map((b) => b.from[1] - b.s[1] / 2)), 'lying: as deep as it is high');
   /* the back panel on its dowels and studs from the front (standing −z: lying, from above): 150 over its place at 0.7 of its segment, down after */
   const rel = (n, t, t2) => { seek(t); const a = one(n).p; seek(t2); return sub(a, one(n).p); };
@@ -122,7 +124,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   // onto its place: up and over, turning back, to 150 in front of it at 0.7, in; the left column and the mezzanine still in their heaps
   seek(32.7); assert.ok(of('right').every((b) => sub(b.p, b.from).join() === '0,0,150') && st().stage === 0 && st().step === 'На место', 'in front of its place');
   seek(32.35); const up = of('right').map((b) => sub(b.p, b.from));
-  assert.ok(up.every((v) => v[1] === up[0][1]) && up[0][1] > 0 && !piece(of('right'), [[0, 1], [1, 1], [2, 1]]), 'carried as one, up, turning: ' + up[0]);
+  assert.ok(up.every((v) => Math.abs(v[1] - up[0][1]) <= 1) && up[0][1] > 0 && !piece(of('right'), [[0, 1], [1, 1], [2, 1]]), 'carried as one, up, turning: ' + up[0]);
   seek(33); assert.deepStrictEqual([of('right').every(home), heap('left'), heap('mezz')], [true, true, true]);
   /* the left column: lying on its side (its base: the side by the opening, its outer face down), its top toward the wall: standing
      x → −y, y → −z, z → x; it stands up on its way to its place */

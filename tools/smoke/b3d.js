@@ -149,11 +149,11 @@ check('b3d: названия материалов — как в базе: дек
 Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук по именам как в fittingCount, каждое отверстие деталей — в своём крепеже файла, в блоке его корпуса`, async () => {
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();
   const bytes = new Uint8Array(await later(p, (id) => b3dRoom(id), id));
-  const { parts, count, plates, plate } = p.run((id) => {
+  const { parts, count, plates, plate, bare } = p.run((id) => {
     const { parts: ps, fits } = VIEWS[id].b3d(), hs = ps.flatMap((q) => q.holes || []), mate = new Set(fits.flatMap((f) => f.mates));
     // (ответное ли отверстие — по списку крепежа шкафа: в JSON отверстия этого нет)
     return { parts: ps.map((q) => ({ ...q, mates: (q.holes || []).map((h) => mate.has(h)) })), count: fittingCount(fits), plates: hs.filter((h) => h.k === 'plate').length / 2,
-      plate: FITTINGS.hinge.plate };
+      plate: FITTINGS.hinge.plate, bare: fits.filter((f) => !f.holes.length && !f.mates.length).map((f) => ({ at: f.at, u: f.part.u })) };   // (a glide: no holes)
   }, id);
   const { parseBazis, describe } = await viewer('parser.js');
   const objs = describe(await parseBazis(bytes, inflate)), lo = [0, 1, 2].map((k) => Math.min(...parts.map((q) => q['xyz'[k] + '0'])));
@@ -181,6 +181,9 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
   // блок крепежа — корпус плиты, которой он дан (его отверстия в ней — не ответные)
   const unitName = Object.fromEntries(p.run((id) => VIEWS[id].b3d().units, id));
   hw.forEach(({ n, block }) => {
+    // (one with no holes — a glide: by its point, the board placeFeet gave it)
+    if (!n.holes.length) { const b = bare.find((f) => f.at.every((v, j) => Math.abs(v - lo[j] - [n.trans.x, n.trans.y, n.trans.z][j]) < 1e-3));
+      assert.ok(b && unitName[b.u] === block.name, `${n.name} без отверстий: в блоке «${block.name}», а его плита — в ${b && unitName[b.u]}`); return; }
     const mine = (w) => n.holes.some((h) => w.k === key(h.p.map((v, j) => v + [n.trans.x, n.trans.y, n.trans.z][j]), h.d, h.r, h.depth));
     // (a hinge's plate: its screws — the hinge's mates — alone; its board: theirs)
     const ws = want.filter(mine), us = new Set((ws.some((w) => !w.mate) ? ws.filter((w) => !w.mate) : ws).map(({ q }) => unitName[q.u]));
@@ -189,7 +192,8 @@ Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук 
 
   // DrillMode: 1 — сквозное, 2 — глухое; имя без артикула — одно имя
   const bz = await viewer('bz.js'), F = await bz.read(bytes, inflate), dm = { 1: 0, 2: 0 };
-  bz.kid(F.doc, 'FurnList').v.forEach((e) => bz.kids(bz.kid(e, 'Holes'), 'Hole').forEach((h) => { dm[bz.val(h, 'DrillMode')]++; }));
+  // (one with no holes — a glide — has no Holes)
+  bz.kid(F.doc, 'FurnList').v.forEach((e) => { const H = bz.kid(e, 'Holes'); if (H) bz.kids(H, 'Hole').forEach((h) => { dm[bz.val(h, 'DrillMode')]++; }); });
   const through = parts.flatMap((q) => q.holes || []).filter((h) => h.through).length;
   assert.deepStrictEqual(dm, { 1: through, 2: want.length - through });
   assert.strictEqual(bz.kid(F.doc, 'FurnList').v.length, hw.length, 'запись FurnList на каждый крепёж, FastID у каждого свой');

@@ -19,12 +19,14 @@ check('прихожая: несущая стена с входной дверь�
   // the hall as the plan has it; the cabinet: its size, its finish, the sheet area (the cut list's)
   assert.strictEqual(hq('#h-room').textContent, '1200 × 2600 мм · проём 892 × 2016 мм · слева 54 мм · справа 254 мм');
   assert.strictEqual(hq('#h-cabSize').textContent, '1192 × 2590 × 400 мм');
-  assert.strictEqual(hq('#h-cab').textContent, 'Базовый коричневый декор · 33 детали · 158 ед. фурнитуры · ЛДСП 16: 6.82 м²');
-  assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Базовый коричневый декор: 6.82 м²'), 'the same area as under the cut list');
+  assert.strictEqual(hq('#h-cab').textContent, 'Базовый коричневый декор · 33 детали · 158 ед. фурнитуры · ЛДСП 16: 6.83 м²');
+  assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Базовый коричневый декор: 6.83 м²'), 'the same area as under the cut list');
   /* the fittings, each unit once (a dowel+cam pair: a dowel and a cam fitting; a connector: through two boards; a hinge: its cup and
      its plate, by its type — the door on the partition half-overlay) */
   assert.deepStrictEqual(p.run(() => fittingCount(tt.fur('hall').current.fits)), { 'Шкант': 81, 'Эксцентриковая стяжка': 36, 'Конфирмат': 27,
-    'Опора регулируемая': 6, 'Петля накладная': 4, 'Петля полунакладная': 2, 'Стяжка межсекционная': 2 });
+    'Подпятник с гвоздиком': 6, 'Петля накладная': 4, 'Петля полунакладная': 2, 'Стяжка межсекционная': 2 });
+  // the feet under the cut list: glides (FITTINGS.glide), as many as there are
+  assert.ok(hq('#h-tot').innerHTML.includes('<span>Подпятники с гвоздиком Ø15×5: 6 шт</span>'));
   assert.deepStrictEqual(p.run(() => [1, 2, 5, 11, 12, 21, 22, 25, 111, 112].map((n) => plural(n, 'деталь', 'детали', 'деталей'))),
     ['1 деталь', '2 детали', '5 деталей', '11 деталей', '12 деталей', '21 деталь', '22 детали', '25 деталей', '111 деталей', '112 деталей']);
   // the opening left between the claddings (2 off the reveals), said as it is; no warnings

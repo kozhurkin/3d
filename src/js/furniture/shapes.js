@@ -6,10 +6,10 @@
    arms wide, diag: crossOutline] (far: on its last end), arm — it is a cross itself (d across its tips, arm its arms wide, diag: crossCyl), tube — it is a tube, its
    inside Ø, open on one side (open: [ax, s, w] — the way it faces, w wide: a cam's housing's wall)} or a box {kind: 'box', box: [[x0,x1],[y0,y1],[z0,z1]]};
    and k — what it is,
-   mat — a key of mats, apart — drawn apart (a foot's puck and pin: buildParts, from the feet), on — the board it goes with: 'part' (the
-   one the fitting is given for) or 'into' (the other), in — it sits wholly in the fitting's holes (else it is out in the air, or partly:
-   a head, a puck, a hinge's arm). Each is made from the fitting's own holes (their points, ways, depths, Ø), so it sits in them; its own
-   sizes — FITTINGS' body. tt.shapes checks them all; buildParts draws them in their boards (fitMesh) */
+   mat — a key of mats, apart — drawn apart (a foot's puck and pin, a glide's puck and nail: buildParts, from their fits), on — the board
+   it goes with: 'part' (the one the fitting is given for) or 'into' (the other), in — it sits wholly in the fitting's holes (else it is out
+   in the air, or partly: a head, a puck, a hinge's arm), driven — it makes its own way into its board, no hole (a glide's nail). Each is
+   made from the fitting's own holes (their points, ways, depths, Ø), so it sits in them; its own sizes — FITTINGS' body. tt.shapes checks them all; buildParts draws them in their boards (fitMesh) */
 /* a thread len long, its profile ([t, Ø] along it: bodyTris): its core Ø c, a fin out to Ø d every p (a sharp edge, w each way along —
    a self-tapping one's FIN_W, into wood: the core between; a metric one's p/2: edge to edge; the first a half pitch in, the last wholly
    short of the chamfer), its end chamfered (FIN_TIP: along and in) */
@@ -44,6 +44,14 @@ const spanBox=sp=>({kind:'box',box:sp.map(([a,b])=>[Math.min(a,b),Math.max(a,b)]
 const footShape=(x,z,turn,FL)=>{const B=FITTINGS.foot.body,S=B.pin,L=FL-B.puck+B.insert.len-1;
   return [{kind:'cyl',k:'puck',at:[x,0,z],ax:'y',s:1,len:B.puck,d:2*FOOT_R,n:6,turn:turn||0,mat:'feet',on:'part',apart:true},
     {kind:'cyl',k:'pin',at:[x,B.puck,z],ax:'y',s:1,len:L,d:S.d,n:12,mat:'pin',on:'part',apart:true,prof:threadProf(L,S.core,S.d,S.pitch,S.pitch/2)}];};
+/* a glide at [x, z] (FITTINGS.glide): its round puck on the floor, its lower edge rounded in (a quarter of a sine up to its full Ø); its nail
+   from the puck's top up into the board's end — ringed low (edge to edge), pointed (driven: no hole) */
+const glideShape=(x,z)=>{const B=FITTINGS.glide.body,N=B.nail,rings=[];
+  for(let t=N.pitch/2;t+N.pitch/2<=N.ringed+1e-9;t+=N.pitch)rings.push([t-N.pitch/2,N.core],[t,N.d],[t+N.pitch/2,N.core]);
+  const edge=[0,1,2,3,4].map(i=>[i*B.edge/4,B.bottom+(B.d-B.bottom)*Math.sin(i*Math.PI/8)]);
+  return [{kind:'cyl',k:'puck',at:[x,0,z],ax:'y',s:1,len:B.puck,d:B.d,mat:'feet',on:'part',apart:true,prof:[...edge,[B.puck,B.d]]},
+    {kind:'cyl',k:'nail',at:[x,B.puck,z],ax:'y',s:1,len:N.len,d:N.d,n:12,mat:'pin',on:'part',apart:true,driven:true,
+      prof:[...rings,[N.len-N.tip,N.core],[N.len,.3]]}];};
 /* a hinge (its entry of fits f: its cup's hole, its plate's screws — either may be missing) → {door: the bodies with the door (on its
    board, part), side: those on the side (into)}. With the door: the cup in its hole, its flange on the door's face, its boss on it from the
    cup's middle across to the arm's line — as far as the door laps over the side (an overlay door's cup nearer the side: little; an inset
@@ -94,6 +102,7 @@ const FIT_SHAPE={
         ...m?{prof:[[0,M.head],[M.sink,M.head],[M.sink,m.d],[hd,B.neck]]}:{}}),socketCyl(h,-t,M.sink,B.socket),
       ...(m?[holeCyl(h,hd-t,0,B.neck,{k:'neck',mat:'fitSteel',on:'into',in:true,prof:[[0,B.neck],[L-B.taper,B.neck],[L,B.core]]})]:[]),
       holeCyl(h,m?0:M.sink,B.len-t,B.thread,{k:'thread',mat:'fitSteel',on:'into',in:true,n:12,cut:B.core,prof:threadProf(T,B.core,B.thread,B.pitch)})];},
+  glide:f=>glideShape(f.at[0],f.at[2]),   // the puck and the nail (glideShape), no hole
   // the puck and the pin (footShape); the insert from the board's face in, threaded (its core in the hole, its tip chamfered)
   foot:f=>{const h=f.holes[0],I=FITTINGS.foot.body.insert;
     return [...footShape(f.at[0],f.at[2],f.turn,f.at[1]),

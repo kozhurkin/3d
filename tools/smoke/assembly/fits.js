@@ -8,8 +8,8 @@ check('прихожая: крепёж в сборке — шканты в сто
   const ms = () => p.run(() => tt.boards('hall').flatMap((o) => o.children.filter((e) => e.userData.fits)
     .map((e) => ({ q: o.userData.part.name, ks: e.userData.fits.map((b) => b.k), at: e.userData.fitAt && e.userData.fitAt.i0, on: e.visible,
       off: ['x', 'y', 'z'].map((k) => tt.mm(e.position[k])) }))));
-  // every body of the cabinet's fittings is in one (a foot's puck and pin too: in the scene drawn apart)
-  assert.strictEqual(ms().reduce((s, m) => s + m.ks.length, 0), 605);
+  // every body of the cabinet's fittings is in one (a glide's puck and nail too: in the scene drawn apart)
+  assert.strictEqual(ms().reduce((s, m) => s + m.ks.length, 0), 599);
   /* a cross on a head (a connector's, a cam's housing's cap: dark, a mesh of its own) comes with its head — in the same board, at the same
      time, from as far the same way, on its axis: [how many, how many not so] (a cam's screw's head's too: with the screw, as a pin) */
   assert.deepStrictEqual(p.run(() => { const r = [];
@@ -26,7 +26,7 @@ check('прихожая: крепёж в сборке — шканты в сто
   /* each in the step of the board it comes with (not there before): its own, a sub-assembly's coming in as one with it, its carcass's
      onto its place; the steps named by their boards (heads), none «Крепёж» — its pins' segment first in it */
   const own = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), bad = [];
-    tl.fits.forEach((a, f) => { if (f.id === 'foot') return; const q = a.there === f.part ? f.into : f.part, b = tl.at.get(q), x = tl.units.get(q.u);
+    tl.fits.forEach((a, f) => { if (FITTINGS[f.id].feet) return; const q = a.there === f.part ? f.into : f.part, b = tl.at.get(q), x = tl.units.get(q.u);
       const mine = new Set([b.i, ...b.moves.map((m) => m.i), ...x && x.put >= 0 ? [x.put] : []].map((i) => tl.lead[Math.floor(i)]));
       ['pin', 'screw'].forEach((k) => { if (a[k] && !mine.has(tl.lead[Math.floor(a[k].i)])) bad.push(`${k} ${f.id} ${q.name} ${a[k].i}`); }); });
     const hs = tl.heads.filter((h, i) => tl.lead[i] === i);
@@ -35,7 +35,7 @@ check('прихожая: крепёж в сборке — шканты в сто
   /* each fitting of a step (timeline: fits): a dowel in the board there before the coming one, a cam's screw in the board its thread is in;
      in segments of their own («Крепёж») — the pins right before the coming board's, the rest right after it */
   const r = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), bad = [], ids = {};
-    tl.fits.forEach((a, f) => { ids[f.id] = (ids[f.id] || 0) + 1; if (f.id === 'foot') return; const A = tl.at.get(a.there), B = tl.at.get(a.there === f.part ? f.into : f.part);
+    tl.fits.forEach((a, f) => { ids[f.id] = (ids[f.id] || 0) + 1; if (FITTINGS[f.id].feet) return; const A = tl.at.get(a.there), B = tl.at.get(a.there === f.part ? f.into : f.part);
       if (!A || !B) { bad.push('нет на шкале — ' + f.id); return; } if (A.i > B.i) bad.push('«там» позже — ' + f.id);
       if (!!a.pin !== (f.id !== 'confirmat' && f.id !== 'connector') || !!a.screw !== (f.id === 'cam' || f.id === 'confirmat' || f.id === 'connector'))
         bad.push('шкант и винт — ' + f.id);
@@ -45,7 +45,7 @@ check('прихожая: крепёж в сборке — шканты в сто
       if (a.screw && a.screw.i < j + 1 && !B.moves.length) bad.push('винт не после доски — ' + f.id); });
     return { bad, ids, js: tl.names.map((n, j) => (n === 'Крепёж' || n === 'Опоры' ? j : -1)).filter((j) => j >= 0) }; });
   assert.deepStrictEqual(r.bad, []);
-  assert.deepStrictEqual(Object.keys(r.ids).sort(), ['cam', 'confirmat', 'connector', 'dowel', 'foot', 'hinge']);
+  assert.deepStrictEqual(Object.keys(r.ids).sort(), ['cam', 'confirmat', 'connector', 'dowel', 'glide', 'hinge']);
   // one after another: no board moves in a fittings' segment (its start and its end the same)
   const js = r.js;
   const where = () => p.run(() => tt.boards('hall').map((o) => ['x', 'y', 'z'].map((k) => tt.mm(o.position[k])).join()).join(';'));
@@ -118,14 +118,14 @@ check('прихожая: крепёж в сборке — шканты в сто
   assert.deepStrictEqual([87.99, 89.5, 90.99].map(door).map((d) => [d.spot, d.hinge > 0]), [['0,0', false], ['0,0', true], ['0,0', true]]);
   assert.ok(door(91.99).spot !== '0,0', 'hung');
   /* the feet: each carcass's in its «Опоры» (a step of its own), its boards all there, right before it stands up — the right column's
-     (in its sides: the one by the wall, the front one) at 27, the left one's at 46; each (its insert, pin, puck) into its board's end from 40 out */
+     (in its sides: the one by the wall, the front one) at 27, the left one's at 46; each — a glide (its puck and nail) — into its board's end from 40 out */
   const fa = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current));
-    return [...tl.fits].filter(([f]) => f.id === 'foot').map(([f, a]) => { const i = Math.floor(a.screw.i), b = tl.at.get(f.part);
+    return [...tl.fits].filter(([f]) => f.id === 'glide').map(([f, a]) => { const i = Math.floor(a.screw.i), b = tl.at.get(f.part);
       return [f.part.u, i, tl.names[i], tl.names[i + 1], tl.lead[i] === i, b.i < i]; }); });
   assert.deepStrictEqual([...new Set(fa.map((x) => x.join()))].sort(), ['left,46,Опоры,Поднять стоймя,true,true', 'right,27,Опоры,Поднять стоймя,true,true']);
   assert.deepStrictEqual(fa.map((x) => x[0]).sort(), ['left', 'left', 'right', 'right', 'right', 'right']);
   const feet = () => ms().filter((m) => m.at === 27);
-  assert.deepStrictEqual([...new Set(feet().flatMap((m) => m.ks))].sort(), ['insert', 'pin', 'puck']);
+  assert.deepStrictEqual([...new Set(feet().flatMap((m) => m.ks))].sort(), ['nail', 'puck']);
   seek(26.99); assert.ok(feet().every((m) => !m.on)); seek(27.4); assert.ok(feet().every((m) => m.on && m.off.filter((v) => v).length === 1));
   seek(27.9); assert.ok(feet().every((m) => m.on && m.off.every((v) => v === 0)));
   /* the fittings' heaps (fits.js: fitHeaps) in their carcasses' heaps of boards: one of a kind for each that goes in (all its stages'
@@ -141,7 +141,7 @@ check('прихожая: крепёж в сборке — шканты в сто
     hs.forEach((h) => { const g = tl.stages.find((g) => g.name === h.stage), o = (out[h.stage] = out[h.stage] || { ids: [], in: true, x: [] });
       o.ids.push(h.id); o.in = o.in && h.units.every(([, t]) => t >= g.t0 && t < g.t1); o.x.push([h.x0, h.w]); }); return out; });
   assert.deepStrictEqual(Object.entries(st).map(([n, o]) => [n, o.ids.join(' '), o.in, o.x.every(([x, w], i) => !i || x === o.x[i - 1][0] + o.x[i - 1][1] + 60)]),
-    [['Левая колонна', 'dowel cam confirmat foot', true, true], ['Правая колонна', 'dowel cam confirmat foot', true, true],
+    [['Левая колонна', 'dowel cam confirmat glide', true, true], ['Правая колонна', 'dowel cam confirmat glide', true, true],
       ['Антресоль', 'dowel cam confirmat', true, true], ['Фасады антресоли', 'dowel hinge connector', true, true]]);
   const inHeap = p.run(() => { const g = tt.lay('hall'), by = {};
     tt.boards('hall').forEach((o) => { const u = o.userData.part.u, L = o.userData.lay.to, s = o.userData.size, b = (by[u] = by[u] || [Infinity, -Infinity]);
@@ -153,7 +153,7 @@ check('прихожая: крепёж в сборке — шканты в сто
   assert.deepStrictEqual(inHeap, [['Левая колонна', true, true, true], ['Правая колонна', true, true, true], ['Антресоль', true, true, true]]);
   const mz = st['Антресоль'].x, me = mz[mz.length - 1][0] + mz[mz.length - 1][1];
   assert.strictEqual(st['Фасады антресоли'].x[0][0], me + 200, 'the fronts after the mezzanine');
-  /* each one in its heap — its own bodies (fittingShape: of the same kinds and sizes, none lost; a foot's puck and pin too), put
+  /* each one in its heap — its own bodies (fittingShape: of the same kinds and sizes, none lost; a glide's puck and nail too), put
      together as in its place (each body as far from each other as there), laid flat on the floor within its cell (whole mm) */
   const sig = (b) => b.k + (b.kind === 'cyl' ? ` Ø${b.d} L${b.len.toFixed(2)}` : ' ' + b.box.map((r) => (r[1] - r[0]).toFixed(2)).sort().join('×'));
   const units = p.run(() => tt.lay('hall').userData.fitHeaps.flatMap((h) => h.units.map(([f, , pc]) => ({ id: f.id, cw: h.cw, cl: h.cl, bs: pc.bs,
@@ -212,11 +212,11 @@ check('прихожая: отверстие в «Раскладке» пряче
   // the hole meshes of the laid-out boards (partMesh): board, kind, when hidden (fits.js: holesOff), shown ('всегда': all along)
   const hs = () => p.run(() => tt.boards('hall').flatMap((o) => o.children.filter((e) => e.userData.hole)
     .map((e) => ({ q: o.userData.part.name, k: e.userData.hole.k, off: e.userData.holeOff === -Infinity ? 'всегда' : e.userData.holeOff, on: e.visible }))));
-  // each hole has its fitting's body come into it; at the start all shown, at the end none; the feet's — in their carcass's «Опоры» (27, 46)
+  // each hole has its fitting's body come into it; at the start all shown, at the end none (the feet — glides — have none: nailed)
   const n = p.run(() => VIEWS.hall.assembly.state().n);
   assert.deepStrictEqual(hs().filter((h) => h.off === undefined || h.off === 'всегда'), []);
   seek(0); assert.deepStrictEqual(hs().filter((h) => !h.on), []);
-  assert.deepStrictEqual(hs().filter((h) => h.k === 'foot').map((h) => Math.floor(h.off)).sort(), [27, 27, 27, 27, 46, 46]);
+  assert.deepStrictEqual(hs().filter((h) => h.k === 'foot'), []);
   seek(n); assert.deepStrictEqual(hs().filter((h) => h.on), []);
   /* the right column's side takes dowels at 1…1.8 (40 out → in): its holes hidden as each dowel's end reaches the mouth, not before;
      the back (segment 2: flies for .7, slides in from 150 out) — its holes as it comes onto the dowels, before it is in */

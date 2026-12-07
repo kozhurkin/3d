@@ -272,14 +272,13 @@ const sunFill=new THREE.Mesh(dbgPos(6),new THREE.MeshBasicMaterial({color:SUN_CO
 [[sunFoot,38],[sunFill,37]].forEach(([o,r])=>{o.renderOrder=r;o.layers.set(1);o.frustumCulled=false;dbg.add(noRay(o));});
 const _sf=new THREE.Vector3(),_sx=new THREE.Vector3(),_sy=new THREE.Vector3(),_sc=[0,1,2,3].map(()=>new THREE.Vector3());
 function sunFootprint(){
-  const T=sun.target.position;_sf.subVectors(T,sun.position).normalize();   // down the rays
-  const on=_sf.y<-1e-3;sunFoot.visible=sunFill.visible=on;if(!on)return;
-  // its sides as the shadow camera's (it looks from the sun at its target, y up): x = up × back, y = back × x (back = −down)
-  // (the sun straight over: any x across)
-  const f=_sf,l=Math.hypot(f.x,f.z);if(l>1e-6)_sx.set(-f.z/l,0,f.x/l);else _sx.set(1,0,0);
+  const T=sun.target.position,f=_sf.subVectors(T,sun.position).normalize();   // down the rays
+  const on=f.y<-1e-3;sunFoot.visible=sunFill.visible=on;if(!on)return;
+  // its sides as the shadow camera's (it looks from the sun at its target, y up): x = up × back, y = back × x (back = −f; the sun straight over: any x)
+  const l=Math.hypot(f.x,f.z);if(l>1e-6)_sx.set(-f.z/l,0,f.x/l);else _sx.set(1,0,0);
   _sy.set(-f.y*_sx.z,f.x*_sx.z-f.z*_sx.x,f.y*_sx.x);
   _sc.forEach((c,j)=>{c.copy(T).addScaledVector(_sx,(j===1||j===2?1:-1)*sunHalf).addScaledVector(_sy,(j>1?1:-1)*sunHalf);
-    c.addScaledVector(_sf,(.004-c.y)/_sf.y);});   // (down its ray to 4 mm over the floor)
+    c.addScaledVector(f,(.004-c.y)/f.y);});   // (down its ray to 4 mm over the floor)
   const lp=sunFoot.geometry.attributes.position,fp=sunFill.geometry.attributes.position;
   _sc.forEach((c,j)=>{const n=_sc[(j+1)%4];lp.setXYZ(2*j,c.x,c.y,c.z);lp.setXYZ(2*j+1,n.x,n.y,n.z);});
   [0,1,2,0,2,3].forEach((k,i)=>fp.setXYZ(i,_sc[k].x,_sc[k].y,_sc[k].z));lp.needsUpdate=fp.needsUpdate=true;

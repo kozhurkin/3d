@@ -15,7 +15,7 @@ check('прихожая: отделка, фасады, «Стены и двер�
     assert.deepStrictEqual(ctx.querySelectorAll('[data-where]').filter((b) => !b.hidden).map((b) => b.dataset.where), ['carcass', 'front']);
     ctx.querySelector('[data-where="front"]').click();
     // two decors: the area of each, by its full name
-    assert.match(sub(), /мм · корпус — Базовый коричневый декор; фасады — Белый премиум W1000 ST9 · 33 детали · 158 ед. фурнитуры · ЛДСП 16 · Базовый коричневый декор: [\d.]+ м²; ЛДСП 16 · Белый премиум W1000 ST9: [\d.]+ м²$/);
+    assert.match(sub(), /мм · корпус — Базовый коричневый декор; фасады — Белый премиум W1000 ST9 · 33 детали · 159 ед. фурнитуры · ЛДСП 16 · Базовый коричневый декор: [\d.]+ м²; ЛДСП 16 · Белый премиум W1000 ST9: [\d.]+ м²$/);
   }
   // eight dimension lines and three between the shelves (a line and a label each)
   assert.strictEqual(p.run('VIEWS.hall.furniture().dims.children.length'), 22);
@@ -53,7 +53,7 @@ check('прихожая: отделка, фасады, «Стены и двер�
   hq('#h-resetDef').click();
   assert.deepStrictEqual(p.run('(f=>[f.P.H,f.P.Ht])(VIEWS.hall.furniture())'), [2590, 592]);
   assert.ok(!storage.has('apt-hall-v2'));
-  assert.strictEqual(sub(), '1192 × 2590 × 400 мм · Базовый коричневый декор · 33 детали · 158 ед. фурнитуры · ЛДСП 16: 6.83 м²');
+  assert.strictEqual(sub(), '1192 × 2590 × 400 мм · Базовый коричневый декор · 33 детали · 159 ед. фурнитуры · ЛДСП 16: 6.83 м²');
 });
 
 check('прихожая: выбранный цвет остаётся после перезагрузки, «Вернуть исходные» возвращает исходный', () => {

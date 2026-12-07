@@ -9,7 +9,7 @@ check('прихожая: крепёж в сборке — шканты в сто
     .map((e) => ({ q: o.userData.part.name, ks: e.userData.fits.map((b) => b.k), at: e.userData.fitAt && e.userData.fitAt.i0, on: e.visible,
       off: ['x', 'y', 'z'].map((k) => tt.mm(e.position[k])) }))));
   // every body of the cabinet's fittings is in one (a glide's puck and nail too: in the scene drawn apart)
-  assert.strictEqual(ms().reduce((s, m) => s + m.ks.length, 0), 599);
+  assert.strictEqual(ms().reduce((s, m) => s + m.ks.length, 0), 608);
   /* a cross on a head (a connector's, a cam's housing's cap: dark, a mesh of its own) comes with its head — in the same board, at the same
      time, from as far the same way, on its axis: [how many, how many not so] (a cam's screw's head's too: with the screw, as a pin) */
   assert.deepStrictEqual(p.run(() => { const r = [];
@@ -17,7 +17,7 @@ check('прихожая: крепёж в сборке — шканты в сто
       es.forEach((e) => e.userData.fits.filter((b) => b.arm).forEach((x) => r.push(es.some((h) => h !== e && h.userData.fitAt.i0 === e.userData.fitAt.i0
         && h.userData.fitAt.v.join() === e.userData.fitAt.v.join() && h.userData.fits.some((b) => b.cross && b.ax === x.ax
           && b.at.every((v, j) => j === A(b) || Math.abs(v - x.at[j]) < 1e-6))))));
-    }); return [r.length, r.filter((x) => !x).length]; }), [4 + 2 * 36, 0]);
+    }); return [r.length, r.filter((x) => !x).length]; }), [4 + 2 * 37, 0]);
   // at the start: none (the feet go in as their carcass lies put together, the hinges as the doors are hung); at the end: all, in place
   const kinds = (xs) => [...new Set(xs.flatMap((m) => m.ks))].sort();
   assert.deepStrictEqual(kinds(ms().filter((m) => m.on)), []);

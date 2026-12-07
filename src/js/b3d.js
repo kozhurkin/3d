@@ -119,13 +119,16 @@ function b3dModel(A,{parts,fits:list,units,FIN,band},{flat=false}={}){
 const b3dName=id=>ROOMS.find(r=>r.id===id).name;
 // → Promise of the room's .b3d bytes; flat — for cutting, no blocks (b3dModel); o — as b3dFile's (deflate, rand, saved, thumb)
 const b3dRoom=(id,{flat,...o}={})=>b3dFile(b3dName(id),A=>b3dModel(A,VIEWS[id].b3d(),{flat}),o);
-/* the thumbnail: the scene as it is on screen, the middle square of it, 256 × 256 → Promise of the PNG's bytes; null — no picture
-   (no WebGL, no canvas): the file keeps B3D_TPL's */
-function b3dThumb(){
+/* the thumbnail: room id's cabinets — every board of its article (a front shut), from the angles its tab opens with (VIEWS[id].persp():
+   boardSnap, furniture/shot.js), B3D_THUMB px; drawn in the canvas's corner, the scene then drawn again over it → Promise of the PNG's
+   bytes; null — no picture (no WebGL, no canvas): the file keeps B3D_TPL's */
+const B3D_THUMB={w:256,h:256};
+function b3dThumb(id){
   try{
-    renderer.render(scene,camera);   // (drawn just now: the canvas still has it, whatever preserveDrawingBuffer)
-    const src=renderer.domElement,c=document.createElement('canvas'),n=Math.min(src.width,src.height);c.width=c.height=256;
-    c.getContext('2d').drawImage(src,(src.width-n)/2,(src.height-n)/2,n,n,0,0,256,256);
-    return new Promise(ok=>c.toBlob(b=>b?b.arrayBuffer().then(a=>ok(new Uint8Array(a)),()=>ok(null)):ok(null),'image/png')).catch(()=>null);
+    const g=VIEWS[id].furniture().model,ps=new Set(VIEWS[id].b3d().parts),bs=[];
+    const walk=o=>{if(ps.has(o.userData.part)&&!o.userData.lay)bs.push(o);else o.children.forEach(walk);};walk(g);
+    let url;try{url=boardSnap(g,bs,VIEWS[id].persp(),B3D_THUMB);}finally{renderer.render(scene,camera);}
+    if(!url)return Promise.resolve(null);
+    const bin=atob(url.slice(url.indexOf(',')+1));return Promise.resolve(Uint8Array.from(bin,c=>c.charCodeAt(0)));
   }catch(e){return Promise.resolve(null);}
 }

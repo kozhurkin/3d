@@ -6,5 +6,5 @@
 const THUMB={w:192,h:108};
 function thumbShot(g,parts,view){
   const set=new Set(parts);
-  return boardSnap(g,g.children.filter(m=>m.userData.lay&&set.has(m.userData.part)),m=>m.userData.lay.from,view,THUMB);
+  return boardSnap(g,g.children.filter(m=>m.userData.lay&&set.has(m.userData.part)),view,THUMB);
 }

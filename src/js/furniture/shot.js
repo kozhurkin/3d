@@ -1,17 +1,17 @@
-/* ---------- a picture of a cabinet's boards (the assembly: a stage's — thumbs.js) ----------
-   boardSnap(g, bs, at, view, size) — boards bs (meshes of group g, as buildParts makes them: userData.part — the part, its box x0…z1,
-   mm, g's axes), each standing at at(m) (where in g, not turned). Copies of them (their geometry, their finish — not as see-through as
-   «Рентген» has them; their edge banding, no holes, no fittings) in a scene of their own, its own light, where g is (as the floor clips
+/* ---------- a picture of a cabinet's boards (the assembly: a stage's — thumbs.js; the .b3d file's — b3d.js, b3dThumb) ----------
+   boardSnap(g, bs, view, size) — boards bs (meshes in group g, as buildParts makes them: userData.part — the part, its box x0…z1, mm,
+   g's axes), each in its place: its box's middle (a front shut; a laid-out one standing). Copies of them (their geometry, their finish —
+   not as see-through as «Рентген» has them; their edge banding, no holes, no fittings) in a scene of their own, its own light, where g is (as the floor clips
    it). The camera from view — [theta, phi]: round from the front, from straight up, radians, the scene's axes, as the room's camera has
    them (VIEWS[id].persp()) — all of them in its frame (their box's sphere); the sun the camera's way round, higher (SNAP.sun from straight up).
    Drawn by the scene's renderer in the corner of the canvas, size.w × size.h px, copied off it onto a canvas of its own — the frame is
    then drawn over it, so only from a frame hook (sync), before the scene is drawn. → its picture (a data URL; no boards: null) */
 const SNAP={fov:30,pad:1.05,sun:.84,bg:0xe9ebe7};
-function boardSnap(g,bs,at,[theta,phi],{w:pw,h:ph}){
+function boardSnap(g,bs,[theta,phi],{w:pw,h:ph}){
   if(!bs.length)return null;
   const S=new THREE.Scene(),G=new THREE.Group(),solid=m=>m.userData.solid||m.material;S.background=new THREE.Color(SNAP.bg);
   g.updateMatrixWorld();G.matrixAutoUpdate=false;G.matrix.copy(g.matrixWorld);S.add(G);
-  bs.forEach(m=>{const c=new THREE.Mesh(m.geometry,solid(m));c.position.copy(at(m));
+  bs.forEach(m=>{const c=new THREE.Mesh(m.geometry,solid(m)),q=m.userData.part;c.position.set((q.x0+q.x1)/2*MM,(q.y0+q.y1)/2*MM,(q.z0+q.z1)/2*MM);
     m.children.forEach(b=>{if(!b.userData.band)return;const e=new THREE.Mesh(b.geometry,solid(b));
       e.position.copy(b.position);e.quaternion.copy(b.quaternion);e.scale.copy(b.scale);c.add(e);});
     G.add(c);});

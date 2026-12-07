@@ -258,14 +258,25 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «Для рас
   assert.deepStrictEqual(flat.slice(1).map(sum), want);
 }));
 
-check('b3d: миниатюра — кадр вида (b3dThumb), без него (нет WebGL) — серая заглушка', async () => {
+check('b3d: миниатюра — все доски шкафа с ракурса, с которого открывается вкладка (b3dThumb: boardSnap), сцена затем ' +
+  'перерисована; без картинки (нет WebGL) — серая заглушка', async () => {
   const bz = await viewer('bz.js'), thumbOf = async (bytes) => [...bz.val((await bz.read(bytes, inflate)).header, 'Thumbnail')];
   const png = [...Buffer.from('89504e470d0a1a0a0000000d4948445200000100000001000802000000', 'hex')];
   const p = runPage(PAGES.app, { hash: '#hall' }); p.tick();
   const stub = p.run(() => [...bzFile.val(B3D_TPL.header, 'Thumbnail')]);
   assert.deepStrictEqual(await thumbOf((await press(p, 'hall'))[0]), stub, 'в Node картинки нет — заглушка');
-  p.ctx.b3dThumb = () => Promise.resolve(new Uint8Array(png));
-  assert.deepStrictEqual(await thumbOf((await press(p, 'hall'))[0]), png, 'кадр вида');
+  // a canvas's picture: png; what is drawn — the picture's scene (its boards, its camera) and after it
+  p.run((b64) => { const mk = document.createElement; window.drawn = [];
+    document.createElement = (t) => { const e = mk(t); if (t === 'canvas') e.toDataURL = () => 'data:image/png;base64,' + b64; return e; };
+    const r = renderer.render; renderer.render = (s, c) => { window.drawn.push(s === scene ? 'scene' : { boards: s.children[0].children.length, at: c.position.clone() }); return r(s, c); };
+    }, Buffer.from(png).toString('base64'));
+  assert.deepStrictEqual(await thumbOf((await press(p, 'hall'))[0]), png, 'картинка — в файле');
+  const [shot, after, want] = p.run(() => { const ps = VIEWS.hall.b3d().parts, b = tt.box(ps), [th, ph] = VIEWS.hall.persp();
+    const k = window.drawn.findIndex((d) => d !== 'scene'), d = window.drawn[k], c = [0, 1, 2].map((j) => (b[2 * j] + b[2 * j + 1]) / 2);
+    const v = [d.at.x, d.at.y, d.at.z].map((u, j) => u / MM - c[j]), n = Math.hypot(...v);
+    return [{ boards: d.boards, way: v.map((u) => +(u / n).toFixed(6)) }, window.drawn.slice(k + 1),
+      { boards: ps.length, way: [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)].map((u) => +u.toFixed(6)) }]; });
+  assert.deepStrictEqual([shot, after.length > 0 && after.every((d) => d === 'scene')], [want, true]);
 });
 
 /* ---------- кнопка «Скачать» наверху панели и её меню ---------- */

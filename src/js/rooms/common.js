@@ -292,7 +292,7 @@ function roomKit(id,cfg){
       shut(true);if(dl.getAttribute('aria-busy')==='true')return;
       dl.setAttribute('aria-busy','true');msg.textContent='Готовлю файл…';
       const name=b3dName(id)+tail+'.b3d',fail=e=>{console.error(e);msg.textContent='Не удалось собрать файл';};
-      b3dThumb().then(thumb=>b3dRoom(id,{flat,...(thumb?{thumb}:{})})).then(u8=>{saveFile(u8,name);msg.textContent='Сохранено: '+name;},fail)
+      b3dThumb(id).then(thumb=>b3dRoom(id,{flat,...(thumb?{thumb}:{})})).then(u8=>{saveFile(u8,name);msg.textContent='Сохранено: '+name;},fail)
         .finally(()=>dl.removeAttribute('aria-busy'));
     }));
     // the cut list as the panel has it (its CSV: «;», Excel's way here), UTF-8 with the BOM so Excel reads the Cyrillic

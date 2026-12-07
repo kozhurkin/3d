@@ -38,8 +38,9 @@ scene.add(sun);scene.add(sun.target);
 // Defaults and 100 % match the room tabs, so the walls have the same tone there and here
 const LIGHT0={az:-35,el:45,i:100,a:100};
 function placeSun(){
+  // R m from its target toward (az, el), all three from it: the rays el above the horizon however high it aims (a room's: half its height)
   const L=S.light,a=L.az*Math.PI/180,e=L.el*Math.PI/180,R=10,c=sun.target.position;
-  sun.position.set(c.x+R*Math.cos(e)*Math.sin(a),R*Math.sin(e),c.z+R*Math.cos(e)*Math.cos(a));
+  sun.position.set(c.x+R*Math.cos(e)*Math.sin(a),c.y+R*Math.sin(e),c.z+R*Math.cos(e)*Math.cos(a));
   sun.intensity=L.i/100;hemi.intensity=.75*L.a/100;
 }
 

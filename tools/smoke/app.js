@@ -267,6 +267,15 @@ check('мини-вид: квадрат теней солнца — рамкой 
   } finally { console.log = was; }
 });
 
+check('солнце: лучи под высотой с ползунка, как высоко ни целится вид (комната — на половину высоты, план — в пол)', () => {
+  const p = runPage(PAGES.app, { hash: '#hall' }); p.tick();
+  // how high the rays come from (degrees above the horizon), where the sun aims (its height, m)
+  const st = () => p.run(() => { const T = sun.target.position, P = sun.position, d = [P.x - T.x, P.y - T.y, P.z - T.z];
+    return { el: Math.round(Math.asin(d[1] / Math.hypot(...d)) * 180 / Math.PI * 1000) / 1000, y: T.y }; });
+  let s = st(); assert.ok(s.y > 1, 'the hall aims up: ' + s.y); assert.strictEqual(s.el, 45);
+  p.run(() => showView('plan')); p.fly(); s = st(); assert.deepStrictEqual(s, { el: 45, y: 0 });
+});
+
 check('камера, отладка: без нажатия — «До точки» и бледный луч в мини-виде до того, что под курсором мыши; пусто или курсор ушёл — нет', () => {
   const p = runPage(PAGES.app, { hash: '#plan' }); p.tick();
   p.document.getElementById('camBtn').click();

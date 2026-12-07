@@ -460,8 +460,9 @@ function roomLayout(id,cfg){
      together) over the cabinet's place by the wall too; not — over the heaps again. Where the extension has it look then (ext.cam: a
      shot — {pts, theta, phi}) — there (aim), on its way over LAY.glide (glide: {from, to, e: how far, small: hardly off it — LAY.small: the
      extension does not wait for it}); not following (false) — left as
-     it is; camKey: what it was last put by (the shot, or busy; null: nothing — left as it was) */
-  let camAll=false,camKey=false,glide=null;
+     it is; camKey: what it was last put by (the shot, or busy; null: nothing — left as it was), camAsp: the frame's proportions then (a
+     shot put anew in other ones: record.js — a video's frame) */
+  let camAll=false,camKey=false,camAsp=0,glide=null;
   // what it shows (mm, [x0, x1, z0, z1])
   function layBox(all){
     const c=fur().current,{box,boards}=plan(all);
@@ -577,7 +578,7 @@ function roomLayout(id,cfg){
     if(ext){
       // (the camera: a shot — there; busy — over all of it; before the extension's frame: it waits for the camera on its way)
       const sh=ext.cam&&ext.cam(),k=sh||ext.busy();
-      if(sh===false){camKey=null;glide=null;}else if(on&&k!==camKey){camKey=k;if(sh)aim(sh.pts,sh.theta,sh.phi,false,true);else{camAll=k;layCam();}}
+      if(sh===false){camKey=null;glide=null;}else if(on&&(k!==camKey||sh&&camera.aspect!==camAsp)){camKey=k;camAsp=camera.aspect;if(sh)aim(sh.pts,sh.theta,sh.phi,false,true);else{camAll=k;layCam();}}
       ext.frame(g,dt);glideOn(dt);
     }
     if(g.userData.hover&&(lay<1||away(g.userData.hover.userData.of)))hover(null);

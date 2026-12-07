@@ -140,3 +140,32 @@ check('прихожая, ⬇ покадрово: ■, ⬇ ещё раз или �
   q.btn().click(); await until(() => recs.length);
   assert.deepStrictEqual([q.encs.length, recs[0].o.mimeType, q.st().play, q.p.run(() => [shotSize, frameOwner])], [0, 'video/webm', true, [null, null]]);
 });
+
+check('прихожая, ⬇ покадрово вертикально: 16:9 или 9:16 — рядом с разрешением; 9:16 — холст 720×1280 (1080p — 1080×1920), файл того же размера; ' +
+  'камера сборки — под пропорции кадра (дальше), после — как окно', async () => {
+  const { p, encs, made, blobs, links, map, btn } = framesPage();
+  const ori = map.querySelector('.asm-ori'), res = map.querySelector('.asm-res');
+  assert.deepStrictEqual([ori.querySelectorAll('option').map((o) => o.getAttribute('value')), ori.value, res.value], [['16:9', '9:16'], '16:9', '720p']);
+  // the camera following, paused on a shot: in other proportions it is put anew — upright, farther
+  const r = () => p.run(() => +goal.r.toFixed(4));
+  p.run(() => { VIEWS.hall.assembly.follow(true); VIEWS.hall.assembly.seek(40); }); p.tick(60); const r0 = r();
+  p.run(() => shotAt({ w: 720, h: 1280 })); p.tick(60); const r1 = r();   // (on its way there: LAY.glide)
+  p.run(() => shotAt(null)); p.tick(60);
+  assert.ok(r1 > r0 * 1.3, `upright: farther (${r0} → ${r1})`); assert.ok(Math.abs(r() - r0) < 1e-3, `back: ${r0} → ${r()}`);
+  // 9:16 picked: 720 × 1280, the camera in those proportions as the first frame is made
+  ori.value = '9:16'; ori.dispatch('change'); btn().click(); await until(() => links.length);
+  const sd = (b) => Buffer.from(b).indexOf('stsd'), wh = (b) => [Buffer.from(b).readUInt16BE(sd(b) + 44), Buffer.from(b).readUInt16BE(sd(b) + 46)];
+  const b = new Uint8Array(await blobs[0].arrayBuffer());
+  assert.deepStrictEqual([encs[0].c.width, encs[0].c.height, encs[0].c.bitrate, made[0], wh(b)],
+    [720, 1280, 5e6, [{ w: 720, h: 1280 }, 0.5625, 'contain', 1280, true, 1], [720, 1280]]);
+  // 1080p upright: 1080 × 1920; after — as the window is
+  res.value = '1080p'; res.dispatch('change'); btn().click(); await until(() => links.length === 2);
+  assert.deepStrictEqual([encs[1].c.width, encs[1].c.height, wh(new Uint8Array(await blobs[1].arrayBuffer())), ori.value],
+    [1080, 1920, [1080, 1920], '9:16']);
+  assert.deepStrictEqual(p.run(() => [shotSize, +camera.aspect.toFixed(4)]), [null, 1.3333]);
+  // not while recording; one it has not — as it was
+  p.ctx.VideoEncoder.prototype.hold = 5; btn().click(); await until(() => encs[2] && encs[2].got.length === 5);
+  assert.deepStrictEqual([ori.disabled, res.disabled], [true, true]);
+  btn().click(); encs[2].encodeQueueSize = 0; await until(() => encs[2].state === 'closed'); p.tick(1);
+  ori.value = '4:3'; ori.dispatch('change'); assert.deepStrictEqual([ori.value, ori.disabled], ['9:16', false]);
+});

@@ -157,8 +157,8 @@ check('санузел: сценарий сборки — корпуса на р�
       X('Крышка ниши над инсталляцией', '', 'confirmat', 'x1'), X('Задняя стенка ниши над инсталляцией', '', 'confirmat', 'x1'), ['Бок ниши над инсталляцией', 'z-1', '', 'confirmat']]],
     ['Шкаф над инсталляцией', 'build', [['Бок верхнего шкафа', '', '', ''], X('Дно верхнего шкафа'), X('Крышка верхнего шкафа'), X('Ребро жёсткости верхнего шкафа ×2'),
       X('Полка верхнего шкафа ×2'), ['Бок верхнего шкафа', 'z-1', '', 'confirmat']]],
-    // (the upper cabinet on the niche's dowels: between the two — in its pins)
-    ['Установка ниши и шкафа над инсталляцией', 'install', ['x-1', 'dowel', '']],
+    // (the upper cabinet on the niche's dowels and cams' studs: between the two — in its pins; the cams turned as it goes up — its screws)
+    ['Установка ниши и шкафа над инсталляцией', 'install', ['x-1', 'cam+dowel', 'cam']],
     ['Фасады шкафа над инсталляцией', 'place', [X('Фасад верхнего шкафа', '', 'hinge'), X('Фасад верхнего шкафа', '', 'hinge')]]]);
   /* on its side (no down: its base's outer face on the floor) every carcass would take the confirmats of its boards through that side from
      below (each fitting's kind and board once); a down not on the base — a fault too */
@@ -210,6 +210,19 @@ check('санузел: пенал — на бок перед эксцентри�
   assert.ok(r.up2 === r.i + 2 && side[1][1] - side[0][1] === 16 && side[0][1] === Math.min(...a.map((b) => box(b)[0][1])), 'on its first side, flat: ' + JSON.stringify(side));
   assert.ok(JSON.stringify(a) === JSON.stringify(m) && JSON.stringify(m) === JSON.stringify(e), 'still while the cam goes in');
   assert.deepStrictEqual([r.seen, r.from], [[1, 1], [1, 0, 0]], 'its hole: from the right, seen');
+});
+
+check('санузел: шкаф над инсталляцией — стержни эксцентриков в него (стоя они снизу) лёжа на спине, перед подъёмом; затем на нишу', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  p.document.querySelector('[data-panel="bath"]').querySelector('#b-layout').click(); p.tick(200);
+  // the segment before its standing up and on: the fittings going in there (its kind, each one and the board it goes into) — seen, from where
+  const r = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('bath').current)), x = tl.units.get('upper'), i = x.up - 1, G = tl.fsegs.find((g) => g.j === i);
+    const A = VIEWS.bath.assembly, sh = A.shots()[i], y = A.sight(i, sh.theta, sh.phi);
+    return { names: tl.names.slice(i, i + 4), up2: x.up2, join: x.join.i - i, k: G.k, fits: G.ps.map(([f, q]) => f.id + ' ' + q.name),
+      seen: [y.seen, y.n], from: y.from.map(Math.round), rise: x.rise.map((m) => m.ax) }; });
+  // not rolled over: tipped up from its back (and turned about y); the dowels into the niche, onto it
+  assert.deepStrictEqual(r, { names: ['Крепёж', 'Поднять стоймя', 'Крепёж', 'Состыковать'], up2: -1, join: 3, k: 'pin',
+    fits: ['cam Бок верхнего шкафа', 'cam Бок верхнего шкафа', 'cam Дно верхнего шкафа'], seen: [3, 3], from: [0, 0, 1], rise: ['x', 'y'] });
 });
 
 check('санузел: состыковать — шканты между изделиями в деталях первого (на них опускаются остальные), сверху', () => {

@@ -67,7 +67,8 @@ function fitMeshes(fits,tl,boards,mats){
    its place: both drawn, they flicker): a body along its line (L mm of it in the hole once in), when its end reaches the mouth (drawn .5 out of
    the face) — going in (from FIT.in out along its axis); one drawn in the other board (a dowel; a cam's rod) — not before the two meet: each
    at its place (the one coming later sliding in from IN out along the hole's axis — else at the end of its segment; a cam's screw goes into
-   a board on its bench, its rod into the other as that comes), each one's sub-assembly come in (one the other is not in). A body in from the
+   a board on its bench, its rod into the other as that comes), each one's sub-assembly come in (one the other is not in), its
+   carcass onto the other's (two put up as one: at the end of its join — till then the hole in the one not yet there stays). A body in from the
    start (a fitting no step joins): hidden all along. put: [{f: the fitting, b: its body, q: the board it is drawn in, w: {i, d} — when it goes in
    (none: all along)}] */
 // how far into a smooth move from far mm out (0…1) a thing is L+.5 mm from its place
@@ -85,6 +86,8 @@ function holesOff(put,tl,boards){
     if(q!==X)[[X,q],[q,X]].forEach(([u,v])=>{const a=tl.at.get(u),o=tl.at.get(v);if(!a)return;
       ts.push(a.go&&a.go[0]===h.ax?a.i+ASM.fly+(1-ASM.fly)*reach(L,IN):a.i+1);
       a.moves.forEach(m=>{if(!(o&&o.moves.some(n=>n.i===m.i)))ts.push(m.i+1);});});
+    // (in two carcasses put up as one: once that one is on the first — its join's end)
+    const U=[X,q].map(r=>(tl.at.get(r)||{}).u);if(U[0]&&U[1]&&U[0]!==U[1])U.forEach(u=>{const x=tl.units.get(u);if(x&&x.join)ts.push(x.join.i+1);});
     const t=ts.length?Math.max(...ts):-Infinity;off.set(h,Math.min(off.has(h)?off.get(h):Infinity,t));})));
   boards.forEach(o=>o.children.forEach(e=>{const h=e.userData.hole;if(h&&off.has(h))e.userData.holeOff=off.get(h);}));
 }

@@ -30,7 +30,8 @@
    from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, cl: its
    lying boards' box's, up: its standing up's segment (−1: none; rolled over onto its side first — that one's, up2: the tipping up's;
-   none: −1), side: the screws coming from below while it lies (rolled over first: they go in on its side, between), spot: it stands up
+   none: −1), side: the screws coming from below while it lies (rolled over first: they go in on its side, between), lieP: put up with
+   others, the cams' studs into it from below standing — in as it lies, before it stands up (none — undefined), spot: it stands up
    where it is put together, rise: its standing up —
    [{ax, a: radians, e0, e1: its share of it}] in turn (standing, riseQ), yaw — how it stands then (about y; turned back onto its place), put: its
    putting up's segment, go, low: its lowest lying (from cS, mm), box: [x0, x1, z0, z1] it takes there lying and standing up (from cS);
@@ -115,9 +116,9 @@ function timeline(sc){
     if(o.some((v,j)=>v!==off[j])){const i=seg(s.parts[0].name+' (в сборе)',pins(s));s.parts.forEach(q=>at.get(q).moves.push({i,from:o,to:off}));screws(s,false,x);}
     else screws(s,true,x);
   });
-  /* carcass x standing up: its segment; its screws on its side (x.side) — rolled over onto it (its rise's first move, over up), they go
-     in, then it is tipped up (the rest, over up2) */
-  const up=x=>{if(!x.side.length){x.up=seg('Поднять стоймя');return;}
+  /* carcass x standing up: its pins as it lies first (x.lieP: put up with others, a cam's studs into it from below standing); its segment;
+     its screws on its side (x.side) — rolled over onto it (its rise's first move, over up), they go in, then it is tipped up (the rest, over up2) */
+  const up=x=>{if(x.lieP&&x.lieP.length)fseg(null,'pin',x.lieP);if(!x.side.length){x.up=seg('Поднять стоймя');return;}
     x.up=seg('Положить на бок');fseg(x.up,'screw',x.side);x.up2=seg('Поднять стоймя');
     x.rise=x.rise.map((m,k)=>({...m,e0:k?.5:0,e1:k?1:.5}));};
   sc.stages.forEach(g=>{t0=names.length;
@@ -129,12 +130,17 @@ function timeline(sc){
       if(g.feet&&g.feet.length){g.feet.forEach(f=>fits.set(f,{there:f.part,pin:null,screw:null,by:new Map()}));fsegs.push({j:seg('Опоры'),k:'screw',fs:g.feet});}
       if(g.stand<g.steps.length){x.spot=true;if(!isI3(R))up(x);
         run(g.steps.slice(g.stand),g.u,I3,b[0][1],O,false);}
-    }else if(g.kind==='install'){const xs=g.us.map(u=>units.get(u)),x0=xs[0];xs.forEach(x=>{if(!x.spot&&!isI3(x.R))up(x);});
+    }else if(g.kind==='install'){const xs=g.us.map(u=>units.get(u)),x0=xs[0];
       /* (several: the others onto the first first — the fittings between them then; their pins in the first's boards: the others come
-         onto them) */
+         onto them. A cam's stud from below into one built lying — as it lies, before it stands up, unless from below then too: lieP) */
       const own=f=>g.us.includes(f.part.u)&&f.into&&g.us.includes(f.into.u),of=(k,y)=>(g[k]||[]).filter(f=>own(f)===y);
-      if(xs.length>1){const s={parts:g.parts.filter(q=>q.u!==g.us[0]),pins:of('pins',true),screws:of('screws',true)},j=seg('Состыковать',pins(s));
-        xs.slice(1).forEach(x=>{x.join={i:j,to:g.us[0]};});x0.group=g.us;screws(s);}
+      const js=xs.length>1&&{parts:g.parts.filter(q=>q.u!==g.us[0]),pins:of('pins',true),screws:of('screws',true)};
+      if(js){note(js);xs.forEach((x,k)=>{if(x.spot||isI3(x.R))return;
+        const low=f=>{const o=fitSides(f,sc.fits,'pin',fits.get(f).there);
+          return o.length&&o.every(w=>w.q.u===g.us[k]&&w.ax==='y'&&w.v<0&&mv3(x.R,[0,-1,0])[1]>-.5);};
+        x.lieP=js.pins.filter(f=>FIT.stud[f.id]&&low(f));js.pins=js.pins.filter(f=>!x.lieP.includes(f));});}
+      xs.forEach(x=>{if(!x.spot&&!isI3(x.R))up(x);});
+      if(js){const j=seg('Состыковать',pins(js));xs.slice(1).forEach(x=>{x.join={i:j,to:g.us[0]};});x0.group=g.us;screws(js);}
       const s={parts:g.parts,pins:of('pins',false),screws:of('screws',false)};x0.put=seg('На место',pins(s));x0.go=g.go;screws(s);}
     else run(g.steps,null,I3,0,O,false);
     // a carcass put up right after it is built: the end of that stage (its steps: standing up, onto its place)

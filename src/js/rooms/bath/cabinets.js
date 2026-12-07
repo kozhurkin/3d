@@ -1,7 +1,8 @@
 /* ---------- parts (mm) ---------- */
 /* the fittings (furniture/fittings.js: FITTINGS), mm. Every carcass's boards hide their outer faces (the walls, the riser box, the cladding, the
    neighbouring carcass), so the bottom, the top and the shelves go into its sides on confirmats: two in each end, EDGE_IN in from the
-   board's front and back edges (one in the middle of an end shorter than EDGE_TWO); the bottom and the top into an LDSP back as a long edge
+   board's front and back edges (one in the middle of an end shorter than EDGE_TWO; over the installation — the niche's and the
+   upper cabinet's bottom and top — only the front one); the bottom and the top into an LDSP back as a long edge
    (below; the section is narrow: one in the middle).
    An LDSP back into the sides by its ends: as a board's end (EDGE_IN from its bottom and top) when they are its short sides, as a long edge
    (below) when they are its long ones (the section's backs, 1110 and 1400 high: three and four).
@@ -28,7 +29,8 @@ const NICHE_MAX=400;
    they stand in front of them), the shelves a caravan too;
    a plinth from below (onto its dowel and cam's stud — the section's: its dowel — in the bottom); the other side onto all their ends, its
    feet with it, lying. The tall cabinet's lower carcass is stood up through its first side (roll: rolled over onto it — its plinth's cam,
-   turned from below while it lies, on its side then, from the right). The section's carcass then stood up (the riser cladding goes on its left side from the left: lying, it would come
+   turned from below while it lies, on its side then, from the right). The upper cabinet takes the studs of the cams joining it to the
+   niche (from below standing) lying on its back, before it stands up (assembly: timeline.js, lieP). The section's carcass then stood up (the riser cladding goes on its left side from the left: lying, it would come
    from under the floor) — its cladding onto its dowels and cams' studs */
 const ORDER=(p,has)=>{
   // (its boards toward the floor: go as down)
@@ -48,7 +50,7 @@ const ORDER=(p,has)=>{
    it from the front (up to the ceiling: not from above; the connector bolts as it goes in); the section's carcasses by them, with their
    cladding (bolted to the tall cabinet's sides); else the riser cladding on its place — each strip onto the tall cabinet's side, the
    cladding onto its strip's dowel and cam's stud; their fronts' plinth and doors on their place (before the upper cabinet: a deep one is in
-   the way of the section's door). The niche and the upper cabinet: put up as one (the upper one stands on the niche's dowels; up to the
+   the way of the section's door). The niche and the upper cabinet: put up as one (the upper one on the niche's dowels and cams' studs; up to the
    ceiling — not let down onto them), from the room (−x); its doors last */
 const STAGES=(p,has)=>{
   const bu=(u,a,b)=>[{name:a,build:u},{name:b,install:u}],up=[has('niche')&&'niche',has('upper')&&'upper'].filter(Boolean);
@@ -195,6 +197,8 @@ function computeParts(p){
   const L2=p.LayU===2,yb=L2?p.Hi:p.Hi+p.Gap,dc=p.Du-TF,z0=zf,z1=zf+p.Lt-p.Gw;
   // its boards and the niche's lie across the left wall (ends at z): the bottom, the top and the shelves between the sides
   const zEnds=(s0,s1)=>[[z0+T,1,s0],[z1-T,-1,s1]];
+  // (their bottoms and tops into the sides on one confirmat an end, EDGE_IN from the front edge: the back end held by the back or the rib)
+  const front=(a,b)=>edges(a,b).slice(-1);
   // separate product: open niche box in the gap between the installation and the upper cabinet, with its own LDSP back
   unit('niche','Ниша над инсталляцией');
   let ns=null,nb=null;   // the niche's sides and its back: the upper cabinet stands on them
@@ -203,9 +207,10 @@ function computeParts(p){
     const s0=add('Бок ниши над инсталляцией','carcass',0,dm,p.Hi,yb,z0,z0+T),s1=add('Бок ниши над инсталляцией','carcass',0,dm,p.Hi,yb,z1-T,z1);
     const ends=zEnds(s0,s1);ns=[s0,s1];
     const bt=[add('Дно ниши над инсталляцией','carcass',T,dm,p.Hi,p.Hi+T,z0+T,z1-T),add('Крышка ниши над инсталляцией','carcass',T,dm,yb-T,yb,z0+T,z1-T)];
-    bt.forEach(q=>confs(q,ends,'z','x',edges(T,dm)));
-    // the back against the wall, between the sides, the bottom and the top in front of it (as a carcass's back; they into it along their long edge)
-    const bk=nb=add('Задняя стенка ниши над инсталляцией','carcass',0,T,p.Hi,yb,z0+T,z1-T);
+    bt.forEach(q=>confs(q,ends,'z','x',front(T,dm)));
+    /* the back against the wall, between the sides, the bottom and the top in front of it (as a carcass's back; they into it along their
+       long edge); its top end banded too (under the upper cabinet's bottom) */
+    const bk=nb=add('Задняя стенка ниши над инсталляцией','carcass',0,T,p.Hi,yb,z0+T,z1-T,{bandAdd:['y1']});
     bk.holes.push(...ends.flatMap(([z,s,into])=>backs(p.Hi,yb,z1-z0-2*T).flatMap(y=>fit('confirmat',[T/2,y,z],{n:['z',s],m:['y',1],f:['x',1]},into))));
     bt.forEach(q=>q.holes.push(...along(z0+T,z1-T).flatMap(z=>fit('confirmat',[T,q.y0+T/2,z],{n:['x',1],m:['z',1],f:['y',1]},bk))));
   }
@@ -216,7 +221,7 @@ function computeParts(p){
     const s0=add('Бок верхнего шкафа','carcass',0,dk,yb,H,z0,z0+T,{bandAdd:['y0']}),s1=add('Бок верхнего шкафа','carcass',0,dk,yb,H,z1-T,z1,{bandAdd:['y0']});
     const ends=zEnds(s0,s1);
     const bottom=add('Дно верхнего шкафа','carcass',0,dk,yb,yb+T,z0+T,z1-T),top=add('Крышка верхнего шкафа','carcass',0,dk,H-T,H,z0+T,z1-T);
-    [bottom,top].forEach(q=>confs(q,ends,'z','x',edges(0,dk)));
+    [bottom,top].forEach(q=>confs(q,ends,'z','x',front(0,dk)));
     /* the ribs against the wall, on the bottom and under the top (whole mm): into the sides as a carcass's, but the bottom and the top into
        them on confirmats along their long edge (the heads unseen: under the bottom the niche's top or the installation, over the top the ceiling) */
     const rb=Math.min(RB,Math.floor((H-yb-2*T)/3));
@@ -236,19 +241,21 @@ function computeParts(p){
     const u0=hang(s0,[s0.z1,'z0'],['z',-1],['x',dc],['x',-1],fy0,fy1),u1=hang(s1,[s1.z0,'z1'],['z',1],['x',dc],['x',-1],fy0,fy1);
     add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,za,zm-G/2,{pivot:{x:p.Du,z:za,s:1},holes:uc(za,1,u0)});
     add('Фасад верхнего шкафа','front',dc,p.Du,fy0,fy1,zm+G/2,zb,{pivot:{x:p.Du,z:zb,s:-1},holes:uc(zb,-1,u1)});
-    /* over the niche each side stands on the niche's, end to end, on a plain dowel from its bottom end in the middle of the depth both
-       have — moved along to the nearest place 3 mm clear of the holes there (the confirmats of its bottom and of the niche's top). The two
-       go up joined (up to the ceiling: the upper one can't be let down onto a dowel), slid in over the installation.
-       The niche's back under its bottom too: two plain dowels from its top end up into the bottom, a quarter of its length in from each
-       end (whole mm), moved so as well (off the confirmats there: of the niche's top into it, of the ribs' into the bottom) */
-    // a dowel from q into into at at(v), v moved to the nearest place where its holes and mates are clear of the boards' others
+    /* over the niche each side stands on the niche's, end to end; the niche's back under its bottom. Each joint on a dowel with a cam
+       fitting (furniture/fittings.js: dowelCam) from the niche's board's top end up into the upper one — on the sides the cam in the middle
+       of the depth both have, its dowel 32 toward the wall; on the back the pair centred on its length (the cam at the middle less 16,
+       its dowel 32 on); its cam from the niche board's outer face
+       (unseen: the sides' — toward their neighbours, the back's — toward the wall); moved along to the nearest place 3 mm clear of the
+       holes there (the confirmats of the niche's top, of the upper bottom, of the ribs into it). The two go up joined (up to the ceiling:
+       the upper one can't be let down onto the studs), slid in over the installation */
+    // a fitting id from q into into at at(v), v moved to the nearest place where its holes and mates are clear of the boards' others
     const off=(hs,on)=>hs.every(a=>on.holes.every(b=>!holesMeet(a,b,FOOT_WALL)));
-    const dowel=(q,into,at,o,v)=>{const clear=v=>off(fittingHoles('dowel',at(v),o),q)&&off(fittingMates('dowel',at(v),{...o,thick:T}),into);
-      q.holes.push(...fit('dowel',at(nearMm(v,clear,40)),o,into));};
-    if(ns)[s0,s1].forEach((s,i)=>{const lo=ns[i];
-      dowel(s,lo,x=>[x,yb,(s.z0+s.z1)/2],{n:['y',1],m:['x',1],f:['z',1]},Math.round((Math.max(s.x0,lo.x0)+Math.min(s.x1,lo.x1))/2));});
-    if(nb){const e=Math.round((nb.z1-nb.z0)/4);
-      [nb.z0+e,nb.z1-e].forEach(z=>dowel(nb,bottom,v=>[T/2,yb,v],{n:['y',-1],m:['z',1],f:['x',1]},z));}
+    const pin=(id,q,into,at,o,v)=>{const clear=v=>off(fittingHoles(id,at(v),{h:T/2,...o}),q)&&off(fittingMates(id,at(v),{...o,thick:T}),into);
+      q.holes.push(...fit(id,at(nearMm(v,clear,40)),o,into));};
+    // (the sides' pairs: the cam in the middle of that depth, its dowel 32 toward the wall — off the rule, the user's choice)
+    if(ns)ns.forEach((lo,i)=>{const s=[s0,s1][i];
+      pin('dowelCam',lo,s,x=>[x,yb,(lo.z0+lo.z1)/2],{n:['y',-1],m:['x',-1],f:['z',i?1:-1]},mid(Math.max(s.x0,lo.x0),Math.min(s.x1,lo.x1)));});
+    if(nb)pin('dowelCam',nb,bottom,v=>[T/2,yb,v],{n:['y',-1],m:['z',1],f:['x',-1]},mid(nb.z0,nb.z1)-16);
   }
   // every board that reaches the floor is lifted onto the feet
   parts.forEach(q=>{if(q.y0<FL)q.y0=FL;});

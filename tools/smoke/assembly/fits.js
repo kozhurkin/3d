@@ -1,5 +1,5 @@
 // крепёж по ходу сборки (src/js/assembly/fits.js)
-const { check, Quat, assert } = require('../harness');
+const { check, Quat, assert, runPage, PAGES } = require('../harness');
 const { laidHall } = require('./kit');
 
 check('прихожая: крепёж в сборке — шканты в стоящей доске до подлёта следующей, винты — когда встала, петли с дверью и боком заранее', () => {
@@ -243,4 +243,29 @@ check('прихожая: отверстие в «Раскладке» пряче
     return o.children.filter((e) => e.userData.fitAt && e.userData.fitAt.i0 + e.userData.fitAt.d <= t)
       .flatMap((e) => hs.filter((h) => e.userData.fits.some((b) => inHole(b, h) > .01)).map((h) => t.toFixed(2) + ' ' + o.userData.part.name + ': ' + h.k)); }), t); });
   assert.deepStrictEqual(bad, []);
+});
+
+check('санузел: отверстие в другом изделии прячется, когда изделия состыкованы, — не когда крепёж входит в своё (ниша и шкаф над инсталляцией)', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
+  p.document.querySelector('[data-panel="bath"]').querySelector('#b-layout').click(); p.tick(200);
+  const seek = (t) => { p.run((t) => VIEWS.bath.assembly.seek(t), t); p.tick(1); };
+  /* the holes of the fittings between the niche and the upper cabinet (a dowel with a cam fitting from each niche board up into the upper
+     one): «board | kind Ø» → [when hidden…], shown now; the upper one's join onto the niche (its segment) */
+  const hs = () => p.run(() => { const c = tt.fur('bath').current, mine = new Set(c.fits.filter((f) => f.into && f.part.u === 'niche' && f.into.u === 'upper')
+    .flatMap((f) => [...f.holes, ...f.mates])), out = {};
+    tt.boards('bath').forEach((o) => o.children.forEach((e) => { const h = e.userData.hole; if (!h || !mine.has(h)) return;
+      const k = `${o.userData.part.name} | ${h.k} Ø${h.d}`, w = out[k] || (out[k] = { off: [], on: [] }); w.off.push(e.userData.holeOff); w.on.push(e.visible); }));
+    return out; });
+  const J = p.run(() => assembly.timeline(assembly.of(tt.fur('bath').current)).units.get('upper').join.i), h = hs();
+  // the studs into the upper one's Ø5 before the join, the dowels into the niche's before it; their holes in the other one — at its end
+  const when = (k) => h[k].off.map((t) => (t < J ? 'до' : t === J + 1 ? 'стык' : t > J + 1 ? 'после' : t));
+  assert.deepStrictEqual(['Бок верхнего шкафа | screw Ø5', 'Дно верхнего шкафа | screw Ø5', 'Бок ниши над инсталляцией | dowel Ø8',
+    'Задняя стенка ниши над инсталляцией | dowel Ø8'].flatMap(when), Array(6).fill('до'));
+  assert.deepStrictEqual(['Бок ниши над инсталляцией | screw Ø8', 'Задняя стенка ниши над инсталляцией | screw Ø8', 'Бок верхнего шкафа | dowel Ø8',
+    'Дно верхнего шкафа | dowel Ø8'].flatMap(when), Array(6).fill('стык'));
+  // halfway onto the niche: the niche's for the studs and the upper one's for the dowels still shown; on it — hidden
+  const other = () => ['Бок ниши над инсталляцией | screw Ø8', 'Задняя стенка ниши над инсталляцией | screw Ø8', 'Бок верхнего шкафа | dowel Ø8',
+    'Дно верхнего шкафа | dowel Ø8'].flatMap((k) => hs()[k].on);
+  seek(J + 0.5); assert.deepStrictEqual(other(), Array(6).fill(true));
+  seek(J + 1); assert.deepStrictEqual(other(), Array(6).fill(false));
 });

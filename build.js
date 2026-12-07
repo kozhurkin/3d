@@ -83,6 +83,8 @@ function build() {
     if (a.length && a[a.length - 1].length < 1e5) a[a.length - 1] += t + '\n'; else a.push(t + '\n');
     return a;
   }, []);
+  // мелкий хвост — к предыдущему куску: его доля почти та же, округлённые (loadAt) совпадали бы
+  if (decors.length > 1 && decors[decors.length - 1].length < 1e5) decors[decors.length - 2] += decors.pop();
   const app = pages.app, n = Math.ceil(app.length / 400000), cut = Math.ceil(app.length / n);
   const parts = Array.from({ length: n }, (_, i) => JSON.stringify(app.slice(i * cut, (i + 1) * cut)));
   const pieces = decors.concat(parts.map((p, i) => (i ? `APP_PARTS.push(${p});` : `var APP_PARTS=[${p}];`)));

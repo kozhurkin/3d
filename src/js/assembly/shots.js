@@ -5,11 +5,12 @@
    way at least, on its bench too); a carcass rolled onto its side, standing up, onto the first («Состыковать»), onto its place (the top
    of its arc); a caravan's segments — one shot. From where it wants the camera (a look: SHOT): a board sliding in — from the side of the
    way it slides; a carcass tipping over x — from the side; onto its place — from the front, as over the layout; the rest — anywhere. And
-   what is seen from where (sights). Each from where the camera is when it starts: there still, if it is seen from there nearly as well
-   as it can be (pick).
+   what is seen from where (sights; nothing past a wall: room). Each from where the camera is when it starts: there still, if it is seen from there nearly as well
+   as it can be (pick); never from past a wall (room: {walls, eye} — the room's walls and where the camera is aimed so: api.js; none:
+   walls not looked at).
    → {shot(i, from) — segment i's (worked out when first asked for — from from: [theta, phi], where the camera is then): {kind: what
    moves on it — 'board', 'bench', 'move', 'fit', 'rise', 'join', 'put', pts: [[x, y, z]] (mm), theta, phi}, shots() — each segment's,
-   sight: what it sees from where (sights)} */
+   sight: what it sees from where (sights), walled(i, [theta, phi]) — is the camera there past a wall} */
 // the corners of a box: its middle c, half sizes e (mm)
 const box8=(c,e)=>[...Array(8)].map((_,i)=>c.map((v,j)=>v+(i>>j&1?e[j]:-e[j])));
 // the top of an arc from box s to box e ({c, e}) h high (pose.js: arc): halfway along, h over the higher end (no higher than that)
@@ -43,7 +44,14 @@ function layoutAt(tl,W,plan){
   const unitAt=(u,t)=>{const x=tl.units.get(u),F=fr(t)(u);return x.cs.map(p=>add(F.c,mv3(F.Q,p)));};
   return {fr,heap,where,unitAt,pointAt,dirAt};
 }
-function shots(tl,W,plan){
+// does the segment from C to P go through box b (lo, hi: its corners)
+const through=(C,P,b)=>{let t0=0,t1=1;const {lo:L0,hi:H0}=b;
+  for(let j=0;j<3;j++)if(Math.max(C[j],P[j])<L0[j]||Math.min(C[j],P[j])>H0[j])return false;   // (not even its box's way)
+  for(let j=0;j<3;j++){const d=P[j]-C[j],lo=L0[j],hi=H0[j];
+    if(Math.abs(d)<1e-9){if(C[j]<lo||C[j]>hi)return false;continue;}
+    let a=(lo-C[j])/d,c=(hi-C[j])/d;if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return false;}
+  return t0<1-1e-9;};
+function shots(tl,W,plan,room){
   const S=[...Array(tl.n)].map(()=>({kind:null,pts:[],look:null})),L=layoutAt(tl,W,plan),{fr,heap,where,unitAt}=L,cx=(plan.box[0]+plan.box[1])/2;
   const marks=marksOf(tl,W,L);
   // segment i: what moves on it (its points), from where (a look — the first one's; none: from the front)
@@ -77,6 +85,9 @@ function shots(tl,W,plan){
     if(marks.has(i))(marks.get(h)||marks.set(h,[]).get(h)).push(...marks.get(i));marks.delete(i);});
   S.forEach(s=>{s.pts=s.pts.map(p=>p.map(Math.round));});
   const sight=sights(tl,L,marks,i=>S[hd[i]].pts);
+  // the camera aimed on segment i's points from c past a wall from what it looks at (room: eye, walls; none: never; cached)
+  const walls=new Map(),walled=(i,c)=>{if(!room)return false;const k=i+'|'+c[0].toFixed(3)+'|'+c[1].toFixed(3);
+    if(!walls.has(k)){const [P,C]=room.eye(S[hd[i]].pts,c[0],c[1]);walls.set(k,room.walls.some(b=>through(P,C,b)));}return walls.get(k);};
   // the grid (SHOT.grid apart; round: th each way too), then about the best of it: halfway to its neighbours each way
   const [gt,gf]=SHOT.grid,ts=[-SHOT.th,SHOT.th],grid=[];for(let t=-SHOT.far;t<=SHOT.far+1e-9;t+=gt)ts.push(t);
   ts.forEach(t=>{for(let f=SHOT.ph[0];f<=SHOT.ph[1]+1e-9;f+=gf)grid.push([t,f]);});
@@ -89,23 +100,24 @@ function shots(tl,W,plan){
   /* from where (pick): where the camera is (prev) — kept if what the segment should be seen (sights) is seen from there nearly as well
      as it can be (SHOT.split less at most) and its look lets it; else the angles of SHOT.grid and prev as little off them as the look
      lets — the one that shows most of it, less what turning off prev costs, going off the look, round past SHOT.th (each a radian:
-     SHOT.cost); round past it only where more is seen than from anywhere within it */
+     SHOT.cost); round past it only where more is seen than from anywhere within it. Never past a wall (walled): then the next best */
   let prev=[0,SHOT.phi];
   const pick=i=>{
     const L=S[i].look||{},pts=S[i].pts,m=pts.length?pts.reduce((s,p)=>s+p[0],0)/pts.length:cx;
     const [t0]=prev,w=Math.abs(t0)>SHOT.keep?Math.sign(t0):m<cx?-1:1,tr=!L.t?[-SHOT.th,SHOT.th]:L.side&&w<0?[-L.t[1],-L.t[0]]:L.t;
     const near=c=>[clamp(c[0],tr),clamp(c[1],L.f||SHOT.ph)],c0=near(prev);if(!sight(i,0,1).n)return c0;
-    if(c0[0]===prev[0]&&c0[1]===prev[1]&&share(i,prev)>=best(i)-SHOT.split)return prev;
+    if(c0[0]===prev[0]&&c0[1]===prev[1]&&share(i,prev)>=best(i)-SHOT.split&&!walled(i,prev))return prev;
     const K=SHOT.cost,seen=c=>share(i,c),far=c=>Math.abs(c[0])>SHOT.th+1e-9;
     const score=c=>seen(c)-K.turn*off(c,prev)-K.look*off(c,near(c))-K.far*Math.max(0,Math.abs(c[0])-SHOT.th);
     const cs=[c0,...grid],in0=top(cs.filter(c=>!far(c)),seen),inner=Math.max(...[in0,...fine(in0)].filter(c=>!far(c)).map(seen));
-    const ok=c=>!far(c)||seen(c)>inner+1e-9,c=top(cs.filter(ok),score)||c0;
-    return top([c,...fine(c)].filter(ok),score)||c;};
+    const free=(cs,f)=>{let r=cs;for(;;){const c=top(r,f);if(!c||!walled(i,c))return c;r=r.filter(x=>x!==c);}};   // (top, not past a wall)
+    const ok=c=>!far(c)||seen(c)>inner+1e-9,c=free(cs.filter(ok),score)||c0;
+    return free([c,...fine(c)].filter(ok),score)||c;};
   // segment i's shot, from c ([theta, phi]: where the camera is) — once, when it is first asked for (a caravan's: its first one's)
   const out=[],at=(i,c)=>{const h=hd[i];if(!out[h]){prev=c;const [theta,phi]=pick(h);out[h]={kind:S[h].kind,pts:S[h].pts,theta,phi};}out[i]=out[h];};
   // (theta within −π…π)
   const round=c=>[Math.atan2(Math.sin(c[0]),Math.cos(c[0])),c[1]];
-  return {sight,
+  return {sight,walled,
     shot(i,from){if(!out[i])at(i,round(from));return out[i];},
     // each segment's: the ones not asked for yet — each from where the one before has it (the first: as over the layout)
     shots(){S.forEach((_,i)=>{if(!out[i])at(i,i?[out[i-1].theta,out[i-1].phi]:[0,SHOT.phi]);});return out;}};
@@ -141,13 +153,6 @@ function sights(tl,L,by,ptsOf){
   // what hides them at t: every board's box (cached)
   const boxes=new Map(),hide=t=>boxes.get(t)||boxes.set(t,[...tl.at.keys()].map(q=>{const w=L.where(q,t);
     return {q,lo:w.c.map((v,j)=>v-w.e[j]+SIGHT.slim),hi:w.c.map((v,j)=>v+w.e[j]-SIGHT.slim)};})).get(t);
-  // does the segment from C to P go through box b (lo, hi: its corners, SIGHT.slim in)
-  const through=(C,P,b)=>{let t0=0,t1=1;const {lo:L0,hi:H0}=b;
-    for(let j=0;j<3;j++)if(Math.max(C[j],P[j])<L0[j]||Math.min(C[j],P[j])>H0[j])return false;   // (not even its box's way)
-    for(let j=0;j<3;j++){const d=P[j]-C[j],lo=L0[j],hi=H0[j];
-      if(Math.abs(d)<1e-9){if(C[j]<lo||C[j]>hi)return false;continue;}
-      let a=(lo-C[j])/d,c=(hi-C[j])/d;if(a>c)[a,c]=[c,a];t0=Math.max(t0,a);t1=Math.min(t1,c);if(t0>t1)return false;}
-    return t0<1-1e-9;};
   // segment i: its marks with what may hide each, the middle of what the camera shows then and how far it is from it (once)
   const segs=new Map(),seg=i=>{if(segs.has(i))return segs.get(i);
     const ms=(by.get(i)||[]).map(m=>({...m,bs:hide(m.t).filter(b=>b.q!==m.not)})),pts=ptsOf(i);

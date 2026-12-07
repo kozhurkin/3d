@@ -883,6 +883,17 @@ check('сборка: план камеры на каждый сегмент — 
   }
 }, { alone: true });
 
+check('сборка: камера — не из-за стены (из неё, из-за неё) ни на одном сегменте; прямо сзади (у стены) — из-за неё', () => {
+  for (const v of ['hall', 'bath']) {
+    const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick();
+    p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
+    const r = p.run((v) => { const A = VIEWS[v].assembly, sh = A.shots();
+      return { past: sh.flatMap((s, i) => A.walled(i, s.theta, s.phi) ? [i] : []), behind: sh.filter((s, i) => A.walled(i, Math.PI, 1.2)).length }; }, v);
+    assert.deepStrictEqual(r.past, [], v + ': its shots');
+    assert.ok(r.behind > 0, v + ': from behind ' + r.behind);
+  }
+});
+
 check('сборка: камера по ходу — на каждом сегменте с ракурса его плана, всё в кадре, в середине; «Шаг» — на законченном; в начале и в конце — общий вид', () => {
   for (const v of ['hall', 'bath']) {
     const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick();
@@ -1037,19 +1048,21 @@ check('сборка: что видит камера — отверстие, ку
   }
 });
 
-check('сборка: камера выбирает, откуда крепёж виден, — что можно увидеть хотя бы наполовину, видно; дальше 63° от фронта — только ради этого', () => {
+check('сборка: камера выбирает, откуда крепёж виден, — что можно увидеть хотя бы наполовину (не из-за стены), видно; дальше 63° от фронта — только ради этого', () => {
   for (const v of ['hall', 'bath']) {
     const p = runPage(PAGES.app, { parentWin: { appView: v } }); p.tick();
     p.document.querySelector(`[data-panel="${v}"]`).querySelector(`#${v[0]}-layout`).click(); p.tick(200);
     const r = p.run((v) => { const A = VIEWS[v].assembly, S = A.shots(), names = assembly.timeline(assembly.of(tt.fur(v).current)).names, out = [];
-      // the most of it seen from any angle round as far as th (−th…th, from above .3…1.3)
-      const most = (i, th) => { let b = 0; for (let t = -th; t <= th + 1e-9; t += .3) for (let f = .3; f <= 1.3 + 1e-9; f += .2) b = Math.max(b, A.sight(i, t, f).seen); return b; };
+      // the most of it seen from any angle round as far as th (−th…th, from above .3…1.3) — not past a wall
+      const most = (i, th) => { let b = 0; for (let t = -th; t <= th + 1e-9; t += .3) for (let f = .3; f <= 1.3 + 1e-9; f += .2)
+        if (!A.walled(i, t, f)) b = Math.max(b, A.sight(i, t, f).seen); return b; };
       S.forEach((s, i) => { const x = A.sight(i, s.theta, s.phi);
         if ((names[i] === 'Крепёж' || names[i] === 'Опоры') && x.seen < x.n / 2 && most(i, 2.1) >= x.n / 2) out.push(['не видно', i, x.seen, x.n]); });
       // each time it goes round past th: what it sees there till it moves again — no angle within th sees as much of it
       S.forEach((s, i) => { if (S[i - 1] === s || Math.abs(s.theta) <= 1.1 + 1e-9) return; let e = i; while (S[e + 1] === s) e++;
         const run = [...Array(e - i + 1)].map((_, k) => i + k), seen = (t, f) => run.reduce((a, j) => a + A.sight(j, t, f).seen, 0), got = seen(s.theta, s.phi);
-        for (let t = -1.1; t <= 1.1 + 1e-9; t += .1) for (let f = .3; f <= 1.3 + 1e-9; f += .1) if (seen(t, f) >= got) { out.push(['зря сзади', i, e, got]); return; } });
+        for (let t = -1.1; t <= 1.1 + 1e-9; t += .1) for (let f = .3; f <= 1.3 + 1e-9; f += .1)
+          if (!A.walled(i, t, f) && seen(t, f) >= got) { out.push(['зря сзади', i, e, got]); return; } });
       return [out, S.filter((s) => Math.abs(s.theta) > 1.1 + 1e-9).length]; }, v);
     assert.deepStrictEqual(r[0], [], v);
     assert.ok(r[1] > 0, v + ': round past 63° — for the fittings from behind');

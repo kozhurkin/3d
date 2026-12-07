@@ -426,7 +426,12 @@ function roomLayout(id,cfg){
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // what the extension is given (assembly: api.js, attach); none — the layout on its own
   const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,el:pq,moving:()=>!!glide&&!glide.small,
-    spread:()=>sp}):null;
+    spread:()=>sp,walls,eye}):null;
+  // the scene's walls, whole, in the room's axes (mm): [{lo, hi}] — their boxes' corners
+  function walls(){const [ox,oz]=cfg.origin();return wallParts.map(w=>({lo:[w.box[0]-ox,w.b/MM,w.box[2]-oz],hi:[w.box[1]-ox,w.t/MM,w.box[3]-oz]}));}
+  // the camera aimed on points pts (mm) from theta, phi as a shot has it (aimAt): [what it looks at, where it is] (mm, the room's axes)
+  function eye(pts,theta,phi){const {r,T}=aimAt(pts,theta,phi,false),[ox,oz]=cfg.origin(),s=Math.sin(phi),at=[T.x/MM-ox,T.y/MM,T.z/MM-oz];
+    return [at,[at[0]+r/MM*s*Math.sin(theta),at[1]+r/MM*Math.cos(phi),at[2]+r/MM*s*Math.cos(theta)]];}
   /* the laid-out boards (a group in the cabinet's, made when the layout starts): each knows where it stands and where it lies (spread:
      plan; close — each heap shift (userData.shift: its carcass → m) nearer: k of it, −1…0, layFrame; heapAt(o) — where board o lies in
      its heap now) */
@@ -475,8 +480,8 @@ function roomLayout(id,cfg){
   }
   /* the camera from theta (round from the front), phi on points pts (mm, the layout's) as layCam has it: in the scene turned by −theta
      about y it is from the front; looking at the floor (floor), else at the depth of the points' middle (it turns about what it shows;
-     not under the floor); soft — there over LAY.glide (glideOn), from where it is */
-  function aim(pts0,theta,phi,floor,soft){
+     not under the floor); soft — there over LAY.glide (glideOn), from where it is. aimAt — where that is: {theta, phi, r, T} (the scene's) */
+  function aimAt(pts0,theta,phi,floor){
     const [ox,oz]=cfg.origin().map(u=>u*MM),tv=Math.tan(camera.fov*Math.PI/360)*LAY.cam,th=tv*(camera.aspect||1);
     const ct=Math.cos(theta),st=Math.sin(theta),pts=pts0.map(([x,y,z])=>[x*ct-z*st,y,x*st+z*ct]);
     const cs=Math.cos(phi),sn=Math.sin(phi),F=v=>-v[1]*cs-v[2]*sn,U=v=>v[1]*sn-v[2]*cs;
@@ -488,7 +493,10 @@ function roomLayout(id,cfg){
       return (lo+hi)/2;};
     const pu=mid(U),px=mid(v=>v[0]);
     const py=pu*sn-pf*cs,pz=-pu*cs-pf*sn,rm=pts.reduce((s,v)=>s+F(v),0)/pts.length-pf,r=floor||py-rm*cs<0?py/cs:rm,tx=px,ty=py-r*cs,tz=pz-r*sn;
-    const to={theta,phi,r:r*MM,T:new THREE.Vector3(ox+(tx*ct+tz*st)*MM,ty*MM,oz+(tz*ct-tx*st)*MM)};glide=null;
+    return {theta,phi,r:r*MM,T:new THREE.Vector3(ox+(tx*ct+tz*st)*MM,ty*MM,oz+(tz*ct-tx*st)*MM)};
+  }
+  function aim(pts0,theta,phi,floor,soft){
+    const to=aimAt(pts0,theta,phi,floor);glide=null;
     if(!soft||reduce){goal.theta=to.theta;goal.phi=to.phi;goal.r=to.r;goalT.copy(to.T);shortWay();return;}
     while(to.theta-goal.theta>Math.PI)to.theta-=2*Math.PI;while(goal.theta-to.theta>Math.PI)to.theta+=2*Math.PI;   // (the short way round)
     const S=LAY.small,small=Math.abs(to.theta-goal.theta)<S&&Math.abs(to.phi-goal.phi)<S&&Math.abs(to.r-goal.r)<S*to.r&&to.T.distanceTo(goalT)<S*to.r;

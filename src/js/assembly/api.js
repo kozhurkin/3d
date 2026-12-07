@@ -1,7 +1,9 @@
 /* ---------- into the room's «Раскладка» (common.js: roomLayout, cfg.layout.ext), and what the module gives out ----------
    attach(id, layout) — the room's cabinet put together while laid out. layout: what «Раскладка» gives — on() (asked for), lay() (how far
    laid out, 0…1), mats (the room's: the fittings'), current() (the room's cabinet: computeParts), plan() (layoutPlan: where it lays the boards), el(name) (#px-name in its panel),
-   moving() (the camera on its way to a shot, not a small one: cam), spread() (how far its heaps are spread: room for the carcasses, 0…1).
+   moving() (the camera on its way to a shot, not a small one: cam), spread() (how far its heaps are spread: room for the carcasses, 0…1),
+   walls() (the scene's walls, whole: [{lo, hi}] — their boxes' corners, mm), eye(pts, theta, phi) (the camera aimed on points pts as a
+   shot has it: [what it looks at, where it is], mm).
    → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
    (none: no room kept for them), built(g) — a new layout group, reset() — the layout away, frame(g, dt) — every frame it lies, after its
    flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), busy() — being put together (off the
@@ -14,7 +16,7 @@ const slotMat=new THREE.LineBasicMaterial({color:0x7d8a85,transparent:true,opaci
 function attach(id,layout){
   // the cabinet's timeline, once for each scenario (none: a room with none)
   const tls=new WeakMap(),tlOf=()=>{const a=of(layout.current());if(a&&!tls.has(a))tls.set(a,timeline(a));return a?tls.get(a):null;};
-  const P=player(()=>layout.on()&&tlOf(),tl=>{const pl=layout.plan(),W=geo(tl,pl);Object.assign(W,shots(tl,W,pl));return W;}),A=P.A;
+  const P=player(()=>layout.on()&&tlOf(),tl=>{const pl=layout.plan(),W=geo(tl,pl);Object.assign(W,shots(tl,W,pl,{walls:layout.walls(),eye:layout.eye}));return W;}),A=P.A;
   VIEWS[id].assembly=P.api;
   camHands.push(()=>{if(layout.on())A.hands=true;});   // (the user moving the camera: theirs)
   const el=layout.el('asm'),map=el&&roadmap(el,P.api);

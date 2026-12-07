@@ -19,7 +19,8 @@ function attach(id,layout){
   const P=player(()=>layout.on()&&tlOf(),tl=>{const pl=layout.plan(),W=geo(tl,pl);Object.assign(W,shots(tl,W,pl,{walls:layout.walls(),eye:layout.eye}));return W;}),A=P.A;
   VIEWS[id].assembly=P.api;
   camHands.push(()=>{if(layout.on())A.hands=true;});   // (the user moving the camera: theirs)
-  const el=layout.el('asm'),map=el&&roadmap(el,P.api,recorder(P.api,()=>b3dName(id)+' — сборка'));
+  // the roadmap in the panel (a room with its block), the player over the scene (overlay.js): both with the one recorder
+  const el=layout.el('asm'),rec=el&&recorder(P.api,()=>b3dName(id)+' — сборка'),map=el&&roadmap(el,P.api,rec),ovl=overlay(P.api,rec);
   return {
     // (and its bench beside it: benchOf)
     foot(){const tl=tlOf();return tl&&new Map([...tl.units].map(([u,x])=>{const b=benchOf(tl,u);
@@ -43,7 +44,7 @@ function attach(id,layout){
       fitHeapsPose(g,A.tl?P.shown():0,lay);
       g.children.forEach(o=>{if(o.userData.slot)o.userData.slot.visible=lay>=1&&P.off(o);});
     },
-    sync(){if(map)map.sync(layout.on()&&P.take()?A.tl:null);},
+    sync(){const tl=layout.on()&&P.take()?A.tl:null;if(map)map.sync(tl);ovl.sync(tl);},
     off:P.off,
     // the fittings' heaps: what each carcass's take in its heap (none: null), the one under the cursor (o: the object hit)
     fit(){const tl=tlOf();return tl&&new Map([...fitBlocks(tl)].map(([u,b])=>[u,[b.w,b.d]]));},

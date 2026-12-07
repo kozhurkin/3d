@@ -4,7 +4,7 @@
    start (reset): a new layout group (a rebuilt cabinet), away from the room, the layout put away.
    api — VIEWS[id].assembly: play() — from where it is (from the start at the end), next() — the step it is in or about to start (the
    timeline's lead: a step's segments) to its end, then it waits (at the end: the first one), pause(), stop() — back to the start, seek(t) — t
-   segments in, stages() → [{name, t0, t1}] (segments), shots() — where the camera looks on each segment (shots.js), sight(i, theta,
+   segments in (going a step: the one t is at, to its end), stages() → [{name, t0, t1}] (segments), shots() — where the camera looks on each segment (shots.js), sight(i, theta,
    phi) — what of segment i it sees from there (shots.js: sights), walled(i, theta, phi) — is the camera there past a wall, state() → {t, n,
    play, step: the name of the segment t is in or starts (the last at the end), stage: the one that segment is in}. Nothing to put
    together: false, []. follow(v) — does the camera follow it (api.js: cam), v: should it (none: as it is): the user's want (the
@@ -31,7 +31,8 @@ function player(tlNow,geoOf){
     pause(){A.play=false;A.until=null;},
     stop(){A.play=false;A.until=null;A.t=0;A.hands=false;},
     follow(v){if(v!==undefined){A.want=!!v;A.hands=false;}return A.want&&!A.hands;},
-    seek(t){if(!take())return false;A.t=Math.max(0,Math.min(A.tl.n,t));return true;},
+    // (going a step — next: now the one it is at, to its end; not back to where the step before ended)
+    seek(t){if(!take())return false;A.t=Math.max(0,Math.min(A.tl.n,t));if(A.until!=null)A.until=stepEnd(A.t);return true;},
     stages:()=>take()?A.tl.stages.map(({name,t0,t1})=>({name,t0,t1})):[],
     shots:()=>take()?A.geo.shots():[],
     sight:(i,theta,phi)=>take()?A.geo.sight(i,theta,phi):null,walled:(i,theta,phi)=>take()?A.geo.walled(i,[theta,phi]):null,

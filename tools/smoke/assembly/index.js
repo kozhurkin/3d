@@ -7,4 +7,5 @@ require('./fits');
 require('./mp4');
 require('./record');
 require('./roadmap');
+require('./overlay');
 require('./shots');

@@ -140,6 +140,28 @@ h2+h3{margin-top:0}   /* a block's first switch titled right under the block's t
 .asm-steps [data-done] .asm-sub::before{background:var(--accent);border-color:var(--accent)}
 .asm-steps [data-now] .asm-sub{color:var(--accent);font-weight:600}
 .asm-steps [data-now] .asm-sub::before{border-color:var(--accent)}
+/* the player over the scene (assembly/overlay.js): a bar at its bottom, seen (data-show) while the pointer is on it; the scene's own
+   buttons at its bottom above it then (#viewer[data-ovl]: --ovl-h — its scale and row) */
+.viewer{--ovl-h:52px}
+.ovl{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:24px 12px 6px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.5));
+  opacity:0;pointer-events:none;transition:opacity .25s}
+.ovl[data-show]{opacity:1;pointer-events:auto}
+.ovl-scale{position:relative;height:14px;cursor:pointer}
+.ovl-scale::before,.ovl-fill{content:"";position:absolute;left:0;top:5px;height:4px;border-radius:2px}
+.ovl-scale::before{right:0;background:rgba(255,255,255,.35)}
+.ovl-fill{width:0;background:#fff}
+.ovl-row{display:flex;align-items:center;gap:2px;height:32px}
+.ovl-row button{width:32px;height:32px;display:grid;place-items:center;flex:none;padding:0;background:none;border:0;border-radius:4px;color:inherit;cursor:pointer}
+.ovl-row button:disabled{opacity:.4;cursor:default}
+.ovl-row button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.ovl-row svg{width:15px;height:15px;fill:currentColor}
+.ovl .i-pause,.ovl[data-play] .i-play{display:none}
+.ovl[data-play] .i-pause{display:block}
+.ovl-label{margin-left:8px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:500 13px/1.2 var(--f-body);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.info,.camb,.inset{transition:bottom .25s}
+.viewer[data-ovl] .info,.viewer[data-ovl] .camb{bottom:calc(12px + var(--ovl-h))}
+.viewer[data-ovl] .inset{bottom:calc(6px + var(--ovl-h))}
+@media (prefers-reduced-motion:reduce){.ovl,.info,.camb,.inset{transition:none}}
 .field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}
 .field label{font-size:13px}
 .field output{font:500 13px var(--f-mono);font-variant-numeric:tabular-nums}
@@ -294,7 +316,7 @@ textarea.code{width:100%;height:80px;font:11px var(--f-mono);margin-top:8px;back
 <script src="js/furniture/ui.js"></script>
 <script src="js/rooms/common.js"></script>
 <script src="js/mp4.js"></script>
-<script src="js/assembly/" data-files="index order timeline player pose lift shots fits record roadmap api" data-export="assembly"></script>
+<script src="js/assembly/" data-files="index order timeline player pose lift shots fits record roadmap overlay api" data-export="assembly"></script>
 <script src="js/rooms/living/" data-files="index info desk chair macbook vitrine wardrobe rack sofa radiator api" data-export="living"></script>
 <script src="js/rooms/kitchen/" data-files="index cabinets info dining pendant chairs shelves appliances view"></script>
 <script src="js/rooms/bath/" data-files="index cabinets info toilet tray shower curtain wash view"></script>

@@ -1,6 +1,7 @@
 /* ---------- how high the arcs go (pose.js: arc), once for each timeline (pose.js: geo) — over what is there on the way ---------- */
 /* how high each board's arc goes from its heap to IN out from its place, each carcass's (its cS: the middle of its boards) to IN in front
-   of its place, by what is there at its segment's start — the boards on before as they are then, the others in their heaps (boards: the
+   of its place, by what is there at its segment's start — the boards on before as they are then (one still sliding in — a caravan's: all
+   its way from IN out), the others in their heaps (boards: the
    plan's — flat, B across, t up, L away, turned ax), not its own (hump) → Map(part → mm); each carcass's: its units' h; a board with a
    bench (geo: bench): from it, and onto it from its heap — its bench's h */
 function lifts(tl,units,boards,bench){
@@ -8,7 +9,10 @@ function lifts(tl,units,boards,bench){
   bs.forEach(b=>by.set(at(b).i,[...by.get(at(b).i)||[],b]));
   // what is there at segment i's start (fr: the carcasses' frames then; not the boards not)
   const there=(fr,i,not)=>bs.filter(b=>!not(b)).map(b=>{const a=at(b);
-    if(a.i<i){const F=fr(a.u);return {c:spot(mid(b.p),F,offAt(a,i)),e:turned(F?F.Q:I3,half(b.p))};}
+    if(a.i<i){const F=fr(a.u),e=turned(F?F.Q:I3,half(b.p)),c=spot(mid(b.p),F,offAt(a,i));if(!(a.go&&i<a.i+1))return {c,e};
+      // (still sliding in — a caravan's: all its way from IN out)
+      const p=spot(mid(b.p),F,pre(a.off,a.go)),lo=c.map((v,j)=>Math.min(v,p[j])-e[j]),hi=c.map((v,j)=>Math.max(v,p[j])+e[j]);
+      return {c:lo.map((v,j)=>(v+hi[j])/2),e:lo.map((v,j)=>(hi[j]-v)/2)};}
     return {c:[b.x,b.t/2,b.z],e:[b.B/2,b.t/2,b.L/2]};});
   by.forEach((fly,i)=>{const fr=frames(tl,units,i),os=there(fr,i,b=>fly.includes(b));
     fly.forEach(b=>{const a=at(b),F=fr(a.u),e=spot(mid(b.p),F,a.go?pre(a.off,a.go):a.off),B=bench.get(b.p);

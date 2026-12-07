@@ -395,8 +395,8 @@ check('санузел: сценарий сборки — корпуса на р�
   const box = (nm, ...more) => [['Бок ' + nm, '', '', ''], ['Дно ' + nm, 'z-1', '', 'confirmat'], ['Крышка ' + nm, 'z-1', '', 'confirmat'],
     ['Ребро жёсткости ' + nm + ' ×2', 'z-1', '', 'confirmat'], ...more, ['Бок ' + nm, 'x-1', '', 'confirmat']];
   const door = ['Фасад пенала', 'z-1', '', 'hinge'], X = (n, pins = '', screws = 'confirmat', go = 'x-1') => [n, go, pins, screws];
-  // (the tall cabinet's one by one: lying on its back they stand on edge, the next would come through the one before)
-  const shelf = (nm, n) => Array(n).fill(['Полка ' + nm, 'z-1', '', 'confirmat']);
+  // (a carcass's shelves: a caravan — one step)
+  const shelf = (nm, n) => [['Полка ' + nm + (n > 1 ? ' ×' + n : ''), 'z-1', '', 'confirmat']];
   const a = look();
   assert.deepStrictEqual(a.errors, []);
   assert.deepStrictEqual(a.stages, [

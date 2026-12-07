@@ -1,26 +1,61 @@
 /* ---------- the player over the scene (ASSEMBLY-OVERLAY.md): a bar at the bottom of #viewer, as a video player has it ----------
    ▶/⏸, ⏭ (the next step's start — going or not, as it was; on the last: none), «Шаг k из N · its stage › its step» (the step t is in or
-   about to start, player.js: state; a step — the segments of one lead, as in the roadmap; its name — heads), the scale (a click: there).
+   about to start, player.js: state; a step — the segments of one lead, as in the roadmap; its name — heads), the scale.
+   The scale: the stages each a piece as long as it is (segments), OVL.gap px apart, filled as far as it is put together, a knob there.
+   The pointer over it: the piece under it thicker (data-hover), over it a tip — the stage and the step there. Pressed — there, dragged —
+   on with it: it waits meanwhile, let go — on, if it was going (as a slider of the roadmap). The camera stays as it is (the canvas does
+   not get it).
    Seen (data-show): the pointer moved over the scene; going and the pointer still OVL.idle ms — not; paused — while the pointer is on the
-   scene; over the bar itself — kept; off the scene — not; touched — for OVL.idle. None while recording (rec.on()). Seen — #viewer has
-   data-ovl: the scene's own buttons at its bottom («i», the camera's, the mini view) above it.
+   scene; over the bar itself or dragging the scale — kept; off the scene — not; touched — for OVL.idle. None while recording (rec.on()).
+   Seen — #viewer has data-ovl: the scene's own buttons at its bottom («i», the camera's, the mini view) above it.
    All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: no bar)} */
-const OVL={idle:2500};
+const OVL={idle:2500,gap:2};
 function overlay(api,rec){
   const el=document.createElement('div');el.className='ovl';el.hidden=true;
-  el.innerHTML=`<div class="ovl-scale" aria-hidden="true"><i class="ovl-fill"></i></div><div class="ovl-row">
+  el.innerHTML=`<div class="ovl-scale" aria-hidden="true"><div class="ovl-chs"></div><i class="ovl-knob"></i>
+    <span class="ovl-tip" hidden><b class="ovl-tip-stage"></b><span class="ovl-tip-step"></span></span></div><div class="ovl-row">
     <button type="button" class="ovl-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
     <button type="button" class="ovl-next" aria-label="Следующий шаг">${svg('next')}</button><span class="ovl-label"></span></div>`;
   viewer.appendChild(el);
-  const q=c=>el.querySelector(c),playBtn=q('.ovl-play'),nextBtn=q('.ovl-next'),scale=q('.ovl-scale'),fill=q('.ovl-fill'),label=q('.ovl-label');
-  // the timeline shown, its steps' starts (segments); the pointer: last moved (ms), on the scene, over the bar; last touched; seen
-  let shown=null,starts=[],seen=-Infinity,inside=false,over=false,tap=-Infinity,show=false,key0='';
-  // the step t is in or about to start: its start (segments)
-  const stepAt=t=>shown.lead[Math.min(shown.n-1,Math.floor(t+1e-9))];
+  const q=c=>el.querySelector(c),playBtn=q('.ovl-play'),nextBtn=q('.ovl-next'),scale=q('.ovl-scale'),label=q('.ovl-label');
+  const chsEl=q('.ovl-chs'),knob=q('.ovl-knob'),tip=q('.ovl-tip'),tipStage=q('.ovl-tip-stage'),tipStep=q('.ovl-tip-step');
+  chsEl.style.gap=OVL.gap+'px';
+  /* the timeline shown, its steps' starts (segments), its stages' pieces ({c, g, fill}); the pointer: last moved (ms), on the scene, over the
+     bar; last touched; seen; the scale dragged ({was: going}) */
+  let shown=null,starts=[],chs=[],seen=-Infinity,inside=false,over=false,tap=-Infinity,show=false,key0='',drag=null;
+  // the segment t is in or about to start, the start of its step
+  const segAt=t=>Math.min(shown.n-1,Math.floor(t+1e-9)),stepAt=t=>shown.lead[segAt(t)];
+  function build(tl){
+    shown=tl||null;key0='';drag=null;starts=tl?tl.lead.flatMap((l,i)=>l===i?[i]:[]):[];
+    chsEl.innerHTML=tl?tl.stages.map(()=>'<i class="ovl-ch"><i class="ovl-ch-fill"></i></i>').join(''):'';
+    chs=tl?[...chsEl.querySelectorAll('.ovl-ch')].map((c,i)=>{const g=tl.stages[i];c.style.flexGrow=String(g.t1-g.t0);
+      return {c,g,fill:c.querySelector('.ovl-ch-fill')};}):[];
+    tipOff();
+  }
+  // t at x px on the screen (the pieces: as long as their stages, gap px apart; in a gap — the end of the piece before it)
+  function tAt(x){
+    const r=scale.getBoundingClientRect(),w=(r.width-OVL.gap*(chs.length-1))/shown.n;let o=x-r.left;
+    for(const {g} of chs){const L=(g.t1-g.t0)*w;if(o<=L)return g.t0+Math.max(0,o)/w;o-=L+OVL.gap;if(o<0)return g.t1;}
+    return shown.n;
+  }
+  // the tip over x: the stage and the step there, the piece under it thicker
+  function tipAt(x){
+    const r=scale.getBoundingClientRect(),k=segAt(tAt(x)),i=chs.findIndex(({g})=>k<g.t1);
+    tipStage.textContent=chs[i].g.name;tipStep.textContent=shown.heads[shown.lead[k]];tip.hidden=false;
+    const h=(tip.offsetWidth||0)/2;tip.style.left=Math.max(h,Math.min(r.width-h,x-r.left))+'px';
+    chs.forEach((c,j)=>c.c.toggleAttribute('data-hover',j===i));
+  }
+  function tipOff(){tip.hidden=true;chs.forEach(c=>c.c.removeAttribute('data-hover'));}
   playBtn.addEventListener('click',()=>{if(api.state().play)api.pause();else api.play();});
   nextBtn.addEventListener('click',()=>{if(!shown)return;const s=stepAt(api.state().t),e=starts.find(k=>k>s);if(e!=null)api.seek(e);});
-  scale.addEventListener('click',e=>{if(!shown)return;const r=scale.getBoundingClientRect();api.seek((e.clientX-r.left)/r.width*shown.n);});
   const mouse=e=>e.pointerType!=='touch';
+  scale.addEventListener('pointerdown',e=>{if(!shown||e.button>0)return;scale.setPointerCapture(e.pointerId);
+    drag={was:api.state().play};api.pause();api.seek(tAt(e.clientX));tipAt(e.clientX);el.toggleAttribute('data-drag',true);});
+  scale.addEventListener('pointermove',e=>{if(!shown)return;if(drag)api.seek(tAt(e.clientX));if(drag||mouse(e))tipAt(e.clientX);});
+  const release=e=>{if(drag){const w=drag.was;drag=null;el.toggleAttribute('data-drag',false);if(w&&api.state().t<shown.n)api.play();}
+    if(!mouse(e))tipOff();};
+  ['pointerup','pointercancel'].forEach(t=>scale.addEventListener(t,release));
+  scale.addEventListener('pointerleave',()=>{if(!drag)tipOff();});
   viewer.addEventListener('pointermove',e=>{if(mouse(e)){inside=true;seen=performance.now();}});
   viewer.addEventListener('pointerdown',e=>{if(mouse(e)){inside=true;seen=performance.now();}else tap=performance.now();});
   viewer.addEventListener('pointerleave',e=>{if(mouse(e))inside=false;});
@@ -29,16 +64,20 @@ function overlay(api,rec){
   // every frame: there while there is a timeline (not recording), seen as the pointer has it, as the player has it
   function sync(tl){
     const on=!!tl&&!(rec&&rec.on());
-    if(tl!==shown){shown=tl||null;key0='';starts=tl?tl.lead.flatMap((l,i)=>l===i?[i]:[]):[];}
+    if((tl||null)!==shown)build(tl);
     el.hidden=!on;
-    const now=performance.now(),st=on&&api.state(),vis=on&&(over||inside&&(!st.play||now-seen<OVL.idle)||now-tap<OVL.idle);
+    const now=performance.now(),st=on&&api.state(),vis=on&&(over||!!drag||inside&&(!st.play||now-seen<OVL.idle)||now-tap<OVL.idle);
     if(vis!==show){show=vis;el.toggleAttribute('data-show',vis);viewer.toggleAttribute('data-ovl',vis);}
     if(!on)return;
     const key=[st.t,st.play].join();if(key===key0)return;key0=key;
     const s=stepAt(st.t),j=starts.indexOf(s),g=tl.stages[st.stage];
     el.toggleAttribute('data-play',st.play);playBtn.setAttribute('aria-label',st.play?'Пауза':'Собрать');
-    nextBtn.disabled=j>=starts.length-1;fill.style.width=+(st.t/tl.n*100).toFixed(2)+'%';
+    nextBtn.disabled=j>=starts.length-1;
     label.textContent=`Шаг ${j+1} из ${starts.length}`+(g?` · ${g.name} › ${tl.heads[s]}`:'');
+    // each piece filled as far as its stage is; the knob there (past the gaps of the pieces before)
+    chs.forEach(({g,fill})=>{fill.style.width=+(Math.max(0,Math.min(1,(st.t-g.t0)/(g.t1-g.t0)))*100).toFixed(2)+'%';});
+    const i=Math.max(0,chs.findIndex(({g})=>st.t<g.t1||g===chs[chs.length-1].g));
+    knob.style.left=`calc(${+(st.t/tl.n).toFixed(5)} * (100% - ${OVL.gap*(chs.length-1)}px) + ${OVL.gap*i}px)`;
   }
   return {sync};
 }

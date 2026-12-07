@@ -43,16 +43,13 @@ check('прихожая: миниатюры этапов — с ракурса, 
   const home = p.run(() => { VIEWS.hall.home(); return [goal.theta, goal.phi]; });
   assert.deepStrictEqual(p.run(() => VIEWS.hall.persp()), home);
   hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false));
-  // each picture's camera: where it is from its stage's middle (the stub's matrices: none — the room's axes, MM)
+  // each picture's camera
   p.run(() => { window.cams = []; const r = renderer.render;
     renderer.render = (s, c) => { if (s !== scene) window.cams.push(c.position.clone()); return r(s, c); }; });
   viewer.dispatch('pointermove', { pointerType: 'mouse' }); p.tick(1);
   const bar = viewer.querySelectorAll('.ovl').find((o) => !o.hidden);
   bar.querySelector('.ovl-scale').dispatch('pointermove', { clientX: 10, pointerType: 'mouse' }); p.tick(1);
   const ways = p.run(() => { const tl = assembly.timeline(assembly.of(VIEWS.hall.furniture().current)), bs = tt.boards('hall');
-    return tl.stages.map((s, i) => { const b = tt.box(bs.filter((m) => s.parts.includes(m.userData.part)).map((m) => m.userData.part));
-      const c = window.cams[i], v = [c.x, c.y, c.z].map((u, j) => u / MM - (b[2 * j] + b[2 * j + 1]) / 2), n = Math.hypot(...v);
-      return v.map((u) => +(u / n).toFixed(6)); }); });
-  const [th, ph] = home, want = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)].map((u) => +u.toFixed(6));
-  assert.deepStrictEqual([ways.length, ways], [4, ways.map(() => want)]);
+    return tl.stages.map((s, i) => tt.snap(window.cams[i], bs.filter((m) => s.parts.includes(m.userData.part)).map((m) => m.userData.part), 'hall')); });
+  assert.deepStrictEqual([ways.length, ways.map(([got]) => got)], [4, ways.map(([, want]) => want)]);
 });

@@ -271,11 +271,9 @@ check('b3d: миниатюра — все доски шкафа с ракурс�
     const r = renderer.render; renderer.render = (s, c) => { window.drawn.push(s === scene ? 'scene' : { boards: s.children[0].children.length, at: c.position.clone() }); return r(s, c); };
     }, Buffer.from(png).toString('base64'));
   assert.deepStrictEqual(await thumbOf((await press(p, 'hall'))[0]), png, 'картинка — в файле');
-  const [shot, after, want] = p.run(() => { const ps = VIEWS.hall.b3d().parts, b = tt.box(ps), [th, ph] = VIEWS.hall.persp();
-    const k = window.drawn.findIndex((d) => d !== 'scene'), d = window.drawn[k], c = [0, 1, 2].map((j) => (b[2 * j] + b[2 * j + 1]) / 2);
-    const v = [d.at.x, d.at.y, d.at.z].map((u, j) => u / MM - c[j]), n = Math.hypot(...v);
-    return [{ boards: d.boards, way: v.map((u) => +(u / n).toFixed(6)) }, window.drawn.slice(k + 1),
-      { boards: ps.length, way: [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)].map((u) => +u.toFixed(6)) }]; });
+  const [shot, after, want] = p.run(() => { const ps = VIEWS.hall.b3d().parts, k = window.drawn.findIndex((d) => d !== 'scene'), d = window.drawn[k];
+    const [way, look] = tt.snap(d.at, ps, 'hall');
+    return [{ boards: d.boards, way }, window.drawn.slice(k + 1), { boards: ps.length, way: look }]; });
   assert.deepStrictEqual([shot, after.length > 0 && after.every((d) => d === 'scene')], [want, true]);
 });
 

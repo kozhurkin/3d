@@ -125,9 +125,9 @@ const b3dRoom=(id,{flat,...o}={})=>b3dFile(b3dName(id),A=>b3dModel(A,VIEWS[id].b
 const B3D_THUMB={w:256,h:256};
 function b3dThumb(id){
   try{
-    const g=VIEWS[id].furniture().model,ps=new Set(VIEWS[id].b3d().parts),bs=[];
+    const V=VIEWS[id],g=V.furniture().model,ps=new Set(V.b3d().parts),bs=[];
     const walk=o=>{if(ps.has(o.userData.part)&&!o.userData.lay)bs.push(o);else o.children.forEach(walk);};walk(g);
-    let url;try{url=boardSnap(g,bs,VIEWS[id].persp(),B3D_THUMB);}finally{renderer.render(scene,camera);}
+    let url;try{url=boardSnap(g,bs,V.persp(),B3D_THUMB);}finally{renderer.render(scene,camera);}
     if(!url)return Promise.resolve(null);
     const bin=atob(url.slice(url.indexOf(',')+1));return Promise.resolve(Uint8Array.from(bin,c=>c.charCodeAt(0)));
   }catch(e){return Promise.resolve(null);}

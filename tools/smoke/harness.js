@@ -495,7 +495,9 @@ function shapes(v) {
    the board under them BAND smaller across each banded edge, the strips' outsides BAND·tan BAND_BEVEL short of its faces;
    tt.fitSeen(v): view v's cabinets' fitting meshes and holes (furniture/parts.js: buildParts — userData.fit, hole; not the layout's), shown or
    not — fit, hole: the rest's, offFit, offHole: those that go with a front's (userData.offFront), each [shown or not, once each]; n — how
-   many of each; off — the kinds of those bodies that go with a front (sorted, once each), cams — how many cams' housings among them */
+   many of each; off — the kinds of those bodies that go with a front (sorted, once each), cams — how many cams' housings among them;
+   tt.snap(c, ps, v): the camera c of a picture of parts ps (furniture/shot.js: boardSnap) — [the way it is from their box's middle, the
+   way view v's persp() has it] (unit vectors, 6 places; the stub's matrices none: the room's axes, MM) */
 const PAGE_KIT = `var tt={
   fur:(v='kitchen')=>VIEWS[v].furniture(),
   item:(k,v)=>tt.fur(v).extra.children.find(o=>o.userData[k]===true),
@@ -505,6 +507,8 @@ const PAGE_KIT = `var tt={
   find:(g,fn)=>{let r=null;const w=o=>{if(!r&&fn(o))r=o;(o.children||[]).forEach(w);};w(g);return r;},
   box:(ps,axes='xyz')=>[...axes].flatMap(a=>[Math.min(...ps.map(q=>q[a+'0'])),Math.max(...ps.map(q=>q[a+'1']))]),
   mm:v=>Math.round(v*1000),
+  snap:(c,ps,v)=>{const b=tt.box(ps),u=w=>{const n=Math.hypot(...w);return w.map(x=>+(x/n).toFixed(6));},[th,ph]=VIEWS[v].persp();
+    return [u([c.x,c.y,c.z].map((x,j)=>x/MM-(b[2*j]+b[2*j+1])/2)),u([Math.sin(ph)*Math.sin(th),Math.cos(ph),Math.sin(ph)*Math.cos(th)])];},
   assembly:v=>assembly.of(tt.fur(v).current).errors,
   lay:v=>tt.fur(v).model.children.find(o=>o.userData.layout===true),
   boards:v=>tt.lay(v).children.filter(o=>o.userData.lay),

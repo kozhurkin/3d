@@ -169,7 +169,8 @@ h2+h3{margin-top:0}   /* a block's first switch titled right under the block's t
 .ovl-label,.ovl-step,.ovl-row .ovl-chap{white-space:nowrap;font:500 13px/1.2 var(--f-body);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .ovl-label{margin-left:8px;flex:none}
 /* its stage — a button (the cards: aria-expanded), as a chapter's name; then its step */
-.ovl-row .ovl-chap{width:auto;max-width:40%;height:28px;margin-left:4px;padding:0 8px;overflow:hidden;text-overflow:ellipsis;border-radius:14px}
+.ovl-row .ovl-chap{display:block;width:auto;max-width:40%;height:28px;margin-left:4px;padding:0 8px;overflow:hidden;text-overflow:ellipsis;
+  line-height:28px;border-radius:14px}   /* (one line: not a grid as the icons' buttons — its dot, name and › would stack) */
 .ovl-row .ovl-chap::before{content:"· ";opacity:.7}
 .ovl-row .ovl-chap::after{content:" ›";opacity:.7}
 .ovl-row .ovl-chap:hover,.ovl-row .ovl-chap[aria-expanded="true"]{background:rgba(255,255,255,.18)}
@@ -194,6 +195,8 @@ h2+h3{margin-top:0}   /* a block's first switch titled right under the block's t
 .info,.camb,.inset{transition:bottom .25s}
 .viewer[data-ovl] .info,.viewer[data-ovl] .camb{bottom:calc(12px + var(--ovl-h))}
 .viewer[data-ovl] .inset{bottom:calc(6px + var(--ovl-h))}
+/* the cards open (#viewer[data-ovl-cards]): the bar is taller than they are lifted — hidden under it, not peeking through it */
+.viewer[data-ovl-cards] .info,.viewer[data-ovl-cards] .camb,.viewer[data-ovl-cards] .inset{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.ovl,.ovl-ch,.ovl-knob,.info,.camb,.inset{transition:none}}
 .field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}
 .field label{font-size:13px}

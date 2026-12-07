@@ -162,9 +162,11 @@ check('прихожая: плеер на сцене — карточки изд�
   const q = (s) => bar().querySelector(s), chap = q('.ovl-chap'), panel = q('.ovl-panel'), cards = () => panel.querySelectorAll('.ovl-card');
   const marks = () => cards().map((c) => (c.hasAttribute('data-now') ? '>' : c.hasAttribute('data-done') ? '+' : '-')).join('');
   // closed at first; its stage on the button
-  assert.deepStrictEqual([panel.hidden, chap.textContent, chap.getAttribute('aria-expanded')], [true, 'Правая колонна', 'false']);
+  assert.deepStrictEqual([panel.hidden, chap.textContent, chap.getAttribute('aria-expanded'), viewer.hasAttribute('data-ovl-cards')],
+    [true, 'Правая колонна', 'false', false]);
   // opened: a card for each stage — its name, its first step (12, 7, 12, 5 steps), its picture (drawn on the next frame), the first marked
   chap.click(); p.tick(1);
+  assert.strictEqual(viewer.hasAttribute('data-ovl-cards'), true, 'open: the scene\'s buttons hidden');
   assert.deepStrictEqual([panel.hidden, chap.getAttribute('aria-expanded'), cards().map((c) => [c.querySelector('.ovl-card-name').textContent,
     c.querySelector('.ovl-card-at').textContent, c.querySelector('img').hidden, c.querySelector('img').getAttribute('src')]), marks()],
     [false, 'true', [['Правая колонна', 'Шаг 1', false, 'data:1'], ['Левая колонна', 'Шаг 13', false, 'data:2'],
@@ -177,7 +179,9 @@ check('прихожая: плеер на сцене — карточки изд�
   viewer.dispatch('pointerleave', { pointerType: 'mouse' }); p.tick(200);
   assert.deepStrictEqual([bar().hasAttribute('data-show'), viewer.hasAttribute('data-ovl')], [true, true]);
   // closed: ✕ — the bar hides as ever
-  q('.ovl-panel-x').click(); p.tick(1); assert.deepStrictEqual([panel.hidden, chap.getAttribute('aria-expanded'), bar().hasAttribute('data-show')], [true, 'false', false]);
+  q('.ovl-panel-x').click(); p.tick(1);
+  assert.deepStrictEqual([panel.hidden, chap.getAttribute('aria-expanded'), bar().hasAttribute('data-show'), viewer.hasAttribute('data-ovl-cards')],
+    [true, 'false', false, false]);
   q('.ovl-play').click();
   // its button again, Esc
   move(); chap.click(); p.tick(1); chap.click(); p.tick(1); assert.strictEqual(panel.hidden, true);
@@ -189,7 +193,7 @@ check('прихожая: плеер на сцене — карточки изд�
   chap.click(); p.tick(1); const m = hq('#h-tMezzOne'); m.checked = false; m.dispatch('change'); p.tick(2);
   assert.deepStrictEqual([panel.hidden, cards().map((c) => c.querySelector('.ovl-card-name').textContent)],
     [true, ['Правая колонна', 'Левая колонна', 'Большая антресоль', 'Малая антресоль', 'Фасады антресоли']]);
-  chap.click(); p.tick(1); hq('#h-layout').click(); p.tick(1); assert.strictEqual(panel.hidden, true);
+  chap.click(); p.tick(1); hq('#h-layout').click(); p.tick(1); assert.deepStrictEqual([panel.hidden, viewer.hasAttribute('data-ovl-cards')], [true, false]);
 });
 
 check('прихожая: плеер на сцене — во время записи видео его нет', () => {

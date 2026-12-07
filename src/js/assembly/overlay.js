@@ -3,7 +3,8 @@
    (the step t is in or about to start, player.js: state; a step — the segments of one lead, as in the roadmap; its name — heads), the scale.
    The cards («Изделия», over the scale; its stage's button, ✕, Esc — open, closed): a card for each stage — its picture, its name, its first
    step's number; the one it is in marked (data-now), the ones done too (data-done); a click — to its start (seek t0), still open. Open:
-   the bar kept; not there (the layout put away, recording) — closed. A new timeline: closed.
+   the bar kept, the scene's own buttons at its bottom hidden (#viewer: data-ovl-cards); not there (the layout put away, recording) —
+   closed. A new timeline: closed.
    The scale: the stages each a piece as long as it is (segments), OVL.gap px apart, filled as far as it is put together, a knob there.
    The pointer over it: the piece under it thicker (data-hover), over it a tip — the stage's picture, the stage and the step there. Pressed — there, dragged —
    on with it: it waits meanwhile, let go — on, if it was going (as a slider of the roadmap). The camera stays as it is (the canvas does
@@ -70,7 +71,8 @@ function overlay(api,rec,pics){
   // the tip's picture: its stage's (none, not yet: none shown); the cards'
   const tipPicOf=()=>picIn(tipPic,urls&&tipI>=0&&urls[tipI]);
   const showPics=()=>{tipPicOf();cards.forEach((c,i)=>picIn(c.img,urls&&urls[i]));};
-  function setOpen(v){open=!!v;panel.hidden=!open;chap.setAttribute('aria-expanded',open);if(open)want=true;}
+  // (open: #viewer has data-ovl-cards — the scene's own buttons at its bottom hidden, the bar over them taller than they are lifted)
+  function setOpen(v){open=!!v;panel.hidden=!open;chap.setAttribute('aria-expanded',open);viewer.toggleAttribute('data-ovl-cards',open);if(open)want=true;}
   chap.addEventListener('click',()=>setOpen(!open));q('.ovl-panel-x').addEventListener('click',()=>setOpen(false));
   // ▶/⏸; the next step's start (none: nothing); back — the start of the step it is in (just past it: of the one before)
   const toggle=()=>{if(api.state().play)api.pause();else api.play();};

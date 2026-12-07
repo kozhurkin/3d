@@ -4,6 +4,7 @@ require('./order');
 require('./player');
 require('./pose');
 require('./fits');
+require('./mp4');
 require('./record');
 require('./roadmap');
 require('./shots');

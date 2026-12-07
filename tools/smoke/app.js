@@ -665,6 +665,25 @@ check('shell: все вкладки — виды одного приложени
   assert.deepStrictEqual(shown, ['hall', 'bath', 'kitchen', 'walk', 'plan']);
 });
 
+check('shell: полоса загрузки растёт кусками файла, после первого кадра приложения уходит; мышь на канвасе — после запуска', () => {
+  // the file: each piece of the decors and of the app's page moves the bar (build.js), up to 80 % — the rest is the app's start
+  const shares = [...html.matchAll(/^loadAt\(([\d.]+)\);$/gm)].map((m) => +m[1]);
+  assert.ok(shares.length >= 8 && shares.every((f, i) => !i || f > shares[i - 1]) && shares[shares.length - 1] === .8, String(shares));
+  const p = runPage('<html>' + html.slice(html.indexOf('<header')), { hash: '#plan' });
+  const load = p.document.getElementById('load'), fr = p.document.getElementById('f-app');
+  assert.deepStrictEqual([load.getAttribute('aria-valuenow'), load.querySelector('i').style.width, load.hidden], ['80', '80%', false]);
+  p.ctx.loadAt(.5);
+  assert.strictEqual(load.getAttribute('aria-valuenow'), '80', 'never back');
+  fr.dispatch('load'); p.tick(1);
+  assert.strictEqual(load.getAttribute('aria-valuenow'), '80', 'the first frame not drawn yet');
+  p.tick(1);
+  assert.strictEqual(load.getAttribute('aria-valuenow'), '100');
+  // the app: the canvas takes no mouse while the page loads (its handlers use what later scripts declare), then it does
+  assert.ok(/<canvas id="c" [^>]*style="pointer-events:none"/.test(PAGES.app));
+  const a = runPage(PAGES.app, { hash: '#plan' });
+  assert.strictEqual(a.document.getElementById('c').style.pointerEvents, '');
+});
+
 check('shell: кнопка справа от вкладок сохраняет модель приложения в kvartira.glb', () => {
   const p = runPage('<html>' + html.slice(html.indexOf('<header')), { hash: '#plan' });
   const bar = p.document.querySelector('header'), save = p.document.getElementById('saveGlb');

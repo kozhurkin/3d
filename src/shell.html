@@ -44,6 +44,13 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);display:flex
 @media (prefers-reduced-motion: reduce){.save[aria-busy="true"] svg{animation:none}}
 .frames{flex:1;min-height:0;position:relative}
 .frames iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+/* the page loading: over the app's frame till its first picture (loadAt — how far, loadDone — away) */
+.load{position:absolute;inset:0;z-index:1;display:grid;place-content:center;justify-items:center;gap:12px;background:var(--bg);transition:opacity .25s}
+.load.done{opacity:0;pointer-events:none}
+.load-cap{font:500 14px/1 var(--f-body);color:var(--muted)}
+.load-bar{width:min(240px,60vw);height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.load-bar i{display:block;width:0;height:100%;background:var(--accent);transition:width .2s}
+@media (prefers-reduced-motion: reduce){.load,.load-bar i{transition:none}}
 </style>
 
 <header class="bar">
@@ -62,7 +69,18 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);display:flex
 </header>
 <main class="frames">
   <iframe id="f-app" title="Квартира" hidden></iframe>
+  <div class="load" id="load" role="progressbar" aria-label="Загрузка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="load-cap">Загрузка…</div><div class="load-bar"><i></i></div>
+  </div>
 </main>
+<script>
+// the loading bar: loadAt(0…1) — the file as it comes (the build puts a call after each of its pieces: build.js) and the app's start;
+// loadDone — the app has drawn its first picture (or failed: the shell calls it on the frame's load either way)
+const loadEl=document.getElementById('load');
+function loadAt(f){const v=Math.round(Math.max(0,Math.min(1,f))*100);
+  if(v>+loadEl.getAttribute('aria-valuenow')){loadEl.setAttribute('aria-valuenow',v);loadEl.querySelector('i').style.width=v+'%';}}
+function loadDone(){loadAt(1);loadEl.classList.add('done');setTimeout(()=>{loadEl.hidden=true;},300);}
+</script>
 
 <script>
 (function(){
@@ -78,6 +96,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);display:flex
     const cur=tabs.includes(location.hash.slice(1))?location.hash.slice(1):'plan';
     window.appView=cur;   // the view a fresh app opens with
     if(!fr.dataset.loaded){fr.dataset.loaded='1';fr.addEventListener('load',syncTheme);
+      // its scripts have run (the first view shown, its loop started): the bar goes once that first frame is drawn
+      fr.addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(loadDone)),{once:true});
       // load the app's page text and run it as srcdoc: same origin as this page, so the viewer's frame rules allow it
       fr.srcdoc=PAGES.app;}
     fr.hidden=false;

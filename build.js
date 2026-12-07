@@ -69,16 +69,30 @@ const inlineModules = (html) => html
   .replace(FOLDER, (_, dir, list, name) => '<script>\n' + escapeScript(folderModule(dir, list, name)) + '\n</script>')
   .replace(MODULE, (_, f) => '<script>\n' + escapeScript(read(f)) + '\n</script>');
 
+const LOAD_FILE = .8;   // доля полосы загрузки на сам файл; остальное — запуск приложения (app.html) до первого кадра
+
 function build() {
   // app — одна сцена квартиры: все вкладки — её виды
   const pages = Object.fromEntries(['app'].map((k) =>
     [k, inlineModules(read(k + '.html')).replaceAll('<script src="decors.js"></script>', bridge)]));
 
-  const inject = escapeScript(read('decors.js')) + '\nconst PAGES=' + escapeScript(JSON.stringify(pages)) + ';';
+  // декоры и страница приложения (почти весь файл) — кусками, каждый своим <script> с loadAt(доля): полоса загрузки shell
+  // растёт, пока файл приходит. Декоры — по объявлению (var …), страница — частями APP_PARTS, их склеивает основной скрипт
+  // (мелкие объявления — вместе со следующим: от 100 КБ на кусок)
+  const decors = read('decors.js').split(/\n(?=var )/).reduce((a, t) => {
+    if (a.length && a[a.length - 1].length < 1e5) a[a.length - 1] += t + '\n'; else a.push(t + '\n');
+    return a;
+  }, []);
+  const app = pages.app, n = Math.ceil(app.length / 400000), cut = Math.ceil(app.length / n);
+  const parts = Array.from({ length: n }, (_, i) => JSON.stringify(app.slice(i * cut, (i + 1) * cut)));
+  const pieces = decors.concat(parts.map((p, i) => (i ? `APP_PARTS.push(${p});` : `var APP_PARTS=[${p}];`)));
+  const total = pieces.reduce((a, p) => a + p.length, 0);
+  let sum = 0;
+  const inject = pieces.map((p) => { sum += p.length; return '<script>\n' + escapeScript(p) + `\nloadAt(${(LOAD_FILE * sum / total).toFixed(3)});\n</script>\n`; }).join('');
 
   // replace() со строкой-шаблоном меняет только первое вхождение; функция — чтобы не трогать `$` в подставляемом коде
   const body = read('shell.html')
-    .replace('<script>\n(function(){', () => '<script>\n' + inject + '\n(function(){')
+    .replace('<script>\n(function(){', () => inject + '<script>\nconst PAGES={app:APP_PARTS.join(\'\')};APP_PARTS=null;\n(function(){')
     .replace(/<meta name="claude:viewport-fit-sides"[^>]*>\n/g, '')
     .replace('<header', '</head><body>\n<header');
 

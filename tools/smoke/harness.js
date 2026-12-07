@@ -569,8 +569,8 @@ const decorsCtx = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(root, 'src/decors.js'), 'utf8'), decorsCtx);
 const DECOR_PARENT = Object.fromEntries(['PHOTO_GAIN', 'DECORS', 'PALETTE_WOOD', 'PALETTE_UNI'].map((k) => [k, decorsCtx[k]]));
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const pi = html.indexOf('const PAGES=');
-const PAGES = new Function(html.slice(pi, html.indexOf(';\n', pi) + 1) + 'return PAGES;')();
+// the app's page comes in pieces (APP_PARTS, build.js: the shell's loading bar fills as they come), glued by the shell's main script
+const PAGES = { app: [...html.matchAll(/^(?:var APP_PARTS=\[|APP_PARTS\.push\()(".*")[\])];$/gm)].map((m) => JSON.parse(m[1])).join('') };
 const checks = [];
 /* what smoke.js asks, set before the parts load: grep — only the checks whose name has this text (any case); dry — names only, nothing
    run (--list); time — the ms of each into times (--time); pick — only the checks of these numbers (each check's: seen, as it comes,
@@ -605,4 +605,4 @@ const hallWalls = 'wallLines.map(l=>({id:l.w.id,r:l.w.r,fade:fadeSide(l.w,VIEWS.
 const twoBoxes = (p) => { const e = p.document.querySelector('#h-tMezzOne'); e.checked = false; e.dispatch('change'); };
 
 module.exports = { fs, stub, Vec3, Box3, Quat, round, VOID, kebab, parseAttrs, el, parseHTML, all, matchesOne, matches, runPage, root, decorsCtx, DECOR_PARENT,
-  html, pi, PAGES, checks, check, run, times, pending, slide, kitchenWalls, vec, piece, near, bathWalls, hallWalls, twoBoxes, path, vm, assert };
+  html, PAGES, checks, check, run, times, pending, slide, kitchenWalls, vec, piece, near, bathWalls, hallWalls, twoBoxes, path, vm, assert };

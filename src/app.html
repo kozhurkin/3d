@@ -246,7 +246,7 @@ textarea.code{width:100%;height:80px;font:11px var(--f-mono);margin-top:8px;back
 <div class="ctx" id="ctx" hidden role="menu"><div class="ctx-h">Применить только к</div><button data-where="carcass" role="menuitem">Корпусу</button><button data-where="front" role="menuitem">Фасадам</button><button data-where="top" role="menuitem">Столешнице</button><button data-where="apron" role="menuitem">Фартуку</button></div>
 <div class="app">
   <div class="viewer" id="viewer">
-    <canvas id="c" aria-label="3D-план квартиры: прихожая, санузел и кухня"></canvas>
+    <canvas id="c" aria-label="3D-план квартиры: прихожая, санузел и кухня" style="pointer-events:none"></canvas>
     <button class="camb" id="camBtn" aria-expanded="false" aria-label="Мини-вид камеры" title="Камера: точка вращения и мини-вид"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2" y="6" width="11" height="9" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M13 9l5-3v9l-5-3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>
     <button class="info" id="infoBtn" aria-expanded="false" aria-label="Как управлять"><span class="ii">i</span><span class="it" data-info="orbit">Тяните — вращение <b class="sep">•</b> Shift + тяните, средняя кнопка или два пальца — сдвиг <b class="sep">•</b> колесо — масштаб к курсору <b class="sep">•</b> клик по двери — открыть или закрыть, удержание — открывать постепенно</span><span class="it" data-info="walk" hidden>W A S D — идти <b class="sep">•</b> два пальца на трекпаде — идти: вверх — вперёд, вниз — назад, вбок — в сторону <b class="sep">•</b> мышь — смотреть (клик по сцене, Esc или правая кнопка — отпустить) <b class="sep">•</b> пробел — прыжок <b class="sep">•</b> Ctrl или C — присесть <b class="sep">•</b> Shift — тихий шаг <b class="sep">•</b> E или клик — дверь в прицеле, удержание кнопки — открывать постепенно <b class="sep">•</b> на сенсорном экране: палец в левом нижнем углу — идти (чем дальше от центра круга, тем быстрее), в остальной части — смотреть, тап — дверь</span></button>
     <button class="item-dot" id="itemDot" hidden aria-label="Что это"><span aria-hidden="true">i</span></button>
@@ -278,6 +278,7 @@ textarea.code{width:100%;height:80px;font:11px var(--f-mono);margin-top:8px;back
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>try{parent.loadAt(.85);}catch(e){}   // the shell's loading bar: THREE has come (the rest — till the first frame)</script>
 <script src="js/apartment.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/walls.js"></script>
@@ -307,6 +308,8 @@ textarea.code{width:100%;height:80px;font:11px var(--f-mono);margin-top:8px;back
 // the view to open: the shell names it (appView; the app runs in its frame), or its hash; later the shell switches views with showView()
 let first="plan";try{const v=parent.appView||parent.location.hash.slice(1);if(VIEWS[v])first=v;}catch(e){}
 resize();showView(first,false);
+// the mouse on the canvas only now: its handlers (engine.js) use what the later scripts declare (VIEWS…), and the page may take events between scripts
+canvas.style.pointerEvents='';
 // the room names on the floor are drawn in the web font: again once it has come (walls.js: paintNames widens them)
 if(document.fonts){document.fonts.ready.then(paintNames);document.fonts.load('400 96px "Tenor Sans"').then(paintNames,()=>{});}
 loop();

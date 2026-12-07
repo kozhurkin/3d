@@ -56,9 +56,9 @@ function attach(id,layout){
     hover:(g,o)=>fitHeapHover(g,o),
     busy:()=>!!A.tl&&(A.t>0||A.play),out:()=>!!A.tl&&A.t>0,
     /* where the camera looks (shots.js) while it is being put together: the segment going's shot (paused: the one just over's, at its
-       end; worked out from where the camera is, the first time) — none: at the start, not going; at the end; false: it
+       end — sought to a stage's start: the one starting there; worked out from where the camera is, the first time) — none: at the start, not going; at the end; false: it
        does not follow (player.js: follow) — the camera theirs */
-    cam(){if(!P.api.follow())return false;if(!A.tl||!(A.t>0||A.play)||A.t>=A.tl.n-1e-9)return null;const k=A.play?Math.floor(A.t+1e-9):Math.max(0,Math.ceil(A.t-1e-9)-1);
+    cam(){if(!P.api.follow())return false;if(!A.tl||!(A.t>0||A.play)||A.t>=A.tl.n-1e-9)return null;const k=A.play||A.ahead?Math.floor(A.t+1e-9):Math.max(0,Math.ceil(A.t-1e-9)-1);
       return A.geo.shot(k,[goal.theta,goal.phi]);}
   };
 }

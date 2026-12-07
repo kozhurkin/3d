@@ -48,7 +48,7 @@ function overlay(api,rec,pics){
     cardsEl.innerHTML=tl?tl.stages.map(()=>`<button type="button" class="ovl-card"><span class="ovl-card-pic"><img alt="" hidden></span>
       <span class="ovl-card-name"></span><span class="ovl-card-at"></span></button>`).join(''):'';
     cards=tl?[...cardsEl.querySelectorAll('.ovl-card')].map((b,i)=>{const g=tl.stages[i];b.querySelector('.ovl-card-name').textContent=g.name;
-      b.querySelector('.ovl-card-at').textContent=`Шаг ${starts.indexOf(tl.lead[g.t0])+1}`;b.addEventListener('click',()=>api.seek(g.t0));
+      b.querySelector('.ovl-card-at').textContent=`Шаг ${starts.indexOf(tl.lead[g.t0])+1}`;b.addEventListener('click',()=>api.seek(g.t0,true));
       return {b,g,img:b.querySelector('img')};}):[];
     tipOff();setOpen(false);
   }
@@ -74,9 +74,9 @@ function overlay(api,rec,pics){
   // (open: #viewer has data-ovl-cards — the scene's own buttons at its bottom hidden, the bar over them taller than they are lifted)
   function setOpen(v){open=!!v;panel.hidden=!open;chap.setAttribute('aria-expanded',open);viewer.toggleAttribute('data-ovl-cards',open);if(open)want=true;}
   chap.addEventListener('click',()=>setOpen(!open));q('.ovl-panel-x').addEventListener('click',()=>setOpen(false));
-  // ▶/⏸; the next step's start (none: nothing); back — the start of the step it is in (just past it: of the one before)
+  // ▶/⏸; the next step's start (the last step: its end — the end; there: nothing); back — the start of the step it is in (just past it: of the one before)
   const toggle=()=>{if(api.state().play)api.pause();else api.play();};
-  const next=()=>{if(!shown)return;const s=stepAt(api.state().t),e=starts.find(k=>k>s);if(e!=null)api.seek(e);};
+  const next=()=>{if(!shown)return;const t=api.state().t;if(t<shown.n-1e-9)api.seek(starts.find(k=>k>stepAt(t))??shown.n);};
   const back=()=>{if(!shown)return;const t=api.state().t,s=stepAt(t),i=starts.indexOf(s);api.seek(t-s>OVL.back||i<1?s:starts[i-1]);};
   playBtn.addEventListener('click',toggle);nextBtn.addEventListener('click',next);
   const typing=e=>{const x=e.target;return !!x&&(/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName||'')||!!x.isContentEditable);};
@@ -114,7 +114,7 @@ function overlay(api,rec,pics){
     const key=[st.t,st.play].join();if(key===key0)return;key0=key;
     const s=stepAt(st.t),j=starts.indexOf(s),g=tl.stages[st.stage];
     el.toggleAttribute('data-play',st.play);playBtn.setAttribute('aria-label',st.play?'Пауза':'Собрать');
-    nextBtn.disabled=j>=starts.length-1;
+    nextBtn.disabled=st.t>=tl.n-1e-9;
     label.textContent=`Шаг ${j+1} из ${starts.length}`;chap.hidden=!g;chap.textContent=g?g.name:'';stepEl.textContent=tl.heads[s];
     cards.forEach(({b,g},i)=>{b.toggleAttribute('data-now',i===st.stage);b.toggleAttribute('data-done',st.t>=g.t1);});
     // each piece filled as far as its stage is; the knob there (past the gaps of the pieces before)

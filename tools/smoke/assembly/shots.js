@@ -115,7 +115,8 @@ check('сборка ждёт камеру: каждый сегмент — на 
   assert.strictEqual(+r.run(() => VIEWS.hall.assembly.state().t).toFixed(3), .48, 'reduce');
 }, { alone: true });
 
-check('сборка: камеру повернули или приблизили — она больше не следит, до ▶, ▶| или ■; кнопка «Камера следит» — вкл/выкл; клик — не в счёт', () => {
+check('сборка: камеру повернули или приблизили — она больше не следит, до ▶, ▶|, ■ или клика по этапу (миниатюра, имя в карте — камера на его первом сегменте); ' +
+  'кнопка «Камера следит» — вкл/выкл; клик — не в счёт', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), api = (k, ...a) => p.run((k, a) => VIEWS.hall.assembly[k](...a), k, a);
   const c = p.document.getElementById('c'), mouse = (type, x, y) => c.dispatch(type, { pointerId: 1, clientX: x, clientY: y, button: 0, pointerType: 'mouse' });
@@ -141,6 +142,16 @@ check('сборка: камеру повернули или приблизили
   api('play'); p.tick(1); assert.strictEqual(api('follow'), false, 'off: ▶ leaves it off'); api('pause');
   hq('.asm-cam').click(); p.tick(60); assert.ok(api('follow') && btn() === 'true' && onShot(Math.ceil(api('state').t) - 1), 'on: onto its step');
   drag(40); p.tick(1); api('stop'); p.tick(1); assert.ok(api('follow'), '■: following again');
+  /* a stage's start: paused — the stage before's end (its last segment's shot); sought to it as a stage's (the bar's card, the roadmap's
+     name) — its first segment's, the camera theirs or not */
+  const ss = api('stages'), t0 = ss[1].t0, t2 = ss[2].t0, bar = () => p.document.querySelector('#viewer').querySelectorAll('.ovl').find((o) => !o.hidden);
+  assert.ok(S[t0] !== S[t0 - 1] && S[t2] !== S[t2 - 1]);
+  at(t0); p.tick(60); assert.ok(onShot(t0 - 1), 'a step\'s start: the one just over');
+  drag(40); p.tick(1); bar().querySelectorAll('.ovl-card')[1].click(); p.tick(60);
+  assert.deepStrictEqual([api('state').t, api('state').play, api('follow'), onShot(t0)], [t0, false, true, true], 'its card');
+  hq('#h-asm').querySelectorAll('.asm-stage')[2].querySelector('.asm-name').click(); p.tick(60);
+  assert.deepStrictEqual([api('state').t, onShot(t2)], [t2, true], 'its name in the roadmap');
+  api('stop'); p.tick(1);
   // the layout put away: a drag is nobody's
   hq('#h-layout').click(); p.tick(100); drag(40); hq('#h-layout').click(); p.tick(100); assert.ok(api('follow'));
 });

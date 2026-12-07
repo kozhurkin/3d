@@ -38,7 +38,8 @@ check('прихожая: плеер на сцене — только в «Рас
   assert.deepStrictEqual([bars().every((o) => o.hidden), viewer.hasAttribute('data-ovl')], [true, false]);
 });
 
-check('прихожая: плеер на сцене — ▶/⏸, ⏭ к началу следующего шага (идёт или стоит — как было), подпись «Шаг k из N · этап › шаг», ' +
+check('прихожая: плеер на сцене — ▶/⏸, ⏭ к началу следующего шага (с последнего — в конец; идёт или стоит — как было), ' +
+  'подпись «Шаг k из N · этап › шаг», ' +
   'заливка этапов', () => {
   const { p, hq, bar, st, move, seek } = laid();
   hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false)); move(); p.tick(1);
@@ -58,8 +59,11 @@ check('прихожая: плеер на сцене — ▶/⏸, ⏭ к нача
   // a stage's last step: the next stage's start; the label — the step, its stage
   seek(48); assert.strictEqual(label(), 'Шаг 19 из 36 · Левая колонна › На место');
   next(); assert.deepStrictEqual([st().t, label()], [49, 'Шаг 20 из 36 · Антресоль › ' + heads[19]]);
-  // the last step: ⏭ off, nothing
-  seek(99.5); assert.strictEqual(q('.ovl-next').disabled, true); next(); assert.strictEqual(st().t, 99.5);
+  // the last step (its start, its middle): ⏭ to the end — it done too; there: off, nothing
+  const last = p.run(() => assembly.timeline(assembly.of(VIEWS.hall.furniture().current)).lead[99]);
+  seek(last); next(); assert.deepStrictEqual([st().t, label()], [100, 'Шаг 36 из 36 · Фасады антресоли › ' + heads[35]]);
+  seek(99.5); assert.strictEqual(q('.ovl-next').disabled, false); next(); assert.strictEqual(st().t, 100);
+  assert.strictEqual(q('.ovl-next').disabled, true); next(); assert.strictEqual(st().t, 100);
   seek(41); assert.deepStrictEqual(fills(), ['100%', '50%', '0%', '0%']);
   seek(100); assert.deepStrictEqual([label(), fills()], ['Шаг 36 из 36 · Фасады антресоли › ' + heads[35], ['100%', '100%', '100%', '100%']]);
   // ⏭ going: still going, from the next step's start
@@ -110,7 +114,8 @@ check('прихожая: плеер на сцене — шкала по этап
   ptr('pointerdown', X(5), { button: 2 }); assert.ok(near(st().t, 70));
 });
 
-check('прихожая: плеер на сцене — клавиши: пробел ▶/⏸, → к следующему шагу, ← к началу текущего (у самого начала — предыдущего); ' +
+check('прихожая: плеер на сцене — клавиши: пробел ▶/⏸, → к следующему шагу (с последнего — в конец), ' +
+  '← к началу текущего (у самого начала — предыдущего); ' +
   'не в полях и ползунках, не с Ctrl/Cmd/Alt, не без «Раскладки»; клавиша показывает полосу', () => {
   const { p, hq, viewer, bar, st, seek } = laid();
   const key = (code, ev = {}) => { p.key('keydown', code, ev); p.key('keyup', code, ev); p.tick(1); };
@@ -122,9 +127,9 @@ check('прихожая: плеер на сцене — клавиши: проб
   assert.deepStrictEqual([bar().hasAttribute('data-show'), viewer.hasAttribute('data-asm')], [false, true]);
   key('ArrowRight'); assert.deepStrictEqual([st().t, bar().hasAttribute('data-show')], [S[1], true]);
   p.tick(180); assert.strictEqual(bar().hasAttribute('data-show'), false);
-  // → : step by step (held: too), paused still; at the last step — nothing
+  // → : step by step (held: too), paused still; the last step — to the end; there — nothing
   key('ArrowRight'); p.key('keydown', 'ArrowRight', { repeat: true }); p.tick(1); assert.deepStrictEqual([st().t, st().play], [S[3], false]);
-  seek(99.5); key('ArrowRight'); assert.strictEqual(st().t, 99.5);
+  seek(S[S.length - 1]); key('ArrowRight'); assert.strictEqual(st().t, 100); key('ArrowRight'); assert.strictEqual(st().t, 100);
   // ← : the start of its step, far from it; just past it (no more than 0.5) — the one before; at the very start — there
   seek(S[2] + .7); key('ArrowLeft'); assert.strictEqual(st().t, S[2]);
   key('ArrowLeft'); assert.strictEqual(st().t, S[1]);

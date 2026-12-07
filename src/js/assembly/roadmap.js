@@ -43,7 +43,7 @@ function roadmap(el,api,rec){
     const to=k=>{open=true;api.seek(k);};
     lis=[...el.querySelectorAll('.asm-stage')].map((li,i)=>{   // (a NodeList: no map)
       const g=tl.stages[i],q=c=>li.querySelector(c),s=q('.asm-t');
-      ['.asm-dot','.asm-name'].forEach(c=>q(c).addEventListener('click',()=>to(g.t0)));
+      ['.asm-dot','.asm-name'].forEach(c=>q(c).addEventListener('click',()=>{open=true;api.seek(g.t0,true);}));
       const grab=()=>{drag={s,was:api.state().play};api.pause();};
       const release=()=>{if(!drag||drag.s!==s)return;const w=drag.was;drag=null;if(w&&api.state().t<tl.n)api.play();};
       s.addEventListener('pointerdown',grab);

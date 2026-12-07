@@ -376,7 +376,9 @@ const k=roomKit('hall',{
     else if(on&&wallGroup)wallGroup.visible=true;},
   syncFlags:()=>{hq('#h-tMezzOne').checked=!!P.mezzOne;},
   // «Раскладка»: the columns, the mezzanine boxes (each with the reveal's cladding it carries), in the hall's middle
-  layout:{mid:()=>P.W/2,ext:assembly.attach},   // (its carcasses: computeParts, unit; put together there: assembly)
+  /* (its carcasses: computeParts, unit; put together there: assembly — z0 off its front: room for the camera behind one at the wall, its
+     back's fittings) */
+  layout:{mid:()=>P.W/2,z0:400,ext:assembly.attach},
   view:{
     // the bearing wall from the outer face of the left wall to the outer face of the right one, the side walls up to Sd from it
     frame:Sd=>{const [ox,oz]=O();return [ox-A.wt,ox+A.hallW+A.bear,oz-A.bear,oz+Sd];},

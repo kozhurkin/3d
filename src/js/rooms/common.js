@@ -419,10 +419,10 @@ const boardsOf=new WeakMap(),boardList=o=>{let r=boardsOf.get(o);if(!r){r=[];boa
 function roomLayout(id,cfg){
   const {panel,mats}=cfg,pq=s=>panel.querySelector('#'+cfg.px+'-'+s),fur=()=>VIEWS[id].furniture();
   let on=false,lay=0,cam0=null,sp=0;   // asked for, how far laid out (0…1), the camera before it, how far spread (0…1)
-  /* (its carcasses put together where they stand — ext's foot: its rows LAY.z0 in front of its cabinets; in each, a strip they are
-     put together on — spread; not: the rows after the first close to the one before, no strip in them) */
-  const plan=(spread=true)=>{const c=fur().current,foot=ext&&ext.foot(),fit=ext&&ext.fit&&ext.fit();
-    return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,foot?Math.max(...c.parts.map(q=>q.z1))+LAY.z0:LAY.z0,foot,fit,!spread);};
+  /* (its carcasses put together where they stand — ext's foot: its rows z0 in front of its cabinets (cfg.layout.z0; none: LAY.z0); in
+     each, a strip they are put together on — spread; not: the rows after the first close to the one before, no strip in them) */
+  const plan=(spread=true)=>{const c=fur().current,foot=ext&&ext.foot(),fit=ext&&ext.fit&&ext.fit(),z0=cfg.layout.z0??LAY.z0;
+    return layoutPlan(c.parts,c.units,cfg.layout.mid(),cfg.layout.rows,foot?Math.max(...c.parts.map(q=>q.z1))+z0:z0,foot,fit,!spread);};
   const group=()=>{const m=fur().model;return m&&m.children.find(o=>o.userData.layout===true);};
   // what the extension is given (assembly: api.js, attach); none — the layout on its own
   const ext=cfg.layout.ext?cfg.layout.ext(id,{on:()=>on,lay:()=>lay,mats,current:()=>fur().current,plan,el:pq,moving:()=>!!glide&&!glide.small,

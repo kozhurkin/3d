@@ -208,7 +208,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   const span = (bs, j, s) => [Math.min(...bs.map((b) => b.p[j] - s(b) / 2)), Math.max(...bs.map((b) => b.p[j] + s(b) / 2))];
   seek(0); assert.ok(at().every((b) => b.heap), 'at the start: every board in its heap');
   seek(100); assert.ok(at().every(home), 'at the end: the cabinet as it stands');
-  // the rows: by the wall the cabinet's place (to its front, 400), LAY.z0, the strip as deep as a carcass takes lying and standing up, LAY.strip, the heaps
+  // the rows: by the wall the cabinet's place (to its front, 400), 400 (the hall's z0: room for the camera behind), the strip as deep as a carcass takes lying and standing up, LAY.strip, the heaps
   const heaps = Math.min(...at().map((b) => b.to[2] - b.L / 2)), front = A(() => tt.box(tt.fur('hall').current.parts, 'z')[1]);
   const label = (n) => A((n) => tt.mm(tt.lay('hall').userData.labels.find((s) => s.userData.name === n).position.x), n);
   /* the right column: lying on its back (its base, the side by the bearing wall, against the wall standing), its top toward the wall:
@@ -216,7 +216,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
      side's — as wide as it lies, ASM.bench off: pose.js, geo) */
   seek(28); const R = of('right').filter((b) => b.n !== 'Обрамление откоса правое');
   assert.ok(piece(R, [[0, 1], [2, 1], [1, -1]]) && one('Обрамление откоса правое').heap, 'lying as one; the cladding after');
-  const zr = span(R, 2, (b) => b.s[1]), gap = zr[0] - front - 100;   // (gap: the strip deeper than it lies, each way — standing up it takes more: below)
+  const zr = span(R, 2, (b) => b.s[1]), gap = zr[0] - front - 400;   // (gap: the strip deeper than it lies, each way — standing up it takes more: below)
   const cxR = (span(R, 0, (b) => b.s[0])[0] + span(R, 0, (b) => b.s[0])[1]) / 2;
   const benchR = A(() => layDims(tt.fur('hall').current.parts.find((q) => q.name === 'Фасадная боковина правой колонны')).B) + 100;   // (ASM.bench: 100)
   assert.deepStrictEqual([span(R, 1, (b) => b.s[2])[0], zr[1] + 200 + gap, gap > 0, Math.abs(cxR - (label('Правая колонна') - benchR / 2)) <= 1], [0, heaps, true, true]);

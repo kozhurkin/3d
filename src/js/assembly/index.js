@@ -1,7 +1,7 @@
 /* ---------- the cabinet put together in «Раскладка» (ASSEMBLY-PLAYER.md): one module, out of it only `assembly` (api.js) ----------
    order.js — the scenario: the room's order and stages, checked by its fittings (scenario); timeline.js — the scenario on one timeline;
    player.js — how far it is put together, going or not (VIEWS[id].assembly); pose.js — the boards where the timeline has them; lift.js —
-   how high their arcs go; roadmap.js — the roadmap in the room's panel; api.js — attach: into the room's «Раскладка» (common.js:
+   how high their arcs go; controls.js — its buttons in the room's panel; overlay.js — the player over the scene; api.js — attach: into the room's «Раскладка» (common.js:
    roomLayout, cfg.layout.ext) */
 // IN: mm out from its place a board is before it slides in; PIN: the fittings standing in a board before the next comes (it slides onto them)
 const IN=150,PIN=new Set(['dowel','cam']);

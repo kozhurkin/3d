@@ -6,7 +6,7 @@ require('./pose');
 require('./fits');
 require('./mp4');
 require('./record');
-require('./roadmap');
+require('./controls');
 require('./overlay');
 require('./thumbs');
 require('./shots');

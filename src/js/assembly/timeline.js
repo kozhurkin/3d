@@ -13,7 +13,7 @@
    segments' starts a board flies across — not stopped at: player.js, one shot: shots.js).
    The fittings go in segments of their own («Крепёж»), nothing else moving then: a step's pins in one before its boards come (a sub-assembly:
    before it comes in as one; a carcass: before it goes onto its place), its screws in one after — each of that step (lead: its pins' one
-   its first, its name in the roadmap its board's: heads). A sub-assembly not coming in as one: all its fittings after. A carcass's feet
+   its first, its name in the player its board's: heads). A sub-assembly not coming in as one: all its fittings after. A carcass's feet
    (scenario: feet) — in a segment of their own («Опоры», a step of its own) once it is put together lying, before it stands up.
    fits: Map(fitting → {there: the board of it there before, pin, screw: {i: when it goes in (segments), d: for how long} — as one of its
    step's pins (and FIT.before's: a hinge), its screws (none: not one; in several boards: the first), by: Map(board → {pin, screw}) — its

@@ -6,7 +6,7 @@ check('сборка — одним модулем (src/js/assembly/): в стр�
   const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
   // its own names stay in it (a few of each file's; a global const is no window's property: typeof in the page's scope)
   assert.deepStrictEqual(p.run(() => [typeof assembly, Object.keys(assembly).sort(), ['IN', 'PIN', 'ASM', 'I3', 'rotX', 'pre', 'lowAt', 'lying', 'standing', 'riseQ', 'putQ', 'timeline',
-    'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'roadmap', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
+    'player', 'geo', 'frame', 'pose', 'arc', 'lifts', 'hump', 'corners', 'outer', 'rotZ', 'axes', 'controls', 'slotMat', 'attach', 'asmTimeline', 'ASM_IN',
     'asmLie', 'FIT', 'fitMeshes', 'fitPose', 'axisMat', 'axisLines', 'fitHeaps', 'fitHeapPlan', 'fitHeapsPose', 'padMat', 'fitBlocks', 'fitBlocksOf', 'fitHeapHover',
     'fitLaid', 'reach', 'inHole', 'holesOff', 'fitFrom', 'bodyAxis', 'follow', 'joinAt',
     'SHOT', 'shots', 'box8', 'apex', 'slideLook', 'close', 'marksOf', 'SIGHT', 'sights', 'layoutAt'].filter((k) => (0, eval)('typeof ' + k) !== 'undefined')]),

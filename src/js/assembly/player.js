@@ -9,7 +9,7 @@
    phi) — what of segment i it sees from there (shots.js: sights), walled(i, theta, phi) — is the camera there past a wall, state() → {t, n,
    play, step: the name of the segment t is in or starts (the last at the end), stage: the one that segment is in}. Nothing to put
    together: false, []. follow(v) — does the camera follow it (api.js: cam), v: should it (none: as it is): the user's want (the
-   roadmap's button), the camera not theirs (A.hands: they moved it — then not till ▶, ▶|, ■, or v) */
+   panel's button: controls.js), the camera not theirs (A.hands: they moved it — then not till ▶, ▶|, ■, or v) */
 function player(tlNow,geoOf){
   const A={tl:null,geo:null,t:0,play:false,until:null,want:true,hands:false,ahead:false};
   const reset=()=>Object.assign(A,{tl:null,geo:null,t:0,play:false,until:null,hands:false,ahead:false});

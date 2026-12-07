@@ -1,4 +1,4 @@
-// запись сборки в видео (src/js/assembly/record.js): кнопка ⬇ дорожной карты
+// запись сборки в видео (src/js/assembly/record.js): кнопка ⬇ в панели
 const { runPage, PAGES, check, assert } = require('../harness');
 
 check('прихожая: ⬇ — сборка с начала до конца в видео (файл — по концу или по второму нажатию), ■ — без файла; браузер не пишет — кнопки нет', () => {
@@ -21,6 +21,8 @@ check('прихожая: ⬇ — сборка с начала до конца в
   hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false));
   const map = hq('#h-asm'), btn = () => map.querySelector('.asm-rec');
   assert.strictEqual(btn().getAttribute('aria-label'), 'Записать сборку в видео');
+  // ⬇ — a row of its own («Видео»), apart from the player's buttons
+  assert.deepStrictEqual([map.querySelectorAll('.asm-ctl').length, !!map.querySelector('.asm-vid .asm-rec'), map.querySelector('.asm-vid .asm-play')], [2, true, null]);
   assert.strictEqual(map.querySelector('.asm-res'), null);   // (live: the window's size, nothing to pick)
   // off the middle: from the start, going, recording (webm here, 30 fps)
   p.run(() => VIEWS.hall.assembly.seek(40)); p.tick(1); btn().click(); p.tick(2);
@@ -75,7 +77,8 @@ check('прихожая, ⬇ покадрово (VideoEncoder): сборка с 
   const { p, encs, made, blobs, links, map, btn, st } = framesPage(['avc1.4d0028']);
   assert.strictEqual(btn().getAttribute('aria-label'), 'Записать сборку в видео');
   // the size: 1080p or 720p — 720p at first
-  const res = map.querySelector('.asm-res');
+  const res = map.querySelector('.asm-vid .asm-res');
+  assert.ok(!!map.querySelector('.asm-vid .asm-ori'), 'the size and the way: in the «Видео» row, beside ⬇');
   assert.deepStrictEqual([res.querySelectorAll('option').map((o) => o.getAttribute('value')), res.value, res.disabled], [['1080p', '720p'], '720p', false]);
   // where it was: 40 segments in, paused, the camera turned its own way
   p.run(() => { VIEWS.hall.assembly.seek(40); goal.theta = cam.theta = 1.234; }); p.tick(1);

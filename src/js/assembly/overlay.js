@@ -1,13 +1,13 @@
 /* ---------- the player over the scene (docs/done/ASSEMBLY-OVERLAY.md): a bar at the bottom of #viewer, as a video player has it ----------
    ▶/⏸, ⏭ (the next step's start — going or not, as it was; on the last: none), «Шаг k из N», its stage (a button: the cards), its step
-   (the step t is in or about to start, player.js: state; a step — the segments of one lead, as in the roadmap; its name — heads), the scale.
+   (the step t is in or about to start, player.js: state; a step — the segments of one lead; its name — heads), the scale.
    The cards («Изделия», over the scale; its stage's button, ✕, Esc — open, closed): a card for each stage — its picture, its name, its first
    step's number; the one it is in marked (data-now), the ones done too (data-done); a click — to its start (seek t0), still open. Open:
    the bar kept, the scene's own buttons at its bottom hidden (#viewer: data-ovl-cards); not there (the layout put away, recording) —
    closed. A new timeline: closed.
    The scale: the stages each a piece as long as it is (segments), OVL.gap px apart, filled as far as it is put together, a knob there.
    The pointer over it: the piece under it thicker (data-hover), over it a tip — the stage's picture, the stage and the step there. Pressed — there, dragged —
-   on with it: it waits meanwhile, let go — on, if it was going (as a slider of the roadmap). The camera stays as it is (the canvas does
+   on with it: it waits meanwhile, let go — on, if it was going (as ▶| does). The camera stays as it is (the canvas does
    not get it).
    Seen (data-show): the pointer moved over the scene; going and the pointer still OVL.idle ms — not; paused — while the pointer is on the
    scene; over the bar itself or dragging the scale — kept; off the scene — not; touched — for OVL.idle. None while recording (rec.on()).

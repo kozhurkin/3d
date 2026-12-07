@@ -19,7 +19,7 @@ check('санузел: сборка в «Раскладке» — шкаф на�
   bq('#b-layout').click(); p.tick(200);
   assert.deepStrictEqual(api('stages').map((g) => g.name), ['Нижний корпус пенала', 'Верхний корпус пенала', 'Облицовка короба', 'Фасады пенала',
     'Ниша над инсталляцией', 'Шкаф над инсталляцией', 'Установка ниши и шкафа над инсталляцией', 'Фасады шкафа над инсталляцией']);
-  assert.ok(!bq('#b-asm').hidden && bq('#b-asm').querySelectorAll('.asm-stage').length === 8, 'the roadmap in the panel');
+  assert.ok(!bq('#b-asm').hidden && !!bq('#b-asm .asm-play'), 'its buttons in the panel');
   const at = () => p.run(() => tt.boards('bath').map((o) => { const L = o.userData.lay, mm = (v) => ['x', 'y', 'z'].map((k) => tt.mm(v[k])).join();
     return [mm(o.position) === mm(L.from), mm(o.position) === mm(tt.heapAt(o))]; }));
   api('seek', 0); p.tick(1); assert.ok(at().every(([, heap]) => heap), 'at the start: every board in its heap');

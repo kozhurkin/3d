@@ -69,7 +69,7 @@ check('прихожая: плеер на сцене — ▶/⏸, ⏭ к нача
   // ⏭ going: still going, from the next step's start
   seek(0); q('.ovl-play').click(); p.tick(10); next(); p.tick(1); assert.deepStrictEqual([st().play, st().t > 1 && st().t < 1.1], [true, true]);
   q('.ovl-play').click();
-  // the roadmap's ▶| (a step, then it waits), ⏭ on the way: the step it is at now to its end — not back to where the one before ended
+  // the panel's ▶| (a step, then it waits), ⏭ on the way: the step it is at now to its end — not back to where the one before ended
   seek(0); hq('#h-asm .asm-next').click(); p.tick(5); next(); p.tick(400); assert.deepStrictEqual([st().play, st().t], [false, 4]);
 });
 
@@ -147,7 +147,7 @@ check('прихожая: плеер на сцене — клавиши: проб
   const t0 = st().t;
   [{ ctrlKey: true }, { metaKey: true }, { altKey: true }].forEach((m) => { key('Space', m); key('ArrowRight', m); });
   key('ArrowRight', { shiftKey: true }); key('ArrowLeft', { shiftKey: true });
-  const sl = hq('#h-asm .asm-t'), sel = p.document.createElement('select'), ta = p.document.createElement('textarea');
+  const sl = Object.assign(p.document.createElement('input'), { type: 'range' }), sel = p.document.createElement('select'), ta = p.document.createElement('textarea');
   [sl, sel, ta].forEach((target) => { key('Space', { target }); key('ArrowRight', { target }); });
   key('Space', { target: { tagName: 'DIV', isContentEditable: true } });
   assert.deepStrictEqual([st().play, st().t], [false, t0]);

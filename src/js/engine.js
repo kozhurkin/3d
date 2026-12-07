@@ -262,6 +262,27 @@ const frusFill=dbgPart(THREE.Mesh,dbgPos(12),THREE.MeshBasicMaterial,{transparen
 [[camBody,0],[viewLine,40],[frus,41],[frusFill,39]].forEach(([o,r])=>{
   o.userData.dbgAll.forEach(m=>{m.renderOrder=m.userData.faint?r-20:r;});o.layers.set(1);o.frustumCulled=false;dbg.add(noRay(o));
 });
+/* the sun's shadows (only in the inset): the square they cover (aimSun) — through where the sun aims, across its rays — down its rays
+   onto the floor: where on the floor there are shadows (past it none, and what stands across its edge has its shadow cut). Seen through
+   everything, a little over the floor */
+const SUN_COL=0xe0a000;
+const sunFoot=new THREE.LineSegments(dbgPos(8),new THREE.LineBasicMaterial({color:SUN_COL,depthTest:false,transparent:true}));
+const sunFill=new THREE.Mesh(dbgPos(6),new THREE.MeshBasicMaterial({color:SUN_COL,depthTest:false,depthWrite:false,transparent:true,opacity:.1,side:THREE.DoubleSide}));
+[[sunFoot,38],[sunFill,37]].forEach(([o,r])=>{o.renderOrder=r;o.layers.set(1);o.frustumCulled=false;dbg.add(noRay(o));});
+const _sf=new THREE.Vector3(),_sx=new THREE.Vector3(),_sy=new THREE.Vector3(),_sc=[0,1,2,3].map(()=>new THREE.Vector3());
+function sunFootprint(){
+  const T=sun.target.position;_sf.subVectors(T,sun.position).normalize();   // down the rays
+  const on=_sf.y<-1e-3;sunFoot.visible=sunFill.visible=on;if(!on)return;
+  // its sides as the shadow camera's (it looks from the sun at its target, y up): x = up × back, y = back × x (back = −down)
+  // (the sun straight over: any x across)
+  const f=_sf,l=Math.hypot(f.x,f.z);if(l>1e-6)_sx.set(-f.z/l,0,f.x/l);else _sx.set(1,0,0);
+  _sy.set(-f.y*_sx.z,f.x*_sx.z-f.z*_sx.x,f.y*_sx.x);
+  _sc.forEach((c,j)=>{c.copy(T).addScaledVector(_sx,(j===1||j===2?1:-1)*sunHalf).addScaledVector(_sy,(j>1?1:-1)*sunHalf);
+    c.addScaledVector(_sf,(.004-c.y)/_sf.y);});   // (down its ray to 4 mm over the floor)
+  const lp=sunFoot.geometry.attributes.position,fp=sunFill.geometry.attributes.position;
+  _sc.forEach((c,j)=>{const n=_sc[(j+1)%4];lp.setXYZ(2*j,c.x,c.y,c.z);lp.setXYZ(2*j+1,n.x,n.y,n.z);});
+  [0,1,2,0,2,3].forEach((k,i)=>fp.setXYZ(i,_sc[k].x,_sc[k].y,_sc[k].z));lp.needsUpdate=fp.needsUpdate=true;
+}
 const ovCam=new THREE.PerspectiveCamera(36,1.4,.05,200);ovCam.layers.enableAll();
 // the overview looks at the apartment from _od: from above, from the window side (like the «Весь план» view) till it is turned (ov)
 const _oc=new THREE.Vector3(),_od=new THREE.Vector3(),_ov=new THREE.Vector3(),_oup=new THREE.Vector3(0,1,0),_oq=new THREE.Quaternion();
@@ -306,13 +327,21 @@ function updateDebug(){
   const f=v=>v.toFixed(2).replace('.',',')+' м';
   const t=(on||near?`<i>До точки</i><em>${f(toFocus)}</em><i>·</i>`:'')+`<i>Высота</i><em>${f(camera.position.y)}</em>`;
   if(t!==distTxt){distTxt=t;distEl.innerHTML=t;}
+  /* the shadows, in the console when it changes (and as the debug comes on): the side of their square, its frame on the floor (longer
+     down the rays: 1 / sin of how high the sun is), the floor one point of the shadow map takes (more — softer shadows, thin things'
+     shadows gone) */
+  sunFootprint();
+  const s=2*sunHalf,m=v=>v.toFixed(1).replace('.',','),fl=sunFoot.visible?[0,1].map(j=>m(_sc[j].distanceTo(_sc[j+1]))):null;
+  const st=`Тени: квадрат ${m(s)} × ${m(s)} м поперёк лучей`+(fl?`, на полу ${fl[0]} × ${fl[1]} м`:'')
+    +`; точка карты ${m(s*1000/sun.shadow.mapSize.x)} мм (${sun.shadow.mapSize.x}²)`;
+  if(st!==shadeTxt){shadeTxt=st;console.log(st);}
 }
 const inset=document.createElement('div');inset.className='inset';inset.hidden=true;inset.innerHTML='<canvas class="inset-cv"></canvas><b class="dist"></b><i class="cam-arrow" hidden title="Камера за пределами мини-вида"></i>';viewer.appendChild(inset);
 const camArrow=inset.querySelector('.cam-arrow');
 const insetCv=inset.querySelector('.inset-cv');
 const insetR=new THREE.WebGLRenderer({canvas:insetCv,antialias:true});
 insetR.setPixelRatio(Math.min(devicePixelRatio,2));insetR.outputEncoding=renderer.outputEncoding;insetR.toneMapping=renderer.toneMapping;insetR.toneMappingExposure=renderer.toneMappingExposure;insetR.shadowMap.enabled=true;
-const distEl=inset.querySelector('.dist');let distTxt='';
+const distEl=inset.querySelector('.dist');let distTxt='',shadeTxt='';
 /* the mini view's angle: a drag on it turns it about the apartment, as the orbit (the main camera and the scene stay as they are);
    a double click — back to the start (from above, from the window side; the wheel's zoom too).
    Below the floor too: the camera under it can be seen */
@@ -344,7 +373,7 @@ function aimSun(x,y,z,half){
   placeSun();
 }
 const camBtn=document.getElementById('camBtn');
-camBtn.addEventListener('click',()=>{showDebug=!showDebug;camBtn.setAttribute('aria-expanded',showDebug);dbg.visible=showDebug;inset.hidden=!showDebug;viewer.classList.toggle('dbg-on',showDebug);});
+camBtn.addEventListener('click',()=>{showDebug=!showDebug;shadeTxt='';camBtn.setAttribute('aria-expanded',showDebug);dbg.visible=showDebug;inset.hidden=!showDebug;viewer.classList.toggle('dbg-on',showDebug);});
 
 const infoBtn=document.getElementById('infoBtn');
 infoBtn.addEventListener('click',()=>infoBtn.setAttribute('aria-expanded',infoBtn.getAttribute('aria-expanded')!=='true'));

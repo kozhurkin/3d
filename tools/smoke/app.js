@@ -224,6 +224,49 @@ check('мини-вид: перетаскивание по нему повора�
   cv.dispatch('dblclick'); near(far().zoom, 1, 'a double click: back');
 });
 
+check('мини-вид: квадрат теней солнца — рамкой на полу по лучам; его сторона, рамка на полу и мм на точку карты — в консоль, когда меняются; следует за видом', () => {
+  // what the page writes to the console about the shadows (the rest goes on as it was)
+  const logs = [], was = console.log;
+  console.log = (...a) => { if (/^Тени:/.test(a[0])) logs.push(a[0]); else was(...a); };
+  try {
+    const p = runPage(PAGES.app, { hash: '#hall' }); p.tick();
+    assert.deepStrictEqual(logs, [], 'the debug off: nothing');
+    p.document.getElementById('camBtn').click(); p.tick();
+    /* the frame: shown, its corners on the floor (4 mm over it), each its own and the next's (a loop); each back up its ray onto the plane
+       across the rays through where the sun aims — the square's corners: half × √2 from its middle, 2 half from the next; its sides on the
+       floor (across the rays, down them: 2 half / sin of how high the sun is), the sun's sin */
+    const st = () => p.run(() => {
+      updateDebug();
+      const a = sunFoot.geometry.attributes.position.array, cs = [0, 1, 2, 3].map((j) => [0, 1, 2].map((k) => a[6 * j + k]));
+      const T = sun.target.position, P = sun.position, f = [T.x - P.x, T.y - P.y, T.z - P.z], l = Math.hypot(...f), d = f.map((v) => v / l);
+      const up = cs.map((c) => { const t = [T.x - c[0], T.y - c[1], T.z - c[2]].reduce((s, v, k) => s + v * d[k], 0); return c.map((v, k) => v + d[k] * t); });
+      const r = (v) => Math.round(v * 1000) / 1000, len = (a, b) => Math.hypot(...a.map((v, k) => v - b[k]));
+      return { seen: sunFoot.visible && sunFill.visible, y: [...new Set(cs.map((c) => r(c[1])))],
+        loop: [0, 1, 2, 3].every((j) => [0, 1, 2].every((k) => a[6 * j + 3 + k] === a[6 * ((j + 1) % 4) + k])),
+        mid: [...new Set(up.map((q) => r(Math.hypot(q[0] - T.x, q[1] - T.y, q[2] - T.z) / Math.SQRT2)))],
+        side: [...new Set(up.map((q, j) => r(len(q, up[(j + 1) % 4]) / 2)))], half: sunHalf,
+        floor: [r(len(cs[0], cs[1])), r(len(cs[1], cs[2]) * -d[1])] };
+    });
+    const m = (v) => v.toFixed(1).replace('.', ','), text = (H, f) => `Тени: квадрат ${m(2 * H)} × ${m(2 * H)} м поперёк лучей, на полу ${m(f[0])} × ${m(f[1])} м; `
+      + `точка карты ${m(2 * H * 1000 / 2048)} мм (2048²)`;
+    // the hall: 6 × 6 m round its cabinet; on the floor as long across the rays, longer down them
+    let s = st(), n = logs.length;
+    assert.deepStrictEqual({ ...s, floor: s.floor.map((v) => Math.round(v * 1000) / 1000) }, { seen: true, y: [0.004], loop: true, mid: [3], side: [3], half: 3, floor: [6, 6] });
+    assert.deepStrictEqual([n, logs[n - 1]], [1, text(3, p.run(() => [0, 1].map((j) => _sc[j].distanceTo(_sc[j + 1]))))], 'as the debug comes on');
+    p.tick(10); st(); assert.strictEqual(logs.length, n, 'not again while it is as it was');
+    // laid out: over all of the layout (common.js: laySun) — the square bigger, the point too
+    p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout').click(); p.tick(100);
+    s = st(); const H = s.half, h = Math.round(H * 1000) / 1000;
+    assert.ok(H > 3, 'bigger: ' + H);
+    assert.deepStrictEqual({ ...s, floor: s.floor.map((v) => Math.round(v * 1000) / 1000) }, { seen: true, y: [0.004], loop: true, mid: [h], side: [h], half: H,
+      floor: [Math.round(2 * h * 1000) / 1000, Math.round(2 * h * 1000) / 1000] });
+    assert.strictEqual(logs[logs.length - 1], text(H, p.run(() => [0, 1].map((j) => _sc[j].distanceTo(_sc[j + 1])))));
+    // the plan: the whole apartment
+    p.run(() => showView('plan')); p.fly(); st();
+    assert.match(logs[logs.length - 1], /^Тени: квадрат 9,2 × 9,2 м поперёк лучей, на полу 9,2 × [\d,]+ м; точка карты 4,5 мм \(2048²\)$/);
+  } finally { console.log = was; }
+});
+
 check('камера, отладка: без нажатия — «До точки» и бледный луч в мини-виде до того, что под курсором мыши; пусто или курсор ушёл — нет', () => {
   const p = runPage(PAGES.app, { hash: '#plan' }); p.tick();
   p.document.getElementById('camBtn').click();

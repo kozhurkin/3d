@@ -16,6 +16,9 @@ function stub(name = 'stub') {
       const o = stub('new ' + name);
       // the camera has a real position: the cut-mode rules of the walls look at it
       if (name === 'THREE.PerspectiveCamera') Object.assign(o, { fov: args[0], aspect: args[1], position: new Vec3() });
+      // the sun too, where it aims and its shadow map's size: its shadows' square in the mini view (engine.js: sunFootprint)
+      if (name === 'THREE.DirectionalLight') { const t = stub(name + '.target'); t.position = new Vec3(); const s = stub(name + '.shadow'); s.mapSize = new Vec3();
+        Object.assign(o, { position: new Vec3(), target: t, shadow: s }); }
       // meshes and lines keep what they were made of, so checks can see their materials
       if (['THREE.Mesh', 'THREE.LineSegments', 'THREE.Line'].includes(name)) Object.assign(o, { geometry: args[0], material: args[1] });
       // a sprite knows where it is in the scene (places up the parents): the dimension labels are sized by their distance

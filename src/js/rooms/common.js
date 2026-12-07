@@ -311,7 +311,7 @@ function roomKit(id,cfg){
     home:()=>setCam('persp'),
     sync,
     onDoors:syncDoorMode
-  },viewDef,cfg.b3d?{b3d:()=>({parts:cur.parts,fits:cur.fits,units:cur.units,FIN,band:mats.band})}:{}));
+  },viewDef,{sun:()=>layout&&layout.sun()||viewDef.sun()},cfg.b3d?{b3d:()=>({parts:cur.parts,fits:cur.fits,units:cur.units,FIN,band:mats.band})}:{}));
   // what was chosen last stays through a reload, kept with the view's settings over the remembered defaults:
   // the finish (cfg.keepFin), the room's own choices (cfg.keepP: keys of P, as the layout of the bathroom)
   function keep(){
@@ -415,7 +415,7 @@ const boardsOf=new WeakMap(),boardList=o=>{let r=boardsOf.get(o);if(!r){r=[];boa
    the room's own view; the feet's pucks and pins stay as they are. The panel: buttons #px-layout, #px-xray; while laid out it has
    data-laid, and what it has no use for (.lay-off: the fronts, the walls' switches — as set before it, the cameras, the walls' colour) hides.
    cfg.layout.ext(id, layout) — what else goes on in it (the cabinet put together: assembly.attach), asked at its own points (ext below).
-   → {laid() — any of it out of the cabinet (roomKit: no top cut then)} */
+   → {laid() — any of it out of the cabinet (roomKit: no top cut then), sun() — the view's sun then (laySun; null: the room's own)} */
 function roomLayout(id,cfg){
   const {panel,mats}=cfg,pq=s=>panel.querySelector('#'+cfg.px+'-'+s),fur=()=>VIEWS[id].furniture();
   let on=false,lay=0,cam0=null,sp=0;   // asked for, how far laid out (0…1), the camera before it, how far spread (0…1)
@@ -508,6 +508,15 @@ function roomLayout(id,cfg){
     goal.theta=a.theta+(b.theta-a.theta)*f;goal.phi=a.phi+(b.phi-a.phi)*f;goal.r=a.r+(b.r-a.r)*f;goalT.copy(a.T).lerp(b.T,f);
     if(glide.e>=1)glide=null;
   }
+  /* the sun while any of it is out of the cabinet (sunned): on the middle of all of it — the layout spread, the cabinet's place, as high
+     as it stands — its shadows over the sphere round that box: covered from wherever the sun is (the room's own square, 6 × 6 m round its
+     wall, leaves most of the layout out: no shadows there, cut ones at its edge); not — null (the room's own). aimView: when that changes */
+  let sunned=false;
+  function laySun(){
+    if(!sunned)return null;
+    const [x0,x1,z0,z1]=layBox(true),top=Math.max(...fur().current.parts.map(q=>q.y1)),[ox,oz]=cfg.origin();
+    return {x:(ox+(x0+x1)/2)*MM,y:top/2*MM,z:(oz+(z0+z1)/2)*MM,half:Math.hypot(x1-x0,top,z1-z0)/2*MM};
+  }
   const pressed=v=>{pq('layout').setAttribute('aria-pressed',v);panel.toggleAttribute('data-laid',v);};
   function setLayout(v){
     if(v===on)return;on=v;pressed(v);glide=null;
@@ -549,10 +558,11 @@ function roomLayout(id,cfg){
         if(cam0&&camMem[id])camMem[id]={theta:cam0.theta,phi:cam0.phi,r:cam0.r,t:cam0.t.clone().sub(anchorOf(id))};
         cam0=null;
       }
-      lay=0;sp=0;if(ext)ext.reset();if(g){hover(null);unlay(g);putBack(m,f);if(wallGroup)wallGroup.visible=true;}
+      lay=0;sp=0;sunned=false;if(ext)ext.reset();if(g){hover(null);unlay(g);putBack(m,f);if(wallGroup)wallGroup.visible=true;}
       return;
     }
     lay=reduce?(on?1:0):Math.max(0,Math.min(1,lay+(on?1:-1)*dt/LAY.s));
+    if(lay>0!==sunned){sunned=lay>0;aimView();}
     if(!lay){sp=0;if(ext)ext.reset();if(g){unlay(g);putBack(m,f);}return;}
     if(!g)g=build(m);   // (a rebuilt cabinet: its new group)
     ownParts(m,f).forEach(o=>{o.visible=false;});   // every frame: «Фасады» shows the fronts again
@@ -583,5 +593,5 @@ function roomLayout(id,cfg){
   pq('layout').addEventListener('click',()=>setLayout(!on));
   pq('xray').addEventListener('click',()=>{VS[id].xray=!VS[id].xray;saveView(id);pq('xray').setAttribute('aria-pressed',VS[id].xray);syncSee();});
   pq('xray').setAttribute('aria-pressed',!!VS[id].xray);
-  return {laid:()=>lay>0};   // (the kit's frame hook: no top cut then)
+  return {laid:()=>lay>0,sun:laySun};   // (the kit's frame hook: no top cut then; the view's sun then)
 }

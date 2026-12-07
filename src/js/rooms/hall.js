@@ -382,7 +382,7 @@ const k=roomKit('hall',{
   view:{
     // the bearing wall from the outer face of the left wall to the outer face of the right one, the side walls up to Sd from it
     frame:Sd=>{const [ox,oz]=O();return [ox-A.wt,ox+A.hallW+A.bear,oz-A.bear,oz+Sd];},
-    // the sun aims at the middle of the cabinet, shadows cover 6 × 6 m
+    // the sun aims at the middle of the cabinet, shadows cover 6 × 6 m (laid out: all of the layout — common.js: laySun)
     sun:()=>{const [ox,oz]=O();return {x:(ox+A.hallW/2)*MM,y:P.H/2*MM,z:oz*MM,half:3};},
     defaults:{Wm:'auto',Wh:100,Sd:650,sizes:true,decor:true,fronts:'closed',dims:true,walls:true,xray:false}
   }

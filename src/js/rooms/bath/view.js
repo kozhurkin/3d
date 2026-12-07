@@ -99,7 +99,7 @@ const k=roomKit('bath',{
     // the wall at the niche end, the shower partition and the step between them while the camera is past the niche end;
     // the vent shaft wall (it comes in past 1400) has no rule of its own: it hides with the wall at the niche end
     fade:{bathStub:'+x',nicheEnd:'+z',shower:'+z',showerStep:'+z',shaft:'nicheEnd'},
-    // as in the bath tab: the sun aims at the middle of the back wall, shadows cover 6 × 6 m
+    // as in the bath tab: the sun aims at the middle of the back wall, shadows cover 6 × 6 m (laid out: all of the layout — common.js: laySun)
     sun:()=>{const [ox,oz]=O();return {x:(ox+A.bNiche/2)*MM,y:A.H/2*MM,z:oz*MM,half:3};},
     defaults:{Wm:'auto',Wh:100,L:1400,sizes:true,decor:true,fronts:'closed',dims:true,walls:true,xray:false}
   },

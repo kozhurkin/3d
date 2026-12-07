@@ -124,6 +124,25 @@ check('прихожая: «Раскладка» — детали на полу �
   assert.deepStrictEqual(vec(p, 'goalT'), cam0);
 });
 
+check('прихожая: «Раскладка» — тени солнца на всю раскладку (квадрат больше комнатного), собрали — снова комнатный', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+  const btn = p.document.querySelector('[data-panel="hall"]').querySelector('#h-layout');
+  // the square's half (mm) as aimed, the view's; the farthest corner of a laid-out board from where the sun aims
+  const sun = () => p.run(() => {
+    const s = VIEWS.hall.sun(), [ox, oz] = ROOMS.find((r) => r.id === 'hall').origin, c = [s.x / MM - ox, s.y / MM, s.z / MM - oz], g = tt.lay('hall');
+    // (a board lying is along the room's axes: its sides turned — lay.ax; its corner farthest from the aim)
+    const far = g ? Math.max(...g.children.filter((o) => o.userData.lay).map((o) => { const q = o.userData.part, h = [q.x1 - q.x0, q.y1 - q.y0, q.z1 - q.z0];
+      return Math.hypot(...['x', 'y', 'z'].map((k, j) => Math.abs(tt.mm(o.position[k]) - c[j]) + o.userData.lay.ax.reduce((s, a, i) => s + Math.abs(a[j]) * h[i] / 2, 0))); })) : 0;
+    return { half: Math.round(sunHalf / MM), view: Math.round(s.half / MM), far: Math.round(far) };
+  });
+  assert.deepStrictEqual(sun(), { half: 3000, view: 3000, far: 0 });
+  btn.click(); p.tick(200);
+  const s = sun();
+  assert.ok(s.half === s.view && s.half > 3000 && s.far <= s.half, JSON.stringify(s));
+  btn.click(); p.tick(200);
+  assert.deepStrictEqual(sun(), { half: 3000, view: 3000, far: 0 });
+});
+
 check('прихожая: «Рентген» — все детали полупрозрачные на месте и в раскладке, опоры нет; запоминается, вне прихожей выключен', () => {
   const storage = new Map();
   const open = () => { const p = runPage(PAGES.app, { storage, parentWin: { appView: 'hall' } }); p.tick(); return p; };

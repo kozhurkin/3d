@@ -5,7 +5,7 @@
    way at least, on its bench too); a carcass rolled onto its side, standing up, onto the first («Состыковать»), onto its place (the top
    of its arc); a caravan's segments — one shot. From where it wants the camera (a look: SHOT): a board sliding in — from the side of the
    way it slides; a carcass tipping over x — from the side; onto its place — from the front, as over the layout; the rest — anywhere. And
-   what is seen from where (sights; nothing past a wall: room). Each from where the camera is when it starts: there still, if it is seen from there nearly as well
+   what is seen from where (sights). Each from where the camera is when it starts: there still, if it is seen from there nearly as well
    as it can be (pick); never from past a wall (room: {walls, eye} — the room's walls and where the camera is aimed so: api.js; none:
    walls not looked at).
    → {shot(i, from) — segment i's (worked out when first asked for — from from: [theta, phi], where the camera is then): {kind: what
@@ -86,8 +86,8 @@ function shots(tl,W,plan,room){
   S.forEach(s=>{s.pts=s.pts.map(p=>p.map(Math.round));});
   const sight=sights(tl,L,marks,i=>S[hd[i]].pts);
   // the camera aimed on segment i's points from c past a wall from what it looks at (room: eye, walls; none: never; cached)
-  const walls=new Map(),walled=(i,c)=>{if(!room)return false;const k=i+'|'+c[0].toFixed(3)+'|'+c[1].toFixed(3);
-    if(!walls.has(k)){const [P,C]=room.eye(S[hd[i]].pts,c[0],c[1]);walls.set(k,room.walls.some(b=>through(P,C,b)));}return walls.get(k);};
+  const pasts=new Map(),walled=(i,c)=>{if(!room)return false;const k=i+'|'+c[0].toFixed(3)+'|'+c[1].toFixed(3);
+    if(!pasts.has(k)){const [P,C]=room.eye(S[hd[i]].pts,c[0],c[1]);pasts.set(k,room.walls.some(b=>through(P,C,b)));}return pasts.get(k);};
   // the grid (SHOT.grid apart; round: th each way too), then about the best of it: halfway to its neighbours each way
   const [gt,gf]=SHOT.grid,ts=[-SHOT.th,SHOT.th],grid=[];for(let t=-SHOT.far;t<=SHOT.far+1e-9;t+=gt)ts.push(t);
   ts.forEach(t=>{for(let f=SHOT.ph[0];f<=SHOT.ph[1]+1e-9;f+=gf)grid.push([t,f]);});

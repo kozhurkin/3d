@@ -2,8 +2,8 @@
    attach(id, layout) — the room's cabinet put together while laid out. layout: what «Раскладка» gives — on() (asked for), lay() (how far
    laid out, 0…1), mats (the room's: the fittings'), current() (the room's cabinet: computeParts), plan() (layoutPlan: where it lays the boards), el(name) (#px-name in its panel),
    moving() (the camera on its way to a shot, not a small one: cam), spread() (how far its heaps are spread: room for the carcasses, 0…1),
-   walls() (the scene's walls, whole: [{lo, hi}] — their boxes' corners, mm), eye(pts, theta, phi) (the camera aimed on points pts as a
-   shot has it: [what it looks at, where it is], mm).
+   walls() (the scene's walls, whole: [{lo, hi}] — their boxes' corners, mm, the room's axes), eye(pts, theta, phi) (the camera aimed on
+   points pts as a shot has it: [what it looks at, where it is], mm, the same axes).
    → what «Раскладка» asks (roomLayout): foot() — u → [w, d] each carcass takes put together
    (none: no room kept for them), built(g) — a new layout group, reset() — the layout away, frame(g, dt) — every frame it lies, after its
    flight, sync() — every frame, off(m) — has board m left its heap (no size under the cursor then), busy() — being put together (off the

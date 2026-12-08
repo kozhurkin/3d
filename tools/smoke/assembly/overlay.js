@@ -228,7 +228,10 @@ check('прихожая: плеер на сцене — во время запи
   p.run(() => { canvas.captureStream = () => ({ getTracks: () => [] }); });
   hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false)); move(); p.tick(1);
   assert.strictEqual(bars().some((o) => !o.hidden), true);
+  const viewer = p.document.querySelector('#viewer'), bar = bars().find((o) => !o.hidden);
+  bar.querySelector('.ovl-chap').click(); p.tick(1); assert.strictEqual(viewer.hasAttribute('data-ovl-cards'), true, 'the cards open');
   hq('#h-asm .asm-rec').click(); move(); p.tick(2);
-  assert.deepStrictEqual([p.run(() => VIEWS.hall.assembly.state().play), bars().every((o) => o.hidden), p.document.querySelector('#viewer').hasAttribute('data-ovl')],
+  assert.deepStrictEqual([p.run(() => VIEWS.hall.assembly.state().play), bars().every((o) => o.hidden), viewer.hasAttribute('data-ovl')],
     [true, true, false]);
+  assert.deepStrictEqual([bar.querySelector('.ovl-panel').hidden, viewer.hasAttribute('data-ovl-cards')], [true, false], 'the cards closed: the scene\'s buttons back');
 });

@@ -109,7 +109,7 @@ function overlay(api,rec,pics){
   function sync(tl){
     const on=!!tl&&!(rec&&rec.on());
     if((tl||null)!==shown)build(tl);
-    el.hidden=!on;if(on!==live)viewer.toggleAttribute('data-asm',on);live=on;   // (on its change only: each room's bar syncs)if(!on&&open)setOpen(false);
+    el.hidden=!on;if(on!==live)viewer.toggleAttribute('data-asm',on);live=on;if(!on&&open)setOpen(false);   // (data-asm: on its change only — each room's bar syncs)
     const now=performance.now(),st=on&&api.state(),vis=on&&(over||!!drag||open||inside&&(!st.play||now-seen<OVL.idle)||now-tap<OVL.idle);
     if(vis!==show){show=vis;el.toggleAttribute('data-show',vis);viewer.toggleAttribute('data-ovl',vis);}
     if(!on)return;

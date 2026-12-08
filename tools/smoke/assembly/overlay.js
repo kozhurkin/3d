@@ -214,6 +214,13 @@ check('прихожая: плеер на сцене — карточки изд�
   open(); press('touch'); assert.strictEqual(panel.hidden, true, 'a finger: closed');
 });
 
+check('прихожая: плеер на сцене — браузер ничего в нём не перетаскивает (шкалу тянешь — тянется шкала, а не выделение или картинка)', () => {
+  const { p, hq, bar, move } = laid();
+  hq('#h-layout').click(); p.tick(100); move(); p.tick(1);
+  let prevented = false; bar().dispatch('dragstart', { preventDefault() { prevented = true; } });
+  assert.deepStrictEqual([prevented, bar().querySelectorAll('img').map((i) => i.getAttribute('draggable'))], [true, ['false', 'false', 'false', 'false', 'false']]);
+});
+
 check('прихожая: плеер на сцене — во время записи видео его нет', () => {
   const { p, hq, bars, move } = laid();
   p.ctx.MediaRecorder = class { constructor() { this.state = 'inactive'; } static isTypeSupported(t) { return t === 'video/webm'; }

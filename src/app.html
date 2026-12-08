@@ -122,7 +122,7 @@ h2+h3{margin-top:0}   /* a block's first switch titled right under the block's t
 /* the player over the scene (assembly/overlay.js): a bar at its bottom, seen (data-show) while the pointer is on it; the scene's own
    buttons at its bottom above it then (#viewer[data-ovl]: --ovl-h — its scale and row) */
 .viewer{--ovl-h:52px}
-.ovl{position:absolute;left:0;right:0;bottom:0;z-index:5;padding:24px 12px 6px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.5));
+.ovl{position:absolute;left:0;right:0;bottom:0;z-index:5;-webkit-user-select:none;user-select:none;padding:24px 12px 6px;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.5));
   opacity:0;pointer-events:none;transition:opacity .25s}
 .ovl[data-show]{opacity:1;pointer-events:auto}
 /* its scale: a piece for each stage (as long as it is, the gap — OVL.gap), the one under the pointer thicker; the knob where it is (the

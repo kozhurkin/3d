@@ -24,11 +24,14 @@ function overlay(api,rec,pics){
   const el=document.createElement('div');el.className='ovl';el.hidden=true;
   el.innerHTML=`<div class="ovl-panel" hidden><div class="ovl-cards"></div></div>
     <div class="ovl-scale" aria-hidden="true"><div class="ovl-chs"></div><i class="ovl-knob"></i>
-    <span class="ovl-tip" hidden><img class="ovl-tip-pic" alt="" hidden><b class="ovl-tip-stage"></b><span class="ovl-tip-step"></span></span></div><div class="ovl-row">
+    <span class="ovl-tip" hidden><img class="ovl-tip-pic" alt="" draggable="false" hidden><b class="ovl-tip-stage"></b><span class="ovl-tip-step"></span></span></div><div class="ovl-row">
     <button type="button" class="ovl-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
     <button type="button" class="ovl-next" aria-label="Следующий шаг">${svg('next')}</button><span class="ovl-label"></span>
     <button type="button" class="ovl-chap" aria-expanded="false" title="Изделия шкафа: к началу сборки любого"></button><span class="ovl-step"></span></div>`;
   viewer.appendChild(el);
+  /* nothing of it dragged by the browser: pressed on a text selected in it (a double click on its label), the scale dragged would drag
+     that — a «+» at the cursor, its ghost flying after it (its picture, a link's globe) — not the scale (its text not selected: app.html) */
+  el.addEventListener('dragstart',e=>e.preventDefault());
   const q=c=>el.querySelector(c),playBtn=q('.ovl-play'),nextBtn=q('.ovl-next'),scale=q('.ovl-scale'),label=q('.ovl-label');
   const chsEl=q('.ovl-chs'),knob=q('.ovl-knob'),tip=q('.ovl-tip'),tipStage=q('.ovl-tip-stage'),tipStep=q('.ovl-tip-step'),tipPic=q('.ovl-tip-pic');
   const panel=q('.ovl-panel'),cardsEl=q('.ovl-cards'),chap=q('.ovl-chap'),stepEl=q('.ovl-step');
@@ -44,7 +47,7 @@ function overlay(api,rec,pics){
     chsEl.innerHTML=tl?tl.stages.map(()=>'<i class="ovl-ch"><i class="ovl-ch-fill"></i></i>').join(''):'';
     chs=tl?[...chsEl.querySelectorAll('.ovl-ch')].map((c,i)=>{const g=tl.stages[i];c.style.flexGrow=String(g.t1-g.t0);
       return {c,g,fill:c.querySelector('.ovl-ch-fill')};}):[];
-    cardsEl.innerHTML=tl?tl.stages.map(()=>`<button type="button" class="ovl-card"><span class="ovl-card-pic"><img alt="" hidden></span>
+    cardsEl.innerHTML=tl?tl.stages.map(()=>`<button type="button" class="ovl-card"><span class="ovl-card-pic"><img alt="" draggable="false" hidden></span>
       <span class="ovl-card-name"></span><span class="ovl-card-at"></span></button>`).join(''):'';
     cards=tl?[...cardsEl.querySelectorAll('.ovl-card')].map((b,i)=>{const g=tl.stages[i];b.querySelector('.ovl-card-name').textContent=g.name;
       b.querySelector('.ovl-card-at').textContent=`Шаг ${starts.indexOf(tl.lead[g.t0])+1}`;b.addEventListener('click',()=>api.seek(g.t0,true));

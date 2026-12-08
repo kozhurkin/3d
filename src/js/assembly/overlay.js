@@ -1,7 +1,8 @@
 /* ---------- the player over the scene (docs/done/ASSEMBLY-OVERLAY.md): a bar at the bottom of #viewer, as a video player has it ----------
    ▶/⏸, ⏭ (the next step's start — going or not, as it was; on the last: none), «Шаг k из N», its stage (a button: the cards), its step
    (the step t is in or about to start, player.js: state; a step — the segments of one lead; its name — heads), the scale.
-   The cards («Изделия», over the scale; its stage's button, ✕, Esc — open, closed): a card for each stage — its picture, its name, its first
+   The cards («Изделия», over the scale; its stage's button — open, closed; ✕, Esc, a click on the scene — closed; a drag on it — the
+   camera's, not a click: OVL.click px moved at most): a card for each stage — its picture, its name, its first
    step's number; the one it is in marked (data-now), the ones done too (data-done); a click — to its start (seek t0), still open. Open:
    the bar kept, the scene's own buttons at its bottom hidden (#viewer: data-ovl-cards); not there (the layout put away, recording) —
    closed. A new timeline: closed.
@@ -19,7 +20,7 @@
    The pictures: pics(tl) — each of its stages' (thumbs.js: a data URL; none: null; not yet: null for all), asked for once the scale is
    hovered or the cards opened (the first time), from sync only (drawn on the canvas, before the frame is drawn over it).
    All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: no bar)} */
-const OVL={idle:2500,gap:2,back:.5};
+const OVL={idle:2500,gap:2,back:.5,click:6};
 function overlay(api,rec,pics){
   const el=document.createElement('div');el.className='ovl';el.hidden=true;
   el.innerHTML=`<div class="ovl-panel" hidden><div class="ovl-panel-head"><b>Изделия</b>
@@ -74,6 +75,10 @@ function overlay(api,rec,pics){
   // (open: #viewer has data-ovl-cards — the scene's own buttons at its bottom hidden, the bar over them taller than they are lifted)
   function setOpen(v){open=!!v;panel.hidden=!open;chap.setAttribute('aria-expanded',open);viewer.toggleAttribute('data-ovl-cards',open);if(open)want=true;}
   chap.addEventListener('click',()=>setOpen(!open));q('.ovl-panel-x').addEventListener('click',()=>setOpen(false));
+  // a click on the scene (pressed and let go there, moved less than OVL.click px; any button, a finger): closed
+  let down=null;
+  canvas.addEventListener('pointerdown',e=>{down=open?{x:e.clientX,y:e.clientY}:null;});
+  canvas.addEventListener('pointerup',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<OVL.click)setOpen(false);down=null;});
   // ▶/⏸; the next step's start (the last step: its end — the end; there: nothing); back — the start of the step it is in (just past it: of the one before)
   const toggle=()=>{if(api.state().play)api.pause();else api.play();};
   const next=()=>{if(!shown)return;const t=api.state().t;if(t<shown.n-1e-9)api.seek(starts.find(k=>k>stepAt(t))??shown.n);};

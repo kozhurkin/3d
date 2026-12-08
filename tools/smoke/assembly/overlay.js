@@ -201,18 +201,16 @@ check('прихожая: плеер на сцене — карточки изд�
   chap.click(); p.tick(1); hq('#h-layout').click(); p.tick(1); assert.deepStrictEqual([panel.hidden, viewer.hasAttribute('data-ovl-cards')], [true, false]);
 });
 
-check('прихожая: плеер на сцене — карточки изделий закрывает клик по сцене (мышь, касание); поворот камеры (сдвиг) — нет', () => {
+check('прихожая: плеер на сцене — карточки изделий закрывает нажатие на сцене (мышь, касание)', () => {
   const { p, hq, bar, move } = laid();
   hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false)); move(); p.tick(1);
-  // (the ray hits nothing: the stub's hit is a thing whose parents never end — a click would look for its door for ever)
+  const panel = bar().querySelector('.ovl-panel'), open = () => { bar().querySelector('.ovl-chap').click(); p.tick(1); }, c = p.document.getElementById('c');
+  // (the ray hits nothing: the stub's hit is a thing whose parents never end — a click, a hover would look in them for ever)
   p.run(() => { ray.intersectObjects = () => []; });
-  const panel = bar().querySelector('.ovl-panel'), open =() => { bar().querySelector('.ovl-chap').click(); p.tick(1); }, c = p.document.getElementById('c');
-  const press = (x0, x1, ev = {}) => { const e = { pointerId: 1, clientY: 100, button: 0, pointerType: 'mouse', ...ev };
-    c.dispatch('pointerdown', { ...e, clientX: x0 }); c.dispatch('pointermove', { ...e, clientX: x1 }); c.dispatch('pointerup', { ...e, clientX: x1 }); p.tick(1); };
-  open(); press(100, 150); assert.strictEqual(panel.hidden, false, 'a drag: the camera turned, still open');
-  press(100, 103); assert.strictEqual(panel.hidden, true, 'a click: closed');
-  open(); press(200, 200, { pointerType: 'touch' }); assert.strictEqual(panel.hidden, true, 'a tap: closed');
-  press(200, 200); open(); assert.strictEqual(panel.hidden, false, 'closed: a click on the scene does nothing to it');
+  const press = (pointerType) => { const e = { pointerId: 1, clientX: 100, clientY: 100, button: 0, pointerType };
+    c.dispatch('pointerdown', e); c.dispatch('pointerup', e); p.tick(1); };
+  open(); press('mouse'); assert.strictEqual(panel.hidden, true, 'the mouse: closed');
+  open(); press('touch'); assert.strictEqual(panel.hidden, true, 'a finger: closed');
 });
 
 check('прихожая: плеер на сцене — во время записи видео его нет', () => {

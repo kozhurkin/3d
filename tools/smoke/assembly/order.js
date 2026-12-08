@@ -24,10 +24,10 @@ check('прихожая: сценарий сборки — изделие от �
   const one = 'единый корпус';
   assert.deepStrictEqual(stages(), [...cols, ['Антресоль', 'Дно антресоли — ' + one, 'y-1 Бок антресоли — ' + one, 'y-1 Перегородка антресоли',
     'y-1 Ребро жёсткости антресоли — ' + one, 'z-1 Полка антресоли — левая секция', 'x-1 Полка антресоли — правая секция', 'y-1 Бок антресоли — ' + one,
-    `y-1 Ребро жёсткости антресоли — ${one} [y-1 Крышка антресоли — ${one}]`, ...trim],
+    'y-1 Ребро жёсткости антресоли — ' + one, 'y-1 Крышка антресоли — ' + one, ...trim],
   ['Установка антресоли', 'z-1', 'confirmat'], fronts]);   // (its bottom's confirmats into the left column's side)
   const box = (b) => ['Дно антресоли — ' + b, 'y-1 Ребро жёсткости антресоли — ' + b, 'x1 Бок антресоли — ' + b, 'x-1 Бок антресоли — ' + b,
-    'z-1 Полка антресоли — ' + b, `y-1 Ребро жёсткости антресоли — ${b} [y-1 Крышка антресоли — ${b}]`];
+    'z-1 Полка антресоли — ' + b, 'y-1 Ребро жёсткости антресоли — ' + b, 'y-1 Крышка антресоли — ' + b];
   twoBoxes(p);
   assert.deepStrictEqual(stages().slice(4), [['Большая антресоль', ...box('центральный корпус'), ...trim],
     ['Установка большой антресоли', 'z-1', ''],
@@ -35,7 +35,7 @@ check('прихожая: сценарий сборки — изделие от �
   // each carcass's own (in the order they are built); what goes in after a board is on its place: the cams' turns, the confirmats, a door's hinges
   assert.deepStrictEqual(p.run(() => { const a = assembly.of(tt.fur('hall').current), ids = (s) => [...new Set(s.screws.map((f) => f.id))].sort();
     const b = a.stages.filter((g) => g.kind === 'build');
-    return [b.map((g) => g.u), ids(b[1].steps[3]), ids(b[2].steps[6]), ids(a.stages[8].steps[4]), ids(a.stages[8].steps[0])]; }),
+    return [b.map((g) => g.u), ids(b[1].steps[3]), ids(b[2].steps[7]), ids(a.stages[8].steps[4]), ids(a.stages[8].steps[0])]; }),
   [['right', 'left', 'mezz', 'mezzR'], ['cam', 'confirmat'], ['cam'], ['hinge'], ['connector']]);   // (the false panel's strip: bolted to the box on its place)
   // no faults however it is made (harness.js: tt.assembly)
   const faults = () => p.run(() => tt.assembly('hall')), set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };

@@ -47,25 +47,25 @@ check('прихожая: плеер на сцене — ▶/⏸, ⏭ к нача
   const label = () => `${q('.ovl-label').textContent} · ${q('.ovl-chap').textContent} › ${q('.ovl-step').textContent}`, next = () => { q('.ovl-next').click(); p.tick(1); };
   const heads = p.run(() => { const tl = assembly.timeline(assembly.of(VIEWS.hall.furniture().current)); return tl.heads.filter(Boolean); });
   const fills = () => bar().querySelectorAll('.ovl-ch-fill').map((f) => f.style.width);
-  assert.deepStrictEqual([heads.length, label(), fills()], [36, `Шаг 1 из 36 · Правая колонна › ${heads[0]}`, ['0%', '0%', '0%', '0%']]);
+  assert.deepStrictEqual([heads.length, label(), fills()], [35, `Шаг 1 из 35 · Правая колонна › ${heads[0]}`, ['0%', '0%', '0%', '0%']]);
   // ▶: going, ⏸ on it; ⏸ — it waits
   q('.ovl-play').click(); p.tick(20);
   assert.deepStrictEqual([st().play, bar().hasAttribute('data-play'), q('.ovl-play').getAttribute('aria-label')], [true, true, 'Пауза']);
   q('.ovl-play').click(); const t0 = st().t; p.tick(20);
   assert.deepStrictEqual([st().play, st().t, bar().hasAttribute('data-play'), q('.ovl-play').getAttribute('aria-label')], [false, t0, false, 'Собрать']);
   // ⏭ paused: the next step's start, still paused (the base 0…1, the back panel 1…4 — its pins, it, its screws; from its middle — on)
-  seek(0); next(); assert.deepStrictEqual([st().t, st().play, label()], [1, false, `Шаг 2 из 36 · Правая колонна › ${heads[1]}`]);
+  seek(0); next(); assert.deepStrictEqual([st().t, st().play, label()], [1, false, `Шаг 2 из 35 · Правая колонна › ${heads[1]}`]);
   next(); assert.strictEqual(st().t, 4); seek(2.5); next(); assert.strictEqual(st().t, 4);
   // a stage's last step: the next stage's start; the label — the step, its stage
-  seek(48); assert.strictEqual(label(), 'Шаг 19 из 36 · Левая колонна › На место');
-  next(); assert.deepStrictEqual([st().t, label()], [49, 'Шаг 20 из 36 · Антресоль › ' + heads[19]]);
+  seek(48); assert.strictEqual(label(), 'Шаг 19 из 35 · Левая колонна › На место');
+  next(); assert.deepStrictEqual([st().t, label()], [49, 'Шаг 20 из 35 · Антресоль › ' + heads[19]]);
   // the last step (its start, its middle): ⏭ to the end — it done too; there: off, nothing
-  const last = p.run(() => assembly.timeline(assembly.of(VIEWS.hall.furniture().current)).lead[99]);
-  seek(last); next(); assert.deepStrictEqual([st().t, label()], [100, 'Шаг 36 из 36 · Фасады антресоли › ' + heads[35]]);
-  seek(99.5); assert.strictEqual(q('.ovl-next').disabled, false); next(); assert.strictEqual(st().t, 100);
-  assert.strictEqual(q('.ovl-next').disabled, true); next(); assert.strictEqual(st().t, 100);
+  const last = p.run(() => assembly.timeline(assembly.of(VIEWS.hall.furniture().current)).lead[100]);
+  seek(last); next(); assert.deepStrictEqual([st().t, label()], [101, 'Шаг 35 из 35 · Фасады антресоли › ' + heads[34]]);
+  seek(100.5); assert.strictEqual(q('.ovl-next').disabled, false); next(); assert.strictEqual(st().t, 101);
+  assert.strictEqual(q('.ovl-next').disabled, true); next(); assert.strictEqual(st().t, 101);
   seek(41); assert.deepStrictEqual(fills(), ['100%', '50%', '0%', '0%']);
-  seek(100); assert.deepStrictEqual([label(), fills()], ['Шаг 36 из 36 · Фасады антресоли › ' + heads[35], ['100%', '100%', '100%', '100%']]);
+  seek(101); assert.deepStrictEqual([label(), fills()], ['Шаг 35 из 35 · Фасады антресоли › ' + heads[34], ['100%', '100%', '100%', '100%']]);
   // ⏭ going: still going, from the next step's start
   seek(0); q('.ovl-play').click(); p.tick(10); next(); p.tick(1); assert.deepStrictEqual([st().play, st().t > 1 && st().t < 1.1], [true, true]);
   q('.ovl-play').click();
@@ -82,11 +82,11 @@ check('прихожая: плеер на сцене — шкала по этап
   const near = (a, b) => Math.abs(a - b) < 1e-6, hov = () => chs().map((c) => c.hasAttribute('data-hover'));
   const tl = p.run(() => { const tl = assembly.timeline(assembly.of(VIEWS.hall.furniture().current)); return { heads: tl.heads, lead: tl.lead }; });
   const head = (t) => tl.heads[tl.lead[Math.floor(t)]];
-  // the pieces: as long as their stages (100 segments: 33, 16, 34, 17), 2 px apart — on 800 px, 7.94 px a segment
-  assert.deepStrictEqual([chs().map((c) => c.style.flexGrow), bar().querySelector('.ovl-chs').style.gap], [['33', '16', '34', '17'], '2px']);
-  const W = 7.94, X = (t) => { const T = [33, 49, 83]; return t * W + 2 * T.filter((e) => t > e).length; };   // (x of t: past each gap before it)
+  // the pieces: as long as their stages (101 segments: 33, 16, 35, 17), 2 px apart — on 800 px, 794 / 101 px a segment
+  assert.deepStrictEqual([chs().map((c) => c.style.flexGrow), bar().querySelector('.ovl-chs').style.gap], [['33', '16', '35', '17'], '2px']);
+  const W = 794 / 101, X = (t) => { const T = [33, 49, 84]; return t * W + 2 * T.filter((e) => t > e).length; };   // (x of t: past each gap before it)
   // the knob: where it is, past the gaps before it
-  seek(41); assert.strictEqual(bar().querySelector('.ovl-knob').style.left, 'calc(0.41 * (100% - 6px) + 2px)');
+  seek(41); assert.strictEqual(bar().querySelector('.ovl-knob').style.left, 'calc(0.40594 * (100% - 6px) + 2px)');
   // over it: the tip — the stage, the step there; that piece thicker; it stays where it was
   ptr('pointermove', X(41.5));
   assert.deepStrictEqual([tip().hidden, tip().querySelector('.ovl-tip-stage').textContent, tip().querySelector('.ovl-tip-step').textContent, hov(), st().t],
@@ -97,7 +97,7 @@ check('прихожая: плеер на сцене — шкала по этап
   ptr('pointerdown', X(50)); ptr('pointerup', X(50)); assert.ok(near(st().t, 50), st().t);
   ptr('pointerdown', X(33) + 1); ptr('pointerup', X(33) + 1); assert.ok(near(st().t, 33), st().t);
   ptr('pointerdown', -5); ptr('pointerup', -5); assert.strictEqual(st().t, 0);
-  ptr('pointerdown', 900); ptr('pointerup', 900); assert.strictEqual(st().t, 100);
+  ptr('pointerdown', 900); ptr('pointerup', 900); assert.strictEqual(st().t, 101);
   // going: pressed — it waits there, dragged — on with it, the bar kept even off the scene; let go — on
   seek(0); bar().querySelector('.ovl-play').click(); p.tick(10);
   ptr('pointerdown', X(10)); assert.deepStrictEqual([st().play, near(st().t, 10), bar().hasAttribute('data-drag')], [false, true, true]);
@@ -129,13 +129,13 @@ check('прихожая: плеер на сцене — клавиши: проб
   p.tick(180); assert.strictEqual(bar().hasAttribute('data-show'), false);
   // → : step by step (held: too), paused still; the last step — to the end; there — nothing
   key('ArrowRight'); p.key('keydown', 'ArrowRight', { repeat: true }); p.tick(1); assert.deepStrictEqual([st().t, st().play], [S[3], false]);
-  seek(S[S.length - 1]); key('ArrowRight'); assert.strictEqual(st().t, 100); key('ArrowRight'); assert.strictEqual(st().t, 100);
+  seek(S[S.length - 1]); key('ArrowRight'); assert.strictEqual(st().t, 101); key('ArrowRight'); assert.strictEqual(st().t, 101);
   // ← : the start of its step, far from it; just past it (no more than 0.5) — the one before; at the very start — there
   seek(S[2] + .7); key('ArrowLeft'); assert.strictEqual(st().t, S[2]);
   key('ArrowLeft'); assert.strictEqual(st().t, S[1]);
   seek(S[2] + .3); key('ArrowLeft'); assert.strictEqual(st().t, S[1]);
   seek(.2); key('ArrowLeft'); assert.strictEqual(st().t, 0);
-  seek(100); key('ArrowLeft'); assert.strictEqual(st().t, S[S.length - 1]);
+  seek(101); key('ArrowLeft'); assert.strictEqual(st().t, S[S.length - 1]);
   // Space: going, again — paused; held — once; the page's own (a focused button's click, the scroll) not
   seek(0); let n = 0; const pd = { preventDefault: () => n++ };
   key('Space', pd); assert.deepStrictEqual([st().play, n], [true, 2]);
@@ -169,13 +169,13 @@ check('прихожая: плеер на сцене — карточки изд�
   // closed at first; its stage on the button
   assert.deepStrictEqual([panel.hidden, chap.textContent, chap.getAttribute('aria-expanded'), viewer.hasAttribute('data-ovl-cards')],
     [true, 'Правая колонна', 'false', false]);
-  // opened: a card for each stage — its name, its first step (12, 7, 12, 5 steps), its picture (drawn on the next frame), the first marked
+  // opened: a card for each stage — its name, its first step (12, 7, 11, 5 steps), its picture (drawn on the next frame), the first marked
   chap.click(); p.tick(1);
   assert.strictEqual(viewer.hasAttribute('data-ovl-cards'), true, 'open: the scene\'s buttons hidden');
   assert.deepStrictEqual([panel.hidden, chap.getAttribute('aria-expanded'), cards().map((c) => [c.querySelector('.ovl-card-name').textContent,
     c.querySelector('.ovl-card-at').textContent, c.querySelector('img').hidden, c.querySelector('img').getAttribute('src')]), marks()],
     [false, 'true', [['Правая колонна', 'Шаг 1', false, 'data:1'], ['Левая колонна', 'Шаг 13', false, 'data:2'],
-      ['Антресоль', 'Шаг 20', false, 'data:3'], ['Фасады антресоли', 'Шаг 32', false, 'data:4']], '>---']);
+      ['Антресоль', 'Шаг 20', false, 'data:3'], ['Фасады антресоли', 'Шаг 31', false, 'data:4']], '>---']);
   // a card: to its stage's start, still open, paused still; the ones before done
   cards()[2].click(); p.tick(1);
   assert.deepStrictEqual([st().t, st().play, panel.hidden, marks(), chap.textContent], [49, false, false, '++>-', 'Антресоль']);
@@ -193,7 +193,7 @@ check('прихожая: плеер на сцене — карточки изд�
   chap.click(); p.key('keydown', 'Escape'); p.tick(1); assert.strictEqual(panel.hidden, true);
   p.key('keydown', 'Escape'); p.tick(1); assert.strictEqual(panel.hidden, true, 'closed: nothing');
   // at the end: all done, the last one it is in
-  seek(100); assert.strictEqual(marks(), '+++>');
+  seek(101); assert.strictEqual(marks(), '+++>');
   // a new timeline (two mezzanine boxes): its cards, closed; the layout put away — closed
   chap.click(); p.tick(1); const m = hq('#h-tMezzOne'); m.checked = false; m.dispatch('change'); p.tick(2);
   assert.deepStrictEqual([panel.hidden, cards().map((c) => c.querySelector('.ovl-card-name').textContent)],

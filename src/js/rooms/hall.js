@@ -47,20 +47,22 @@ let current=null;
    all their ends; then it is rolled over onto its back panel and tipped up — its front toward the viewer ({stand: true, onto}) — for
    the reveal's cladding (from the left then): its cams are turned from the opening's wall, which they face where it stands. The shelves
    and the ribs: a caravan each. The mezzanine standing on its bottom: one box — its sides and the partition, the lower rail; the left
-   shelf (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the upper rail with the
-   top on it, from above. Two boxes — each its own: the bottom, the lower rail, the sides from the sides, the shelf, the rail with the top.
+   shelf (its confirmats in after), the right one onto the partition's dowels, the right side down over its end; the upper rail from
+   above (its confirmats in), the top onto its dowels from above. Two boxes — each its own: the bottom, the lower rail, the sides from the
+   sides, the shelf, the upper rail, the top.
    Then (the bigger box, or the one) the top reveal's cladding: its cams from its top face, against the lintel where it stands. The false
    panel's strip goes on with the panel (STAGES) */
 const ORDER=p=>{
-  const top=b=>({sub:['Ребро жёсткости антресоли — '+b,'Крышка антресоли — '+b],go:'-y'});   // (the rail first: the top onto it from above)
-  const box=b=>['Дно антресоли — '+b,'Ребро жёсткости антресоли — '+b,{p:'Бок антресоли — '+b,go:'+x'},{p:'Бок антресоли — '+b,go:'-x'},'Полка антресоли — '+b,top(b)];
+  // the upper rail from above (only confirmats into it: no pins), screwed to the sides; then the top onto its dowels, from above
+  const top=b=>[{p:'Ребро жёсткости антресоли — '+b,go:'-y'},'Крышка антресоли — '+b];
+  const box=b=>['Дно антресоли — '+b,'Ребро жёсткости антресоли — '+b,{p:'Бок антресоли — '+b,go:'+x'},{p:'Бок антресоли — '+b,go:'-x'},'Полка антресоли — '+b,...top(b)];
   const trim=['Обрамление откоса верхнее'];
   return {
     left:['Боковина левой колонны',{p:'Ребро левой колонны*',caravan:true},'Лицевая панель левой колонны','Задняя стойка левой колонны'],
     right:['Боковина правой колонны у несущей стены','Задняя стенка правой колонны',{sub:['Дно правой колонны','Цоколь правой колонны']},
       {p:'Полка правой колонны*',caravan:true},'Крышка правой колонны','Фасадная боковина правой колонны',{stand:true,onto:'Задняя стенка правой колонны'},'Обрамление откоса правое'],
     ...p.mezzOne?{mezz:['Дно антресоли — единый корпус','Бок антресоли — единый корпус','Перегородка антресоли','Ребро жёсткости антресоли — единый корпус',
-      'Полка антресоли — левая секция','Полка антресоли — правая секция','Бок антресоли — единый корпус',top('единый корпус'),...trim]}
+      'Полка антресоли — левая секция','Полка антресоли — правая секция','Бок антресоли — единый корпус',...top('единый корпус'),...trim]}
       :{mezz:[...box('центральный корпус'),...trim],mezzR:box('правый корпус')}
   };
 };

@@ -19,15 +19,15 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   assert.deepStrictEqual(shown(), [false]);
   p.tick(100); assert.deepStrictEqual(shown(), [true]);
   // the stages in turn, end to end (segments: a board, a sub-assembly coming in, standing up, onto the place — its putting up the end of its stage)
-  assert.deepStrictEqual(api('stages').map((g) => [g.name, g.t0, g.t1]), [['Правая колонна', 0, 33], ['Левая колонна', 33, 49], ['Антресоль', 49, 83],
-    ['Фасады антресоли', 83, 100]]);
-  assert.deepStrictEqual(st(), { t: 0, n: 100, play: false, stage: 0, step: 'Боковина правой колонны у несущей стены' });   // (the step about to start)
+  assert.deepStrictEqual(api('stages').map((g) => [g.name, g.t0, g.t1]), [['Правая колонна', 0, 33], ['Левая колонна', 33, 49], ['Антресоль', 49, 84],
+    ['Фасады антресоли', 84, 101]]);
+  assert.deepStrictEqual(st(), { t: 0, n: 101, play: false, stage: 0, step: 'Боковина правой колонны у несущей стены' });   // (the step about to start)
   // laid out: not cut at the walls' height (a carcass goes up standing up)
   assert.strictEqual(A(() => tt.fur('hall').clip[1].constant), 100);
   /* the camera: over the heaps; put together to the end — farther, over the strip and the cabinet's place by the wall too; back at the
      start — over the heaps again; going (or paused on the way) — on its step (shots.js; the assembly's checks of the camera) */
   const cam = () => A(() => [+goal.r.toFixed(3), +goalT.z.toFixed(3)]), c0 = cam();
-  api('seek', 100); p.tick(1); const c1 = cam();
+  api('seek', 101); p.tick(1); const c1 = cam();
   assert.ok(c1[0] > c0[0] && c1[1] < c0[1], 'farther, toward the wall: ' + [c0, c1]);
   api('pause'); p.tick(1); assert.deepStrictEqual(cam(), c1, 'paused: stays');
   api('stop'); p.tick(1); assert.deepStrictEqual(cam(), c0, 'at the start: over the heaps');
@@ -45,7 +45,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
       return [d[0] / (dp * tv * camera.aspect), (d[1] * s - d[2] * c) / (dp * tv)]; });
     return [0, 1].map((j) => [Math.min(...sc.map((v) => v[j])), Math.max(...sc.map((v) => v[j]))]).map(([a, b]) => [a, b, Math.abs(a + b)]);
   }, all);
-  for (const [t, all] of [[0, false], [100, true]]) {
+  for (const [t, all] of [[0, false], [101, true]]) {
     api('seek', t); p.tick(1); const v = scr(all), L = A(() => LAY.cam);
     assert.ok(v.every(([a, b]) => a >= -L - .01 && b <= L + .01) && v[1][2] < .01 && v.some(([, b]) => b > L - .15), 'close in, in the middle: ' + JSON.stringify(v));
   }
@@ -62,7 +62,7 @@ check('прихожая: сборка в «Раскладке» — весь ш�
     return d.every((v) => v.every((x, j) => Math.abs(x - d[0][j]) <= 1)); };
   const span = (bs, j, s) => [Math.min(...bs.map((b) => b.p[j] - s(b) / 2)), Math.max(...bs.map((b) => b.p[j] + s(b) / 2))];
   seek(0); assert.ok(at().every((b) => b.heap), 'at the start: every board in its heap');
-  seek(100); assert.ok(at().every(home), 'at the end: the cabinet as it stands');
+  seek(101); assert.ok(at().every(home), 'at the end: the cabinet as it stands');
   // the rows: by the wall the cabinet's place (to its front, 400), 400 (the hall's z0: room for the camera behind), the strip as deep as a carcass takes lying and standing up, LAY.strip, the heaps
   const heaps = Math.min(...at().map((b) => b.to[2] - b.L / 2)), front = A(() => tt.box(tt.fur('hall').current.parts, 'z')[1]);
   const label = (n) => A((n) => tt.mm(tt.lay('hall').userData.labels.find((s) => s.userData.name === n).position.x), n);
@@ -146,23 +146,23 @@ check('прихожая: сборка в «Раскладке» — весь ш�
   seek(49); assert.ok(of('left').every(home) && heap('mezz'));
   /* the mezzanine: on its bottom, as it stands, in the strip; up onto the columns; its false panel with its strip and doors in their heap
      till they go on there (the strip first, from the front onto the box's side: then the panel onto it) */
-  seek(81); const M = of('mezz').filter((b) => !b.heap);
+  seek(82); const M = of('mezz').filter((b) => !b.heap);
   assert.ok(piece(M, [[0, 1], [1, 1], [2, 1]]) && span(M, 1, (b) => b.s[1])[0] === 0 && span(M, 2, (b) => b.s[2])[1] <= heaps - 200, 'on its bottom');
   assert.deepStrictEqual(of('mezz').filter((b) => b.heap).map((b) => b.n).sort(), ['Планка фальш-панели антресоли', 'Фальш-панель антресоли', 'Фасад антресоли', 'Фасад антресоли', 'Фасад антресоли правый']);
-  seek(83); assert.ok(M.every((b) => home(one(b.n)) || b.n.startsWith('Фасад')) && one('Фальш-панель антресоли').heap && one('Планка фальш-панели антресоли').heap, 'up');
-  assert.deepStrictEqual(sub((seek(83.7), one('Планка фальш-панели антресоли').p), one('Планка фальш-панели антресоли').from), [0, 0, 150]);
-  assert.deepStrictEqual(sub((seek(87.7), one('Фальш-панель антресоли').p), one('Фальш-панель антресоли').from), [0, 0, 150]);
+  seek(84); assert.ok(M.every((b) => home(one(b.n)) || b.n.startsWith('Фасад')) && one('Фальш-панель антресоли').heap && one('Планка фальш-панели антресоли').heap, 'up');
+  assert.deepStrictEqual(sub((seek(84.7), one('Планка фальш-панели антресоли').p), one('Планка фальш-панели антресоли').from), [0, 0, 150]);
+  assert.deepStrictEqual(sub((seek(88.7), one('Фальш-панель антресоли').p), one('Фальш-панель антресоли').from), [0, 0, 150]);
   assert.deepStrictEqual([st().stage, st().step], [3, 'Фальш-панель антресоли']);
   // the carcasses lying side by side: none over another's
   const xs = [[R, (b) => b.s[0]], [L, (b) => b.s[2]], [M, (b) => b.s[0]]].map(([bs, s]) => span(bs, 0, s)).sort((a, b) => a[0] - b[0]);
   assert.ok(xs.every((r, i) => !i || r[0] > xs[i - 1][1]), JSON.stringify(xs));
   // nothing under the floor all the way
-  for (let t = 0; t <= 100; t += .25) { seek(t); assert.ok(at().every((b) => b.p[1] > 0), 't ' + t); }
+  for (let t = 0; t <= 101; t += .25) { seek(t); assert.ok(at().every((b) => b.p[1] > 0), 't ' + t); }
   // going: ASM.s a segment; paused it stays; at the end it stops; again — from the start (the camera not following: nothing to wait for)
   A(() => { VIEWS.hall.assembly.stop(); VIEWS.hall.assembly.follow(false); VIEWS.hall.assembly.play(); }); p.tick(30);
   assert.deepStrictEqual([st().play, +st().t.toFixed(3)], [true, 0.48]);
   api('pause'); p.tick(30); assert.deepStrictEqual([st().play, +st().t.toFixed(3)], [false, 0.48]);
-  api('play'); p.tick(6400); assert.deepStrictEqual([st().play, st().t, st().stage], [false, 100, 3]);
+  api('play'); p.tick(6400); assert.deepStrictEqual([st().play, st().t, st().stage], [false, 101, 3]);
   api('play'); p.tick(1); assert.ok(st().play && st().t < .1, 'from the start');
   api('stop'); p.tick(1); assert.deepStrictEqual([st().play, st().t, at().every((b) => b.heap)], [false, 0, true]);
   api('follow', true);

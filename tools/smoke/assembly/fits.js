@@ -22,7 +22,7 @@ check('прихожая: крепёж в сборке — шканты в сто
   const kinds = (xs) => [...new Set(xs.flatMap((m) => m.ks))].sort();
   assert.deepStrictEqual(kinds(ms().filter((m) => m.on)), []);
   assert.ok(ms().filter((m) => m.at == null).every((m) => m.on) && ms().filter((m) => m.at != null).every((m) => !m.on));
-  seek(100); assert.ok(ms().every((m) => m.on && m.off.every((v) => v === 0)), 'all in at the end');
+  seek(101); assert.ok(ms().every((m) => m.on && m.off.every((v) => v === 0)), 'all in at the end');
   /* each in the step of the board it comes with (not there before): its own, a sub-assembly's coming in as one with it, its carcass's
      onto its place; the steps named by their boards (heads), none «Крепёж» — its pins' segment first in it */
   const own = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), bad = [];
@@ -31,7 +31,7 @@ check('прихожая: крепёж в сборке — шканты в сто
       ['pin', 'screw'].forEach((k) => { if (a[k] && !mine.has(tl.lead[Math.floor(a[k].i)])) bad.push(`${k} ${f.id} ${q.name} ${a[k].i}`); }); });
     const hs = tl.heads.filter((h, i) => tl.lead[i] === i);
     return [bad, hs.filter((h) => h === 'Крепёж'), hs.length, tl.heads.slice(0, 5)]; });
-  assert.deepStrictEqual(own, [[], [], 36, ['Боковина правой колонны у несущей стены', 'Задняя стенка правой колонны', null, null, 'Дно правой колонны']]);
+  assert.deepStrictEqual(own, [[], [], 35, ['Боковина правой колонны у несущей стены', 'Задняя стенка правой колонны', null, null, 'Дно правой колонны']]);
   /* each fitting of a step (timeline: fits): a dowel in the board there before the coming one, a cam's screw in the board its thread is in;
      in segments of their own («Крепёж») — the pins right before the coming board's, the rest right after it */
   const r = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), bad = [], ids = {};
@@ -112,11 +112,11 @@ check('прихожая: крепёж в сборке — шканты в сто
   const gaps = [[21.5, 'Фасадная боковина правой колонны', 'right'], [38.5, 'Лицевая панель левой колонны', 'left']].map((a) => gapAt(...a));
   assert.ok(gaps.every((g) => g >= 100 - 1e-6 && g <= 120), JSON.stringify(gaps));
   /* the hinges as each door is hung: the door turned over in its own spot in its heap (its cups' side up), its cups into it and the plates
-     onto the side after them, then it goes on (the left door: 88 — its spot, 89 — the cups, 90 — the plates, 91 — on) */
+     onto the side after them, then it goes on (the left door: 89 — its spot, 90 — the cups, 91 — the plates, 92 — on) */
   const door = (t) => { seek(t); return p.run(() => { const o = tt.board('hall', 'Фасад антресоли');
     return { spot: ['x', 'z'].map((k) => tt.mm(o.position[k] - o.userData.lay.to[k])).join(), y: tt.mm(o.position.y), hinge: o.children.filter((e) => e.userData.fitAt && e.visible).length }; }); };
-  assert.deepStrictEqual([87.99, 89.5, 90.99].map(door).map((d) => [d.spot, d.hinge > 0]), [['0,0', false], ['0,0', true], ['0,0', true]]);
-  assert.ok(door(91.99).spot !== '0,0', 'hung');
+  assert.deepStrictEqual([88.99, 90.5, 91.99].map(door).map((d) => [d.spot, d.hinge > 0]), [['0,0', false], ['0,0', true], ['0,0', true]]);
+  assert.ok(door(92.99).spot !== '0,0', 'hung');
   /* the feet: each carcass's in its «Опоры» (a step of its own), its boards all there, right before it stands up — the right column's
      (in its sides: the one by the wall, the front one) at 27, the left one's at 46; each — a glide (its puck and nail) — into its board's end from 40 out */
   const fa = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current));
@@ -182,7 +182,7 @@ check('прихожая: крепёж в сборке — шканты в сто
   const leftAt = (t) => p.run((t) => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), n = {};
     tl.fits.forEach((a, f) => { if (Math.min(...[a.pin, a.screw].filter(Boolean).map((w) => w.i)) >= t - 1e-9) n[f.id] = (n[f.id] || 0) + 1; }); return n; }, t);
   [3.5, 27, 50, 89].forEach((t) => { seek(t); const n = leftAt(t); assert.deepStrictEqual(heaps().map(([id, , k]) => [id, k]).sort(), want.map(([id]) => [id, n[id] || 0]), 't ' + t); });
-  seek(100); assert.ok(heaps().every(([, , k]) => k === 0), 'all gone');
+  seek(101); assert.ok(heaps().every(([, , k]) => k === 0), 'all gone');
   // under the cursor: as a board — a line more on its carcass's heap's name: «Шканты», how many left of how many; off it — none
   const c = p.document.getElementById('c'), move = () => c.dispatch('pointermove', { pointerId: 1, clientX: 300, clientY: 200, pointerType: 'mouse' });
   const dl = (t) => p.run((t) => { const h = tt.lay('hall').userData.fitHeaps.find((h) => h.id === 'dowel' && h.stage === 'Правая колонна');

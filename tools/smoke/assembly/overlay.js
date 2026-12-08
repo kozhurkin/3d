@@ -159,7 +159,7 @@ check('прихожая: плеер на сцене — клавиши: проб
 });
 
 check('прихожая: плеер на сцене — карточки изделий: кнопка с именем этапа открывает ряд над шкалой (миниатюра, имя, первый шаг), ' +
-  'клик — к началу этапа, ряд открыт; текущая и пройденные отмечены; ✕, Esc, кнопка — закрыть; открыт — полоса не прячется', () => {
+  'без шапки; клик — к началу этапа, ряд открыт; текущая и пройденные отмечены; Esc, кнопка — закрыть; открыт — полоса не прячется', () => {
   const { p, hq, viewer, bar, st, move, seek } = laid();
   let urls = 0; const mk = p.document.createElement;
   p.document.createElement = (t) => { const e = mk(t); if (t === 'canvas') e.toDataURL = () => 'data:' + ++urls; return e; };
@@ -172,6 +172,7 @@ check('прихожая: плеер на сцене — карточки изд�
   // opened: a card for each stage — its name, its first step (12, 7, 11, 5 steps), its picture (drawn on the next frame), the first marked
   chap.click(); p.tick(1);
   assert.strictEqual(viewer.hasAttribute('data-ovl-cards'), true, 'open: the scene\'s buttons hidden');
+  assert.deepStrictEqual(panel.children.map((c) => c.className), ['ovl-cards'], 'no head: its cards only');
   assert.deepStrictEqual([panel.hidden, chap.getAttribute('aria-expanded'), cards().map((c) => [c.querySelector('.ovl-card-name').textContent,
     c.querySelector('.ovl-card-at').textContent, c.querySelector('img').hidden, c.querySelector('img').getAttribute('src')]), marks()],
     [false, 'true', [['Правая колонна', 'Шаг 1', false, 'data:1'], ['Левая колонна', 'Шаг 13', false, 'data:2'],
@@ -183,8 +184,8 @@ check('прихожая: плеер на сцене — карточки изд�
   q('.ovl-play').click(); p.tick(5); cards()[1].click(); p.tick(1); assert.deepStrictEqual([st().play, st().t >= 33 && st().t < 33.2], [true, true]);
   viewer.dispatch('pointerleave', { pointerType: 'mouse' }); p.tick(200);
   assert.deepStrictEqual([bar().hasAttribute('data-show'), viewer.hasAttribute('data-ovl')], [true, true]);
-  // closed: ✕ — the bar hides as ever
-  q('.ovl-panel-x').click(); p.tick(1);
+  // closed: Esc — the bar hides as ever
+  p.key('keydown', 'Escape'); p.tick(1);
   assert.deepStrictEqual([panel.hidden, chap.getAttribute('aria-expanded'), bar().hasAttribute('data-show'), viewer.hasAttribute('data-ovl-cards')],
     [true, 'false', false, false]);
   q('.ovl-play').click();

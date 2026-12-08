@@ -1,8 +1,8 @@
 /* ---------- the player over the scene (docs/done/ASSEMBLY-OVERLAY.md): a bar at the bottom of #viewer, as a video player has it ----------
    ▶/⏸, ⏭ (the next step's start — going or not, as it was; on the last: none), «Шаг k из N», its stage (a button: the cards), its step
    (the step t is in or about to start, player.js: state; a step — the segments of one lead; its name — heads), the scale.
-   The cards («Изделия», over the scale; its stage's button — open, closed; ✕, Esc, pressing on the scene — closed): a card for each stage — its picture, its name, its first
-   step's number; the one it is in marked (data-now), the ones done too (data-done); a click — to its start (seek t0), still open. Open:
+   The cards («Изделия», over the scale: no head, as wide as they are; its stage's button — open, closed; Esc, pressing on the scene —
+   closed): a card for each stage — its picture, its name, its first step's number; the one it is in marked (data-now), the ones done too (data-done); a click — to its start (seek t0), still open. Open:
    the bar kept, the scene's own buttons at its bottom hidden (#viewer: data-ovl-cards); not there (the layout put away, recording) —
    closed. A new timeline: closed.
    The scale: the stages each a piece as long as it is (segments), OVL.gap px apart, filled as far as it is put together, a knob there.
@@ -22,8 +22,7 @@
 const OVL={idle:2500,gap:2,back:.5};
 function overlay(api,rec,pics){
   const el=document.createElement('div');el.className='ovl';el.hidden=true;
-  el.innerHTML=`<div class="ovl-panel" hidden><div class="ovl-panel-head"><b>Изделия</b>
-    <button type="button" class="ovl-panel-x" aria-label="Закрыть">${svg('x')}</button></div><div class="ovl-cards"></div></div>
+  el.innerHTML=`<div class="ovl-panel" hidden><div class="ovl-cards"></div></div>
     <div class="ovl-scale" aria-hidden="true"><div class="ovl-chs"></div><i class="ovl-knob"></i>
     <span class="ovl-tip" hidden><img class="ovl-tip-pic" alt="" hidden><b class="ovl-tip-stage"></b><span class="ovl-tip-step"></span></span></div><div class="ovl-row">
     <button type="button" class="ovl-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
@@ -73,7 +72,7 @@ function overlay(api,rec,pics){
   const showPics=()=>{tipPicOf();cards.forEach((c,i)=>picIn(c.img,urls&&urls[i]));};
   // (open: #viewer has data-ovl-cards — the scene's own buttons at its bottom hidden, the bar over them taller than they are lifted)
   function setOpen(v){open=!!v;panel.hidden=!open;chap.setAttribute('aria-expanded',open);viewer.toggleAttribute('data-ovl-cards',open);if(open)want=true;}
-  chap.addEventListener('click',()=>setOpen(!open));q('.ovl-panel-x').addEventListener('click',()=>setOpen(false));
+  chap.addEventListener('click',()=>setOpen(!open));
   canvas.addEventListener('pointerdown',()=>{if(open)setOpen(false);});
   // ▶/⏸; the next step's start (the last step: its end — the end; there: nothing); back — the start of the step it is in (just past it: of the one before)
   const toggle=()=>{if(api.state().play)api.pause();else api.play();};

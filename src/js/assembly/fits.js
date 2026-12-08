@@ -79,16 +79,20 @@ function inHole(b,h){
   const sp=(p,s,l)=>[p,p+s*l].sort((x,y)=>x-y),[a0,a1]=sp(b.at[j],b.s,b.len),[h0,h1]=sp(h.at[j],h.s,h.depth);
   return Math.max(0,Math.min(a1,h1)-Math.max(a0,h0));}
 // each hole mesh of boards (Map: part → its mesh) a fitting's body comes into: when (userData.holeOff, segments; −∞: all along) — fitPose
+// (a hole a body drawn in its own board comes into: hidden by those only — a connector's in the board it goes into, by its screw, not by
+// the sleeve that comes from the other board short of its far face: its mouth there seen till the screw comes)
 function holesOff(put,tl,boards){
-  const off=new Map();
-  put.forEach(({f,b,q,w})=>[['part',f.holes],['into',f.mates]].forEach(([on,hs])=>hs.forEach(h=>{const L=inHole(b,h);if(L<.01)return;
-    const X=f[on],ts=w?[w.i+w.d*reach(L,FIT.in)]:[];
+  const off=new Map(),each=g=>put.forEach(({f,b,q,w})=>[['part',f.holes],['into',f.mates]].forEach(([on,hs])=>hs.forEach(h=>{
+    const L=inHole(b,h);if(L>=.01)g(f[on],q,b,w,h,L);}))),own=new Set();
+  each((X,q,b,w,h)=>{if(q===X)own.add(h);});
+  each((X,q,b,w,h,L)=>{if(q!==X&&own.has(h))return;
+    const ts=w?[w.i+w.d*reach(L,FIT.in)]:[];
     if(q!==X)[[X,q],[q,X]].forEach(([u,v])=>{const a=tl.at.get(u),o=tl.at.get(v);if(!a)return;
       ts.push(a.go&&a.go[0]===h.ax?a.i+ASM.fly+(1-ASM.fly)*reach(L,IN):a.i+1);
       a.moves.forEach(m=>{if(!(o&&o.moves.some(n=>n.i===m.i)))ts.push(m.i+1);});});
     // (in two carcasses put up as one: once that one is on the first — its join's end)
     const U=[X,q].map(r=>(tl.at.get(r)||{}).u);if(U[0]&&U[1]&&U[0]!==U[1])U.forEach(u=>{const x=tl.units.get(u);if(x&&x.join)ts.push(x.join.i+1);});
-    const t=ts.length?Math.max(...ts):-Infinity;off.set(h,Math.min(off.has(h)?off.get(h):Infinity,t));})));
+    const t=ts.length?Math.max(...ts):-Infinity;off.set(h,Math.min(off.has(h)?off.get(h):Infinity,t));});
   boards.forEach(o=>o.children.forEach(e=>{const h=e.userData.hole;if(h&&off.has(h))e.userData.holeOff=off.get(h);}));
 }
 // the fittings in layout group g at t (segments): not yet — hidden; going in — from v (mm off, the board's axes) to their place, their axes shown;

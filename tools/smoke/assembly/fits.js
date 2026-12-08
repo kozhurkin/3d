@@ -245,6 +245,25 @@ check('прихожая: отверстие в «Раскладке» пряче
   assert.deepStrictEqual(bad, []);
 });
 
+check('прихожая: стяжка межсекционная — отверстие в доске, куда входит винт, прячется с винтом, а не со втулкой из другой доски', () => {
+  const { p, seek } = laidHall();
+  /* each connector: its boards' windows (the sleeve's board, the screw's), when its hole in each is hidden (holesOff); the sleeve goes into
+     the other board short of its far face — the hole's mouth there seen till the screw comes */
+  const cs = p.run(() => { const tl = assembly.timeline(assembly.of(tt.fur('hall').current)), off = (h) => tt.boards('hall').flatMap((o) =>
+    o.children.filter((e) => e.userData.hole === h).map((e) => e.userData.holeOff));
+    return tt.fur('hall').current.fits.filter((f) => f.id === 'connector').map((f) => { const a = tl.fits.get(f), w = (q) => a.by.get(q).screw;
+      return { sleeve: [w(f.part).i, w(f.part).d], screw: [w(f.into).i, w(f.into).d], part: off(f.holes[0]), into: off(f.mates[0]) }; }); });
+  assert.ok(cs.length > 0);
+  // the sleeve's hole: as the sleeve comes; the other: as the screw does (after the sleeve's)
+  const inW = ([i, d], ts) => ts.length === 1 && ts[0] > i && ts[0] < i + d;
+  assert.deepStrictEqual(cs.filter((c) => !inW(c.sleeve, c.part) || !inW(c.screw, c.into) || c.screw[0] < c.sleeve[0] + c.sleeve[1]), []);
+  // the sleeve in, the screw not yet: its hole hidden, the other still shown; the screw in — both hidden
+  const c = cs[0], seen = (t) => p.run((t) => tt.boards('hall').flatMap((o) => o.children.filter((e) => e.userData.hole && e.userData.holeOff === t)
+    .map((e) => e.visible)), t), now = () => [c.part[0], c.into[0]].map((t) => [...new Set(seen(t))]);   // (its twins at the same times: alike)
+  seek(c.sleeve[0] + c.sleeve[1]); assert.deepStrictEqual(now(), [[false], [true]]);
+  seek(c.screw[0] + c.screw[1]); assert.deepStrictEqual(now(), [[false], [false]]);
+});
+
 check('санузел: отверстие в другом изделии прячется, когда изделия состыкованы, — не когда крепёж входит в своё (ниша и шкаф над инсталляцией)', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   p.document.querySelector('[data-panel="bath"]').querySelector('#b-layout').click(); p.tick(200);

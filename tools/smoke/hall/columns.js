@@ -136,3 +136,87 @@ check('прихожая: крепёж правой колонны — шкант
   const pls = p.document.querySelector('[data-panel="hall"]').querySelector('[data-p="Pl"]'); pls.value = '50'; pls.dispatch('input');
   assert.deepStrictEqual(plinth().slice(0, 4).map((h) => h[1]), [13, 37, 13, 37].map((y) => FL + y));
 });
+
+check('прихожая: «Секций за дверцей» — ползунок 0…N+1, утапливает закрытые полки и крышку на TF + 2, не перекрывает дно над цоколем, вкладные петли слева', () => {
+  const storage = new Map();
+  const open = () => { const p = runPage(PAGES.app, { storage, parentWin: { appView: 'hall' } }); p.tick(); return p; };
+  let p = open();
+  const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
+  const set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
+  assert.deepStrictEqual([hq('#h-Nd').getAttribute('min'), hq('#h-Nd').getAttribute('max'), String(hq('[data-p-out="Nd"]').textContent)], ['0', '6', '0'], 'starts at 0, max N+1=6');
+  assert.strictEqual(p.run(() => tt.fur('hall').current.parts.some((q) => q.name === 'Дверца правой колонны')), false);
+  const read = () => p.run(() => {
+    const f = tt.fur('hall'), { P, current: c } = f, rx = P.W - P.Rw, xb = P.W - P.Gw, Dc = c.Dc, Hb = c.Hb, T = 16, TF = P.TF || 16;
+    const shelves = c.parts.filter((q) => q.name === 'Полка правой колонны').sort((a, b) => a.y0 - b.y0);
+    const bot = c.parts.find((q) => q.name === 'Дно правой колонны'), lid = c.parts.find((q) => q.name === 'Крышка правой колонны');
+    const door = c.parts.find((q) => q.name === 'Дверца правой колонны');
+    const hinges = door ? c.fits.filter((e) => e.id === 'hinge' && e.part === door).map((e) => [e.type, e.into.name, e.at[0], e.at[2]]) : [];
+    return { rx, xb, Dc, Hb, T, TF, N: P.N, Nd: P.Nd,
+      bot: [bot.x0, bot.x1, bot.y0, bot.y1],
+      shelves: shelves.map((s) => [s.x0, s.x1, s.y0, s.y1, s.z0, s.z1, s.band]),
+      lid: [lid.x0, lid.x1, lid.y0, lid.y1, lid.z0, lid.z1, lid.band],
+      door: door && [door.x0, door.x1, door.y0, door.y1, door.z0, door.z1, door.u, door.pivot, door.band],
+      hinges, nDoors: f.doors.length, faults: [...tt.joints('hall'), ...tt.shapes('hall')], asm: tt.assembly('hall') };
+  });
+  // Nd = 2: top 2 shelves and top lid recessed by 18 mm (16 + 2), inset door overlays them with 2 mm gap, hinged on the left (sideB)
+  set('Nd', 2);
+  let r = read();
+  assert.deepStrictEqual(r.shelves.slice(0, -2).map((s) => s[0]), Array(r.N - 2).fill(r.rx), 'lower shelves unchanged');
+  r.shelves.slice(-2).forEach((s, i) => {
+    assert.deepStrictEqual(s.slice(0, 6), [r.rx + 18, r.xb - r.T, s[2], s[2] + r.T, r.T, r.Dc], `top shelf ${i + 1} 18 mm shorter`);
+    assert.deepStrictEqual(s[6], ['x0'], `top shelf ${i + 1} front edge banded`);
+  });
+  assert.deepStrictEqual(r.lid.slice(0, 6), [r.rx + 18, r.xb - r.T, r.Hb - r.T, r.Hb, r.T, r.Dc], 'top lid recessed by 18 mm too');
+  assert.deepStrictEqual(r.lid[6], ['x0'], 'recessed top lid front edge banded');
+  const botShelf = r.shelves[r.N - 2];
+  assert.deepStrictEqual(r.door.slice(0, 7), [r.rx, r.rx + 16, botShelf[2], r.Hb - 2, r.T + 2, r.Dc - 2, 'right'], 'door overlays top 2 shelves and lid, 2 mm under mezzanine');
+  assert.strictEqual(botShelf[0] - r.door[1], 2, '2 mm gap between door back and recessed shelves');
+  assert.strictEqual(r.lid[0] - r.door[1], 2, '2 mm gap between door back and recessed top lid');
+  assert.deepStrictEqual(r.door[7], { x: r.rx, z: r.T + 2, s: -1 }, 'pivots on the left, opens outward');
+  assert.deepStrictEqual(r.door[8], ['y0', 'y1', 'z0', 'z1'], 'door banded all round');
+  assert.deepStrictEqual(r.hinges, Array(2).fill(['inset', 'Боковина правой колонны у несущей стены', r.rx + 8, r.T + 2]), 'two inset hinges on left side');
+  assert.strictEqual(r.nDoors, 4, 'three mezzanine doors + right column door');
+  assert.deepStrictEqual([r.faults, r.asm], [[], []], 'Nd=2 clean');
+  // Nd = N + 1 (all 6 sections closed): all 5 shelves + lid recessed, bottom over plinth stays flush and is NOT overlaid (door starts 2 mm above it)
+  set('Nd', 6);
+  r = read();
+  assert.strictEqual(r.bot[0], r.rx, 'bottom over plinth not recessed');
+  assert.deepStrictEqual(r.shelves.map((s) => s[0]), Array(5).fill(r.rx + 18), 'all 5 shelves recessed');
+  assert.strictEqual(r.lid[0], r.rx + 18, 'top lid recessed');
+  assert.deepStrictEqual(r.door.slice(0, 6), [r.rx, r.rx + 16, r.bot[3] + 2, r.Hb - 2, r.T + 2, r.Dc - 2], 'all sections: door 2 mm above bottom, not overlaying it');
+  assert.strictEqual(r.hinges.length, 4, 'full-height door: 4 inset hinges');
+  assert.deepStrictEqual([r.faults, r.asm], [[], []], 'all sections clean');
+  // 18 mm fronts: recessed by 20 mm so the gap behind the door stays 2 mm
+  hq('[data-thick="18"][data-for="TF"]').click();
+  r = read();
+  assert.strictEqual(r.bot[0], r.rx, 'TF 18: bottom still flush');
+  assert.deepStrictEqual([...r.shelves.map((s) => s[0]), r.lid[0]], Array(6).fill(r.rx + 20), 'TF 18: all shelves and lid 20 mm shorter');
+  assert.strictEqual(r.lid[0] - r.door[1], 2, 'TF 18: gap still 2 mm');
+  assert.deepStrictEqual([r.faults, r.asm], [[], []], 'TF 18 clean');
+  hq('[data-thick="16"][data-for="TF"]').click();
+  // slider max follows N + 1, value clamps when N decreases or goes past bounds
+  set('N', 3);
+  assert.deepStrictEqual([hq('#h-Nd').getAttribute('max'), p.run(() => tt.fur('hall').P.Nd)], ['4', 4], 'N=3: max 4, Nd clamped from 6 to 4');
+  set('Nd', 10); assert.strictEqual(p.run(() => tt.fur('hall').P.Nd), 4);
+  set('Nd', -2); assert.strictEqual(p.run(() => tt.fur('hall').P.Nd), 0);
+  // every shelf count 1..6 and every Nd 0..N+1: joints, shapes and assembly clean
+  for (let n = 1; n <= 6; n++) {
+    set('N', n);
+    assert.strictEqual(hq('#h-Nd').getAttribute('max'), String(n + 1));
+    for (let nd = 0; nd <= n + 1; nd++) {
+      set('Nd', nd);
+      const s = read();
+      assert.deepStrictEqual([s.faults, s.asm], [[], []], `N=${n} Nd=${nd}`);
+    }
+  }
+  // Pl 50/120 and D 300 with all sections closed
+  [['Pl', 50], ['Pl', 120], ['D', 300]].forEach(([k, v]) => {
+    set(k, v); const s = read(); assert.deepStrictEqual([s.faults, s.asm], [[], []], `all Nd ${k}=${v}`);
+  });
+  // remembered via «Запомнить текущие», reset via «Вернуть исходные»
+  set('N', 5); set('Nd', 3); hq('#h-saveDef').click();
+  p = open();
+  assert.deepStrictEqual([p.run(() => tt.fur('hall').P.Nd), String(hq('[data-p-out="Nd"]').textContent)], [3, '3'], 'saved across reload');
+  hq('#h-resetDef').click();
+  assert.deepStrictEqual([p.run(() => tt.fur('hall').P.Nd), String(hq('[data-p-out="Nd"]').textContent)], [0, '0'], 'reset to 0');
+});

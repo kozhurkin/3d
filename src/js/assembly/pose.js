@@ -34,7 +34,7 @@ function frame(x,G,t){
   if(e>0){Q=riseQ(x,e);c=G.cL.map((v,j)=>v+(G.cA[j]-v)*smooth(e));c[1]=-Math.min(...x.cl.map(p=>mv3(Q,p)[1]));}
   if(e>=1)Q=rotY(x.yaw);
   if(x.put>=0&&t>x.put){const s=Math.min(1,t-x.put),p=pre(x.cS,x.go);
-    if(s<ASM.fly){const f=smooth(s/ASM.fly);c=arc(c,p,G.h,f);Q=putQ(x,over(f));}
+    if(s<ASM.fly){const f=smooth(s/ASM.fly);c=arc(c,p,G.h,f);Q=putQ(x,turnF(G.h,f));}
     else{const f=smooth((s-ASM.fly)/(1-ASM.fly));c=p.map((v,j)=>v+(x.cS[j]-v)*f);Q=I3;}}
   return {Q,c};
 }
@@ -46,7 +46,7 @@ const joinAt=(x,x0,F0)=>add(F0.c,mv3(F0.Q,x.cS.map((v,j)=>v-x0.cS[j]))),joinQ=(x
 function follow(x,G,t,x0,G0){
   const F=frame(x,G,t),e=Math.min(1,t-x.join.i);if(e<=0)return F;
   const F0=frame(x0,G0,t),at=joinAt(x,x0,F0);if(e>=1)return {Q:F0.Q,c:at};
-  const f=smooth(e);return {Q:joinQ(x,x0,over(f)),c:arc(F.c,at,G.hj,f)};
+  const f=smooth(e);return {Q:joinQ(x,x0,turnF(G.hj,f)),c:arc(F.c,at,G.hj,f)};
 }
 const _q1=new THREE.Quaternion(),_m4=new THREE.Matrix4(),add=(a,b)=>a.map((v,j)=>v+b[j]),mm=v=>[v.x/MM,v.y/MM,v.z/MM];
 // each carcass's frame at t (u → its frame, once; its turn as a quaternion too; none: on the places — null); units: geo's
@@ -64,9 +64,12 @@ const offAt=(a,t)=>{let off=a.off;a.moves.forEach(m=>{const s=Math.min(1,t-m.i);
 const mid=q=>[(q.x0+q.x1)/2,(q.y0+q.y1)/2,(q.z0+q.z1)/2],half=q=>[(q.x1-q.x0)/2,(q.y1-q.y0)/2,(q.z1-q.z0)/2];
 const turned=(M,h)=>M.map(r=>r.reduce((s,v,j)=>s+Math.abs(v)*h[j],0));
 /* an arc from s to e (mm) y high, at f (0…1) of the way: up by y·sin(πf) (and up or down to e by smooth(f)), over — and turning — from
-   0.15 to 0.85 of it (over): straight up off s, straight down onto e */
-const over=f=>smooth(Math.min(1,Math.max(0,(f-.15)/.7)));
-const arc=(s,e,y,f)=>s.map((v,j)=>j===1?v+(e[1]-v)*smooth(f)+y*Math.sin(Math.PI*f):v+(e[j]-v)*over(f));
+   0.15 to 0.85 of it (over): straight up off s, straight down onto e. Under an overhang (y < 0, lift.js: hump): up to e[1] first (0…0.5),
+   turned upright in the open (0.25…0.7), then horizontally into e at e[1] (0.3…1) — never higher than e[1], never dropping from above */
+const span=(f,a,b)=>smooth(Math.min(1,Math.max(0,(f-a)/(b-a))));
+const over=f=>span(f,.15,.85),turnF=(y,f)=>y<0?span(f,.25,.7):over(f);
+const arc=(s,e,y,f)=>y<0?s.map((v,j)=>j===1?v+(e[1]-v)*span(f,0,.5):v+(e[j]-v)*span(f,.3,1))
+  :s.map((v,j)=>j===1?v+(e[1]-v)*smooth(f)+y*Math.sin(Math.PI*f):v+(e[j]-v)*over(f));
 /* the boards of layout group g off their heaps where timeline tl (its geo W) has them at t (those in them: as the layout's flight has
    them); k: toward where they stand in the cabinet, as the layout goes away (0: as the timeline has them). A board's flight: up from its
    heap in an arc W.lift high (arc), turning, to IN out from its place, for ASM.fly of its segment; then in. One with a bench (W.bench):
@@ -74,9 +77,9 @@ const arc=(s,e,y,f)=>s.map((v,j)=>j===1?v+(e[1]-v)*smooth(f)+y*Math.sin(Math.PI*
 function pose(g,k,tl,W,t){
   const fr=frames(tl,W.units,t),v=p=>new THREE.Vector3(p[0]*MM,p[1]*MM,p[2]*MM);
   g.children.forEach(o=>{const L=o.userData.lay,q=o.userData.part,a=L&&tl.at.get(q),B=a&&W.bench.get(q);if(!a||t<=(B?B.i:a.i))return;
-    if(B&&t<=a.i){const f=smooth(Math.min(1,t-B.i));o.position.copy(v(arc(mm(L.to),B.c,B.h,f)));o.quaternion.copy(L.q).slerp(B.q,over(f));return;}
+    if(B&&t<=a.i){const f=smooth(Math.min(1,t-B.i));o.position.copy(v(arc(mm(L.to),B.c,B.h,f)));o.quaternion.copy(L.q).slerp(B.q,turnF(B.h,f));return;}
     const F=fr(a.u),qa=F?F.q:_q1,e1=Math.min(1,t-a.i),fl=a.go?ASM.fly:1,p0=a.go?pre(a.off,a.go):a.off,s0=B?B.c:mm(L.to),q0=B?B.q:L.q;
-    if(e1<fl){const f=smooth(e1/fl);o.position.copy(v(arc(s0,spot(mid(q),F,p0),W.lift.get(q),f)));o.quaternion.copy(q0).slerp(qa,over(f));}
+    if(e1<fl){const f=smooth(e1/fl),h=W.lift.get(q);o.position.copy(v(arc(s0,spot(mid(q),F,p0),h,f)));o.quaternion.copy(q0).slerp(qa,turnF(h,f));}
     else{o.position.copy(v(spot(mid(q),F,e1<1?p0.map((x,j)=>x+(a.off[j]-x)*smooth((e1-fl)/(1-fl))):offAt(a,t))));o.quaternion.copy(qa);}
     if(k>0){o.position.lerp(L.from,smooth(k));o.quaternion.slerp(_q1,smooth(k));}
   });

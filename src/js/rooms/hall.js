@@ -31,13 +31,13 @@ const FIX_IN=50,CONF_IN=100,PLINTH_IN=20,SIDE_IN=500,REV_IN=150,LEFT_IN=100;
 const FP_STRIP=50,FP_BOLT=150,LEDGE_IN=60;
 const DOOR_OUT=2,RB=80,RAIL_DOW=200,RAIL_LONG=600,MZ_IN=100,SHELF_IN=50,MZ_PART=100,PART_IN=100;
 // cabinet sizes; W, Lw, Rw, Ht, Rv come from the plan's hall and entrance opening, L (the hall's length: where the tool box stands) too
-const P={W:1200,H:2590,Gc:10,Gw:4,Gr:2,D:400,Ht:590,Lw:70,Rw:270,N:5,Pl:80,Rv:100,mezzOne:true,Ec:30,TF:16,L:1900};
+const P={W:1200,H:2590,Gc:10,Gw:4,Gr:2,D:400,Ht:590,Lw:70,Rw:270,N:5,Nd:0,Pl:80,Rv:100,mezzOne:true,Ec:30,TF:16,L:1900};
 // the columns stand on glides (a puck on a nail: FITTINGS.glide) — as high as its puck; the plinth under the right one, the opening's reveals clad: always
 const FEET=FITTINGS.glide.body.puck;
 /* the plinth: no higher than PL_MAX, no lower than PL_MIN (furniture/fittings.js: the cam fixing it to the bottom); its slider stops there, a value
    kept from before comes within */
-// the right column's shelves: no more than N_MAX; its slider stops there, a value kept from before comes within
-const N_MAX=8;
+// the right column's shelves: N_MIN…N_MAX; its slider stops there, a value kept from before comes within
+const N_MIN=1,N_MAX=6;
 let current=null;
 
 /* the order each carcass is put together in (assembly: order.js, scenario; its first board lies on the floor, the others come to it on their
@@ -75,7 +75,8 @@ const STAGES=p=>{const m=p.mezzOne?'антресоли':'большой антр
     {name:'Левая колонна',build:'left'},{name:'Установка левой колонны',install:'left'},
     {name:p.mezzOne?'Антресоль':'Большая антресоль',build:'mezz'},{name:'Установка '+m,install:'mezz'},
     ...p.mezzOne?[]:[{name:'Малая антресоль',build:'mezzR'},{name:'Установка малой антресоли',install:'mezzR'}],
-    {name:'Фасады антресоли',steps:['Планка фальш-панели антресоли','Фальш-панель антресоли','Фасад антресоли','Фасад антресоли','Фасад антресоли правый']}];
+    {name:p.Nd?'Фасады':'Фасады антресоли',steps:['Планка фальш-панели антресоли','Фальш-панель антресоли','Фасад антресоли','Фасад антресоли','Фасад антресоли правый',
+      ...p.Nd?[{p:'Дверца правой колонны',go:'+x'}]:[]]}];
 };
 
 /* ---------- parts (mm) ---------- */
@@ -127,22 +128,32 @@ function computeParts(p){
   // the plinth, PLINTH_SET in from the sides' front edges (furniture/fittings.js), on dowels into the sides: two in each end, PLINTH_IN from its top and bottom
   const u=Math.min(PLINTH_IN,Math.round(pl/4)),px=rx+PLINTH_SET,plinth=add('Цоколь правой колонны','carcass',px,px+T,FL,FL+pl,T,Dc,
     {holes:ends.flatMap(([z,s])=>[FL+u,FL+pl-u].flatMap(y=>join('dowel',[px+T/2,y,z],{n:['z',s],m:['y',1],f:['x',1],h:T/2})))});
-  let bottom=null;
-  const step=(Hb-T-pl-FL)/(p.N+1);
+  let bottom=null,doorBot=null;
+  const step=(Hb-T-pl-FL)/(p.N+1),nd=p.Nd,doorFrom=p.N+1-nd;   // nd: 0…N+1 top sections behind the door (N+1: all — above the bottom, not overlaying it)
   /* the boards between the column's sides hold to them by their ends, two fittings an end, FIX_IN from its left and right edges:
      a shelf on dowels; the bottom and the top on a dowel and a cam fitting, the cams from outside the column (the bottom's from
      below, the top's from above), and with two confirmats into the back panel, CONF_IN from the ends */
-  const fix=(y,id,up)=>ends.flatMap(([z,s])=>[[rx+FIX_IN,1],[xb-T-FIX_IN,-1]].flatMap(([x,i])=>
+  const fix=(y,id,up,x0=rx)=>ends.flatMap(([z,s])=>[[x0+FIX_IN,1],[xb-T-FIX_IN,-1]].flatMap(([x,i])=>
     join(id,[x,y+T/2,z],{n:['z',s],m:['x',i],f:['y',up],h:T/2})));
   const conf=y=>[[T+CONF_IN,1],[Dc-CONF_IN,-1]].flatMap(([z,i])=>join('confirmat',[xb-T,y+T/2,z],{n:['x',-1],m:['z',i],f:['y',1],h:T/2},backP));
   for(let i=0;i<=p.N+1;i++){
-    const y=i===p.N+1?Hb-T:FL+pl+Math.round(i*step),shelf=i>0&&i<=p.N;   // (at whole mm: the gaps differ by 1 mm at most)
-    const q=add(i===0?'Дно правой колонны':shelf?'Полка правой колонны':'Крышка правой колонны','carcass',rx,xb-T,y,y+T,T,Dc,
-      {holes:shelf?fix(y,'dowel'):[...fix(y,'dowelCam',i===0?-1:1),...conf(y)]});
-    if(!i)bottom=q;
+    const y=i===p.N+1?Hb-T:FL+pl+Math.round(i*step),shelf=i>0&&i<=p.N,recess=nd>0&&i>0&&i>=doorFrom;   // (at whole mm: the gaps differ by 1 mm at most)
+    // behind the door: its shelves and the top lid stop TF + DOOR_OUT short of the front edge (18 mm for 16 mm fronts); the bottom stays flush
+    const x0=recess?rx+TF+DOOR_OUT:rx;
+    const q=add(i===0?'Дно правой колонны':shelf?'Полка правой колонны':'Крышка правой колонны','carcass',x0,xb-T,y,y+T,T,Dc,
+      {holes:shelf?fix(y,'dowel',1,x0):[...fix(y,'dowelCam',i===0?-1:1,x0),...conf(y)]});
+    if(!i)bottom=q;if(i===doorFrom)doorBot=q;
   }
   // the plinth's top into the bottom: a dowel and a cam fitting in the middle of its length (the pair centred), the cam behind it (unseen)
   plinth.holes.push(...join('dowelCam',[px+T/2,FL+pl,(T+Dc)/2-FITTINGS.dowelCam.of[1][1]/2],{n:['y',-1],m:['z',1],f:['x',1],h:T/2},bottom));
+  /* optional inset door over the top nd sections of the right column: hinged on the left (sideB, inset hinges), G off the sides and under
+     the mezzanine (Hb - G), overlaying the lowest closed shelf down to its underside (all sections: G above the bottom, not overlaying it) */
+  if(nd>0&&doorBot){
+    const fy0=doorFrom?doorBot.y0:doorBot.y1+G,fy1=Hb-G,za=T+G,zb=Dc-G,dx=rx+TF;
+    const ys=hingeHang(parts,fits,sideB,[sideB.z1,'z0'],['z',-1],['x',dx],['x',1],fy0,fy1);
+    add('Дверца правой колонны','front',rx,dx,fy0,fy1,za,zb,
+      {pivot:{x:rx,z:za,s:-1},holes:hingeCups([rx+TF/2,za],fy0,fy1,{n:['z',1],f:['x',1],h:TF/2,ys,fits})});
+  }
   /* top: two separate carcasses for easier installation, or one (mezzOne) — its bottom, top and rails across the whole width,
      a partition centred on the right column's left face (rx: the right door's left edge, 1 mm right of the middle of the gap
      between the fronts; each section half a board wider than its box was), the fronts the same.
@@ -260,7 +271,7 @@ const O=()=>ROOMS.find(r=>r.id==='hall').origin;   // the hall's (0,0) on the pl
    starts at its top; the reveal cladding makes each one board bigger, the board lines the opening Gr off its reveal (that much
    bigger again). The cabinet is Gc under the ceiling, the mezzanine what is left over the opening's cladding */
 function fromModel(){
-  TF=P.TF||16;P.Pl=Math.max(PL_MIN,Math.min(P.Pl,PL_MAX));P.N=Math.min(P.N,N_MAX);
+  TF=P.TF||16;P.Pl=Math.max(PL_MIN,Math.min(P.Pl,PL_MAX));P.N=Math.max(N_MIN,Math.min(P.N,N_MAX));P.Nd=Math.max(0,Math.min(P.Nd||0,P.N+1));
   clampGaps(P,{Gc:GC_MAX});P.Gr=Math.max(0,Math.min(P.Gr,GAP_MAX));
   P.W=A.hallW;P.L=hLen;P.Rv=A.eRv;P.H=A.H-P.Gc;
   P.Lw=A.eD0+P.Gr+T;P.Rw=A.hallW-A.eD1+P.Gr+T;P.Ht=P.H-(A.eDH-P.Gr-T);
@@ -365,7 +376,8 @@ const k=roomKit('hall',{
   P,FIN,mats,px:'h',panel,origin:O,fromModel,cam,panelText,
   b3d:true,   // «Скачать»: «3D-модель (.b3d)» — its cabinets as an article of Bazis-Mebelshchik, «Деталировка (.csv)»
   fromPlan:['W','L','H','Lw','Rw','Ht','Rv'],   // (the height: the ceiling's less Gc)
-  ids:['Gc','Gw','Gr','D','N','Pl'],
+  ids:['Gc','Gw','Gr','D','N','Nd','Pl'],
+  onSyncIds:()=>{const e=hq('#h-Nd'),m=String(P.N+1);e.max=m;e.setAttribute('max',m);},
   keepFin:true,keepP:['mezzOne'],   // the finish and the mezzanine in one box stay through a reload
   slider:{sel:'#hFrameSd',key:'Sd',max:()=>hLen},   // how far from the bearing wall the side walls show, up to the kitchen wall
   dims:buildDims,

@@ -33,15 +33,16 @@ check('прихожая: соединения сходятся — у каждо
   const set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
   const one = hq('#h-tMezzOne'); one.checked = true; one.dispatch('change'); assert.deepStrictEqual(faults(), [], 'the mezzanine in one box');
   hq('[data-thick="18"][data-for="TF"]').click(); assert.deepStrictEqual(faults(), [], 'fronts 18');
-  const tries = [['Pl', 50], ['Pl', 55], ['Pl', 120], ['Gc', 0], ['Gc', 7], ['Gw', 0], ['Gw', 3], ['Gw', 10], ['D', 300], ['N', 2], ['N', 8]];
+  const tries = [['Pl', 50], ['Pl', 55], ['Pl', 120], ['Gc', 0], ['Gc', 7], ['Gw', 0], ['Gw', 3], ['Gw', 10], ['D', 300], ['N', 1], ['N', 6]];
   tries.forEach(([k, v]) => { set(k, v); assert.deepStrictEqual(faults(), [], `${k} ${v}`); });
   // the plinth from 50 to 120: its slider stops there, a value past them comes within
   assert.deepStrictEqual(['min', 'max'].map((a) => hq('[data-p="Pl"]').getAttribute(a)), ['50', '120']);
   set('Pl', 200); assert.strictEqual(p.run(() => tt.fur('hall').P.Pl), 120);
   set('Pl', 40); assert.strictEqual(p.run(() => tt.fur('hall').P.Pl), 50);
-  // the column's shelves up to 8: its slider stops there, a value past it comes within
-  assert.strictEqual(hq('[data-p="N"]').getAttribute('max'), '8');
-  set('N', 12); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 8);
+  // the column's shelves from 1 to 6: its slider stops there, a value past them comes within
+  assert.deepStrictEqual(['min', 'max'].map((a) => hq('[data-p="N"]').getAttribute(a)), ['1', '6']);
+  set('N', 12); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 6);
+  set('N', 0); assert.strictEqual(p.run(() => tt.fur('hall').P.N), 1);
 });
 
 check('прихожая: «Фурнитура» — по умолчанию крепёж в деталях, отверстия под ним скрыты; без неё — отверстия; остаётся после перезагрузки', () => {

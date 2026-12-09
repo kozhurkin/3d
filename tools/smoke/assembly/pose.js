@@ -13,6 +13,26 @@ check('прихожая: сборка — ни одна деталь не про
   assert.ok([...m].some(([k, o]) => k.includes(shelf) && o.deep >= 29), [...m.keys()].join('; ') || 'ничего');
 });
 
+check('прихожая: сборка с дверцей правой колонны — подлетает снизу под антресоль (не выше своего уровня), ни одна деталь не проходит сквозь другую', () => {
+  [2, 6].forEach((nd) => {
+    const m = clashes('hall', (p) => { const e = p.document.querySelector('[data-panel="hall"]').querySelector('[data-p="Nd"]'); e.value = String(nd); e.dispatch('input'); });
+    assert.strictEqual(m.size, 0, `Nd=${nd}:\n` + [...m].map(([k, o]) => `${o.t0}–${o.t1} с, «${o.step}», ${o.deep} мм: ${k}`).join('\n'));
+    const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+    const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s);
+    const e = hq('[data-p="Nd"]'); e.value = String(nd); e.dispatch('input');
+    hq('#h-layout').click(); p.tick(200);
+    const seg = p.run(() => { const f = tt.fur('hall'), tl = assembly.timeline(assembly.of(f.current)), d = f.current.parts.find((q) => q.name === 'Дверца правой колонны');
+      const a = tl.at.get(d); return { i: a.i, bench: a.bench, midY: Math.round((d.y0 + d.y1) / 2) }; });
+    assert.strictEqual(seg.bench, null, `Nd=${nd}: already cup-side up in heap, no empty bench jump`);
+    let maxY = 0;
+    for (let k = 0; k <= 14; k++) {
+      p.run((t) => VIEWS.hall.assembly.seek(t), seg.i + k / 14 * 0.7); p.tick(1);
+      maxY = Math.max(maxY, p.run(() => Math.round(tt.board('hall', 'Дверца правой колонны').position.y / MM)));
+    }
+    assert.strictEqual(maxY, seg.midY, `Nd=${nd}: never rises above its mounting height`);
+  });
+}, { alone: true });
+
 check('санузел: сборка в «Раскладке» — шкаф над инсталляцией на нишу сверху, потом вместе на место; в конце всё на месте; ни одна деталь не проходит сквозь другую', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s), api = (k, ...a) => p.run((k, a) => VIEWS.bath.assembly[k](...a), k, a);

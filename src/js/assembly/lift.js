@@ -33,17 +33,28 @@ function lifts(tl,units,boards,bench){
 /* how high an arc from s to e (arc) goes for a box h (half sizes along its axes A(g) at g, over's share: rows — where its x, y, z go, as
    axes, cols give them) to go ASM.clear over the boxes os ({c, e}: middle, half sizes along x, y, z) — ASM.hump at least. At ASM.at
    points of it: how far up it would be in each (along each separating axis an interval, their common one; 1 mm into each other —
-   touching), [sin(πf), from, to]; the least height out of all of them */
+   touching), [sin(πf), from, to]; the least height out of all of them. When an overhang blocks the drop onto e (f >= 0.85) and the low
+   approach (y = -1: up to e[1] in the open, then horizontally into e) clears the floor and os, returns -1 instead of jumping over it */
 function hump(s,e,h,A,os){
   const R=Math.hypot(...h),no=[];
-  for(let k=1;k<ASM.at;k++){const f=k/ASM.at,c=arc(s,e,0,f),a=A(over(f)),n=Math.sin(Math.PI*f);
-    const Ls=[...I3,...a,...I3.flatMap(u=>a.map(v=>cross(u,v)))].filter(L=>Math.hypot(...L)>1e-6).map(L=>L.map(v=>v/Math.hypot(...L)));
+  const axesOf=a=>[...I3,...a,...I3.flatMap(u=>a.map(v=>cross(u,v)))].filter(L=>Math.hypot(...L)>1e-6).map(L=>L.map(v=>v/Math.hypot(...L)));
+  for(let k=1;k<ASM.at;k++){const f=k/ASM.at,c=arc(s,e,0,f),a=A(over(f)),n=Math.sin(Math.PI*f),Ls=axesOf(a);
     os.forEach(o=>{if(Math.hypot(c[0]-o.c[0],c[2]-o.c[2])>R+Math.hypot(o.e[0],o.e[2]))return;
       const d=c.map((v,j)=>v-o.c[j]);let lo=-Infinity,hi=Infinity;
       for(const u of Ls){const x=dot(d,u),q=dot(o.e,u.map(Math.abs))+h.reduce((t,v,j)=>t+v*Math.abs(dot(a[j],u)),0)-1;
         if(Math.abs(u[1])<1e-9){if(Math.abs(x)>=q){lo=hi;break;}continue;}
         const p0=(-q-x)/u[1],p1=(q-x)/u[1];lo=Math.max(lo,Math.min(p0,p1));hi=Math.min(hi,Math.max(p0,p1));if(lo>=hi)break;}
-      if(lo<hi)no.push([(lo-ASM.clear)/n,(hi+ASM.clear)/n]);});}
-  let H=ASM.hump,b;while((b=no.find(([p,q])=>p<H&&H<q)))H=b[1];
+      if(lo<hi)no.push([(lo-ASM.clear)/n,(hi+ASM.clear)/n,f>=.85&&lo>0]);});}
+  let H=ASM.hump,b,overhang=false;while((b=no.find(([p,q])=>p<H&&H<q))){H=b[1];if(b[2])overhang=true;}
+  if(overhang&&e[1]>s[1]&&lowClear(s,e,h,A,os,R,axesOf))return -1;
   return Math.round(H);
+}
+function lowClear(s,e,h,A,os,R,axesOf){
+  for(let k=1;k<ASM.at;k++){const f=k/ASM.at,c=arc(s,e,-1,f),a=A(turnF(-1,f));
+    if(c[1]-h.reduce((t,v,j)=>t+v*Math.abs(a[j][1]),0)<0)return false;
+    const Ls=axesOf(a);
+    for(const o of os){if(Math.hypot(c[0]-o.c[0],c[2]-o.c[2])>R+Math.hypot(o.e[0],o.e[2]))continue;
+      const d=c.map((v,j)=>v-o.c[j]);
+      if(Ls.every(u=>Math.abs(dot(d,u))<dot(o.e,u.map(Math.abs))+h.reduce((t,v,j)=>t+v*Math.abs(dot(a[j],u)),0)))return false;}}
+  return true;
 }

@@ -41,7 +41,8 @@ check('прихожая: сценарий сборки — изделие от �
   const faults = () => p.run(() => tt.assembly('hall')), set = (k, v) => { const e = hq(`[data-p="${k}"]`); e.value = String(v); e.dispatch('input'); };
   [true, false].forEach((on) => {
     const m = hq('#h-tMezzOne'); m.checked = on; m.dispatch('change'); assert.deepStrictEqual(faults(), [], `одним корпусом: ${on}`);
-    [['N', 0], ['N', 8], ['Pl', 50], ['Pl', 120], ['D', 300], ['Gw', 0], ['Gw', 10], ['Gc', 0]].forEach(([k, v]) => { set(k, v); assert.deepStrictEqual(faults(), [], `${k} ${v}`); });
+    [['N', 1], ['Nd', 2], ['N', 6], ['Nd', 7], ['Nd', 2], ['Nd', 0], ['Pl', 50], ['Pl', 120], ['D', 300], ['Gw', 0], ['Gw', 10], ['Gc', 0]]
+      .forEach(([k, v]) => { set(k, v); assert.deepStrictEqual(faults(), [], `${k} ${v}`); });
     hq('[data-thick="18"][data-for="TF"]').click(); assert.deepStrictEqual(faults(), [], 'фасады 18');
     hq('[data-thick="16"][data-for="TF"]').click();
   });

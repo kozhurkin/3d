@@ -20,8 +20,8 @@ check('санузел: сборка в «Раскладке» — шкаф на�
   assert.deepStrictEqual(api('stages').map((g) => g.name), ['Нижний корпус пенала', 'Верхний корпус пенала', 'Облицовка короба', 'Фасады пенала',
     'Ниша над инсталляцией', 'Шкаф над инсталляцией', 'Установка ниши и шкафа над инсталляцией', 'Фасады шкафа над инсталляцией']);
   assert.ok(!bq('#b-asm').hidden && !!bq('#b-asm .asm-play'), 'its buttons in the panel');
-  const at = () => p.run(() => tt.boards('bath').map((o) => { const L = o.userData.lay, mm = (v) => ['x', 'y', 'z'].map((k) => tt.mm(v[k])).join();
-    return [mm(o.position) === mm(L.from), mm(o.position) === mm(tt.heapAt(o))]; }));
+  const at = () => p.run(() => tt.boards('bath').map((o) => { const L = o.userData.lay, eq = (a, b) => ['x', 'y', 'z'].every((k) => Math.abs(a[k] - b[k]) < 1e-6);
+    return [eq(o.position, L.from), eq(o.position, tt.heapAt(o))]; }));
   api('seek', 0); p.tick(1); assert.ok(at().every(([, heap]) => heap), 'at the start: every board in its heap');
   // the upper cabinet onto the niche where it stands: over it, then straight down; from there with it — as they stand at the end
   const j = p.run(() => assembly.timeline(assembly.of(tt.fur('bath').current)).names.indexOf('Состыковать'));

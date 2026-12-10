@@ -121,7 +121,7 @@ check('санузел: шкафчик над раковиной — отдель
   // its boards: 600 wide (the niche), 200 deep with the doors, 300 over the sink (1000): from 1300 to 2000, two shelves; not in the bathroom's parts
   const parts = p.run(`${cab}.children.map(o=>(o.userData.part&&o.userData.part.name?o.userData.part:o.children[0].userData.part)).map(q=>[q.name,q.x0,q.x1,q.y0,q.y1,q.z0,q.z1])`);
   assert.strictEqual(parts.length, 10);
-  assert.deepStrictEqual(parts[0], ['Бок шкафчика над раковиной', 1350, 1366, 1300, 2000, 0, 184]);
+  assert.deepStrictEqual(parts[0], ['Бок шкафчика над раковиной', 1350, 1366, 1300, 2000, 0, 182]);
   assert.strictEqual(parts.filter((q) => q[0] === 'Полка шкафчика над раковиной').length, 2);
   assert.deepStrictEqual(parts.filter((q) => q[0] === 'Фасад шкафчика над раковиной').map((q) => q.slice(1)), [[1351, 1649, 1301, 1999, 184, 200], [1651, 1949, 1301, 1999, 184, 200]]);
   assert.ok(!p.run(`${W}.current.parts.some(q=>/раковин/.test(q.name))`), 'not in the bathroom cut list');
@@ -132,7 +132,7 @@ check('санузел: шкафчик над раковиной — отдель
   const rows = (k) => boards().filter((q) => q.name.startsWith(k)).map((q) => [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1]);
   const whole = () => boards().every((q) => [q.x0, q.x1, q.y0, q.y1, q.z0, q.z1].every(Number.isInteger) && !(q.holes || []).length);
   assert.deepStrictEqual(rows('Ребро'), [[1366, 1934, 1316, 1396, 0, 16], [1366, 1934, 1904, 1984, 0, 16]]);
-  assert.deepStrictEqual(rows('Полка'), [[1366, 1934, 1528, 1544, 0, 174], [1366, 1934, 1756, 1772, 0, 174]]);
+  assert.deepStrictEqual(rows('Полка'), [[1366, 1934, 1528, 1544, 0, 172], [1366, 1934, 1756, 1772, 0, 172]]);
   assert.ok(whole());
   p.run(() => setModel({ bNiche: 1251 })); p.tick();
   assert.deepStrictEqual(rows('Фасад').map((q) => q.slice(0, 2)), [[1352, 1650], [1652, 1949]]);

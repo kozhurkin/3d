@@ -27,16 +27,16 @@ const mirrorMat=new THREE.MeshStandardMaterial({color:0xdfe7ec,roughness:.06,met
    item, not made to order: no fittings, no hinges' cups or plates, not in the cut list — only its boards at whole mm (the doors' joint,
    the shelves' even step) */
 function sinkCabParts(){
-  const n=washNiche(),S=SINK_CAB,x0=n.x0,x1=n.x1,y0=WASH.sinkT+S.Gap,y1=Math.min(y0+S.H,A.H),dc=S.D-TF,xm=Math.round((x0+x1)/2),[parts,add]=partList();
-  add('Бок шкафчика над раковиной','carcass',x0,x0+T,y0,y1,0,dc);
-  add('Бок шкафчика над раковиной','carcass',x1-T,x1,y0,y1,0,dc);
-  add('Дно шкафчика над раковиной','carcass',x0+T,x1-T,y0,y0+T,0,dc);
-  add('Крышка шкафчика над раковиной','carcass',x0+T,x1-T,y1-T,y1,0,dc);
+  const n=washNiche(),S=SINK_CAB,x0=n.x0,x1=n.x1,y0=WASH.sinkT+S.Gap,y1=Math.min(y0+S.H,A.H),dc=S.D-TF,db=dc-DOOR_OUT,xm=Math.round((x0+x1)/2),[parts,add]=partList();
+  add('Бок шкафчика над раковиной','carcass',x0,x0+T,y0,y1,0,db);
+  add('Бок шкафчика над раковиной','carcass',x1-T,x1,y0,y1,0,db);
+  add('Дно шкафчика над раковиной','carcass',x0+T,x1-T,y0,y0+T,0,db);
+  add('Крышка шкафчика над раковиной','carcass',x0+T,x1-T,y1-T,y1,0,db);
   const rb=Math.min(S.RB,Math.floor((y1-y0-2*T)/3));
   const ribs=[y0+T,y1-T-rb].map(y=>add('Ребро жёсткости шкафчика над раковиной','carcass',x0+T,x1-T,y,y+rb,0,T));
   // the shelves from the wall (in front of a rib at their height), an even step from the bottom to the top at whole mm (1 apart at most)
   const su=(y1-y0-T)/(S.N+1);
-  for(let i=1;i<=S.N;i++){const y=y0+Math.round(i*su);add('Полка шкафчика над раковиной','carcass',x0+T,x1-T,y,y+T,shelfBack(y,y+T,ribs,T),dc-SHELF_DOOR);}
+  for(let i=1;i<=S.N;i++){const y=y0+Math.round(i*su);add('Полка шкафчика над раковиной','carcass',x0+T,x1-T,y,y+T,shelfBack(y,y+T,ribs,T),db-SHELF_DOOR);}
   add('Фасад шкафчика над раковиной','front',x0+G/2,xm-G/2,y0+G/2,y1-G/2,dc,S.D,{hinge:'L'});
   add('Фасад шкафчика над раковиной','front',xm+G/2,x1-G/2,y0+G/2,y1-G/2,dc,S.D,{hinge:'R'});
   return parts;

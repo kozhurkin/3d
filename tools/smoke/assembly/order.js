@@ -148,8 +148,8 @@ check('санузел: сценарий сборки — корпуса на р�
     ['Установка нижнего корпуса пенала', 'install', ['z-1', '', '']],
     ['Верхний корпус пенала', 'build', box('верхнего корпуса пенала', ...shelf('верхнего корпуса пенала', 3))],
     ['Установка верхнего корпуса пенала', 'install', ['z-1', '', 'connector']],
-    ['Облицовка короба', 'place', [['Планка облицовки короба, нижняя', 'z-1', '', 'connector'], ['Облицовка короба, нижняя (фасад, глухой)', 'z-1', 'cam+dowel', 'cam'],
-      ['Планка облицовки короба, верхняя', 'z-1', '', 'connector'], ['Облицовка короба, верхняя (фасад, глухой)', 'z-1', 'cam+dowel', 'cam']]],
+    ['Облицовка короба', 'place', [['Планка облицовки короба, нижняя', 'z-1', '', 'connector'], ['Облицовка короба, нижняя (фасад, глухой)', 'z-1', 'dowel', ''],
+      ['Планка облицовки короба, верхняя', 'z-1', '', 'connector'], ['Облицовка короба, верхняя (фасад, глухой)', 'z-1', 'dowel', '']]],
     ['Фасады пенала', 'place', [['Цоколь пенала и короба (заподлицо с фасадами)', 'z-1', 'dowel', ''], door, door, door, door]],
     /* (the niche and the upper cabinet from their side at the tall cabinet, the other side along the wall; the niche on its front: its
        boards from behind, its back panel last — the bottom's and the top's confirmats through it from above) */

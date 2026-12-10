@@ -71,6 +71,18 @@ check('прихожая: плеер на сцене — ▶/⏸, ⏭ к нача
   q('.ovl-play').click();
   // the panel's ▶| (a step, then it waits), ⏭ on the way: the step it is at now to its end — not back to where the one before ended
   seek(0); hq('#h-asm .asm-next').click(); p.tick(5); next(); p.tick(400); assert.deepStrictEqual([st().play, st().t], [false, 4]);
+  // ■ (back to start): disabled at t=0 paused; resets t=0 & pauses from middle or while playing
+  seek(0); assert.strictEqual(q('.ovl-stop').disabled, true, 'at start paused: disabled');
+  seek(20); assert.strictEqual(q('.ovl-stop').disabled, false, 'mid-timeline: enabled');
+  q('.ovl-play').click(); p.tick(5); q('.ovl-stop').click(); p.tick(1);
+  assert.deepStrictEqual([st().t, st().play, q('.ovl-stop').disabled], [0, false, true]);
+  // camera follow toggle: synced with player api and side panel's .asm-cam
+  const cam = q('.ovl-cam'), pCam = hq('#h-asm .asm-cam');
+  assert.deepStrictEqual([cam.getAttribute('aria-pressed'), pCam.getAttribute('aria-pressed')], ['false', 'false']);
+  cam.click(); p.tick(1);
+  assert.deepStrictEqual([p.run(() => VIEWS.hall.assembly.follow()), cam.getAttribute('aria-pressed'), pCam.getAttribute('aria-pressed')], [true, 'true', 'true']);
+  pCam.click(); p.tick(1);
+  assert.deepStrictEqual([p.run(() => VIEWS.hall.assembly.follow()), cam.getAttribute('aria-pressed')], [false, 'false']);
 });
 
 check('прихожая: плеер на сцене — шкала по этапам (длина — их отрезки, зазор 2 px), курсор над ней — подсказка «этап, шаг» и отрезок толще; ' +

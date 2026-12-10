@@ -155,14 +155,16 @@ h2+h3{margin-top:0}   /* a block's first switch titled right under the block's t
 .ovl-row .ovl-chap::after{content:" ›";opacity:.7}
 .ovl-row .ovl-chap:hover,.ovl-row .ovl-chap[aria-expanded="true"]{background:rgba(255,255,255,.18)}
 .ovl-step{min-width:0;padding-right:4px;overflow:hidden;text-overflow:ellipsis;opacity:.85}
-/* video settings pill (current resolution + orientation icon) and download button on the right of the player bar */
-.ovl-row .ovl-vset{margin-left:auto;width:auto;height:28px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:14px;
+/* right side of the player bar: camera follow toggle, video settings pill (current resolution + orientation icon), and download button */
+.ovl-row .ovl-cam{margin-left:auto;opacity:.55}
+.ovl-row .ovl-cam:hover{opacity:1;background:rgba(255,255,255,.18)}
+.ovl-row .ovl-cam[aria-pressed="true"]{opacity:1;background:rgba(255,255,255,.22)}
+.ovl-row .ovl-vset{width:auto;height:28px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:14px;
   font:500 12px/1 var(--f-body);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .ovl-row .ovl-vset svg{width:13px;height:13px;flex:none}
 .ovl-vset .i-port,.ovl-vset[data-ori="9:16"] .i-land{display:none}
 .ovl-vset[data-ori="9:16"] .i-port{display:block}
 .ovl-row .ovl-vset:hover,.ovl-row .ovl-vset[aria-expanded="true"],.ovl-row .ovl-rec:hover{background:rgba(255,255,255,.18)}
-.ovl-row .ovl-vset[hidden]+.ovl-rec{margin-left:auto}
 /* two-column video settings popover over the right end of the scale: resolution and orientation (overlay.js) */
 .ovl-vid{position:absolute;right:12px;bottom:calc(var(--ovl-h) + 8px);max-width:calc(100% - 24px);box-sizing:border-box;
   display:grid;grid-template-columns:auto auto;gap:12px;padding:8px 10px;background:rgba(0,0,0,.78);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.35)}

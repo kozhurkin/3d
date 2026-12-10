@@ -1,9 +1,10 @@
 /* ---------- the player over the scene (docs/done/ASSEMBLY-OVERLAY.md): a bar at the bottom of #viewer, as a video player has it ----------
-   ▶/⏸, ⏭ (the next step's start — going or not, as it was; on the last: none), «Шаг k из N», its stage (a button: the cards), its step
-   (the step t is in or about to start, player.js: state; a step — the segments of one lead; its name — heads), the scale, and on the right
-   the video controls (record.js; hidden when the browser cannot record): settings pill (frame by frame only: current size + orientation
-   icon; click opens a two-column popover — resolution and orientation, persisted in localStorage and synced with controls.js) and ⬇
-   (starts recording right away in the chosen format).
+   ▶/⏸, ⏭ (the next step's start — going or not, as it was; on the last: none), ■ (back to the start; disabled at t=0 paused),
+   «Шаг k из N», its stage (a button: the cards), its step (the step t is in or about to start, player.js: state; a step — the segments
+   of one lead; its name — heads), the scale, and on the right: camera follow toggle (player.js: follow, synced with controls.js and
+   manual camera moves) and the video controls (record.js; hidden when the browser cannot record): settings pill (frame by frame only:
+   current size + orientation icon; click opens a two-column popover — resolution and orientation, persisted in localStorage and synced
+   with controls.js) and ⬇ (starts recording right away in the chosen format).
    The cards («Изделия», over the scale: no head, as wide as they are; its stage's button — open, closed; Esc, pressing outside the bar,
    window blur — closed): a card for each stage — its picture, its name, its first step's number; the one it is in marked (data-now), the
    ones done too (data-done); a click — to its start (seek t0), still open. Open: the bar kept, the scene's own buttons at its bottom
@@ -32,17 +33,20 @@ function overlay(api,rec,pics){
     <div class="ovl-scale" aria-hidden="true"><div class="ovl-chs"></div><i class="ovl-knob"></i>
     <span class="ovl-tip" hidden><img class="ovl-tip-pic" alt="" draggable="false" hidden><b class="ovl-tip-stage"></b><span class="ovl-tip-step"></span></span></div><div class="ovl-row">
     <button type="button" class="ovl-play" aria-label="Собрать">${svg('play','i-play')}${svg('pause','i-pause')}</button>
-    <button type="button" class="ovl-next" aria-label="Следующий шаг">${svg('next')}</button><span class="ovl-label"></span>
+    <button type="button" class="ovl-next" aria-label="Следующий шаг">${svg('next')}</button>
+    <button type="button" class="ovl-stop" aria-label="В начало" title="В начало">${svg('stop')}</button><span class="ovl-label"></span>
     <button type="button" class="ovl-chap" aria-expanded="false" title="Изделия шкафа: к началу сборки любого"></button><span class="ovl-step"></span>
+    <button type="button" class="ovl-cam" aria-pressed="false" aria-label="Камера следит за сборкой" title="Камера следит за сборкой">${svg('cam')}</button>
     <button type="button" class="ovl-vset" hidden aria-haspopup="true" aria-expanded="false" aria-label="Настройки видео"><span class="ovl-vset-res"></span>${svg('land','i-land')}${svg('port','i-port')}</button>
     <button type="button" class="ovl-rec" hidden aria-label="Скачать видео сборки">${svg('rec')}</button></div>`;
   viewer.appendChild(el);
   /* nothing of it dragged by the browser: pressed on a text selected in it (a double click on its label), the scale dragged would drag
      that — a «+» at the cursor, its ghost flying after it (its picture, a link's globe) — not the scale (its text not selected: app.html) */
   el.addEventListener('dragstart',e=>e.preventDefault());
-  const q=c=>el.querySelector(c),playBtn=q('.ovl-play'),nextBtn=q('.ovl-next'),scale=q('.ovl-scale'),label=q('.ovl-label');
+  const q=c=>el.querySelector(c),playBtn=q('.ovl-play'),nextBtn=q('.ovl-next'),stopBtn=q('.ovl-stop'),scale=q('.ovl-scale'),label=q('.ovl-label');
   const chsEl=q('.ovl-chs'),knob=q('.ovl-knob'),tip=q('.ovl-tip'),tipStage=q('.ovl-tip-stage'),tipStep=q('.ovl-tip-step'),tipPic=q('.ovl-tip-pic');
-  const panel=q('.ovl-panel'),cardsEl=q('.ovl-cards'),chap=q('.ovl-chap'),stepEl=q('.ovl-step'),vidEl=q('.ovl-vid'),vsetBtn=q('.ovl-vset'),vsetRes=q('.ovl-vset-res'),recBtn=q('.ovl-rec');
+  const panel=q('.ovl-panel'),cardsEl=q('.ovl-cards'),chap=q('.ovl-chap'),stepEl=q('.ovl-step'),camBtn=q('.ovl-cam');
+  const vidEl=q('.ovl-vid'),vsetBtn=q('.ovl-vset'),vsetRes=q('.ovl-vset-res'),recBtn=q('.ovl-rec');
   chsEl.style.gap=OVL.gap+'px';
   /* the timeline shown, its steps' starts (segments), its stages' pieces ({c, g, fill}); the pointer: last moved (ms), on the scene, over the
      bar; last touched; seen; the scale dragged ({was: going}); the stages' pictures (none yet: null), wanted; the stage the tip is over;
@@ -112,6 +116,8 @@ function overlay(api,rec,pics){
   const next=()=>{if(vidOpen)setVid(false);if(!shown)return;const t=api.state().t;if(t<shown.n-1e-9)api.seek(starts.find(k=>k>stepAt(t))??shown.n);};
   const back=()=>{if(vidOpen)setVid(false);if(!shown)return;const t=api.state().t,s=stepAt(t),i=starts.indexOf(s);api.seek(t-s>OVL.back||i<1?s:starts[i-1]);};
   playBtn.addEventListener('click',toggle);nextBtn.addEventListener('click',next);
+  stopBtn.addEventListener('click',()=>{if(vidOpen)setVid(false);api.stop();});
+  camBtn.addEventListener('click',()=>{if(vidOpen)setVid(false);api.follow(!api.follow());});
   const typing=e=>{const x=e.target;return !!x&&(/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName||'')||!!x.isContentEditable);};
   document.addEventListener('keydown',e=>{
     if(e.key==='Escape'){shut();return;}
@@ -145,10 +151,10 @@ function overlay(api,rec,pics){
     if(vis!==show){show=vis;el.toggleAttribute('data-show',vis);viewer.toggleAttribute('data-ovl',vis);}
     if(!on)return;
     if(want&&!urls){urls=pics(tl);if(urls)showPics();}   // (drawn now, before the frame)
-    const sz=rec?rec.size():'',ori=rec?rec.orient():'',key=[st.t,st.play,sz,ori].join();if(key===key0)return;key0=key;
+    const fw=api.follow(),sz=rec?rec.size():'',ori=rec?rec.orient():'',key=[st.t,st.play,fw,sz,ori].join();if(key===key0)return;key0=key;
     const s=stepAt(st.t),j=starts.indexOf(s),g=tl.stages[st.stage];
     el.toggleAttribute('data-play',st.play);playBtn.setAttribute('aria-label',st.play?'Пауза':'Собрать');
-    nextBtn.disabled=st.t>=tl.n-1e-9;
+    nextBtn.disabled=st.t>=tl.n-1e-9;stopBtn.disabled=st.t<=1e-9&&!st.play;camBtn.setAttribute('aria-pressed',fw);
     label.textContent=`Шаг ${j+1} из ${starts.length}`;chap.hidden=!g;chap.textContent=g?g.name:'';stepEl.textContent=tl.heads[s];
     cards.forEach(({b,g},i)=>{b.toggleAttribute('data-now',i===st.stage);b.toggleAttribute('data-done',st.t>=g.t1);});
     if(szBtns.length){

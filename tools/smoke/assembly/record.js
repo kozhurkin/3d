@@ -146,6 +146,8 @@ check('прихожая, ⬇ покадрово: ■, ⬇ ещё раз или �
 
 check('прихожая, ⬇ покадрово вертикально: 16:9 или 9:16 — рядом с разрешением; 9:16 — холст 720×1280 (1080p — 1080×1920), файл того же размера; ' +
   'камера сборки — под пропорции кадра (дальше), после — как окно', async () => {
+  // #c out of flow: 9:16 canvas aspect must not stretch .viewer vertically (object-fit: contain narrows width instead)
+  assert.match(PAGES.app, /#c\{[^}]*position:absolute;inset:0;[^}]*width:100%;height:100%/);
   const { p, encs, made, blobs, links, map, btn } = framesPage();
   const ori = map.querySelector('.asm-ori'), res = map.querySelector('.asm-res');
   assert.deepStrictEqual([ori.querySelectorAll('option').map((o) => o.getAttribute('value')), ori.value, res.value], [['16:9', '9:16'], '16:9', '720p']);

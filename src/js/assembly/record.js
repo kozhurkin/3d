@@ -18,6 +18,11 @@ const REC={fps:30,bits:8e6,key:2,queue:8,yield:100,
   sizes:[{key:'1080p',w:1920,h:1080,bits:8e6},{key:'720p',w:1280,h:720,bits:5e6}],size:'720p',orients:['16:9','9:16'],orient:'16:9',
   codecs:['avc1.640028','avc1.4d0028','avc1.42e028'],   // H.264 High, Main, Baseline; level 4
   types:[['video/mp4;codecs=avc1','mp4'],['video/mp4','mp4'],['video/webm;codecs=vp9','webm'],['video/webm','webm']]};
+// remembered video format (shared across rooms, persisted in localStorage; invalid values fall back to REC defaults)
+const REC_KEY='asm-vid-v1';
+const recPref=(()=>{const s=readJSON(REC_KEY)||{};
+  return {size:REC.sizes.some(z=>z.key===s.size)?s.size:REC.size,
+    orient:REC.orients.includes(s.orient)?s.orient:REC.orient};})();
 // the cover over the scene while it is recorded frame by frame: «Запись видео…», how far (set(f): 0…1), «Отменить» (cancel); off() — gone
 function recCover(cancel){
   const el=document.createElement('div');el.className='rec-cover';el.setAttribute('role','status');
@@ -30,8 +35,8 @@ function recCover(cancel){
 function recorder(api,name){
   const live=()=>typeof MediaRecorder==='function'&&typeof canvas.captureStream==='function';
   const frames=()=>typeof VideoEncoder==='function'&&typeof VideoFrame==='function';
-  let r=null,size=REC.size,orient=REC.orient;   // the one going: ({rec: the MediaRecorder, keep: save it once stopped}) live; ({frames: true}) frame by frame
-  const sizeOf=()=>{const s=REC.sizes.find(z=>z.key===size);return orient==='9:16'?{...s,w:s.h,h:s.w}:s;};
+  let r=null;   // the one going: ({rec: the MediaRecorder, keep: save it once stopped}) live; ({frames: true}) frame by frame
+  const sizeOf=()=>{const s=REC.sizes.find(z=>z.key===recPref.size);return recPref.orient==='9:16'?{...s,w:s.h,h:s.w}:s;};
   const end=keep=>{if(!r)return;const x=r;r=null;if(x.rec){x.keep=keep;x.rec.stop();}};   // (frame by frame: its loop sees it)
   // the first config the encoder takes at frame sz (none: null)
   async function config(sz){
@@ -87,8 +92,10 @@ function recorder(api,name){
   }
   return {
     can:()=>frames()||live(),on:()=>r?(r.rec?'live':'frames'):false,
-    get sizes(){return frames()?REC.sizes.map(s=>s.key):[];},size(key){if(key&&REC.sizes.some(s=>s.key===key))size=key;return size;},
-    get orients(){return frames()?REC.orients.slice():[];},orient(key){if(REC.orients.includes(key))orient=key;return orient;},
+    get sizes(){return frames()?REC.sizes.map(s=>s.key):[];},
+    size(key){if(key&&REC.sizes.some(s=>s.key===key)&&recPref.size!==key){recPref.size=key;writeJSON(REC_KEY,recPref);}return recPref.size;},
+    get orients(){return frames()?REC.orients.slice():[];},
+    orient(key){if(REC.orients.includes(key)&&recPref.orient!==key){recPref.orient=key;writeJSON(REC_KEY,recPref);}return recPref.orient;},
     start(){
       if(r){if(r.rec){api.pause();end(true);}else end(false);return true;}
       if(frames()){const x={frames:true};r=x;byFrames(x);return true;}

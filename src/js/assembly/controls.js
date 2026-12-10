@@ -7,6 +7,7 @@
    All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: hidden)} */
 const ICON={play:'M2 1l9 5-9 5z',pause:'M2 1h3v10H2zM7 1h3v10H7z',stop:'M2 2h8v8H2z',next:'M1 1l7 5-7 5zM9 1h2v10H9z',
   rec:'M5 1h2v5h2.5L6 9.5 2.5 6H5zM1 10h10v1.5H1z',cam:'M1 3.5h2.5l1-1.5h3l1 1.5H11V10H1zM6 4.6a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
+  land:'M1 3h10v6H1zM2.3 4.3v3.4h7.4V4.3z',port:'M3 1h6v10H3zM4.3 2.3v7.4h3.4V2.3z',
   x:'M2 3.4L3.4 2 6 4.6 8.6 2 10 3.4 7.4 6 10 8.6 8.6 10 6 7.4 3.4 10 2 8.6 4.6 6z'};   // (x: the player's cards closed, overlay.js)
 const svg=(k,c='')=>`<svg viewBox="0 0 12 12" class="${c}" aria-hidden="true"><path fill-rule="evenodd" d="${ICON[k]}"/></svg>`;
 function controls(el,api,rec){
@@ -29,14 +30,16 @@ function controls(el,api,rec){
     if(recBtn)recBtn.addEventListener('click',()=>rec.start());
     // (the video's size and its way: as the recorder has them; one it has not — as it was)
     sels=[['.asm-res','size'],['.asm-ori','orient']].map(([c,k])=>{const s=q(c);if(!s)return null;
-      s.value=rec[k]();s.addEventListener('change',()=>{s.value=rec[k](s.value);});return s;}).filter(Boolean);
+      s.value=rec[k]();s.addEventListener('change',()=>{s.value=rec[k](s.value);});return [s,k];}).filter(Boolean);
   }
   // every frame: shown while there is a timeline, as the player has it
   function sync(tl){
     if(rec)rec.sync();   // (it stopped going: the video saved)
     el.hidden=!tl;if(tl!==shown){shown=tl;key0='';if(tl)build();}if(!tl)return;
-    const play=api.state().play,fw=api.follow(),on=!!rec&&rec.on(),key=[play,fw,on].join();if(key===key0)return;key0=key;
-    camBtn.setAttribute('aria-pressed',fw);el.toggleAttribute('data-rec',!!on);sels.forEach(s=>{s.disabled=!!on;});
+    const play=api.state().play,fw=api.follow(),on=!!rec&&rec.on(),sz=rec?rec.size():'',ori=rec?rec.orient():'';
+    const key=[play,fw,on,sz,ori].join();if(key===key0)return;key0=key;
+    camBtn.setAttribute('aria-pressed',fw);el.toggleAttribute('data-rec',!!on);
+    sels.forEach(([s,k])=>{s.disabled=!!on;if(s.value!==rec[k]())s.value=rec[k]();});
     if(recBtn)recBtn.setAttribute('aria-label',on==='frames'?'Отменить запись':on?'Остановить запись и сохранить':'Записать сборку в видео');
     el.toggleAttribute('data-play',play);playBtn.setAttribute('aria-label',play?'Пауза':'Собрать');
   }

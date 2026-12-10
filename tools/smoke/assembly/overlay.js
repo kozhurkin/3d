@@ -2,8 +2,8 @@
 const { runPage, PAGES, check, assert } = require('../harness');
 
 // the hall laid out, the camera not following (nothing to wait for); its bar, the scene, its state; a mouse or a finger on the scene
-function laid() {
-  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' } }); p.tick();
+function laid(opts = {}) {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'hall' }, ...opts }); p.tick();
   const hq = (s) => p.document.querySelector('[data-panel="hall"]').querySelector(s), viewer = p.document.querySelector('#viewer');
   const bars = () => viewer.querySelectorAll('.ovl'), bar = () => bars().find((o) => !o.hidden), st = () => p.run(() => VIEWS.hall.assembly.state());
   const move = () => viewer.dispatch('pointermove', { pointerType: 'mouse' }), seek = (t) => { p.run((t) => VIEWS.hall.assembly.seek(t), t); p.tick(1); };
@@ -202,16 +202,16 @@ check('прихожая: плеер на сцене — карточки изд�
   chap.click(); p.tick(1); hq('#h-layout').click(); p.tick(1); assert.deepStrictEqual([panel.hidden, viewer.hasAttribute('data-ovl-cards')], [true, false]);
 });
 
-check('прихожая: плеер на сцене — карточки изделий закрывает нажатие на сцене (мышь, касание)', () => {
+check('прихожая: плеер на сцене — карточки изделий закрывает нажатие вне плеера (на сцене и за ней: панель, уход фокуса окна)', () => {
   const { p, hq, bar, move } = laid();
   hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false)); move(); p.tick(1);
-  const panel = bar().querySelector('.ovl-panel'), open = () => { bar().querySelector('.ovl-chap').click(); p.tick(1); }, c = p.document.getElementById('c');
-  // (the ray hits nothing: the stub's hit is a thing whose parents never end — a click, a hover would look in them for ever)
-  p.run(() => { ray.intersectObjects = () => []; });
-  const press = (pointerType) => { const e = { pointerId: 1, clientX: 100, clientY: 100, button: 0, pointerType };
-    c.dispatch('pointerdown', e); c.dispatch('pointerup', e); p.tick(1); };
-  open(); press('mouse'); assert.strictEqual(panel.hidden, true, 'the mouse: closed');
-  open(); press('touch'); assert.strictEqual(panel.hidden, true, 'a finger: closed');
+  const b = bar(), panel = b.querySelector('.ovl-panel'), open = () => { b.querySelector('.ovl-chap').click(); p.tick(1); };
+  const press = (target, pointerType = 'mouse') => { p.key('pointerdown', '', { target, pointerType }); p.tick(1); };
+  open(); press(p.document.getElementById('c'), 'mouse'); assert.strictEqual(panel.hidden, true, 'on scene (mouse): closed');
+  open(); press(p.document.getElementById('c'), 'touch'); assert.strictEqual(panel.hidden, true, 'on scene (touch): closed');
+  open(); press(hq('#h-layout')); assert.strictEqual(panel.hidden, true, 'outside scene (panel): closed');
+  open(); press(panel.querySelector('.ovl-card')); assert.strictEqual(panel.hidden, false, 'inside bar: stays open');
+  p.ctx.dispatch('blur'); p.tick(1); assert.strictEqual(panel.hidden, true, 'window blur (shell bar): closed');
 });
 
 check('прихожая: плеер на сцене — браузер ничего в нём не перетаскивает (шкалу тянешь — тянется шкала, а не выделение или картинка)', () => {
@@ -234,4 +234,110 @@ check('прихожая: плеер на сцене — во время запи
   assert.deepStrictEqual([p.run(() => VIEWS.hall.assembly.state().play), bars().every((o) => o.hidden), viewer.hasAttribute('data-ovl')],
     [true, true, false]);
   assert.deepStrictEqual([bar.querySelector('.ovl-panel').hidden, viewer.hasAttribute('data-ovl-cards')], [true, false], 'the cards closed: the scene\'s buttons back');
+});
+
+check('прихожая: плеер на сцене — настройки видео (две колонки: 720p/1080p и горизонтально/вертикально, запоминаются в браузере) и отдельная кнопка ⬇: ' +
+  'нет записи — обе скрыты; MediaRecorder — только ⬇; VideoEncoder — настройки + ⬇ синхронно с панелью', async () => {
+  // no recorder: both buttons hidden, no popover options
+  {
+    const { p, hq, bar, move } = laid();
+    hq('#h-layout').click(); p.tick(100); move(); p.tick(1);
+    assert.deepStrictEqual([bar().querySelector('.ovl-vset').hidden, bar().querySelector('.ovl-rec').hidden, bar().querySelectorAll('.ovl-vid-opt').length], [true, true, 0]);
+  }
+  // live only (MediaRecorder): settings hidden, download button shown and starts recording directly (closing cards)
+  {
+    const { p, hq, viewer, bars, bar, move } = laid(), recs = [];
+    p.ctx.MediaRecorder = class { constructor() { this.state = 'inactive'; recs.push(this); }
+      static isTypeSupported(t) { return t === 'video/webm'; }
+      start() { this.state = 'recording'; } stop() { this.state = 'inactive'; } };
+    p.run(() => { canvas.captureStream = () => ({ getTracks: () => [] }); });
+    hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false)); move(); p.tick(1);
+    const b = bar(), rec = b.querySelector('.ovl-rec'), vset = b.querySelector('.ovl-vset');
+    assert.deepStrictEqual([vset.hidden, rec.hidden, b.querySelectorAll('.ovl-vid-opt').length], [true, false, 0]);
+    b.querySelector('.ovl-chap').click(); p.tick(1); assert.strictEqual(viewer.hasAttribute('data-ovl-cards'), true);
+    rec.click(); p.tick(2);
+    assert.deepStrictEqual([recs.length, recs[0].state, bars().every((o) => o.hidden), viewer.hasAttribute('data-ovl-cards')], [1, 'recording', true, false]);
+  }
+  // frame by frame (VideoEncoder): separated settings pill + 2-column popover + download button, persisted in localStorage
+  const storage = new Map(), mkEnc = (encs) => class {
+    static async isConfigSupported(c) { return { supported: c.codec === 'avc1.640028', config: c }; }
+    constructor(o) { Object.assign(this, { o, state: 'unconfigured', encodeQueueSize: 0, n: 0 }); encs.push(this); }
+    configure(c) { this.c = c; this.state = 'configured'; }
+    encode(f, opt) { const n = ++this.n;
+      this.o.output({ type: opt.keyFrame ? 'key' : 'delta', byteLength: 2, copyTo: (b) => b.set([n >> 8, n & 255]) },
+        n === 1 ? { decoderConfig: { description: new Uint8Array([1, 0x64, 0, 0x28]).buffer } } : undefined); }
+    async flush() {}
+    close() { this.state = 'closed'; }
+  };
+  const { p, hq, viewer, bar, move } = laid({ storage }), encs = [], links = [];
+  p.ctx.VideoEncoder = mkEnc(encs); p.ctx.VideoFrame = class { constructor() {} close() {} };
+  p.ctx.URL = { createObjectURL: () => 'blob:v', revokeObjectURL() {} };
+  const mk = p.document.createElement;
+  p.document.createElement = (t) => { const e = mk(t); if (t === 'a') Object.assign(e, { click: () => links.push(e.download), remove() {} }); return e; };
+  p.document.body = { appendChild() {} }; p.ctx.document.body = p.document.body;
+  hq('#h-layout').click(); p.tick(100); p.run(() => VIEWS.hall.assembly.follow(false)); move(); p.tick(1);
+  const b = bar(), vset = b.querySelector('.ovl-vset'), rec = b.querySelector('.ovl-rec'), vid = b.querySelector('.ovl-vid');
+  const cols = vid.querySelectorAll('.ovl-vid-col'), szBtns = vid.querySelectorAll('[data-size]'), oriBtns = vid.querySelectorAll('[data-orient]');
+  const picked = () => [szBtns.find((x) => x.getAttribute('aria-pressed') === 'true').getAttribute('data-size'),
+    oriBtns.find((x) => x.getAttribute('aria-pressed') === 'true').getAttribute('data-orient')];
+  assert.deepStrictEqual([vset.hidden, rec.hidden, vset.querySelector('.ovl-vset-res').textContent, vset.getAttribute('data-ori'),
+    vset.getAttribute('aria-expanded'), vid.hidden, viewer.hasAttribute('data-ovl-vid')],
+    [false, false, '720p', '16:9', 'false', true, false]);
+  assert.deepStrictEqual([cols.length, cols.map((c) => c.querySelector('.ovl-vid-h').textContent),
+    szBtns.map((x) => x.querySelector('.ovl-vid-txt').textContent),
+    oriBtns.map((x) => [x.querySelector('.ovl-vid-txt').textContent, x.querySelector('.ovl-vid-sub').textContent]), picked()],
+    [2, ['Разрешение', 'Ориентация'], ['720p', '1080p'], [['Горизонтально', '16:9'], ['Вертикально', '9:16']], ['720p', '16:9']]);
+  // open popover: bar stays shown off the scene; camera button / mini-view hidden (data-ovl-vid)
+  vset.click(); p.tick(1);
+  assert.deepStrictEqual([vid.hidden, vset.getAttribute('aria-expanded'), viewer.hasAttribute('data-ovl-vid')], [false, 'true', true]);
+  viewer.dispatch('pointerleave', { pointerType: 'mouse' }); p.tick(200);
+  assert.strictEqual(b.hasAttribute('data-show'), true, 'open popover keeps the bar');
+  // mutually exclusive with cards
+  b.querySelector('.ovl-chap').click(); p.tick(1);
+  assert.deepStrictEqual([vid.hidden, viewer.hasAttribute('data-ovl-vid'), b.querySelector('.ovl-panel').hidden, viewer.hasAttribute('data-ovl-cards')],
+    [true, false, false, true]);
+  vset.click(); p.tick(1);
+  assert.deepStrictEqual([vid.hidden, viewer.hasAttribute('data-ovl-vid'), b.querySelector('.ovl-panel').hidden, viewer.hasAttribute('data-ovl-cards')],
+    [false, true, true, false]);
+  // close: second click, Esc, pressing outside bar (scene, panel), window blur, pressing scale
+  vset.click(); p.tick(1); assert.deepStrictEqual([vid.hidden, vset.getAttribute('aria-expanded'), viewer.hasAttribute('data-ovl-vid')], [true, 'false', false]);
+  move(); vset.click(); p.tick(1); p.key('keydown', 'Escape'); p.tick(1); assert.strictEqual(vid.hidden, true, 'Esc closes popover');
+  vset.click(); p.tick(1); p.key('pointerdown', '', { target: p.document.getElementById('c') });
+  p.tick(1); assert.strictEqual(vid.hidden, true, 'canvas press closes popover');
+  vset.click(); p.tick(1); p.key('pointerdown', '', { target: hq('#h-layout') });
+  p.tick(1); assert.strictEqual(vid.hidden, true, 'panel press closes popover');
+  vset.click(); p.tick(1); p.key('pointerdown', '', { target: szBtns[0] });
+  p.tick(1); assert.strictEqual(vid.hidden, false, 'press inside popover keeps it open');
+  p.key('pointerdown', '', { target: b.querySelector('.ovl-label') });
+  p.tick(1); assert.strictEqual(vid.hidden, true, 'press on bar outside popover closes it');
+  vset.click(); p.tick(1); b.querySelector('.ovl-play').click(); p.tick(1);
+  assert.strictEqual(vid.hidden, true, 'play button closes video settings');
+  b.querySelector('.ovl-play').click(); p.tick(1);
+  vset.click(); p.tick(1); p.ctx.dispatch('blur'); p.tick(1); assert.strictEqual(vid.hidden, true, 'window blur closes popover');
+  vset.click(); p.tick(1); b.querySelector('.ovl-scale').dispatch('pointerdown', { pointerId: 1, clientX: 100, button: 0, pointerType: 'mouse' });
+  b.querySelector('.ovl-scale').dispatch('pointerup', { pointerId: 1, clientX: 100, button: 0, pointerType: 'mouse' });
+  p.tick(1); assert.strictEqual(vid.hidden, true, 'scale press closes popover');
+  // pick 1080p then 9:16 in popover: stays open between picks, updates pill + panel selects + storage
+  const res = hq('#h-asm .asm-res'), ori = hq('#h-asm .asm-ori');
+  vset.click(); p.tick(1); szBtns[1].click(); p.tick(1);
+  assert.deepStrictEqual([vid.hidden, vset.querySelector('.ovl-vset-res').textContent, vset.getAttribute('data-ori'), res.value, picked()],
+    [false, '1080p', '16:9', '1080p', ['1080p', '16:9']]);
+  oriBtns[1].click(); p.tick(1);
+  assert.deepStrictEqual([vid.hidden, vset.querySelector('.ovl-vset-res').textContent, vset.getAttribute('data-ori'), ori.value, picked()],
+    [false, '1080p', '9:16', '9:16', ['1080p', '9:16']]);
+  // download button closes popover and records in the chosen format (1080×1920 .mp4)
+  rec.click(); p.tick(1);
+  assert.deepStrictEqual([vid.hidden, viewer.hasAttribute('data-ovl-vid'), b.hidden], [true, false, true]);
+  for (let i = 0; i < 2000 && !links.length; i++) await new Promise((r) => setTimeout(r, 5));
+  p.tick(1);
+  assert.deepStrictEqual([encs.length, encs[0].c.width, encs[0].c.height, links], [1, 1080, 1920, [p.run(() => b3dName('hall')) + ' — сборка.mp4']]);
+  // panel selects → synced back to pill and popover
+  res.value = '720p'; res.dispatch('change'); p.tick(1);
+  assert.deepStrictEqual([vset.querySelector('.ovl-vset-res').textContent, picked()], ['720p', ['720p', '9:16']]);
+  // reload with the same localStorage: remembered format (720p, 9:16) restored in player and panel
+  const r2 = laid({ storage }); r2.p.ctx.VideoEncoder = mkEnc([]); r2.p.ctx.VideoFrame = class {};
+  r2.hq('#h-layout').click(); r2.p.tick(100); r2.move(); r2.p.tick(1);
+  const v2 = r2.bar().querySelector('.ovl-vset');
+  assert.deepStrictEqual([v2.querySelector('.ovl-vset-res').textContent, v2.getAttribute('data-ori'),
+    r2.hq('#h-asm .asm-res').value, r2.hq('#h-asm .asm-ori').value], ['720p', '9:16', '720p', '9:16']);
 });

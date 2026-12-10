@@ -31,7 +31,8 @@ body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14
 .app{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;min-height:100%;
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px;box-sizing:border-box}
 .viewer{position:relative;min-width:0;border-radius:6px;overflow:hidden;background:var(--scene-bg);min-height:560px}
-#c{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+/* out of flow: canvas intrinsic aspect (9:16 while recording, shotAt) must not stretch .viewer vertically */
+#c{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 #c:active{cursor:grabbing}
 .info{position:absolute;left:12px;bottom:12px;display:flex;align-items:center;min-height:28px;box-sizing:border-box;max-width:calc(100% - 24px);padding:4px 9px;background:var(--panel);border:1px solid var(--line);border-radius:4px;font:400 12px/1.35 var(--f-body);color:var(--muted);text-align:left;cursor:pointer;opacity:.95}
 .info:hover,.info[aria-expanded="true"]{border-color:var(--accent)}
@@ -153,7 +154,28 @@ h2+h3{margin-top:0}   /* a block's first switch titled right under the block's t
 .ovl-row .ovl-chap::before{content:"· ";opacity:.7}
 .ovl-row .ovl-chap::after{content:" ›";opacity:.7}
 .ovl-row .ovl-chap:hover,.ovl-row .ovl-chap[aria-expanded="true"]{background:rgba(255,255,255,.18)}
-.ovl-step{min-width:0;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.ovl-step{min-width:0;padding-right:4px;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+/* video settings pill (current resolution + orientation icon) and download button on the right of the player bar */
+.ovl-row .ovl-vset{margin-left:auto;width:auto;height:28px;display:inline-flex;align-items:center;gap:5px;padding:0 8px;border-radius:14px;
+  font:500 12px/1 var(--f-body);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.ovl-row .ovl-vset svg{width:13px;height:13px;flex:none}
+.ovl-vset .i-port,.ovl-vset[data-ori="9:16"] .i-land{display:none}
+.ovl-vset[data-ori="9:16"] .i-port{display:block}
+.ovl-row .ovl-vset:hover,.ovl-row .ovl-vset[aria-expanded="true"],.ovl-row .ovl-rec:hover{background:rgba(255,255,255,.18)}
+.ovl-row .ovl-vset[hidden]+.ovl-rec{margin-left:auto}
+/* two-column video settings popover over the right end of the scale: resolution and orientation (overlay.js) */
+.ovl-vid{position:absolute;right:12px;bottom:calc(var(--ovl-h) + 8px);max-width:calc(100% - 24px);box-sizing:border-box;
+  display:grid;grid-template-columns:auto auto;gap:12px;padding:8px 10px;background:rgba(0,0,0,.78);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+.ovl-vid-col{display:flex;flex-direction:column;gap:2px}
+.ovl-vid-col+.ovl-vid-col{padding-left:12px;border-left:1px solid rgba(255,255,255,.14)}
+.ovl-vid-h{padding:2px 8px 4px;font:600 10px/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+.ovl-vid-opt{display:flex;align-items:center;gap:6px;padding:6px 8px;background:none;border:1px solid transparent;border-radius:5px;color:#fff;
+  font:500 13px/1.2 var(--f-body);white-space:nowrap;text-align:left;cursor:pointer}
+.ovl-vid-opt:hover{background:rgba(255,255,255,.16)}
+.ovl-vid-opt[aria-pressed="true"]{border-color:rgba(255,255,255,.5);background:rgba(255,255,255,.14)}
+.ovl-vid-opt:focus-visible{outline:2px solid #fff;outline-offset:-1px}
+.ovl-vid-opt svg{width:13px;height:13px;flex:none;fill:currentColor;opacity:.9}
+.ovl-vid-sub{margin-left:auto;padding-left:8px;font:400 11px/1.2 var(--f-mono);opacity:.65}
 /* the cards over the scale: a stage each — its picture, its name, its first step; the one it is in outlined, the ones done ticked */
 .ovl-panel{width:fit-content;max-width:100%;box-sizing:border-box;margin:0 0 8px;padding:8px;background:rgba(0,0,0,.6);border-radius:8px}
 .ovl-cards{display:flex;gap:8px;overflow-x:auto;scrollbar-width:thin}
@@ -174,6 +196,8 @@ h2+h3{margin-top:0}   /* a block's first switch titled right under the block's t
 .viewer:not([data-asm]) .it-asm{display:none}
 /* the cards open (#viewer[data-ovl-cards]): the bar is taller than they are lifted — hidden under it, not peeking through it */
 .viewer[data-ovl-cards] .info,.viewer[data-ovl-cards] .camb,.viewer[data-ovl-cards] .inset{visibility:hidden}
+/* the video menu open (#viewer[data-ovl-vid]): the camera button and mini-view on the right hidden behind it */
+.viewer[data-ovl-vid] .camb,.viewer[data-ovl-vid] .inset{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.ovl,.ovl-ch,.ovl-knob,.info,.camb,.inset{transition:none}}
 .field{display:grid;grid-template-columns:1fr auto;align-items:center;gap:4px 10px}
 .field label{font-size:13px}

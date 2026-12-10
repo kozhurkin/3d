@@ -299,15 +299,19 @@ check('прихожая: плеер на сцене — настройки ви�
     szBtns.map((x) => x.querySelector('.ovl-vid-txt').textContent),
     oriBtns.map((x) => [x.querySelector('.ovl-vid-txt').textContent, x.querySelector('.ovl-vid-sub').textContent]), picked()],
     [2, ['Разрешение', 'Ориентация'], ['720p', '1080p'], [['Горизонтально', '16:9'], ['Вертикально', '9:16']], ['720p', '16:9']]);
-  // open popover: bar stays shown off the scene; camera button / mini-view hidden (data-ovl-vid)
+  // open popover: bar stays shown off the scene; camera button / mini-view hidden (data-ovl-vid); scale hover suppressed
   vset.click(); p.tick(1);
-  assert.deepStrictEqual([vid.hidden, vset.getAttribute('aria-expanded'), viewer.hasAttribute('data-ovl-vid')], [false, 'true', true]);
+  assert.deepStrictEqual([vid.hidden, vset.getAttribute('aria-expanded'), viewer.hasAttribute('data-ovl-vid'), b.hasAttribute('data-pop')], [false, 'true', true, true]);
+  b.querySelector('.ovl-scale').dispatch('pointermove', { clientX: 200, pointerType: 'mouse' }); p.tick(1);
+  assert.deepStrictEqual([b.querySelector('.ovl-tip').hidden, b.querySelectorAll('.ovl-ch').some((c) => c.hasAttribute('data-hover'))], [true, false], 'hover suppressed while popover open');
   viewer.dispatch('pointerleave', { pointerType: 'mouse' }); p.tick(200);
   assert.strictEqual(b.hasAttribute('data-show'), true, 'open popover keeps the bar');
-  // mutually exclusive with cards
+  // mutually exclusive with cards (cards also suppress scale hover)
   b.querySelector('.ovl-chap').click(); p.tick(1);
-  assert.deepStrictEqual([vid.hidden, viewer.hasAttribute('data-ovl-vid'), b.querySelector('.ovl-panel').hidden, viewer.hasAttribute('data-ovl-cards')],
-    [true, false, false, true]);
+  assert.deepStrictEqual([vid.hidden, viewer.hasAttribute('data-ovl-vid'), b.querySelector('.ovl-panel').hidden, viewer.hasAttribute('data-ovl-cards'), b.hasAttribute('data-pop')],
+    [true, false, false, true, true]);
+  b.querySelector('.ovl-scale').dispatch('pointermove', { clientX: 200, pointerType: 'mouse' }); p.tick(1);
+  assert.strictEqual(b.querySelector('.ovl-tip').hidden, true, 'hover suppressed while cards open');
   vset.click(); p.tick(1);
   assert.deepStrictEqual([vid.hidden, viewer.hasAttribute('data-ovl-vid'), b.querySelector('.ovl-panel').hidden, viewer.hasAttribute('data-ovl-cards')],
     [false, true, true, false]);

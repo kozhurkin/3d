@@ -98,10 +98,11 @@ function overlay(api,rec,pics){
   const tipPicOf=()=>picIn(tipPic,urls&&tipI>=0&&urls[tipI]);
   const showPics=()=>{tipPicOf();cards.forEach((c,i)=>picIn(c.img,urls&&urls[i]));};
   // (open: #viewer has data-ovl-cards — the scene's own buttons at its bottom hidden, the bar over them taller than they are lifted)
+  const syncPop=()=>el.toggleAttribute('data-pop',open||vidOpen);
   function setOpen(v){open=!!v;panel.hidden=!open;chap.setAttribute('aria-expanded',open);viewer.toggleAttribute('data-ovl-cards',open);
-    if(open){want=true;if(vidOpen)setVid(false);}}
+    if(open){want=true;tipOff();if(vidOpen)setVid(false);}syncPop();}
   function setVid(v){vidOpen=!!v&&szBtns.length>0;vidEl.hidden=!vidOpen;vsetBtn.setAttribute('aria-expanded',vidOpen);
-    viewer.toggleAttribute('data-ovl-vid',vidOpen);if(vidOpen&&open)setOpen(false);}
+    viewer.toggleAttribute('data-ovl-vid',vidOpen);if(vidOpen){tipOff();if(open)setOpen(false);}syncPop();}
   const shut=()=>{if(open)setOpen(false);if(vidOpen)setVid(false);};
   chap.addEventListener('click',()=>setOpen(!open));
   vsetBtn.addEventListener('click',()=>setVid(!vidOpen));
@@ -131,9 +132,9 @@ function overlay(api,rec,pics){
   const mouse=e=>e.pointerType!=='touch';
   scale.addEventListener('pointerdown',e=>{if(!shown||e.button>0)return;if(vidOpen)setVid(false);scale.setPointerCapture(e.pointerId);
     drag={was:api.state().play};api.pause();api.seek(tAt(e.clientX));tipAt(e.clientX);el.toggleAttribute('data-drag',true);});
-  scale.addEventListener('pointermove',e=>{if(!shown)return;if(drag)api.seek(tAt(e.clientX));if(drag||mouse(e))tipAt(e.clientX);});
+  scale.addEventListener('pointermove',e=>{if(!shown)return;if(drag)api.seek(tAt(e.clientX));if(drag||mouse(e)&&!open&&!vidOpen)tipAt(e.clientX);});
   const release=e=>{if(drag){const w=drag.was;drag=null;el.toggleAttribute('data-drag',false);if(w&&api.state().t<shown.n)api.play();}
-    if(!mouse(e))tipOff();};
+    if(!mouse(e)||open||vidOpen)tipOff();};
   ['pointerup','pointercancel'].forEach(t=>scale.addEventListener(t,release));
   scale.addEventListener('pointerleave',()=>{if(!drag)tipOff();});
   viewer.addEventListener('pointermove',e=>{if(mouse(e)){inside=true;seen=performance.now();}});

@@ -7,8 +7,7 @@
    All through the player's api (player.js). → {sync(tl): every frame — tl: the timeline shown (none: hidden)} */
 const ICON={play:'M2 1l9 5-9 5z',pause:'M2 1h3v10H2zM7 1h3v10H7z',stop:'M2 2h8v8H2z',next:'M1 1l7 5-7 5zM9 1h2v10H9z',
   rec:'M5 1h2v5h2.5L6 9.5 2.5 6H5zM1 10h10v1.5H1z',cam:'M1 3.5h2.5l1-1.5h3l1 1.5H11V10H1zM6 4.6a2 2 0 1 0 0 4a2 2 0 1 0 0-4z',
-  land:'M1 3h10v6H1zM2.3 4.3v3.4h7.4V4.3z',port:'M3 1h6v10H3zM4.3 2.3v7.4h3.4V2.3z',
-  x:'M2 3.4L3.4 2 6 4.6 8.6 2 10 3.4 7.4 6 10 8.6 8.6 10 6 7.4 3.4 10 2 8.6 4.6 6z'};   // (x: the player's cards closed, overlay.js)
+  land:'M1 3h10v6H1zM2.3 4.3v3.4h7.4V4.3z',port:'M3 1h6v10H3zM4.3 2.3v7.4h3.4V2.3z'};
 const svg=(k,c='')=>`<svg viewBox="0 0 12 12" class="${c}" aria-hidden="true"><path fill-rule="evenodd" d="${ICON[k]}"/></svg>`;
 function controls(el,api,rec){
   let shown=null,key0='',playBtn=null,camBtn=null,recBtn=null,sels=[];

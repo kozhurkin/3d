@@ -1,9 +1,10 @@
-/* ---------- the assembly recorded as a video file (the panel's ⬇: controls.js) ----------
+/* ---------- the assembly recorded as a video file (⬇ in the panel: controls.js, and in the player: overlay.js) ----------
    recorder(api, name) — api: the player's (player.js), name() — the file's name, no extension. The canvas (what is over it, the panel,
    is not in it), from the start (■, then ▶) to where it stops going. → {can() — the browser records (none: no button), on() — recording:
    'frames' or 'live' (none: false), start() — on (on already: as cancel(), or, live, stopped there and saved), cancel() — stopped,
    nothing saved (■), sync() — every frame (controls.js), sizes — the frames to pick from (frame by frame; live: none — the window's),
-   size(key) — the one picked (key: pick it; none: as it is), orients, orient(key) — the same for its way: across (16:9) or upright (9:16)}.
+   size(key) — the one picked (key: pick it; none: as it is; persisted in localStorage REC_KEY, shared across rooms), orients,
+   orient(key) — the same for its way: across (16:9) or upright (9:16)}.
    Two ways:
    - frame by frame (VideoEncoder, VideoFrame; a config REC.codecs has that it takes): drawn at the size picked (REC.sizes: w × h px, its
      bits a second; at first — REC.size), upright — w and h swapped (REC.orients; at first — REC.orient), each frame the scene stepped

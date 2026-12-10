@@ -13,9 +13,9 @@
    cards; stays open while picking options; closed on second click, ⬇, Esc, pressing anywhere outside the popover and its button
    (including ▶/⏸, ⏭, scale), Space/←/→, window blur, recording, or a new timeline.
    The scale: the stages each a piece as long as it is (segments), OVL.gap px apart, filled as far as it is put together, a knob there.
-   The pointer over it: the piece under it thicker (data-hover), over it a tip — the stage's picture, the stage and the step there. Pressed — there, dragged —
-   on with it: it waits meanwhile, let go — on, if it was going (as ▶| does). The camera stays as it is (the canvas does
-   not get it).
+   The pointer over it: the piece under it thicker (data-hover), over it a tip — the stage's picture, the stage and the step there
+   (suppressed while cards or video settings are open: data-pop). Pressed — there, dragged — on with it: it waits meanwhile, let go —
+   on, if it was going (as ▶| does). The camera stays as it is (the canvas does not get it).
    Seen (data-show): the pointer moved over the scene; going and the pointer still OVL.idle ms — not; paused — while the pointer is on the
    scene; over the bar itself or dragging the scale — kept; off the scene — not; touched — for OVL.idle. None while recording (rec.on()).
    Seen — #viewer has data-ovl: the scene's own buttons at its bottom («i», the camera's, the mini view) above it.
@@ -37,7 +37,8 @@ function overlay(api,rec,pics){
     <button type="button" class="ovl-stop" aria-label="В начало" title="В начало">${svg('stop')}</button><span class="ovl-label"></span>
     <button type="button" class="ovl-chap" aria-expanded="false" title="Изделия шкафа: к началу сборки любого"></button><span class="ovl-step"></span>
     <button type="button" class="ovl-cam" aria-pressed="false" aria-label="Камера следит за сборкой" title="Камера следит за сборкой">${svg('cam')}</button>
-    <button type="button" class="ovl-vset" hidden aria-haspopup="true" aria-expanded="false" aria-label="Настройки видео"><span class="ovl-vset-res"></span>${svg('land','i-land')}${svg('port','i-port')}</button>
+    <button type="button" class="ovl-vset" hidden aria-haspopup="true" aria-expanded="false" aria-label="Настройки видео">
+      <span class="ovl-vset-res"></span>${svg('land','i-land')}${svg('port','i-port')}</button>
     <button type="button" class="ovl-rec" hidden aria-label="Скачать видео сборки">${svg('rec')}</button></div>`;
   viewer.appendChild(el);
   /* nothing of it dragged by the browser: pressed on a text selected in it (a double click on its label), the scale dragged would drag
@@ -146,8 +147,8 @@ function overlay(api,rec,pics){
   function sync(tl){
     const on=!!tl&&!(rec&&rec.on());
     if((tl||null)!==shown)build(tl);
-    el.hidden=!on;if(on!==live)viewer.toggleAttribute('data-asm',on);live=on;
-    if(!on)shut();   // (data-asm: on its change only — each room's bar syncs)
+    el.hidden=!on;if(on!==live)viewer.toggleAttribute('data-asm',on);live=on;   // (data-asm: on its change only — each room's bar syncs)
+    if(!on)shut();
     const now=performance.now(),st=on&&api.state(),vis=on&&(over||!!drag||open||vidOpen||inside&&(!st.play||now-seen<OVL.idle)||now-tap<OVL.idle);
     if(vis!==show){show=vis;el.toggleAttribute('data-show',vis);viewer.toggleAttribute('data-ovl',vis);}
     if(!on)return;

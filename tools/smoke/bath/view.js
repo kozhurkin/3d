@@ -87,6 +87,46 @@ check('санузел: отделка — базовые, каталог EGGER, 
   assert.deepStrictEqual([bq('#b-oEc').textContent, p.run('tt.fur("bath").P.Ec')], ['60%', 60]);
 });
 
+check('санузел: отделка — поменять местами корпус и фасады, связать последним выбранным, меню «корпус / фасады» развязывает', () => {
+  const storage = new Map();
+  let p = runPage(PAGES.app, { storage, parentWin: { appView: 'bath' } }); p.tick();
+  let bp = p.document.querySelector('[data-panel="bath"]');
+  const bq = (s) => bp.querySelector(s), sub = () => bq('#bSub').textContent, ctx = () => p.document.getElementById('ctx');
+  const swap = () => bq('[data-fin-swap]'), link = () => bq('[data-fin-link]');
+  const only = (basic, where) => { bq(`[data-basic="${basic}"]`).dispatch('contextmenu', { clientX: 9, clientY: 9 }); ctx().querySelector(`[data-where="${where}"]`).click(); };
+  // the same decor on both at first: nothing to swap, not tied
+  assert.deepStrictEqual([swap().disabled, link().getAttribute('aria-pressed')], [true, 'false']);
+  only('H1367_ST40', 'front');
+  assert.strictEqual(swap().disabled, false);
+  swap().click();
+  assert.match(sub(), /корпус — Дуб Каселла натуральный светлый H1367 ST40; фасады — Дуб Каселла натуральный H1385 ST40$/);
+  // tied: the decor picked last (the carcass's now) goes on both; the labels and the bracket lit, a frame round both rows, swapping off
+  only('W1000_ST9', 'carcass'); only('H1367_ST40', 'front'); only('H1385_ST40', 'carcass');
+  link().click();
+  assert.match(sub(), /мм · Дуб Каселла натуральный H1385 ST40$/);
+  assert.deepStrictEqual([link().getAttribute('aria-pressed'), swap().disabled], ['true', true]);
+  assert.match(bq('#b-finNow').innerHTML, /<span class="tied">Корпус<\/span><button type="button" class="fin-row tied".*class="fin-acts on".*<i class="fin-tie"/);
+  // a plain click paints both; the catalog opened from a tied row starts on both
+  bq('[data-basic="H1367_ST40"]').click();
+  assert.match(sub(), /мм · Дуб Каселла натуральный светлый H1367 ST40$/);
+  bq('[data-fin-pick="front"]').click();
+  const dm = p.document.getElementById('decorModal');
+  assert.deepStrictEqual(dm.querySelectorAll('[data-dm-where]').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.dmWhere), ['both']);
+  dm.querySelector('[data-dm-id="H1180_ST37"]').click();
+  assert.match(sub(), /мм · Дуб Галифакс натуральный H1180 ST37$/);
+  // kept through a reload
+  p = runPage(PAGES.app, { storage, parentWin: { appView: 'bath' } }); p.tick();
+  bp = p.document.querySelector('[data-panel="bath"]');
+  assert.strictEqual(link().getAttribute('aria-pressed'), 'true');
+  // the menu's «fronts» unties them and paints the fronts alone
+  only('H1367_ST40', 'front');
+  assert.deepStrictEqual([link().getAttribute('aria-pressed'), bq('.fin-tie')], ['false', null]);
+  assert.match(sub(), /корпус — Дуб Галифакс натуральный H1180 ST37; фасады — Дуб Каселла натуральный светлый H1367 ST40$/);
+  // tied and untied by the button
+  link().click(); assert.match(sub(), /мм · Дуб Каселла натуральный светлый H1367 ST40$/);
+  link().click(); assert.strictEqual(link().getAttribute('aria-pressed'), 'false');
+});
+
 check('санузел: фасады, размеры, деталировка, настройки по умолчанию', () => {
   const storage = new Map();
   let p = runPage(PAGES.app, { storage, parentWin: { appView: 'bath' } }); p.tick();

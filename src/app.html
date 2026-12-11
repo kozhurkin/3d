@@ -264,15 +264,39 @@ details.sizes summary:focus-visible{outline:2px solid var(--accent);outline-offs
 .tags{position:absolute;top:4px;right:4px;display:flex;gap:2px;pointer-events:none}
 .tags b{font:600 9px/1 var(--f-mono);background:var(--accent);color:var(--panel);padding:3px 4px;border-radius:3px}
 .lnk{font:inherit;font-size:11px;color:var(--accent);background:none;border:0;padding:0 0 0 4px;cursor:pointer;text-decoration:underline}
-.finnow{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;margin-top:10px;font-size:12px;align-items:center}
+.finnow{display:grid;grid-template-columns:auto 1fr auto;gap:4px 8px;margin-top:10px;font-size:12px;align-items:center}
+.finnow>:nth-child(odd){grid-column:1}
+.finnow>:nth-child(even){grid-column:2}
+/* the carcass and the fronts (the first two rows) pinned to their rows: the frame and the bracket placed there take no cells from them */
+.finnow>:nth-child(-n+2){grid-row:1}
+.finnow>:nth-child(n+3):nth-child(-n+4){grid-row:2}
 .finnow>span:nth-child(odd){color:var(--muted)}
+/* swap and tie the carcass and the fronts: a bracket at the right of their two rows, lit (with their labels) when tied */
+.finnow>.fin-acts{grid-column:3;grid-row:1/span 2;align-self:stretch;display:flex;flex-direction:column;justify-content:center;gap:4px;
+  margin-left:-4px;padding:2px 3px 2px 0;border:1.5px solid var(--line);border-left:0;border-radius:0 6px 6px 0}
+.fin-acts button{display:grid;place-items:center;width:22px;height:22px;padding:0;border:1px solid transparent;border-radius:4px;
+  background:none;color:var(--muted);cursor:pointer}
+.fin-acts button:hover:not(:disabled){border-color:var(--line);background:var(--bg);color:var(--fg)}
+.fin-acts button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fin-acts button:disabled{opacity:.35;cursor:default}
+.fin-acts button[aria-pressed="true"]{color:var(--accent);background:var(--accent-soft);border-color:var(--accent)}
+.finnow>.fin-acts.on{border-color:var(--accent)}
+.finnow>span.tied{color:var(--accent)}
+/* tied, the two rows are one button: a frame round both (under them, catching the pointer between them), shown on hover as a row's own */
+.finnow>.fin-tie{grid-column:2;grid-row:1/span 2;align-self:stretch;justify-self:stretch;z-index:0;margin:-4px -3px;
+  border:1px solid transparent;border-radius:5px;cursor:pointer}
+.finnow>.fin-row{z-index:1}
+.finnow>.fin-row.tied,.finnow>.fin-row.tied:hover{width:100%;background:none;border-color:transparent}
+.finnow:has(.fin-tie:hover,.fin-row.tied:hover)>.fin-tie{border-color:var(--line);background:var(--bg)}
+.finnow:has(.fin-row.tied:focus-visible)>.fin-tie{outline:2px solid var(--accent);outline-offset:1px}
+.finnow>.fin-row.tied:focus-visible{outline:none}
 .fin-row{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;padding:2px 5px 2px 2px;margin:-2px 0;
   background:none;border:1px solid transparent;border-radius:4px;font:inherit;color:var(--fg);text-align:left;cursor:pointer}
 .fin-row:hover{border-color:var(--line);background:var(--bg)}
 .fin-row:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .fin-row>span{overflow:hidden;text-overflow:ellipsis}
 .fin-apron{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:0}
-.fin-sw{width:18px;height:18px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.16);overflow:hidden;display:inline-block}
+.fin-sw{width:28px;height:28px;border-radius:4px;flex:none;border:1px solid rgba(0,0,0,.16);overflow:hidden;display:inline-block}
 .fin-sw img{display:block;width:100%;height:100%;object-fit:cover}
 .ctx{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:170px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .ctx button{font:500 13px var(--f-body);color:var(--fg);background:none;border:0;border-radius:4px;padding:8px 10px;text-align:left;cursor:pointer}

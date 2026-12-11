@@ -51,6 +51,12 @@ function shelfGaps(boards){
 const FIN_TAG={carcass:'К',front:'Ф',top:'С',apron:'А'};
 const FIN_LABEL={carcass:'Корпус',front:'Фасады',top:'Столешница'};
 const FIN_WORD={carcass:'корпус',front:'фасады',top:'столешница',apron:'фартук'};
+// the finishes' buttons: swap the carcass and the fronts, tie them (a closed chain) or not (a broken one)
+const FIN_SVG=d=>`<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.6" `
+  +`stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const FIN_SWAP_SVG=FIN_SVG('M5 2v11M2 10l3 3 3-3M11 14V3M8 6l3-3 3 3');
+const FIN_CHAIN='M7 4.5l1.3-1.3a2.5 2.5 0 013.5 3.5L10.5 8M9 11.5l-1.3 1.3a2.5 2.5 0 01-3.5-3.5L5.5 8';
+const FIN_LINK_SVG=FIN_SVG(FIN_CHAIN+'M6.5 9.5l3-3'),FIN_UNLINK_SVG=FIN_SVG(FIN_CHAIN);
 
 function roomKit(id,cfg){
   const {P,FIN,mats,px,panel}=cfg,q=s=>panel.querySelector(s),pq=s=>q('#'+px+'-'+s);
@@ -176,6 +182,10 @@ function roomKit(id,cfg){
   palette.forEach(b=>{const t=document.createElement('span');t.className='tags';b.appendChild(t);});
   const sameFin=(b,f)=>{const o=basicOf(f);return !!o&&o.id===b.dataset.basic;};
   const tags=pick=>groups.filter(g=>shown(g)&&pick(finOf(FIN,g))).map(g=>`<b>${FIN_TAG[g]}</b>`).join('');
+  // the carcass and the fronts tied (finLink): one decor on both, set together; the carcass or the fronts alone (the menus) unties them;
+  // finLast — the one picked last
+  let finLink=false,finLast='front';
+  const oneOf=w=>w==='carcass'||w==='front';
   const activeRecentKeys=()=>{
     const a=[];
     groups.filter(shown).forEach(g=>{const k=recentKeyOfFinish(finOf(FIN,g));if(k&&!a.includes(k))a.push(k);});
@@ -183,6 +193,7 @@ function roomKit(id,cfg){
   };
   // the catalog's tags on its cards: each group's decor id found once — the finishes do not change while it is open (a pick closes it)
   const openCatalog=(where='both',cat='wood')=>{
+    if(finLink&&oneOf(where))where='both';   // a tied row: the catalog starts on both
     const idOf=new Map(groups.map(g=>[finOf(FIN,g),eggerDecorIdOfFinish(finOf(FIN,g))]));
     openDecorModal({cat,where,groups,keepIds:activeRecentKeys(),finTags:ids=>tags(f=>ids.includes(idOf.get(f))),onPick:setFinish});
   };
@@ -242,21 +253,37 @@ function roomKit(id,cfg){
       b.querySelector('.tags').innerHTML=t;
     });
     renderRecent();
-    const fnEl=pq('finNow');
+    const fnEl=pq('finNow'),tie=g=>finLink&&oneOf(g)?' tied':'';
+    const same=JSON.stringify(FIN.carcass)===JSON.stringify(FIN.front);
     fnEl.innerHTML=groups.filter(g=>FIN_LABEL[g]).map(g=>
-      `<span>${FIN_LABEL[g]}</span><button type="button" class="fin-row" data-fin-pick="${g}" `
+      `<span${tie(g)&&' class="tied"'}>${FIN_LABEL[g]}</span><button type="button" class="fin-row${tie(g)}" data-fin-pick="${g}" `
       +`title="Выбрать декор из каталога EGGER">${finSwatchHtml(FIN[g])}<span>${escHtml(finName(FIN[g]))}</span></button>`
-    ).join('')+(cfg.finNowTail?cfg.finNowTail():'');
-    fnEl.querySelectorAll('[data-fin-pick]').forEach(b=>b.addEventListener('click',()=>{
-      const g=b.dataset.finPick,f=finOf(FIN,g),cid=eggerDecorIdOfFinish(f);
-      const cat=cid&&eggerCatOf(EGGER.decors[cid])||'wood';
-      openCatalog(g,cat);
-    }));
+    ).join('')+(cfg.finNowTail?cfg.finNowTail():'')
+      // beside the carcass and the fronts: swap their decors; tie them (a bracket at their rows, lit when tied; tied — a frame round both)
+      +`<div class="fin-acts${finLink?' on':''}"><button type="button" data-fin-swap${same||finLink?' disabled':''} `
+      +`title="Поменять местами декоры корпуса и фасадов">${FIN_SWAP_SVG}</button>`
+      +`<button type="button" data-fin-link aria-pressed="${finLink}" title="${finLink
+        ?'Корпус и фасады назначаются вместе. Нажмите — назначать раздельно'
+        :'Сделать одинаковыми: последний выбранный декор — на корпус и фасады, дальше они назначаются вместе'}">`
+      +`${finLink?FIN_LINK_SVG:FIN_UNLINK_SVG}</button></div>`+(finLink?'<i class="fin-tie" aria-hidden="true"></i>':'');
+    fnEl.querySelector('[data-fin-swap]').addEventListener('click',()=>{
+      [FIN.carcass,FIN.front]=[FIN.front,FIN.carcass];finLast=finLast==='carcass'?'front':'carcass';finChanged();
+    });
+    fnEl.querySelector('[data-fin-link]').addEventListener('click',()=>{
+      finLink=!finLink;if(finLink)setFinish(FIN[finLast],'both');else finChanged();
+    });
+    const pickAt=g=>{const cid=eggerDecorIdOfFinish(finOf(FIN,g));openCatalog(g,cid&&eggerCatOf(EGGER.decors[cid])||'wood');};
+    fnEl.querySelectorAll('[data-fin-pick]').forEach(b=>b.addEventListener('click',()=>pickAt(b.dataset.finPick)));
+    const tieEl=fnEl.querySelector('.fin-tie');if(tieEl)tieEl.addEventListener('click',()=>pickAt('front'));   // between the tied rows
     if(cfg.afterSyncFinish)cfg.afterSyncFinish();
   }
-  // a plain click paints the carcass and the fronts; other groups change only through the menu
+  // a plain click paints the carcass and the fronts; other groups change only through the menu; the carcass or the fronts alone unties them
   function setFinish(f,where){
+    if(oneOf(where)){finLink=false;finLast=where;}
     if(where==='both'){FIN.carcass=Object.assign({},f);FIN.front=Object.assign({},f);}else FIN[where]=Object.assign({},f);
+    finChanged();
+  }
+  function finChanged(){
     applyMaterials(mats,FIN,P.Ec);syncFinish();updatePanel();keep();
     dirty=true;   // the panels are cut anew from the new decor's picture (its size: boxGeo)
   }
@@ -310,7 +337,7 @@ function roomKit(id,cfg){
   /* ---------- settings to start with: in this browser, or as a code for the chat ----------
      the cabinets and their finishes; the sizes of the plan are left out, the view settings are remembered by themselves */
   const KEY='apt-'+id+'-v2';
-  const getState=()=>{const p=Object.assign({},P,want);cfg.fromPlan.forEach(k=>delete p[k]);return {P:p,FIN:JSON.parse(JSON.stringify(FIN))};};
+  const getState=()=>{const p=Object.assign({},P,want);cfg.fromPlan.forEach(k=>delete p[k]);return {P:p,FIN:JSON.parse(JSON.stringify(FIN)),LINK:finLink};};
   const FACTORY=JSON.stringify(getState());
   function takeFinish(fin){
     const okF=f=>f&&(f.type==='uni'||(f.type==='wood'&&DECORS[f.decor]));
@@ -319,7 +346,7 @@ function roomKit(id,cfg){
   }
   function applyState(s){
     if(s.P)Object.assign(P,s.P);takeWant();
-    takeFinish(s.FIN);
+    takeFinish(s.FIN);finLink=!!s.LINK;
     cur=fromModel(want);applyMaterials(mats,FIN,P.Ec);dirty=true;
   }
   { const s=readJSON(KEY);if(s)applyState(s); }
@@ -387,11 +414,11 @@ function roomKit(id,cfg){
   // what was chosen last stays through a reload, kept with the view's settings over the remembered defaults:
   // the finish (cfg.keepFin), the room's own choices (cfg.keepP: keys of P, as the layout of the bathroom)
   function keep(){
-    if(cfg.keepFin)VS[id].fin=JSON.parse(JSON.stringify(FIN));
+    if(cfg.keepFin){VS[id].fin=JSON.parse(JSON.stringify(FIN));VS[id].finLink=finLink;}
     if(cfg.keepP)VS[id].p=Object.fromEntries(cfg.keepP.map(j=>[j,P[j]]));
     if(cfg.keepFin||cfg.keepP)saveView(id);
   }
-  if(cfg.keepFin&&VS[id].fin){takeFinish(VS[id].fin);applyMaterials(mats,FIN,P.Ec);dirty=true;}
+  if(cfg.keepFin&&VS[id].fin){takeFinish(VS[id].fin);finLink=!!VS[id].finLink;applyMaterials(mats,FIN,P.Ec);dirty=true;}
   if(cfg.keepP&&VS[id].p){cfg.keepP.forEach(j=>{if(j in VS[id].p)P[j]=VS[id].p[j];});cur=fromModel(want);dirty=true;}
   // the plan changed the sizes: they come along. The room is rebuilt (when next in the scene) only if its own sizes changed;
   // otherwise it only moves — on the plan a slider moves every room at once

@@ -721,17 +721,20 @@ async function generatePlateScripts(catalog, allowedSetIds, imagesDir, platesDir
   );
 }
 
-// Средний цвет (hex + hsl) из decor/ через sharp — цвет плашек и однотонных декоров в приложении (furniture/ui.js), контраст линий в materials.js
+// Средний цвет (hex + hsl) из plate/ (с fallback на decor/) через sharp — цвет плашек и однотонных декоров в приложении
 async function computeColors(catalog, imagesDir, workers) {
   const sharp = loadSharp();
   const byFile = new Map();
+  const findSrc = (rec, kind, setId) => {
+    if (!rec) return null;
+    const stem = stemOfRec(rec, setId);
+    return (
+      (rec.file && fs.existsSync(path.join(imagesDir, rec.file)) ? path.join(imagesDir, rec.file) : null) ||
+      findExistingFile(path.join(imagesDir, kind), stem)
+    );
+  };
   for (const [setId, entry] of Object.entries(catalog.images)) {
-    if (!entry.decor) continue;
-    const stem = stemOfRec(entry.decor, setId);
-    const src =
-      (entry.decor.file && fs.existsSync(path.join(imagesDir, entry.decor.file))
-        ? path.join(imagesDir, entry.decor.file)
-        : null) || findExistingFile(path.join(imagesDir, 'decor'), stem);
+    const src = findSrc(entry.plate, 'plate', setId) || findSrc(entry.decor, 'decor', setId);
     if (!src) continue;
     if (!byFile.has(src)) byFile.set(src, []);
     byFile.get(src).push(setId);
@@ -1023,7 +1026,7 @@ function printHelp() {
   --images <list>      Типы картинок: decor, plate, decor_full, plate_full, all, none
                        (по умолчанию: decor,plate)
   --thumb-size <px>    Размер квадратной миниатюры webp в images/thumb/ (по умолчанию: 160; 0 — не создавать)
-  --no-colors          Не вычислять средний цвет hex/hsl из decor/
+  --no-colors          Не вычислять средний цвет hex/hsl из plate/ (или decor/)
   --minify             Записать JSON в одну строку без отступов
   --workers <n>        Число параллельных запросов (по умолчанию: 12)
   --only-ldsp          Оставить/скачать только декоры ЛДСП (products содержит ldsp)

@@ -27,7 +27,8 @@
    axis they go along there, the way along it they come from (standing; fitSides — none: not known), bench: into the board on its bench}].
    → {n, names: each segment's, lead: each segment's step's first segment, heads: each step's name (at its first segment), fits, fsegs, ties,
    stages: [{name, t0, t1, parts: its boards, u: the carcass built (none: null)}], at: Map(part → {i: its segment, bench, u: its carcass (null: on the places), off: [mm]
-   from its place where it goes on, go, lie: put together lying, moves: [{i, from, to}] — the sub-assemblies it comes in with}),
+   from its place where it goes on, go, lie: put together lying, hang: a door hung on the cabinet put up, moves: [{i, from, to}] — the
+   sub-assemblies it comes in with}),
    units: Map(u → {R: standing → lying (3×3, rows), cS: the middle of its boards standing, cs: their box's corners from cS, cl: its
    lying boards' box's, up: its standing up's segment (−1: none; rolled over onto its side first — that one's, up2: the tipping up's;
    none: −1), side: the screws coming from below while it lies (rolled over first: they go in on its side, between), lieP: put up with
@@ -108,7 +109,9 @@ function timeline(sc){
         if(u||from[board(q0).t]<0){const b=seg(nm);note(s);fseg(b,'pin',fitPre(s),q0);i=seg(nm,b);bench={i:b,from};}
         else{note(s);i=seg(nm,fseg(null,'pin',fitPre(s),q0));}}
       else i=seg(nm,pins(s));
-      s.parts.forEach((q,k)=>at.set(q,{i:i+k*c,bench,u,off,go:s.base?null:s.go,lie,moves:[]}));
+      // hang: a door onto the cabinet put up (on the places, its hinges' cups going in) — carried to it, not over it (pose.js: hang)
+      const hang=!u&&mine.some(f=>f.id==='hinge');
+      s.parts.forEach((q,k)=>at.set(q,{i:i+k*c,bench,u,off,go:s.base?null:s.go,lie,hang,moves:[]}));
       for(let k=1;k<Math.ceil(1+(n-1)*c-1e-9);k++)seg(names[i],lead[i]);screws(s,false,lie&&units.get(u));return;}
     const o=s.go?pre(off,s.go):off.slice();
     const low=Math.min(...s.sub.flatMap(t=>t.parts.map(q=>Math.min(lowAt(M,q,o),t.go?lowAt(M,q,pre(o,t.go)):Infinity))));

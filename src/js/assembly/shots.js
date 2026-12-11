@@ -58,10 +58,11 @@ function shots(tl,W,plan,room){
   const put=(i,kind,pts,look)=>{const s=S[Math.min(tl.n-1,Math.max(0,Math.floor(i+1e-9)))];if(!s.kind)s.kind=kind;s.pts.push(...pts);if(!s.look&&look)s.look=look;};
   tl.at.forEach((a,q)=>{
     const B=W.bench.get(q);
-    if(B){const s=heap(q),e={c:B.c,e:s.e};put(B.i,'bench',[...box8(s.c,s.e),...box8(e.c,e.e),...apex(s,e,Math.max(0,B.h))]);}
-    // (its arc: to IN out from its place)
+    if(B){const s=heap(q),e={c:B.c,e:s.e};put(B.i,'bench',[...box8(s.c,s.e),...box8(e.c,e.e),...apex(s,e,B.h)]);}
+    // (its arc: to IN out from its place; a door's way there: carried c high over where it lay, then over there — pose.js: hang)
     const s=where(q,a.i),e=where(q,a.i+1),F=fr(a.i)(a.u),o={c:a.go?spot(mid(q),fr(a.i+1)(a.u),pre(a.off,a.go)):e.c,e:e.e};
-    const pts=[...box8(s.c,s.e),...box8(o.c,o.e),...box8(e.c,e.e),...apex(s,o,Math.max(0,W.lift.get(q)||0)),...a.u?unitAt(a.u,a.i):[]];
+    const c=a.hang&&carry(q,F&&F.Q),way=a.hang?[s,o].flatMap(w=>box8([w.c[0],c,w.c[2]],o.e)):apex(s,o,W.lift.get(q)||0);
+    const pts=[...box8(s.c,s.e),...box8(o.c,o.e),...box8(e.c,e.e),...way,...a.u?unitAt(a.u,a.i):[]];
     const look=a.go&&slideLook(mv3(F?F.Q:I3,unit(a.go[0],a.go[1])));
     put(a.i,'board',pts,look);if(a.i%1>1e-9)put(a.i+1,'board',pts,look);   // (a caravan's: on into the next one)
     a.moves.forEach(m=>{const f=fr(m.i)(a.u),g=fr(m.i+1)(a.u),p0=spot(mid(q),f,m.from),p1=spot(mid(q),g,m.to),e=turned(f?f.Q:I3,half(q));
@@ -76,8 +77,8 @@ function shots(tl,W,plan,room){
       x.rise.some(m=>m.ax==='x'&&(x.up2<0||i===x.up2))?SHOT.rise:null));
     // (an arc h high: its corners halfway, as high again over that)
     const flight=(v,i,h)=>[...unitAt(v,i),...unitAt(v,i+1),...unitAt(v,i+.5).map(p=>[p[0],p[1]+h,p[2]])],G=W.units.get(u);
-    if(x.join)put(x.join.i,'join',[...flight(u,x.join.i,Math.max(0,G.hj||0)),...unitAt(x.join.to,x.join.i),...unitAt(x.join.to,x.join.i+1)],SHOT.put);
-    if(x.put>=0)put(x.put,'put',(x.group||[u]).flatMap(v=>flight(v,x.put,Math.max(0,G.h))),SHOT.put);
+    if(x.join)put(x.join.i,'join',[...flight(u,x.join.i,G.hj||0),...unitAt(x.join.to,x.join.i),...unitAt(x.join.to,x.join.i+1)],SHOT.put);
+    if(x.put>=0)put(x.put,'put',(x.group||[u]).flatMap(v=>flight(v,x.put,G.h)),SHOT.put);
   });
   /* a caravan's segments (tl.ties: a board flies across their starts) — one shot: the first one's, all they show (and should be seen),
      the camera still till the last board is in (hd: each one's first) */

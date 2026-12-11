@@ -7,8 +7,9 @@
 const IN=150,PIN=new Set(['dowel','cam']);
 // s: a segment of the timeline, seconds; fly: the part of it a board or a carcass flies in (to IN from its place); its arc (lift.js: hump):
 // hump — mm up at least, clear — mm over what it would go into, at — at how many points of it that is looked at; train: segments
-// between the boards of a caravan (order.js) — each off after the one before; bench — mm between a carcass and its bench (pose.js: geo)
-const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3,bench:100};
+// between the boards of a caravan (order.js) — each off after the one before; bench — mm between a carcass and its bench (pose.js: geo);
+// hang — mm over the floor a door's bottom edge is carried at to the cabinet it hangs on (pose.js: hang)
+const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3,bench:100,hang:100};
 /* the fittings (fits.js): s — the part of its time (timeline.js: fits) one goes in for, in — mm out along its axis it comes from; before —
    kinds that go in before the board comes, as pins do, each body into its own board (a hinge: its cup into the door, its plate onto the side
    — then the door is hung); stud — a kind's bodies that are its pin (the rest go in after; none: all of it); go — which way a kind's body

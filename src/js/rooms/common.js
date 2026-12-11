@@ -166,24 +166,30 @@ function roomKit(id,cfg){
   Object.entries(toggles).forEach(([k,el])=>el.addEventListener('change',e=>{VS[id][k]=e.target.checked;applyVisibility();saveView(id);}));
 
   /* ---------- finishes: basic swatches, active & recent catalog decors, EGGER catalog tile, own colour ---------- */
-  fillPalette(panel);
-  const palette=[...panel.querySelectorAll('[data-decor],[data-uc]')];
+  fillPalette(panel,px);
+  // the room's finishes with the catalog there: one with a code (the default, a kept one) — the catalog's decor of its code (liveFin)
+  groups.forEach(g=>{if(FIN[g])FIN[g]=liveFin(FIN[g]);});
+  const palette=[...panel.querySelectorAll('[data-basic]')];
   const catTiles=[...panel.querySelectorAll('[data-catalog]')];
   const recentBox=panel.querySelector('[data-recent-box]');
   const recentWrap=recentBox&&recentBox.querySelector('[aria-label="Выбранные и недавние"]');
   palette.forEach(b=>{const t=document.createElement('span');t.className='tags';b.appendChild(t);});
-  const sameFin=(b,f)=>f.type==='wood'?b.dataset.decor===f.decor:(f.name===b.dataset.un&&(b.dataset.uc||'').toLowerCase()===(f.color||'').toLowerCase());
+  const sameFin=(b,f)=>{const o=basicOf(f);return !!o&&o.id===b.dataset.basic;};
   const tags=pick=>groups.filter(g=>shown(g)&&pick(finOf(FIN,g))).map(g=>`<b>${FIN_TAG[g]}</b>`).join('');
   const activeRecentKeys=()=>{
     const a=[];
     groups.filter(shown).forEach(g=>{const k=recentKeyOfFinish(finOf(FIN,g));if(k&&!a.includes(k))a.push(k);});
     return a;
   };
-  const openCatalog=(where='both',cat='wood')=>openDecorModal({
-    cat,where,groups,keepIds:activeRecentKeys(),finTags:ids=>tags(f=>ids.includes(eggerDecorIdOfFinish(f))),onPick:setFinish,
-  });
+  // the catalog's tags on its cards: each group's decor id found once — the finishes do not change while it is open (a pick closes it)
+  const openCatalog=(where='both',cat='wood')=>{
+    const idOf=new Map(groups.map(g=>[finOf(FIN,g),eggerDecorIdOfFinish(finOf(FIN,g))]));
+    openDecorModal({cat,where,groups,keepIds:activeRecentKeys(),finTags:ids=>tags(f=>ids.includes(idOf.get(f))),onPick:setFinish});
+  };
+  const words=groups.map(g=>FIN_WORD[g]);
+  const pickTitle=`Клик — весь шкаф. Правая кнопка или долгое нажатие — только ${words.slice(0,-1).join(', ')} или ${words[words.length-1]}`;
   let roomSlots=[],renderedKey='',liveCustomIdx=-1;
-  function placeSlot(k,keepSet,asLiveCustom=false){
+  function placeSlot(k,keepSet,asLiveCustom,rank){
     const existing=roomSlots.indexOf(k);
     if(existing>=0){if(asLiveCustom)liveCustomIdx=existing;return;}
     // while dragging the colour picker, update its single live slot in place instead of filling all 6 slots
@@ -195,22 +201,15 @@ function roomKit(id,cfg){
       if(asLiveCustom)liveCustomIdx=roomSlots.length-1;
       return;
     }
-    let victim=roomSlots.findIndex(x=>!keepSet.has(x));
-    if(victim<0)victim=0;
-    let bestRank=Infinity;
-    roomSlots.forEach((x,i)=>{
-      if(keepSet.has(x))return;
-      const r=recentLruRank(x);
-      if(r<bestRank){bestRank=r;victim=i;}
-    });
+    const victim=evictSlot(roomSlots,keepSet,rank);
     roomSlots[victim]=k;
     if(asLiveCustom)liveCustomIdx=victim;
   }
   function renderRecent(){
     if(!recentBox||!recentWrap)return;
-    const active=activeRecentKeys(),keep=new Set(active);
-    active.forEach(k=>placeSlot(k,keep,isCustomKey(k)));
-    readRecentDecors().forEach(k=>placeSlot(k,keep,false));
+    const active=activeRecentKeys(),keep=new Set(active),st=readRecentState(),rank=x=>st.lru.indexOf(x);
+    active.forEach(k=>placeSlot(k,keep,isCustomKey(k),rank));
+    st.slots.forEach(k=>placeSlot(k,keep,false,rank));
     recentBox.hidden=!roomSlots.length;
     if(!roomSlots.length){recentWrap.innerHTML='';renderedKey='';return;}
     const key=roomSlots.join('|');
@@ -219,22 +218,14 @@ function roomKit(id,cfg){
       recentWrap.innerHTML=roomSlots.map(k=>{
         const m=recentCardMeta(k);if(!m)return '';
         return '<button type="button" data-recent-id="'+escHtml(k)+'" aria-pressed="false">'+
-          '<span class="sw" style="background:'+escHtml(m.hex)+'">'+(m.thumb?'<img src="'+escHtml(m.thumb)+'" alt="">':'')+'</span>'+
+          swatchHtml('span','sw',recentFinishOf(k))+
           '<span>'+escHtml(m.name)+'<br><small>'+escHtml(m.code)+'</small></span>'+
           '<span class="tags"></span></button>';
       }).join('');
       recentWrap.querySelectorAll('[data-recent-id]').forEach(b=>{
         const k=b.dataset.recentId;
-        b.title=`Клик — весь шкаф. Правая кнопка или долгое нажатие — только ${words.slice(0,-1).join(', ')} или ${words[words.length-1]}`;
-        b.addEventListener('click',()=>{const fin=recentFinishOf(k);if(fin){pushRecentDecor(k,activeRecentKeys());setFinish(fin,'both');}});
-        b.addEventListener('contextmenu',e=>{
-          e.preventDefault();const fin=recentFinishOf(k);
-          if(fin)openCtx(e.clientX,e.clientY,w=>{pushRecentDecor(k,activeRecentKeys());setFinish(fin,w);},groups);
-        });
-        longPress(b,(x,y)=>{
-          const fin=recentFinishOf(k);
-          if(fin)openCtx(x,y,w=>{pushRecentDecor(k,activeRecentKeys());setFinish(fin,w);},groups);
-        });
+        b.title=pickTitle;
+        bindPick(b,()=>recentFinishOf(k),(f,w)=>{pushRecentDecor(k,activeRecentKeys());setFinish(f,w);},groups);
       });
     }
     recentWrap.querySelectorAll('[data-recent-id]').forEach(b=>{
@@ -258,7 +249,7 @@ function roomKit(id,cfg){
     ).join('')+(cfg.finNowTail?cfg.finNowTail():'');
     fnEl.querySelectorAll('[data-fin-pick]').forEach(b=>b.addEventListener('click',()=>{
       const g=b.dataset.finPick,f=finOf(FIN,g),cid=eggerDecorIdOfFinish(f);
-      const cat=cid&&EGGER_CATALOG&&EGGER_CATALOG.decors[cid]?eggerCatOf(EGGER_CATALOG.decors[cid])||'wood':'wood';
+      const cat=cid&&eggerCatOf(EGGER.decors[cid])||'wood';
       openCatalog(g,cat);
     }));
     if(cfg.afterSyncFinish)cfg.afterSyncFinish();
@@ -269,14 +260,7 @@ function roomKit(id,cfg){
     applyMaterials(mats,FIN,P.Ec);syncFinish();updatePanel();keep();
     dirty=true;   // the panels are cut anew from the new decor's picture (its size: boxGeo)
   }
-  const words=groups.map(g=>FIN_WORD[g]);
-  const pickFor=b=>b.dataset.decor?{type:'wood',decor:b.dataset.decor}:{type:'uni',color:b.dataset.uc,name:b.dataset.un};
-  palette.forEach(b=>{
-    b.addEventListener('click',()=>setFinish(pickFor(b),'both'));
-    b.title=`Клик — весь шкаф. Правая кнопка или долгое нажатие — только ${words.slice(0,-1).join(', ')} или ${words[words.length-1]}`;
-    b.addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.clientX,e.clientY,w=>setFinish(pickFor(b),w),groups);});
-    longPress(b,(x,y)=>openCtx(x,y,w=>setFinish(pickFor(b),w),groups));
-  });
+  palette.forEach(b=>{b.title=pickTitle;bindPick(b,()=>basicFin(BASIC_DECORS.find(o=>o.id===b.dataset.basic)),setFinish,groups);});
   catTiles.forEach(b=>b.addEventListener('click',()=>openCatalog()));
   // own colour: paints live on input (updating a single slot in place), commits to recent history on change
   let ccWhere='both';
@@ -330,7 +314,8 @@ function roomKit(id,cfg){
   const FACTORY=JSON.stringify(getState());
   function takeFinish(fin){
     const okF=f=>f&&(f.type==='uni'||(f.type==='wood'&&DECORS[f.decor]));
-    if(fin&&okF(fin.carcass)&&okF(fin.front)){FIN.carcass=fin.carcass;FIN.front=fin.front;if(cfg.takeFin)cfg.takeFin(fin,okF);}
+    if(fin&&okF(fin.carcass)&&okF(fin.front)){FIN.carcass=fin.carcass;FIN.front=fin.front;if(cfg.takeFin)cfg.takeFin(fin,okF);
+      groups.forEach(g=>{if(FIN[g])FIN[g]=liveFin(FIN[g]);});}
   }
   function applyState(s){
     if(s.P)Object.assign(P,s.P);takeWant();

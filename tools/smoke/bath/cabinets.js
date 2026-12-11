@@ -240,11 +240,11 @@ check('санузел: выбранный цвет остаётся после �
   const q = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
   assert.deepStrictEqual(p.run(() => [VS.bath.fin.carcass, VS.bath.fin.front]), [chosen, chosen]);
   assert.ok(q('#bSub').textContent.endsWith(chosen.name), 'the room\'s line names it');
-  assert.strictEqual(q('[data-recent-id="U702_ST9"]').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(q('[data-basic="U702_ST9"]').getAttribute('aria-pressed'), 'true');
   // back to the defaults: the factory finish, and it is the one kept
   q('#b-resetDef').click();
   p = open();
-  assert.deepStrictEqual(p.run(() => VS.bath.fin.front), { type: 'wood', decor: 'H1386' });
+  assert.deepStrictEqual(p.run(() => VS.bath.fin.front), { type: 'wood', decor: 'H1386_ST40' });
 });
 
 check('санузел: «Раскладка» — детали на полу по изделиям в два ряда, стены и инсталляция на месте, остальное убрано, панель без лишнего; «Рентген»; повторное нажатие собирает', () => {

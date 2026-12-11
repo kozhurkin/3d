@@ -6,13 +6,10 @@
    room — a room's dimension lines, clipping, footprint, disposal; ui — palette, context menu, long press, files, clipboard.
    Rooms (js/rooms/<room>/, js/rooms/hall.js) call these with their own parts and finishes. */
 
-/* ---------- egger catalog registration (EGGER_CATALOG from build.js) ---------- */
-function eggerImgUrl(rel){
-  if(!rel)return '';
-  if(/^data:|^https?:/i.test(rel))return rel;
-  try{const b=parent&&parent.location&&parent.location.href;if(b&&!/^about:/.test(b))return new URL('egger/images/'+rel,b).href;}catch(e){}
-  return 'egger/images/'+rel;
-}
+/* ---------- the EGGER catalog (EGGER_CATALOG from build.js) ---------- */
+// a board: what the cabinets are made of (ЛДСП, МДФ, worktops); the catalog's other products (edging, HPL…) — not offered
+const EGGER_BOARD_PRODS=['ldsp','mdf_fw','ps_top','ps_smart'];
+const eggerIsBoard=d=>!!(d&&d.products&&d.products.some(p=>EGGER_BOARD_PRODS.includes(p)));
 // lazy-load pre-rotated 900x1600 JPEG data-URI from egger/plates/<stem>.js via parent <script> (works on file:// and http://)
 function loadEggerPlate(relJs,stem,cb){
   let host=window;
@@ -28,34 +25,46 @@ function loadEggerPlate(relJs,stem,cb){
   }
   if(cache[stem]){cb(cache[stem]);return;}
   if(wait[stem]){wait[stem].push(cb);return;}
-  wait[stem]=[cb];
   const doc=host.document;if(!doc||!doc.head)return;
+  wait[stem]=[cb];
   const sc=doc.createElement('script');
   sc.src='egger/'+relJs;
+  // not loaded (no file beside the page): the decor stays in its colour (its texture is kept: getTex), and the console says which
+  sc.onerror=()=>{delete wait[stem];sc.remove();console.warn('EGGER: не загрузилась текстура '+sc.src);};
   doc.head.appendChild(sc);
 }
+// a decor's roughness by its structure's finish (EGGER.structures); other finishes — the material's own
 const FINISH_ROUGH={gloss:.18,supermatt:.82,matt:.6};
-(function registerEgger(){
-  if(typeof EGGER_CATALOG==='undefined'||!EGGER_CATALOG||!EGGER_CATALOG.decors)return;
+/* the EGGER catalog: EGGER — it, null while it has not loaded or if it did not (then the basic decors are their stand-ins: BASIC_DECORS,
+   furniture/ui.js); EGGER_ID — a decor's id by its code. loadEggerCatalog(cb) — the catalog to cb, null if it did not load:
+   now the one built in (EGGER_CATALOG, build.js), later from the API */
+let EGGER=null,EGGER_ID={};
+function loadEggerCatalog(cb){cb(typeof EGGER_CATALOG!=='undefined'&&EGGER_CATALOG&&EGGER_CATALOG.decors?EGGER_CATALOG:null);}
+loadEggerCatalog(c=>{
+  if(!c)return;
+  EGGER=c;EGGER_ID={};
+  Object.entries(c.decors).forEach(([id,d])=>{if(!EGGER_ID[d.code])EGGER_ID[d.code]=id;});
+  registerEgger();
+});
+// the catalog's textured boards into DECORS (their photo: an old DECORS entry of the same code, else the lazy plate: build.js checks it is there)
+function registerEgger(){
   const legacyByCode={};
   Object.values(DECORS).forEach(e=>{if(e.code&&e.img)legacyByCode[e.code]=e;});
-  const sz=EGGER_CATALOG.meta&&EGGER_CATALOG.meta.imageSizesMm||{};
-  const plMm=sz.plate||[2311,1300],dcMm=sz.decor||[297,167];
-  Object.entries(EGGER_CATALOG.decors).forEach(([id,d])=>{
-    if(DECORS[id]||d.category==='uni'||d.category==='white')return;
-    const leg=legacyByCode[d.code],imgs=EGGER_CATALOG.images&&EGGER_CATALOG.images[d.image]||{};
-    const st=EGGER_CATALOG.structures&&EGGER_CATALOG.structures[d.structure]||{};
-    const col=d.color||{},file=imgs.plate||imgs.decor||'',isPl=!!imgs.plate;
+  // a plate's size on the board, mm (the catalog's, egger/fetch-decors.js): its picture is turned, the grain along V
+  const plMm=EGGER.meta&&EGGER.meta.imageSizesMm&&EGGER.meta.imageSizesMm.plate||[2311,1300];
+  Object.entries(EGGER.decors).forEach(([id,d])=>{
+    if(DECORS[id]||d.category==='uni'||d.category==='white'||!eggerIsBoard(d))return;
+    const leg=legacyByCode[d.code],imgs=EGGER.images&&EGGER.images[d.image]||{};
+    const st=EGGER.structures&&EGGER.structures[d.structure]||{};
+    const col=d.color||{};
     const base={name:d.name,code:d.code,h:col.h??30,s:col.s??30,l:col.l??50,finish:st.finish||'',
       boardKind:d.products&&d.products.includes('ldsp')?'ДСП':'МДФ',wrap:'repeat'};
     if(leg){Object.assign(base,{img:leg.img,imgW:leg.imgW,imgH:leg.imgH,gain:leg.gain});}
-    else if(imgs.plateJs){Object.assign(base,{plateJs:imgs.plateJs,plateKey:imgs.plateJs.replace(/^plates\/|\.js$/g,''),
-      imgW:isPl?plMm[1]:dcMm[1],imgH:isPl?plMm[0]:dcMm[0]});}
-    else if(file){Object.assign(base,{img:eggerImgUrl(file),rotate90:true,
-      imgW:isPl?plMm[1]:dcMm[1],imgH:isPl?plMm[0]:dcMm[0]});}
+    else Object.assign(base,{plateJs:imgs.plateJs,plateKey:imgs.plateJs.replace(/^plates\/|\.js$/g,''),
+      imgW:plMm[1],imgH:plMm[0]});
     DECORS[id]=base;
   });
-})();
+}
 
 /* ---------- wood texture: generic procedural oak (straight grain) or photo decor ---------- */
 function rng(seed){return function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
@@ -83,16 +92,7 @@ function woodTexture(d){
     tex.wrapS=tex.wrapT=d.wrap==='repeat'?THREE.RepeatWrapping:THREE.MirroredRepeatWrapping;tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;
     tex.repeat.set(RU*1000/d.imgW,RV*1000/d.imgH);
     const im=new Image();
-    im.onload=()=>{
-      if(d.rotate90){
-        try{
-          const cv=document.createElement('canvas');cv.width=im.height;cv.height=im.width;
-          const cg=cv.getContext('2d');cg.translate(cv.width,0);cg.rotate(Math.PI/2);cg.drawImage(im,0,0);
-          cg.getImageData(0,0,1,1);
-          tex.image=cv;tex.needsUpdate=true;
-        }catch(e){}
-      }else{tex.image=im;tex.needsUpdate=true;}
-    };
+    im.onload=()=>{tex.image=im;tex.needsUpdate=true;};
     if(d.plateJs)loadEggerPlate(d.plateJs,d.plateKey,uri=>{im.src=uri;});
     else im.src=d.img;
     return tex;
@@ -255,6 +255,14 @@ function makeMats({band=0}={}){
 // finish of a part group: wood decor or plain colour; the apron follows the worktop unless set separately
 const finOf=(FIN,k)=>k==='apron'&&!FIN.apron?FIN.top:FIN[k];
 const finName=f=>f.type==='wood'?DECORS[f.decor].name+(DECORS[f.decor].code?' '+DECORS[f.decor].code:''):f.name;
+/* the code of a finish's decor, '' — none (an own colour): a wood stand-in with no code (H1386 «Древесный коричневый») —
+   the code of its key's decor (H1386 ST40); a plain one — its own code (the catalog's or a basic one's: basicFin, furniture/ui.js) */
+function finCode(f){
+  if(!f)return '';
+  if(f.type==='wood'){const d=DECORS[f.decor];if(d&&d.code)return d.code;
+    const r=Object.values(DECORS).find(e=>e.code&&e.code.split(' ')[0]===f.decor);return r?r.code:'';}
+  return f.code||'';
+}
 // a room without a worktop (the bathroom) has only carcass and front finishes: the other groups are left alone
 function applyMaterials(mats,FIN,ec){
   ['carcass','front','top','apron'].forEach(k=>{

@@ -1,3 +1,4 @@
 node_modules/
-images/
-plates/
+# the site's photos (200+ MB): only the script's source for the thumbs and the plates, not the app's
+images/decor/
+images/plate/

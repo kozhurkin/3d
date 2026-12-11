@@ -43,17 +43,13 @@ function b3dFile(name,build,{deflate,...o}={}){
    its Anim as the app opens it (doorAxis, furniture/model.js: a turning one — 1 about its axis, a sliding one — 2 along it, as far).
    The names of the boards and the bands — as the factory's base has them (CUTTING.md, step 5): b3dMat, b3dBand */
 /* a finish → {code, name} of its decor: a wood one — its DECORS entry (a stand-in with no code, as H1386 «Древесный коричневый» —
-   the decor coded by its key: C1386 «Дуб Каселла коричневый», H1386 ST40); a plain colour — its EGGER_CATALOG or PALETTE_UNI entry. None — an error */
+   the decor coded by its key: C1386 «Дуб Каселла коричневый», H1386 ST40); a plain colour — its own code and label (the catalog's, a basic one's stand-in: basicFin, furniture/ui.js).
+   None (an own colour) — an error */
 function b3dDecor(fin){
   if(fin.type==='wood'){let d=DECORS[fin.decor];
     if(d&&!d.code)d=Object.values(DECORS).find(e=>e.code&&e.code.split(' ')[0]===fin.decor);
     if(d&&d.code)return {code:d.code,name:d.name};}
-  else{
-    if(fin.code&&fin.label)return {code:fin.code,name:fin.label};
-    if(fin.decor&&typeof EGGER_CATALOG!=='undefined'&&EGGER_CATALOG&&EGGER_CATALOG.decors[fin.decor]){
-      const e=EGGER_CATALOG.decors[fin.decor];return {code:e.code,name:e.name};}
-    const u=PALETTE_UNI.find(e=>e.name===fin.name)||PALETTE_UNI.find(e=>e.c===fin.color);if(u)return {code:u.code,name:u.label};
-  }
+  else if(fin.code&&fin.label)return {code:fin.code,name:fin.label};
   throw new Error(`Нет кода декора для названия материала: ${finName(fin)}`);
 }
 const B3D_KIND='ДСП';   // the kind of a board in its name: the cabinets' boards are ЛДСП

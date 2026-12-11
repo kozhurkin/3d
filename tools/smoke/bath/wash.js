@@ -161,7 +161,7 @@ check('санузел: шкафчик над раковиной — отдель
   const ci = info(`${cab}.children[0]`);
   assert.strictEqual(ci[0], 'Зеркальный шкафчик над раковиной');
   assert.strictEqual(ci[1], '60 × 20 см, высота 70 см: во всю ширину ниши.');
-  assert.strictEqual(ci[2], 'Корпус — ЛДСП Диамант серый U963 ST9, фасады — Древесный коричневый; на дверях зеркало 4 мм.');
+  assert.strictEqual(ci[2], 'Корпус — ЛДСП Дуб Каселла натуральный H1385 ST40, фасады — Дуб Каселла коричневый H1386 ST40; на дверях зеркало 4 мм.');
   assert.match(ci[4], /^Низ в 130 см от пола, на 30 см выше раковины/);
   assert.strictEqual(p.run(() => infoOf(tt.doors(tt.item('wash', 'bath').children.slice(-1)[0], 'bath')[0].g.children.find((c) => c.userData.mirror === true)).title),
     'Зеркальный шкафчик над раковиной');

@@ -86,7 +86,7 @@ const idle = async (p, id) => {
 const named = (code, name) => ({ mat: `${code} 16 мм ДСП ${name}`, band: `${code} 19х0,8 мм КРОМКА ABS ${name}` });
 const CASELLA = named('H1386 ST40', 'Дуб Каселла коричневый');
 const ROOMS = {
-  bath: { name: 'Санузел', px: 'b', fin: { carcass: named('U963 ST9', 'Диамант серый'), front: CASELLA } },
+  bath: { name: 'Санузел', px: 'b', fin: { carcass: named('H1385 ST40', 'Дуб Каселла натуральный'), front: CASELLA } },
   hall: { name: 'Прихожая', px: 'h', fin: { carcass: CASELLA, front: CASELLA } },
 };
 Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «3D-модель (.b3d)»: панель на деталь, по корпусам, габарит, материал и кромка как у детали`, async () => {
@@ -135,17 +135,26 @@ Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «3D-модел
 check('b3d: названия материалов — как в базе: декор (заглушка — по своему коду), однотонный цвет; декор без кода — ошибка выгрузки', () => {
   const p = runPage(PAGES.app);
   const names = p.run(() => [[{ type: 'wood', decor: 'C1385' }, 16], [{ type: 'wood', decor: 'H1385' }, 16], [{ type: 'wood', decor: 'H1180' }, 18],
-    [{ type: 'uni', color: '#F1F0EA', name: 'Белый премиум W1000 ST9' }, 16],
+    [basicFinOf('W1000 ST9'), 16],
     [eggerFinishOf('U699_ST9'), 16], [eggerFinishOf('H3154_ST36'), 18]].map(([f, t]) => [b3dMat(f, 'carcass', t), b3dBand(f, 0.8, t).mat, b3dBand(f, 0.8, t).sign]));
   assert.deepStrictEqual(names, [
     ['H1385 ST40 16 мм ДСП Дуб Каселла натуральный', 'H1385 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла натуральный', '0,8х19'],
     ['H1385 ST40 16 мм ДСП Дуб Каселла натуральный', 'H1385 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла натуральный', '0,8х19'],
     ['H1180 ST37 18 мм ДСП Дуб Галифакс натуральный', 'H1180 ST37 22х0,8 мм КРОМКА ABS Дуб Галифакс натуральный', '0,8х22'],
-    ['W1000 ST9 16 мм ДСП Белый премиум', 'W1000 ST9 19х0,8 мм КРОМКА ABS Белый премиум', '0,8х19'],
+    ['W1000 ST9 16 мм ДСП Белый Премиум', 'W1000 ST9 19х0,8 мм КРОМКА ABS Белый Премиум', '0,8х19'],
     ['AU/U699 ST9 16 мм ДСП Зелёный еловый', 'AU/U699 ST9 19х0,8 мм КРОМКА ABS Зелёный еловый', '0,8х19'],
     ['H3154 ST36 18 мм ДСП Дуб Чарльстон тёмно-коричневый', 'H3154 ST36 22х0,8 мм КРОМКА ABS Дуб Чарльстон тёмно-коричневый', '0,8х22']]);
   assert.strictEqual(p.run(() => { try { return b3dMat({ type: 'uni', color: '#123456', name: 'Свой' }, 'carcass', 16); } catch (e) { return e.message; } }),
     'Нет кода декора для названия материала: Свой');
+});
+
+check('b3d: каталог не загрузился — базовые декоры условные, а выгружаются по своему коду', () => {
+  const p = runPage(PAGES.app, { parentWin: { EGGER_CATALOG: undefined } });
+  assert.deepStrictEqual(p.run(() => [EGGER, BASIC_DECORS.map((b) => finName(basicFin(b)))]), [null,
+    ['Древесный светлый', 'Древесный натуральный', 'Древесный коричневый', 'Монотонный белый', 'Монотонный бежевый', 'Монотонный серый']]);
+  assert.deepStrictEqual(p.run(() => BASIC_DECORS.map((b) => b3dMat(basicFin(b), 'carcass', 16))), [
+    'H1367 ST40 16 мм ДСП Дуб Каселла натуральный светлый', 'H1385 ST40 16 мм ДСП Дуб Каселла натуральный', 'H1386 ST40 16 мм ДСП Дуб Каселла коричневый',
+    'W1000 ST9 16 мм ДСП Белый Премиум', 'U702 ST9 16 мм ДСП Кашемир серый', 'U732 ST9 16 мм ДСП Серый асфальт']);
 });
 
 /* ---------- крепёж: экземпляр FITTINGS → фурнитура 3001 с отверстиями ---------- */

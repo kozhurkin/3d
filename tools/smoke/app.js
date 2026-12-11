@@ -815,7 +815,7 @@ check('декор: деталь вырезается из одной плиты 
   const nb = strips([16, 2000, 368], null)[4]; assert.ok(nb > 0.5 && nb <= 1, 'the band, no picture: ' + nb);
   // a new decor: the cabinet is cut anew from its picture
   const m0 = p.run(() => { window._m0 = VIEWS.hall.furniture().model; return true; });
-  p.document.querySelector('[data-panel="hall"]').querySelector('[data-decor]').click(); p.tick();
+  p.document.querySelector('[data-panel="hall"]').querySelector('[data-basic]').click(); p.tick();
   assert.ok(m0 && p.run(() => VIEWS.hall.furniture().model !== window._m0), 'rebuilt');
 });
 

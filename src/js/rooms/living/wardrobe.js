@@ -19,8 +19,8 @@ const WR={W:1364,D:964,C:964,d:500,H:2200,pl:70,t:16,ft:16,gap:2,strip:50,shelve
   mirror:{w:400,h:400,y0:1300,frame:10,d:20}};   // W along the wall, D out from it; C the corner unit's legs, d the depth;
    // the left part's shelves (evenly), the right part's top shelf and its rods (their axes), the rods' Ø; on the leg's end the mirror
    // (its frame, its bottom); the coat rail under it: HK
-// the wardrobe and the mezzanine, each in one finish all over, each its own: white or grey (L* 45, a shade
-// darker than the bathroom's carcass U963) — the next one by a click on its panels (a door's click opens it) or by its card's
+// the wardrobe and the mezzanine, each in one finish all over, each its own: white or grey (#676A6C, L* 45)
+// — the next one by a click on its panels (a door's click opens it) or by its card's
 // «Следующий вариант →»; it stays through the kitchen's rebuilds.
 // Of forms (the wardrobe: without and with the section on the leg's end) each in both colours: variant i — colour i % colours, form
 // ⌊i / colours⌋ (form); a new form builds the kitchen again

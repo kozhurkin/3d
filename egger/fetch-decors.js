@@ -721,7 +721,7 @@ async function generatePlateScripts(catalog, allowedSetIds, imagesDir, platesDir
   );
 }
 
-// Средний цвет (hex + hsl) из decor/ через sharp — для PALETTE_UNI и контраста линий в materials.js
+// Средний цвет (hex + hsl) из decor/ через sharp — цвет плашек и однотонных декоров в приложении (furniture/ui.js), контраст линий в materials.js
 async function computeColors(catalog, imagesDir, workers) {
   const sharp = loadSharp();
   const byFile = new Map();

@@ -288,8 +288,8 @@ function clamp(w){
 function fromModel(w){clampGaps(P);P.Pl=Math.max(PL_MIN,Math.min(P.Pl,PL_MAX));P.W=A.bNiche;P.L=A.bL;P.H=A.H-P.Gc;P.Rx=A.rX;P.Rz=A.rZ;clamp(w);TF=P.TF||16;return current=computeParts(P);}
 
 /* ---------- finishes and materials ---------- */
-// finish per part group, as in the bath tab: wood decor or plain colour (no worktop here)
-const FIN={carcass:{type:'uni',color:'#6E7173',name:'Диамант серый U963 ST9'},front:{type:'wood',decor:'H1386'}};
+// finish per part group, as in the bath tab: wood decor or plain colour (no worktop here); at first — basic decors: natural wood carcass, brown wood fronts
+const FIN={carcass:basicFinOf('H1385 ST40'),front:basicFinOf('H1386 ST40')};
 const mats=makeMats({band:BAND});   // its LDSP boards edge-banded (furniture/parts.js: bandGeo)
 applyMaterials(mats,FIN,P.Ec);
 const tileMat=new THREE.MeshStandardMaterial({color:0x6b6e70,roughness:.6});

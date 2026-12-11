@@ -33,7 +33,7 @@ const refs = (html) => [...html.matchAll(INCLUDE)].map((m) => m[1])
   .concat([...html.matchAll(ESM)].map((m) => m[1]));
 
 // декоры (фото и каталог ЭГГЕР) лежат в shell один раз; приложение берёт их у родителя, а не несёт свою копию в srcdoc
-const bridge = '<script>(function(){var p=parent;["PHOTO_GAIN","DECORS","PALETTE_WOOD","PALETTE_UNI","EGGER_CATALOG"].forEach(function(k){window[k]=p[k];});})();</script>';
+const bridge = '<script>(function(){var p=parent;["PHOTO_GAIN","DECORS","EGGER_CATALOG"].forEach(function(k){window[k]=p[k];});})();</script>';
 
 // модуль из папки: её файлы в порядке data-files в одной области видимости — (function(){ … })();
 // с data-export="имя" — const имя=(function(){ … return имя; })(); (внутри последний файл объявляет const имя={…})
@@ -85,24 +85,19 @@ function build() {
   }, []);
   // мелкий хвост — к предыдущему куску: его доля почти та же, округлённые (loadAt) совпадали бы
   if (decors.length > 1 && decors[decors.length - 1].length < 1e5) decors[decors.length - 2] += decors.pop();
-  // каталог EGGER (egger/catalog.json): в сборку без исходных url сайта; для текстурных ЛДСП/МДФ миниатюры thumb вшиты data-URI (работают и по file://), а плиты грузятся лениво из egger/plates/*.js
+  /* каталог EGGER (egger/catalog.json) — без url сайта; картинки — только у текстурных плит (их берёт приложение: eggerIsBoard в furniture/materials.js):
+     миниатюра вшита data-URI (работает и по file://), плита — путь к egger/plates/*.js, страница грузит её лениво */
   const rawCat = JSON.parse(read('../egger/catalog.json'));
   const boardImgs = new Set(Object.values(rawCat.decors)
     .filter((d) => d.category !== 'uni' && d.category !== 'white' && d.products.some((p) => ['ldsp', 'mdf_fw', 'ps_top', 'ps_smart'].includes(p)))
     .map((d) => d.image).filter(Boolean));
-  const eggerImgDir = path.join(__dirname, 'egger/images');
-  const slimImgs = Object.fromEntries(Object.entries(rawCat.images).map(([k, v]) => {
-    const o = {};
-    if (v.decor && v.decor.file) o.decor = v.decor.file;
-    if (v.plate && v.plate.file) o.plate = v.plate.file;
-    if (v.plate_js && v.plate_js.file) o.plateJs = v.plate_js.file;
-    if (v.thumb && v.thumb.file) {
-      const p = path.join(eggerImgDir, v.thumb.file);
-      o.thumb = boardImgs.has(k) && fs.existsSync(p)
-        ? 'data:image/webp;base64,' + fs.readFileSync(p).toString('base64')
-        : v.thumb.file;
-    }
-    return [k, o];
+  const slimImgs = Object.fromEntries([...boardImgs].map((k) => {
+    const v = rawCat.images[k] || {}, thumb = v.thumb && v.thumb.file, plateJs = v.plate_js && v.plate_js.file;
+    // a board's thumb and plate are in git (egger/images/thumb, egger/plates): without them — no build, not a broken swatch or texture
+    const need = (rel, p) => { if (!rel || !fs.existsSync(p)) throw new Error(`EGGER ${k}: нет ${rel ? path.relative(__dirname, p) : 'файла в catalog.json'}`); return p; };
+    const uri = 'data:image/webp;base64,' + fs.readFileSync(need(thumb, path.join(__dirname, 'egger/images', thumb || ''))).toString('base64');
+    need(plateJs, path.join(__dirname, 'egger', plateJs || ''));
+    return [k, { thumb: uri, plateJs }];
   }));
   const catPiece = `var EGGER_CATALOG=${JSON.stringify({ ...rawCat, images: slimImgs })};\n`;
   const app = pages.app, n = Math.ceil(app.length / 400000), cut = Math.ceil(app.length / n);

@@ -268,8 +268,8 @@ function fromModel(){
 }
 
 /* ---------- finishes and materials ---------- */
-// finish per part group: wood decor or plain colour (no worktop here)
-const FIN={carcass:{type:'wood',decor:'H1386'},front:{type:'wood',decor:'H1386'}};
+// finish per part group: wood decor or plain colour (no worktop here); at first — the basic brown wood decor
+const FIN={carcass:basicFinOf('H1386 ST40'),front:basicFinOf('H1386 ST40')};
 const mats=makeMats({band:BAND});   // its LDSP boards edge-banded (furniture/parts.js: bandGeo)
 applyMaterials(mats,FIN,P.Ec);
 

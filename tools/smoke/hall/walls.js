@@ -19,8 +19,8 @@ check('прихожая: несущая стена с входной дверь�
   // the hall as the plan has it; the cabinet: its size, its finish, the sheet area (the cut list's)
   assert.strictEqual(hq('#h-room').textContent, '1200 × 2600 мм · проём 892 × 2016 мм · слева 54 мм · справа 254 мм');
   assert.strictEqual(hq('#h-cabSize').textContent, '1192 × 2590 × 400 мм');
-  assert.strictEqual(hq('#h-cab').textContent, 'Дуб Каселла коричневый H1386 ST40 · 33 детали · 159 ед. фурнитуры · ЛДСП 16: 6.83 м²');
-  assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Дуб Каселла коричневый H1386 ST40: 6.83 м²'), 'the same area as under the cut list');
+  assert.strictEqual(hq('#h-cab').textContent, 'Дуб Каселла натуральный H1385 ST40 · 33 детали · 159 ед. фурнитуры · ЛДСП 16: 6.83 м²');
+  assert.ok(hq('#h-tot').innerHTML.includes('ЛДСП 16 · Дуб Каселла натуральный H1385 ST40: 6.83 м²'), 'the same area as under the cut list');
   /* the fittings, each unit once (a dowel+cam pair: a dowel and a cam fitting; a connector: through two boards; a hinge: its cup and
      its plate, by its type — the door on the partition half-overlay) */
   assert.deepStrictEqual(p.run(() => fittingCount(tt.fur('hall').current.fits)), { 'Шкант': 81, 'Эксцентриковая стяжка': 37, 'Конфирмат': 27,

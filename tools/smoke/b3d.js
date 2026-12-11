@@ -84,9 +84,9 @@ const idle = async (p, id) => {
 };
 // названия плиты и кромки декора (код со структурой, название) — как пишет выгрузка (b3dMat, b3dBand)
 const named = (code, name) => ({ mat: `${code} 16 мм ДСП ${name}`, band: `${code} 19х0,8 мм КРОМКА ABS ${name}` });
-const CASELLA = named('H1386 ST40', 'Дуб Каселла коричневый');
+const CASELLA = named('H1385 ST40', 'Дуб Каселла натуральный');
 const ROOMS = {
-  bath: { name: 'Санузел', px: 'b', fin: { carcass: named('H1385 ST40', 'Дуб Каселла натуральный'), front: CASELLA } },
+  bath: { name: 'Санузел', px: 'b', fin: { carcass: CASELLA, front: CASELLA } },
   hall: { name: 'Прихожая', px: 'h', fin: { carcass: CASELLA, front: CASELLA } },
 };
 Object.entries(ROOMS).forEach(([id, R]) => check(`b3d: ${id} — «3D-модель (.b3d)»: панель на деталь, по корпусам, габарит, материал и кромка как у детали`, async () => {

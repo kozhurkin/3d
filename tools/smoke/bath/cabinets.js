@@ -244,7 +244,7 @@ check('санузел: выбранный цвет остаётся после �
   // back to the defaults: the factory finish, and it is the one kept
   q('#b-resetDef').click();
   p = open();
-  assert.deepStrictEqual(p.run(() => VS.bath.fin.front), { type: 'wood', decor: 'H1386_ST40' });
+  assert.deepStrictEqual(p.run(() => VS.bath.fin.front), { type: 'wood', decor: 'H1385_ST40' });
 });
 
 check('санузел: «Раскладка» — детали на полу по изделиям в два ряда, стены и инсталляция на месте, остальное убрано, панель без лишнего; «Рентген»; повторное нажатие собирает', () => {

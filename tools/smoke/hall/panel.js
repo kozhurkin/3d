@@ -7,16 +7,16 @@ check('прихожая: отделка, фасады, «Стены и двер�
   let hp = p.document.querySelector('[data-panel="hall"]');
   const hq = (s) => hp.querySelector(s), sub = () => hq('#h-cabSize').textContent + ' · ' + hq('#h-cab').textContent;
   const pressed = () => hp.querySelectorAll('[data-door]').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.door);
-  // finishes: brown decor on both at first; the swatch menu has the carcass and the fronts only
-  assert.strictEqual(hq('[data-basic="H1386_ST40"]').querySelector('.tags').innerHTML, '<b>К</b><b>Ф</b>');
+  // finishes: the basic natural wood decor on both at first; the swatch menu has the carcass and the fronts only
+  assert.strictEqual(hq('[data-basic="H1385_ST40"]').querySelector('.tags').innerHTML, '<b>К</b><b>Ф</b>');
   {
     const ctx = p.document.getElementById('ctx');
     hq('[data-basic="H1367_ST40"]').dispatch('contextmenu', { clientX: 100, clientY: 100 });
     assert.deepStrictEqual(ctx.querySelectorAll('[data-where]').filter((b) => !b.hidden).map((b) => b.dataset.where), ['carcass', 'front']);
     ctx.querySelector('[data-where="front"]').click();
     // two decors: the area of each, by its full name
-    assert.match(sub(), new RegExp('мм · корпус — Дуб Каселла коричневый H1386 ST40; фасады — Дуб Каселла натуральный светлый H1367 ST40 '
-      + '· 33 детали · 159 ед\\. фурнитуры · ЛДСП 16 · Дуб Каселла коричневый H1386 ST40: [\\d.]+ м²; ЛДСП 16 · Дуб Каселла натуральный светлый H1367 ST40: [\\d.]+ м²$'));
+    assert.match(sub(), new RegExp('мм · корпус — Дуб Каселла натуральный H1385 ST40; фасады — Дуб Каселла натуральный светлый H1367 ST40 '
+      + '· 33 детали · 159 ед\\. фурнитуры · ЛДСП 16 · Дуб Каселла натуральный H1385 ST40: [\\d.]+ м²; ЛДСП 16 · Дуб Каселла натуральный светлый H1367 ST40: [\\d.]+ м²$'));
   }
   // eight dimension lines and three between the shelves (a line and a label each)
   assert.strictEqual(p.run('VIEWS.hall.furniture().dims.children.length'), 22);
@@ -55,7 +55,7 @@ check('прихожая: отделка, фасады, «Стены и двер�
   hq('#h-resetDef').click();
   assert.deepStrictEqual(p.run('(f=>[f.P.H,f.P.Ht])(VIEWS.hall.furniture())'), [2590, 592]);
   assert.ok(!storage.has('apt-hall-v2'));
-  assert.strictEqual(sub(), '1192 × 2590 × 400 мм · Дуб Каселла коричневый H1386 ST40 · 33 детали · 159 ед. фурнитуры · ЛДСП 16: 6.83 м²');
+  assert.strictEqual(sub(), '1192 × 2590 × 400 мм · Дуб Каселла натуральный H1385 ST40 · 33 детали · 159 ед. фурнитуры · ЛДСП 16: 6.83 м²');
 });
 
 check('прихожая: выбранный цвет остаётся после перезагрузки, «Вернуть исходные» возвращает исходный', () => {
@@ -81,7 +81,7 @@ check('прихожая: выбранный цвет остаётся после
   // back to the defaults: the factory finish, and it is the one kept
   hq('#h-resetDef').click();
   p = open();
-  assert.deepStrictEqual(p.run(() => VS.hall.fin.front), { type: 'wood', decor: 'H1386_ST40' });
+  assert.deepStrictEqual(p.run(() => VS.hall.fin.front), { type: 'wood', decor: 'H1385_ST40' });
 });
 
 check('прихожая: «Антресоль одним корпусом» остаётся после перезагрузки', () => {

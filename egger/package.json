@@ -1,0 +1,11 @@
+{
+  "name": "egger-decors",
+  "private": true,
+  "scripts": {
+    "fetch": "node fetch-decors.js",
+    "thumbs": "node fetch-decors.js --skip-scrape --images none"
+  },
+  "dependencies": {
+    "sharp": "^0.34.0"
+  }
+}

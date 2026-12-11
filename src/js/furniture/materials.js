@@ -6,6 +6,57 @@
    room — a room's dimension lines, clipping, footprint, disposal; ui — palette, context menu, long press, files, clipboard.
    Rooms (js/rooms/<room>/, js/rooms/hall.js) call these with their own parts and finishes. */
 
+/* ---------- egger catalog registration (EGGER_CATALOG from build.js) ---------- */
+function eggerImgUrl(rel){
+  if(!rel)return '';
+  if(/^data:|^https?:/i.test(rel))return rel;
+  try{const b=parent&&parent.location&&parent.location.href;if(b&&!/^about:/.test(b))return new URL('egger/images/'+rel,b).href;}catch(e){}
+  return 'egger/images/'+rel;
+}
+// lazy-load pre-rotated 900x1600 JPEG data-URI from egger/plates/<stem>.js via parent <script> (works on file:// and http://)
+function loadEggerPlate(relJs,stem,cb){
+  let host=window;
+  try{if(parent&&parent!==window&&parent.document&&parent.document.head)host=parent;}catch(e){}
+  const cache=host.__eggerPlateCache||(host.__eggerPlateCache={});
+  const wait=host.__eggerPlateWait||(host.__eggerPlateWait={});
+  if(!host.__eggerPlate){
+    host.__eggerPlate=function(k,uri){
+      cache[k]=uri;
+      const q=wait[k];delete wait[k];
+      if(q)q.forEach(fn=>fn(uri));
+    };
+  }
+  if(cache[stem]){cb(cache[stem]);return;}
+  if(wait[stem]){wait[stem].push(cb);return;}
+  wait[stem]=[cb];
+  const doc=host.document;if(!doc||!doc.head)return;
+  const sc=doc.createElement('script');
+  sc.src='egger/'+relJs;
+  doc.head.appendChild(sc);
+}
+const FINISH_ROUGH={gloss:.18,supermatt:.82,matt:.6};
+(function registerEgger(){
+  if(typeof EGGER_CATALOG==='undefined'||!EGGER_CATALOG||!EGGER_CATALOG.decors)return;
+  const legacyByCode={};
+  Object.values(DECORS).forEach(e=>{if(e.code&&e.img)legacyByCode[e.code]=e;});
+  const sz=EGGER_CATALOG.meta&&EGGER_CATALOG.meta.imageSizesMm||{};
+  const plMm=sz.plate||[2311,1300],dcMm=sz.decor||[297,167];
+  Object.entries(EGGER_CATALOG.decors).forEach(([id,d])=>{
+    if(DECORS[id]||d.category==='uni'||d.category==='white')return;
+    const leg=legacyByCode[d.code],imgs=EGGER_CATALOG.images&&EGGER_CATALOG.images[d.image]||{};
+    const st=EGGER_CATALOG.structures&&EGGER_CATALOG.structures[d.structure]||{};
+    const col=d.color||{},file=imgs.plate||imgs.decor||'',isPl=!!imgs.plate;
+    const base={name:d.name,code:d.code,h:col.h??30,s:col.s??30,l:col.l??50,finish:st.finish||'',
+      boardKind:d.products&&d.products.includes('ldsp')?'ДСП':'МДФ',wrap:'repeat'};
+    if(leg){Object.assign(base,{img:leg.img,imgW:leg.imgW,imgH:leg.imgH,gain:leg.gain});}
+    else if(imgs.plateJs){Object.assign(base,{plateJs:imgs.plateJs,plateKey:imgs.plateJs.replace(/^plates\/|\.js$/g,''),
+      imgW:isPl?plMm[1]:dcMm[1],imgH:isPl?plMm[0]:dcMm[0]});}
+    else if(file){Object.assign(base,{img:eggerImgUrl(file),rotate90:true,
+      imgW:isPl?plMm[1]:dcMm[1],imgH:isPl?plMm[0]:dcMm[0]});}
+    DECORS[id]=base;
+  });
+})();
+
 /* ---------- wood texture: generic procedural oak (straight grain) or photo decor ---------- */
 function rng(seed){return function(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};}
 const TW=512,TH=1024,RU=0.6,RV=1.2; // texture covers 600 × 1200 mm, grain runs along V
@@ -24,12 +75,26 @@ function woodTexture(d){
     try{const sw=document.getElementById('swLinen');if(sw)sw.style.background=`url(${c.toDataURL()}) center/120px`;}catch(e){}
     return tex;
   }
-  if(d.img){
-    // real decor photo; mirrored tiling hides seams of a non-seamless sample
-    const tex=new THREE.Texture();const im=new Image();
-    im.onload=()=>{tex.image=im;tex.needsUpdate=true;};im.src=d.img;
+  if(d.img||d.plateJs){
+    // real decor photo; start with a solid HSL canvas so there is no black flash while loading
+    const ph=document.createElement('canvas');ph.width=ph.height=4;
+    const pg=ph.getContext('2d');pg.fillStyle=`hsl(${d.h},${d.s}%,${d.l}%)`;pg.fillRect(0,0,4,4);
+    const tex=new THREE.CanvasTexture(ph);
     tex.wrapS=tex.wrapT=d.wrap==='repeat'?THREE.RepeatWrapping:THREE.MirroredRepeatWrapping;tex.encoding=THREE.sRGBEncoding;tex.anisotropy=8;
     tex.repeat.set(RU*1000/d.imgW,RV*1000/d.imgH);
+    const im=new Image();
+    im.onload=()=>{
+      if(d.rotate90){
+        try{
+          const cv=document.createElement('canvas');cv.width=im.height;cv.height=im.width;
+          const cg=cv.getContext('2d');cg.translate(cv.width,0);cg.rotate(Math.PI/2);cg.drawImage(im,0,0);
+          cg.getImageData(0,0,1,1);
+          tex.image=cv;tex.needsUpdate=true;
+        }catch(e){}
+      }else{tex.image=im;tex.needsUpdate=true;}
+    };
+    if(d.plateJs)loadEggerPlate(d.plateJs,d.plateKey,uri=>{im.src=uri;});
+    else im.src=d.img;
     return tex;
   }
   const c=document.createElement('canvas');c.width=TW;c.height=TH;const g=c.getContext('2d');
@@ -194,8 +259,8 @@ const finName=f=>f.type==='wood'?DECORS[f.decor].name+(DECORS[f.decor].code?' '+
 function applyMaterials(mats,FIN,ec){
   ['carcass','front','top','apron'].forEach(k=>{
     const m=mats[k],f=finOf(FIN,k);if(!f)return;
-    if(f.type==='uni'){m.map=null;m.color.copy(new THREE.Color(f.color).convertSRGBToLinear());m.roughness=.6;}
-    else{const d=DECORS[f.decor];m.map=getTex(f.decor);m.color.setScalar(d.img?(d.gain||PHOTO_GAIN):1);m.roughness=k==='front'?.66:.72;}
+    if(f.type==='uni'){m.map=null;m.color.copy(new THREE.Color(f.color).convertSRGBToLinear());m.roughness=FINISH_ROUGH[f.finish]??.6;}
+    else{const d=DECORS[f.decor];m.map=getTex(f.decor);m.color.setScalar((d.img||d.plateJs)?(d.gain||PHOTO_GAIN):1);m.roughness=FINISH_ROUGH[d.finish]??(k==='front'?.66:.72);}
     m.needsUpdate=true;
   });
   applyContrast(mats,FIN,ec);

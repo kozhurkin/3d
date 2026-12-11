@@ -590,7 +590,19 @@ const root = path.join(__dirname, '..', '..');
 // the decor library the shell carries (pages read it from their parent through the bridge)
 const decorsCtx = vm.createContext({});
 vm.runInContext(fs.readFileSync(path.join(root, 'src/decors.js'), 'utf8'), decorsCtx);
-const DECOR_PARENT = Object.fromEntries(['PHOTO_GAIN', 'DECORS', 'PALETTE_WOOD', 'PALETTE_UNI'].map((k) => [k, decorsCtx[k]]));
+const rawEggerCat = JSON.parse(fs.readFileSync(path.join(root, 'egger/catalog.json'), 'utf8'));
+const slimEggerImgs = Object.fromEntries(Object.entries(rawEggerCat.images).map(([k, v]) => {
+  const o = {};
+  if (v.decor && v.decor.file) o.decor = v.decor.file;
+  if (v.plate && v.plate.file) o.plate = v.plate.file;
+  if (v.plate_js && v.plate_js.file) o.plateJs = v.plate_js.file;
+  if (v.thumb && v.thumb.file) o.thumb = v.thumb.file;
+  return [k, o];
+}));
+const DECOR_PARENT = Object.assign(
+  Object.fromEntries(['PHOTO_GAIN', 'DECORS', 'PALETTE_WOOD', 'PALETTE_UNI'].map((k) => [k, decorsCtx[k]])),
+  { EGGER_CATALOG: { ...rawEggerCat, images: slimEggerImgs } },
+);
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 // the app's page comes in pieces (APP_PARTS, build.js: the shell's loading bar fills as they come), glued by the shell's main script
 const PAGES = { app: [...html.matchAll(/^(?:var APP_PARTS=\[|APP_PARTS\.push\()(".*")[\])];$/gm)].map((m) => JSON.parse(m[1])).join('') };

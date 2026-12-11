@@ -21,7 +21,7 @@ check('санузел: стены ниши, обрезанные рамкой', 
   assert.strictEqual(bp.hidden, false);
   assert.ok(matches(p.document.getElementById('shared'), '[data-panel="bath"] #shared'), 'light and wall colour moved to the bathroom');
   assert.strictEqual(bq('#bFrameLOut').textContent, 1400);
-  assert.strictEqual(bq('#bSub').textContent, 'ниша 1250 × 1100 мм · потолок 2600 мм · корпус — Диамант серый U963 ST9; фасады — Базовый коричневый декор');
+  assert.strictEqual(bq('#bSub').textContent, 'ниша 1250 × 1100 мм · потолок 2600 мм · корпус — Диамант серый U963 ST9; фасады — Древесный коричневый');
   // camera: «3/4» on the first visit, at the bathroom's cabinets (half their height); the sun over the back wall
   assert.deepStrictEqual(vec(p, 'goalT'), [-1.425, 1.3, 0.55]);
   bq('[data-cam="tall"]').click();
@@ -55,29 +55,34 @@ check('санузел: ступенька в проёме к душу — 200 м
   near(p.run(`wallParts.find(x=>x.id==='showerStep').m.scale.y`), 104 / 200, 'cut at 4 % of 2600 = 104 mm');
 });
 
-check('санузел: отделка — палитра, меню образца «корпус / фасады», свой цвет', () => {
+check('санузел: отделка — базовые, каталог EGGER, меню образца «корпус / фасады», свой цвет', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'bath' } }); p.tick();
   const bp = p.document.querySelector('[data-panel="bath"]'), bq = (s) => bp.querySelector(s), sub = () => bq('#bSub').textContent;
-  assert.strictEqual(bp.querySelectorAll('[data-decor]').length, DECOR_PARENT.PALETTE_WOOD.length);
-  assert.strictEqual(bp.querySelectorAll('[data-uc]').length, DECOR_PARENT.PALETTE_UNI.length);
-  assert.ok(matches(bq('#b-ccCard'), '[aria-label="Монотонные декоры"] .cc'), 'own colour card stays with the plain colours');
-  // the finishes at first: grey carcass, brown wood fronts
+  assert.strictEqual(bp.querySelectorAll('[data-decor]').length, 3);
+  assert.strictEqual(bp.querySelectorAll('[data-uc]').length, 3);
+  assert.ok(matches(bq('#b-ccCard'), '[aria-label="Каталог и цвет"] .cc'), 'own colour card stays in the decor box');
+  // the finishes at first: grey carcass (EGGER U963 ST9 in recent), brown basic wood fronts (H1386); catalog tile has no active frame
   const tags = (s) => bq(s).querySelector('.tags').innerHTML;
+  assert.strictEqual(bq('[data-catalog="egger"]').getAttribute('aria-pressed'), null);
+  assert.strictEqual(tags('[data-recent-id="U963_ST9"]'), '<b>К</b>');
   assert.strictEqual(tags('[data-decor="H1386"]'), '<b>Ф</b>');
-  assert.match(bq('#b-finNow').innerHTML, /^<span>Корпус<\/span><span>Диамант серый U963 ST9<\/span><span>Фасады<\/span><span>Базовый коричневый декор<\/span>$/);
-  // a click paints the whole cabinet
-  bq('[data-decor="H1180"]').click();
+  assert.match(bq('#b-finNow').innerHTML, /Корпус<\/span>.*Диамант серый U963 ST9.*Фасады<\/span>.*Древесный коричневый/);
+  // pick from EGGER catalog: paints the whole cabinet
+  const dm = p.document.getElementById('decorModal');
+  bq('[data-catalog="egger"]').click();
+  dm.querySelector('[data-dm-id="H1180_ST37"]').click();
   assert.match(sub(), /потолок 2600 мм · Дуб Галифакс натуральный H1180 ST37$/);
   // the swatch menu offers only what the bathroom has: the carcass and the fronts
   const ctx = p.document.getElementById('ctx');
-  bq('[data-uc="#F1F0EA"]').dispatch('contextmenu', { clientX: 100, clientY: 100 });
+  bq('[data-decor="H1367"]').dispatch('contextmenu', { clientX: 100, clientY: 100 });
   assert.deepStrictEqual(ctx.querySelectorAll('[data-where]').filter((b) => !b.hidden).map((b) => b.dataset.where), ['carcass', 'front']);
   ctx.querySelector('[data-where="front"]').click();
-  assert.match(sub(), /корпус — Дуб Галифакс натуральный H1180 ST37; фасады — Белый премиум W1000 ST9$/);
-  // own colour for the whole cabinet; contrast of the end faces
-  const cc = bq('#b-uniColor'); cc.click(); cc.value = '#123456'; cc.dispatch('input');
+  assert.match(sub(), /корпус — Дуб Галифакс натуральный H1180 ST37; фасады — Древесный светлый$/);
+  // own colour for the whole cabinet: lands in recent, no active frame on ccCard; contrast of the end faces
+  const cc = bq('#b-uniColor'); cc.click(); cc.value = '#123456'; cc.dispatch('input'); cc.dispatch('change');
   assert.match(sub(), /мм · Свой цвет #123456$/);
-  assert.strictEqual(bq('#b-ccCode').textContent, '#123456');
+  assert.strictEqual(bq('#b-ccCard').classList.contains('on'), false);
+  assert.strictEqual(bq('[data-recent-id="#123456"]').getAttribute('aria-pressed'), 'true');
   const ec = bq('#b-Ec'); ec.value = '60'; ec.dispatch('input');
   assert.deepStrictEqual([bq('#b-oEc').textContent, p.run('tt.fur("bath").P.Ec')], ['60%', 60]);
 });
@@ -114,10 +119,11 @@ check('санузел: фасады, размеры, деталировка, н�
   assert.match(bq('#b-tot').innerHTML, /Опоры регулируемые М6, шестигранник 16×5: 4 шт/);
   // remembered: cabinets and finishes, without the niche, the ceiling and the riser box
   const hi = bq('[data-p="Hi"]'); hi.value = '1300'; hi.dispatch('input');
-  bq('[data-decor="H3154"]').click();
+  bq('[data-catalog="egger"]').click();
+  p.document.getElementById('decorModal').querySelector('[data-dm-id="H3154_ST36"]').click();
   bq('#b-saveDef').click();
   const saved = JSON.parse(storage.get('apt-bath-v2'));
-  assert.deepStrictEqual([saved.P.Hi, ['W', 'L', 'H', 'Rx', 'Rz', 'Lt'].some((k) => k in saved.P), saved.FIN.front.decor], [1300, false, 'H3154']);
+  assert.deepStrictEqual([saved.P.Hi, ['W', 'L', 'H', 'Rx', 'Rz', 'Lt'].some((k) => k in saved.P), saved.FIN.front.decor], [1300, false, 'H3154_ST36']);
   p = runPage(PAGES.app, { storage, parentWin: { appView: 'bath' } }); p.tick();
   bp = p.document.querySelector('[data-panel="bath"]');
   assert.deepStrictEqual(p.run('(f=>[f.P.Hi,f.P.W])(tt.fur("bath"))'), [1300, 1250]);
@@ -126,7 +132,7 @@ check('санузел: фасады, размеры, деталировка, н�
   bq('#b-resetDef').click();
   assert.strictEqual(p.run('tt.fur("bath").P.Hi'), 1200);
   assert.ok(!storage.has('apt-bath-v2'));
-  assert.match(bq('#bSub').textContent, /корпус — Диамант серый U963 ST9; фасады — Базовый коричневый декор$/);
+  assert.match(bq('#bSub').textContent, /корпус — Диамант серый U963 ST9; фасады — Древесный коричневый$/);
 });
 
 check('санузел: без «Шкафов» на плане — только в своей вкладке, поднимаются из пола, следуют «Планировке»', () => {

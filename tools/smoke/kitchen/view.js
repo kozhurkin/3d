@@ -43,36 +43,106 @@ check('кухня: рамка левой стены, переходы и раз�
   assert.match(p.document.getElementById('kSub').textContent, /стена 2300/);
 });
 
-check('кухня: отделка — палитра, меню образца, свой цвет', () => {
+check('кухня: отделка — базовые, каталог EGGER (3 категории), недавние, меню образца, свой цвет', () => {
   const p = runPage(PAGES.app, { parentWin: { appView: 'kitchen' } }); p.tick();
   const kp = p.document.querySelector('[data-panel="kitchen"]'), kq = (s) => kp.querySelector(s), sub = () => kq('#kSub').textContent;
-  assert.strictEqual(kp.querySelectorAll('[data-decor]').length, DECOR_PARENT.PALETTE_WOOD.length);
-  assert.strictEqual(kp.querySelectorAll('[data-uc]').length, DECOR_PARENT.PALETTE_UNI.length);
-  assert.ok(matches(kq('#k-ccCard'), '[aria-label="Монотонные декоры"] .cc'), 'own colour card stays with the plain colours');
-  // what each swatch carries: К carcass, Ф fronts, С worktop, А apron (follows the worktop)
+  assert.strictEqual(kp.querySelectorAll('[data-decor]').length, 3, 'три базовых древесных декора');
+  assert.strictEqual(kp.querySelectorAll('[data-uc]').length, 3, 'три базовых монотонных цвета');
+  assert.deepStrictEqual(kp.querySelectorAll('[data-uc]').map((b) => b.dataset.un), ['Монотонный белый', 'Монотонный бежевый', 'Монотонный серый']);
+  assert.deepStrictEqual(kp.querySelectorAll('[data-catalog]').map((b) => b.dataset.catalog), ['egger']);
+  assert.ok(kq('[data-catalog="egger"] .sw-logo').innerHTML.includes('<svg'), 'логотип EGGER на плашке');
+  assert.ok(matches(kq('#k-ccCard'), '[aria-label="Каталог и цвет"] .cc'), 'own colour card stays in the decor box');
+  // action tiles (EGGER catalog & own colour) never get active frame; initial active decors appear in «Выбранные и недавние»
   const tags = (s) => kq(s).querySelector('.tags').innerHTML;
-  assert.strictEqual(tags('[data-uc="#F1F0EA"]'), '<b>К</b>'); assert.strictEqual(tags('[data-uc="#C2B8AA"]'), '<b>Ф</b>');
-  assert.strictEqual(tags('[data-decor="C1385"]'), '<b>С</b><b>А</b>');
-  // a click paints carcass and fronts
-  kq('[data-decor="H1180"]').click();
+  assert.strictEqual(kq('[data-catalog="egger"]').getAttribute('aria-pressed'), null);
+  assert.strictEqual(tags('[data-recent-id="W1000_ST9"]'), '<b>К</b>');
+  assert.strictEqual(tags('[data-recent-id="U702_ST9"]'), '<b>Ф</b>');
+  assert.strictEqual(tags('[data-recent-id="H1385_ST40"]'), '<b>С</b><b>А</b>');
+  // open unified EGGER catalog: all 3 categories deduplicated by decor code (wood 80, uni 86, material 15 = 181)
+  assert.strictEqual(kq('[data-catalog="egger"] [data-cat-sub]').textContent, '181 декор');
+  const dm = p.document.getElementById('decorModal'), dmq = (s) => dm.querySelector(s);
+  kq('[data-catalog="egger"]').click();
+  assert.strictEqual(dm.hidden, false);
+  assert.deepStrictEqual(dm.querySelectorAll('[data-dm-cat]').map((b) => [b.dataset.dmCat, b.hidden, b.querySelector('small').textContent]),
+    [['wood', false, '80'], ['uni', false, '86'], ['material', false, '15']]);
+  dmq('[data-dm-id="H1180_ST37"]').click();
+  assert.strictEqual(dm.hidden, true);
   assert.match(sub(), /потолок 2600 мм · Дуб Галифакс натуральный H1180 ST37; столешница — Дуб Каселла/);
-  // the swatch menu paints one group: the worktop
+  // switch to uni: Белый Премиум appears once (W1000 ST9), and searching another structure (W1000 TM) still finds it
+  kq('[data-catalog="egger"]').click();
+  dmq('[data-dm-cat="uni"]').click();
+  const q = dmq('#dmSearch'); q.value = 'Белый Премиум'; q.dispatch('input');
+  assert.deepStrictEqual(dm.querySelectorAll('[data-dm-id]').map((b) => b.dataset.dmId), ['W1000_ST9']);
+  q.value = 'W1000 TM'; q.dispatch('input');
+  assert.deepStrictEqual(dm.querySelectorAll('[data-dm-id]').map((b) => b.dataset.dmId), ['W1000_ST9']);
+  dmq('[data-dm-where="top"]').click();
+  dmq('[data-dm-id="W1000_ST9"]').click();
+  assert.strictEqual(dm.hidden, true);
+  assert.match(sub(), /столешница — Белый Премиум W1000 ST9$/);
+  assert.strictEqual(p.run(() => tt.meshes(tt.fur().model, (p) => p.mat === 'top')[0].material[2].map), null, 'монотонный декор — чистый цвет без текстуры');
+  // material category + cross-category search jump hint
+  kq('[data-catalog="egger"]').click();
+  dmq('[data-dm-cat="material"]').click();
+  assert.strictEqual(dm.querySelectorAll('[data-dm-id]').length, 15);
+  q.value = 'Каселла'; q.dispatch('input');
+  assert.ok(dmq('[data-dm-jump="wood"]'), 'подсказка перейти в Древесные при поиске');
+  dmq('[data-dm-jump="wood"]').click();
+  assert.strictEqual(dm.querySelectorAll('[data-dm-id]').length, 4, 'все 4 Дуба Каселла в Древесных');
+  dmq('#dmClose').click();
+  assert.strictEqual(dm.hidden, true);
+  // non-legacy catalog wood decor (Ясень Наварра): loads egger/plates/H1250.js lazily and caches via __eggerPlate
+  kq('[data-catalog="egger"]').click();
+  dmq('[data-dm-id="H1250_ST36"]').click();
+  assert.match(sub(), /Ясень Наварра H1250 ST36/);
+  assert.deepStrictEqual(p.run(() => [DECORS.H1250_ST36.plateJs, DECORS.H1250_ST36.plateKey, typeof window.__eggerPlate]),
+    ['plates/H1250.js', 'H1250', 'function']);
+  assert.strictEqual(p.run(() => { window.__eggerPlate('H1250', 'data:image/jpeg;base64,AA'); return window.__eggerPlateCache.H1250; }),
+    'data:image/jpeg;base64,AA');
+  // the swatch menu on a basic decor paints one group: the apron on its own, then back with the worktop
   const ctx = p.document.getElementById('ctx');
-  kq('[data-uc="#F1F0EA"]').dispatch('contextmenu', { clientX: 100, clientY: 100 });
+  kq('[data-decor="H1386"]').dispatch('contextmenu', { clientX: 1, clientY: 1 });
   assert.strictEqual(ctx.hidden, false);
   assert.deepStrictEqual(ctx.querySelectorAll('[data-where]').filter((b) => !b.hidden).map((b) => b.dataset.where), ['carcass', 'front', 'top', 'apron']);
-  ctx.querySelector('[data-where="top"]').click();
-  assert.strictEqual(ctx.hidden, true);
-  assert.match(sub(), /столешница — Белый премиум W1000 ST9$/);
-  // the apron on its own, then back with the worktop
-  kq('[data-decor="H1180"]').dispatch('contextmenu', { clientX: 1, clientY: 1 }); ctx.querySelector('[data-where="apron"]').click();
-  assert.match(kq('#k-finNow').innerHTML, /Фартук<\/span><span>Дуб Галифакс натуральный H1180 ST37 <button/);
+  ctx.querySelector('[data-where="apron"]').click();
+  assert.match(kq('#k-finNow').innerHTML, /Фартук<\/span>.*Древесный коричневый.*id="k-apronReset"/);
   kq('#k-apronReset').click();
-  assert.match(kq('#k-finNow').innerHTML, /Фартук<\/span><span>как столешница/);
-  // own colour for the whole cabinet
-  const cc = kq('#k-uniColor'); cc.click(); cc.value = '#123456'; cc.dispatch('input');
+  assert.match(kq('#k-finNow').innerHTML, /Фартук<\/span>.*как столешница/);
+  // active + recent catalog decors under basic swatches (up to 6 cards, cross-room sync) and clickable .finnow rows
+  assert.strictEqual(kq('[data-recent-box]').hidden, false);
+  const recIds = () => kp.querySelectorAll('[data-recent-id]').map((b) => b.dataset.recentId);
+  assert.ok(recIds().includes('H1250_ST36') && recIds().includes('W1000_ST9') && recIds().includes('H1180_ST37'), 'active and recent shown');
+  assert.ok(recIds().length <= 6);
+  assert.strictEqual(kq('[data-recent-id="H1250_ST36"]').querySelector('.tags').innerHTML, '<b>К</b><b>Ф</b>');
+  // cross-room: hall also sees recently picked catalog decors
+  const hp = p.document.querySelector('[data-panel="hall"]');
+  assert.strictEqual(hp.querySelector('[data-recent-box]').hidden, false);
+  assert.ok(hp.querySelector('[data-recent-id="H1250_ST36"]'));
+  // click on a recent card switches finish directly without opening the modal AND keeps card order stable
+  const orderBefore = recIds();
+  kq('[data-recent-id="H1180_ST37"]').click();
+  assert.match(sub(), /Дуб Галифакс натуральный H1180 ST37/);
+  assert.deepStrictEqual(recIds(), orderBefore, 'clicking an existing recent card does not reshuffle slots');
+  // click on a .finnow row opens catalog pre-targeted at that group and category
+  kq('[data-fin-pick="top"]').click();
+  assert.strictEqual(dm.hidden, false);
+  assert.strictEqual(dmq('[data-dm-where="top"]').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(dmq('[data-dm-cat="uni"]').getAttribute('aria-pressed'), 'true');
+  dmq('#dmClose').click();
+  // basic plain swatch paints carcass+fronts, marks active tags, and is not duplicated into «Выбранные и недавние»
+  kq('[data-uc="#F2F1EC"]').click();
+  assert.match(sub(), /Монотонный белый; столешница/);
+  assert.strictEqual(kq('[data-uc="#F2F1EC"]').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(tags('[data-uc="#F2F1EC"]'), '<b>К</b><b>Ф</b>');
+  assert.strictEqual(kq('[data-recent-id="#f2f1ec"]'), null, 'basic plain not added to recent');
+  // own colour: added into «Выбранные и недавние» (live drag updates one slot, no active frame on ccCard)
+  const cc = kq('#k-uniColor');
+  cc.click(); cc.value = '#112233'; cc.dispatch('input');
+  cc.value = '#123456'; cc.dispatch('input'); cc.dispatch('change');
   assert.match(sub(), /Свой цвет #123456; столешница/);
-  assert.strictEqual(kq('#k-ccCode').textContent, '#123456');
+  assert.strictEqual(kq('#k-ccCard').classList.contains('on'), false, 'no active frame on Свой цвет');
+  assert.strictEqual(kq('[data-recent-id="#112233"]'), null, 'intermediate drag colour replaced in place');
+  assert.strictEqual(kq('[data-recent-id="#123456"]').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(tags('[data-recent-id="#123456"]'), '<b>К</b><b>Ф</b>');
   const ec = kq('#k-Ec'); ec.value = '60'; ec.dispatch('input');
   assert.strictEqual(kq('#k-oEc').textContent, '60%');
 });
@@ -117,10 +187,11 @@ check('кухня: фасады, деталировка, настройки по
   assert.ok(kq('#k-cut').querySelectorAll('th.mh').length >= 3, 'groups by material');
   // remembered: cabinets and finishes, without the wall and the ceiling
   const b1 = kq('[data-p="B1"]'); b1.value = '600'; b1.dispatch('input');
-  kq('[data-decor="H3154"]').click();
+  kq('[data-catalog="egger"]').click();
+  p.document.getElementById('decorModal').querySelector('[data-dm-id="H3154_ST36"]').click();
   kq('#k-saveDef').click();
   const saved = JSON.parse(storage.get('apt-kitchen-v2'));
-  assert.deepStrictEqual([saved.P.B1, saved.P.Fr, 'W' in saved.P, 'H' in saved.P, saved.FIN.front.decor], [600, 600, false, false, 'H3154']);
+  assert.deepStrictEqual([saved.P.B1, saved.P.Fr, 'W' in saved.P, 'H' in saved.P, saved.FIN.front.decor], [600, 600, false, false, 'H3154_ST36']);
   p = runPage(PAGES.app, { storage, parentWin: { appView: 'kitchen' } }); p.tick();
   kp = p.document.querySelector('[data-panel="kitchen"]');
   assert.deepStrictEqual(p.run('(f=>[f.P.B1,f.P.Fr,f.P.W])(tt.fur())'), [600, 600, 2200]);

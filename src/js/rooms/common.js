@@ -165,25 +165,102 @@ function roomKit(id,cfg){
   const toggles=Object.assign({dims:pq('tDims'),walls:pq('tWall')},pq('tFits')&&{fits:pq('tFits')});
   Object.entries(toggles).forEach(([k,el])=>el.addEventListener('change',e=>{VS[id][k]=e.target.checked;applyVisibility();saveView(id);}));
 
-  /* ---------- finishes: a swatch paints the carcass and the fronts; its menu paints one group ---------- */
+  /* ---------- finishes: basic swatches, active & recent catalog decors, EGGER catalog tile, own colour ---------- */
   fillPalette(panel);
   const palette=[...panel.querySelectorAll('[data-decor],[data-uc]')];
+  const catTiles=[...panel.querySelectorAll('[data-catalog]')];
+  const recentBox=panel.querySelector('[data-recent-box]');
+  const recentWrap=recentBox&&recentBox.querySelector('[aria-label="Выбранные и недавние"]');
   palette.forEach(b=>{const t=document.createElement('span');t.className='tags';b.appendChild(t);});
-  const sameFin=(b,f)=>f.type==='wood'?b.dataset.decor===f.decor:(b.dataset.uc||'').toLowerCase()===(f.color||'').toLowerCase();
-  const custom=f=>f.type==='uni'&&!palette.some(b=>sameFin(b,f));
+  const sameFin=(b,f)=>f.type==='wood'?b.dataset.decor===f.decor:(f.name===b.dataset.un&&(b.dataset.uc||'').toLowerCase()===(f.color||'').toLowerCase());
   const tags=pick=>groups.filter(g=>shown(g)&&pick(finOf(FIN,g))).map(g=>`<b>${FIN_TAG[g]}</b>`).join('');
+  const activeRecentKeys=()=>{
+    const a=[];
+    groups.filter(shown).forEach(g=>{const k=recentKeyOfFinish(finOf(FIN,g));if(k&&!a.includes(k))a.push(k);});
+    return a;
+  };
+  const openCatalog=(where='both',cat='wood')=>openDecorModal({
+    cat,where,groups,keepIds:activeRecentKeys(),finTags:ids=>tags(f=>ids.includes(eggerDecorIdOfFinish(f))),onPick:setFinish,
+  });
+  let roomSlots=[],renderedKey='',liveCustomIdx=-1;
+  function placeSlot(k,keepSet,asLiveCustom=false){
+    const existing=roomSlots.indexOf(k);
+    if(existing>=0){if(asLiveCustom)liveCustomIdx=existing;return;}
+    // while dragging the colour picker, update its single live slot in place instead of filling all 6 slots
+    if(asLiveCustom&&liveCustomIdx>=0&&liveCustomIdx<roomSlots.length&&isCustomKey(roomSlots[liveCustomIdx])&&!keepSet.has(roomSlots[liveCustomIdx])){
+      roomSlots[liveCustomIdx]=k;return;
+    }
+    if(roomSlots.length<RECENT_MAX){
+      roomSlots.push(k);
+      if(asLiveCustom)liveCustomIdx=roomSlots.length-1;
+      return;
+    }
+    let victim=roomSlots.findIndex(x=>!keepSet.has(x));
+    if(victim<0)victim=0;
+    let bestRank=Infinity;
+    roomSlots.forEach((x,i)=>{
+      if(keepSet.has(x))return;
+      const r=recentLruRank(x);
+      if(r<bestRank){bestRank=r;victim=i;}
+    });
+    roomSlots[victim]=k;
+    if(asLiveCustom)liveCustomIdx=victim;
+  }
+  function renderRecent(){
+    if(!recentBox||!recentWrap)return;
+    const active=activeRecentKeys(),keep=new Set(active);
+    active.forEach(k=>placeSlot(k,keep,isCustomKey(k)));
+    readRecentDecors().forEach(k=>placeSlot(k,keep,false));
+    recentBox.hidden=!roomSlots.length;
+    if(!roomSlots.length){recentWrap.innerHTML='';renderedKey='';return;}
+    const key=roomSlots.join('|');
+    if(key!==renderedKey){
+      renderedKey=key;
+      recentWrap.innerHTML=roomSlots.map(k=>{
+        const m=recentCardMeta(k);if(!m)return '';
+        return '<button type="button" data-recent-id="'+escHtml(k)+'" aria-pressed="false">'+
+          '<span class="sw" style="background:'+escHtml(m.hex)+'">'+(m.thumb?'<img src="'+escHtml(m.thumb)+'" alt="">':'')+'</span>'+
+          '<span>'+escHtml(m.name)+'<br><small>'+escHtml(m.code)+'</small></span>'+
+          '<span class="tags"></span></button>';
+      }).join('');
+      recentWrap.querySelectorAll('[data-recent-id]').forEach(b=>{
+        const k=b.dataset.recentId;
+        b.title=`Клик — весь шкаф. Правая кнопка или долгое нажатие — только ${words.slice(0,-1).join(', ')} или ${words[words.length-1]}`;
+        b.addEventListener('click',()=>{const fin=recentFinishOf(k);if(fin){pushRecentDecor(k,activeRecentKeys());setFinish(fin,'both');}});
+        b.addEventListener('contextmenu',e=>{
+          e.preventDefault();const fin=recentFinishOf(k);
+          if(fin)openCtx(e.clientX,e.clientY,w=>{pushRecentDecor(k,activeRecentKeys());setFinish(fin,w);},groups);
+        });
+        longPress(b,(x,y)=>{
+          const fin=recentFinishOf(k);
+          if(fin)openCtx(x,y,w=>{pushRecentDecor(k,activeRecentKeys());setFinish(fin,w);},groups);
+        });
+      });
+    }
+    recentWrap.querySelectorAll('[data-recent-id]').forEach(b=>{
+      const tg=tags(f=>recentKeyOfFinish(f)===b.dataset.recentId);
+      b.setAttribute('aria-pressed',String(Boolean(tg)));
+      b.querySelector('.tags').innerHTML=tg;
+    });
+  }
+  onRecentDecors(renderRecent);
   function syncFinish(){
     palette.forEach(b=>{
       const t=tags(f=>sameFin(b,f));
       b.setAttribute('aria-pressed',!!t);
       b.querySelector('.tags').innerHTML=t;
     });
-    const cf=custom(FIN.front)?FIN.front:custom(FIN.carcass)?FIN.carcass:null;
-    pq('uniColor').value=cf?cf.color:'#C2B8AA';
-    pq('ccCard').classList.toggle('on',!!cf);
-    pq('ccCode').textContent=cf?cf.color.toUpperCase():'палитра';
-    pq('ccTags').innerHTML=tags(custom);
-    pq('finNow').innerHTML=groups.filter(g=>FIN_LABEL[g]).map(g=>`<span>${FIN_LABEL[g]}</span><span>${finName(FIN[g])}</span>`).join('')+(cfg.finNowTail?cfg.finNowTail():'');
+    renderRecent();
+    const fnEl=pq('finNow');
+    fnEl.innerHTML=groups.filter(g=>FIN_LABEL[g]).map(g=>
+      `<span>${FIN_LABEL[g]}</span><button type="button" class="fin-row" data-fin-pick="${g}" `
+      +`title="Выбрать декор из каталога EGGER">${finSwatchHtml(FIN[g])}<span>${escHtml(finName(FIN[g]))}</span></button>`
+    ).join('')+(cfg.finNowTail?cfg.finNowTail():'');
+    fnEl.querySelectorAll('[data-fin-pick]').forEach(b=>b.addEventListener('click',()=>{
+      const g=b.dataset.finPick,f=finOf(FIN,g),cid=eggerDecorIdOfFinish(f);
+      const cat=cid&&EGGER_CATALOG&&EGGER_CATALOG.decors[cid]?eggerCatOf(EGGER_CATALOG.decors[cid])||'wood':'wood';
+      openCatalog(g,cat);
+    }));
     if(cfg.afterSyncFinish)cfg.afterSyncFinish();
   }
   // a plain click paints the carcass and the fronts; other groups change only through the menu
@@ -200,12 +277,21 @@ function roomKit(id,cfg){
     b.addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.clientX,e.clientY,w=>setFinish(pickFor(b),w),groups);});
     longPress(b,(x,y)=>openCtx(x,y,w=>setFinish(pickFor(b),w),groups));
   });
-  // own colour: the picker paints the whole cabinet, or the group chosen in its menu
+  catTiles.forEach(b=>b.addEventListener('click',()=>openCatalog()));
+  // own colour: paints live on input (updating a single slot in place), commits to recent history on change
   let ccWhere='both';
   const ccInput=pq('uniColor');
-  ccInput.addEventListener('click',()=>{if(!ccInput.dataset.keep)ccWhere='both';delete ccInput.dataset.keep;});
-  pq('ccCard').addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.clientX,e.clientY,w=>{ccWhere=w;ccInput.dataset.keep='1';ccInput.click();},groups);});
-  ccInput.addEventListener('input',e=>setFinish({type:'uni',color:e.target.value,name:'Свой цвет '+e.target.value.toUpperCase()},ccWhere));
+  ccInput.addEventListener('click',()=>{if(!ccInput.dataset.keep)ccWhere='both';delete ccInput.dataset.keep;liveCustomIdx=-1;});
+  pq('ccCard').addEventListener('contextmenu',e=>{e.preventDefault();openCtx(e.clientX,e.clientY,w=>{ccWhere=w;ccInput.dataset.keep='1';liveCustomIdx=-1;ccInput.click();},groups);});
+  ccInput.addEventListener('input',e=>{
+    const c=e.target.value.toUpperCase();
+    setFinish({type:'uni',color:c,name:'Свой цвет '+c},ccWhere);
+  });
+  ccInput.addEventListener('change',e=>{
+    const c=e.target.value.toUpperCase();
+    liveCustomIdx=-1;
+    pushRecentDecor(c,activeRecentKeys());
+  });
   // contrast of the end faces and joint lines
   const syncEc=()=>{pq('Ec').value=P.Ec;pq('oEc').textContent=P.Ec+'%';};
   pq('Ec').addEventListener('input',e=>{P.Ec=+e.target.value;applyContrast(mats,FIN,P.Ec);syncEc();});

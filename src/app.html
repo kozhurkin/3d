@@ -264,8 +264,16 @@ details.sizes summary:focus-visible{outline:2px solid var(--accent);outline-offs
 .tags{position:absolute;top:4px;right:4px;display:flex;gap:2px;pointer-events:none}
 .tags b{font:600 9px/1 var(--f-mono);background:var(--accent);color:var(--panel);padding:3px 4px;border-radius:3px}
 .lnk{font:inherit;font-size:11px;color:var(--accent);background:none;border:0;padding:0 0 0 4px;cursor:pointer;text-decoration:underline}
-.finnow{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;margin-top:10px;font-size:12px}
-.finnow span:nth-child(odd){color:var(--muted)}
+.finnow{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;margin-top:10px;font-size:12px;align-items:center}
+.finnow>span:nth-child(odd){color:var(--muted)}
+.fin-row{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;padding:2px 5px 2px 2px;margin:-2px 0;
+  background:none;border:1px solid transparent;border-radius:4px;font:inherit;color:var(--fg);text-align:left;cursor:pointer}
+.fin-row:hover{border-color:var(--line);background:var(--bg)}
+.fin-row:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fin-row>span{overflow:hidden;text-overflow:ellipsis}
+.fin-apron{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:0}
+.fin-sw{width:18px;height:18px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.16);overflow:hidden;display:inline-block}
+.fin-sw img{display:block;width:100%;height:100%;object-fit:cover}
 .ctx{position:fixed;z-index:50;display:flex;flex-direction:column;min-width:170px;padding:4px;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .ctx button{font:500 13px var(--f-body);color:var(--fg);background:none;border:0;border-radius:4px;padding:8px 10px;text-align:left;cursor:pointer}
 .ctx button:hover,.ctx button:focus-visible{background:var(--accent-soft);outline:none}
@@ -275,13 +283,45 @@ details.sizes summary:focus-visible{outline:2px solid var(--accent);outline-offs
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font:500 12px/1 var(--f-mono);padding:6px 8px;border-radius:999px;background:var(--accent-soft);color:var(--ok)}
 .chip.warn{background:var(--warn-soft);color:var(--warn)}
-.decors .cc.on{border-color:var(--accent);background:var(--accent-soft)}
 .decors .cc input{width:100%;height:36px;padding:0;border:1px solid rgba(0,0,0,.15);border-radius:3px;background:none;cursor:pointer}
 .decors .cc small{font:400 10px var(--f-mono);color:var(--muted)}
 .decors.unis button{flex-direction:column;align-items:stretch;gap:6px;padding:6px;font-size:12px}
 .decors.unis .sw{width:100%;height:36px}
 .decors.unis small{font-size:10px}
-.sw{width:28px;height:28px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.15)}
+.sw{width:28px;height:28px;border-radius:3px;flex:none;border:1px solid rgba(0,0,0,.15);overflow:hidden}
+.sw img{display:block;width:100%;height:100%;object-fit:cover}
+.sw-logo{display:grid;place-items:center;padding:5px 6px;box-sizing:border-box;background:var(--bg);color:var(--fg)}
+.sw-logo svg{width:100%;height:100%;max-height:22px;display:block}
+/* Egger decor catalog modal (furniture/ui.js) */
+.dmodal-bg{position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:16px;background:rgba(0,0,0,.45);backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+.dmodal{width:min(760px,100%);max-height:min(84vh,680px);display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:0 12px 36px rgba(0,0,0,.28);overflow:hidden}
+.dmodal-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.dmodal-head h2{margin:0;font:400 18px/1.2 var(--f-display);letter-spacing:0;text-transform:none;color:var(--fg)}
+.dmodal-x{margin-left:auto;width:30px;height:30px;display:grid;place-items:center;padding:0;
+  background:none;border:1px solid var(--line);border-radius:4px;color:var(--muted);font:400 20px/1 var(--f-body);cursor:pointer}
+.dmodal-x:hover{border-color:var(--accent);color:var(--accent)}
+.dmodal-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.dmodal-cats{flex:1 1 280px}
+.dmodal-cats button{padding:7px 8px;font-size:12px;white-space:nowrap}
+.dmodal-cats button small{font:400 11px var(--f-mono);opacity:.75;margin-left:2px}
+.dmodal-cats button:disabled{opacity:.4;cursor:default}
+.dmodal-q{flex:1 1 180px;min-width:160px;height:32px;padding:0 10px;box-sizing:border-box;
+  background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;font:400 13px var(--f-body)}
+.dmodal-q:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.dmodal-where{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.dmodal-where .seg button{padding:5px 10px;font-size:12px;flex:none}
+.dmodal-body{flex:1;min-height:0;overflow:auto;padding:12px 14px}
+.dmodal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:8px}
+.dmodal-card{position:relative;display:flex;flex-direction:column;gap:6px;padding:6px;background:transparent;
+  border:1px solid var(--line);border-radius:5px;color:var(--fg);text-align:left;cursor:pointer;font:500 12px/1.25 var(--f-body)}
+.dmodal-card:hover{border-color:var(--accent)}
+.dmodal-card[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.dmodal-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.dmodal-sw{display:block;width:100%;aspect-ratio:1/1;border-radius:3px;border:1px solid rgba(0,0,0,.14);overflow:hidden;position:relative}
+.dmodal-sw img{display:block;width:100%;height:100%;object-fit:cover}
+.dmodal-card small{display:block;font:400 10px/1.2 var(--f-mono);color:var(--muted);margin-top:2px}
+.dmodal-empty{grid-column:1/-1;padding:24px;text-align:center;color:var(--muted);font-size:13px}
 /* cut list */
 .tablewrap{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:12px}
@@ -305,6 +345,30 @@ textarea.code{width:100%;height:80px;font:11px var(--f-mono);margin-top:8px;back
 
 <!-- swatch menu of the room panels: apply a finish to one part group only -->
 <div class="ctx" id="ctx" hidden role="menu"><div class="ctx-h">Применить только к</div><button data-where="carcass" role="menuitem">Корпусу</button><button data-where="front" role="menuitem">Фасадам</button><button data-where="top" role="menuitem">Столешнице</button><button data-where="apron" role="menuitem">Фартуку</button></div>
+<!-- Egger decor catalog modal: opened by the EGGER tile in any room panel (furniture/ui.js) -->
+<div class="dmodal-bg" id="decorModal" hidden role="dialog" aria-modal="true" aria-labelledby="dmTitle">
+  <div class="dmodal">
+    <div class="dmodal-head">
+      <h2 id="dmTitle">Каталог EGGER</h2>
+      <button type="button" class="dmodal-x" id="dmClose" aria-label="Закрыть">×</button>
+    </div>
+    <div class="dmodal-bar">
+      <div class="seg dmodal-cats" role="group" aria-label="Категория декора">
+        <button type="button" data-dm-cat="wood">Древесные <small></small></button>
+        <button type="button" data-dm-cat="uni">Монотонные <small></small></button>
+        <button type="button" data-dm-cat="material">Материалы <small></small></button>
+      </div>
+      <input type="search" class="dmodal-q" id="dmSearch" placeholder="Поиск по названию или коду…" aria-label="Поиск декора">
+    </div>
+    <div class="dmodal-where" id="dmWhere">
+      <span>Применить к:</span>
+      <div class="seg" role="group" aria-label="Куда применить"></div>
+    </div>
+    <div class="dmodal-body">
+      <div class="dmodal-grid" id="dmGrid"></div>
+    </div>
+  </div>
+</div>
 <div class="app">
   <div class="viewer" id="viewer">
     <canvas id="c" aria-label="3D-план квартиры: прихожая, санузел и кухня" style="pointer-events:none"></canvas>

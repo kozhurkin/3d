@@ -32,8 +32,8 @@ const refs = (html) => [...html.matchAll(INCLUDE)].map((m) => m[1])
   .concat([...html.matchAll(MODULE)].map((m) => m[1]))
   .concat([...html.matchAll(ESM)].map((m) => m[1]));
 
-// декоры (3,4 МБ фотографий) лежат в shell один раз; приложение берёт их у родителя, а не несёт свою копию в srcdoc
-const bridge = '<script>(function(){var p=parent;["PHOTO_GAIN","DECORS","PALETTE_WOOD","PALETTE_UNI"].forEach(function(k){window[k]=p[k];});})();</script>';
+// декоры (фото и каталог ЭГГЕР) лежат в shell один раз; приложение берёт их у родителя, а не несёт свою копию в srcdoc
+const bridge = '<script>(function(){var p=parent;["PHOTO_GAIN","DECORS","PALETTE_WOOD","PALETTE_UNI","EGGER_CATALOG"].forEach(function(k){window[k]=p[k];});})();</script>';
 
 // модуль из папки: её файлы в порядке data-files в одной области видимости — (function(){ … })();
 // с data-export="имя" — const имя=(function(){ … return имя; })(); (внутри последний файл объявляет const имя={…})
@@ -85,9 +85,29 @@ function build() {
   }, []);
   // мелкий хвост — к предыдущему куску: его доля почти та же, округлённые (loadAt) совпадали бы
   if (decors.length > 1 && decors[decors.length - 1].length < 1e5) decors[decors.length - 2] += decors.pop();
+  // каталог EGGER (egger/catalog.json): в сборку без исходных url сайта; для текстурных ЛДСП/МДФ миниатюры thumb вшиты data-URI (работают и по file://), а плиты грузятся лениво из egger/plates/*.js
+  const rawCat = JSON.parse(read('../egger/catalog.json'));
+  const boardImgs = new Set(Object.values(rawCat.decors)
+    .filter((d) => d.category !== 'uni' && d.category !== 'white' && d.products.some((p) => ['ldsp', 'mdf_fw', 'ps_top', 'ps_smart'].includes(p)))
+    .map((d) => d.image).filter(Boolean));
+  const eggerImgDir = path.join(__dirname, 'egger/images');
+  const slimImgs = Object.fromEntries(Object.entries(rawCat.images).map(([k, v]) => {
+    const o = {};
+    if (v.decor && v.decor.file) o.decor = v.decor.file;
+    if (v.plate && v.plate.file) o.plate = v.plate.file;
+    if (v.plate_js && v.plate_js.file) o.plateJs = v.plate_js.file;
+    if (v.thumb && v.thumb.file) {
+      const p = path.join(eggerImgDir, v.thumb.file);
+      o.thumb = boardImgs.has(k) && fs.existsSync(p)
+        ? 'data:image/webp;base64,' + fs.readFileSync(p).toString('base64')
+        : v.thumb.file;
+    }
+    return [k, o];
+  }));
+  const catPiece = `var EGGER_CATALOG=${JSON.stringify({ ...rawCat, images: slimImgs })};\n`;
   const app = pages.app, n = Math.ceil(app.length / 400000), cut = Math.ceil(app.length / n);
   const parts = Array.from({ length: n }, (_, i) => JSON.stringify(app.slice(i * cut, (i + 1) * cut)));
-  const pieces = decors.concat(parts.map((p, i) => (i ? `APP_PARTS.push(${p});` : `var APP_PARTS=[${p}];`)));
+  const pieces = decors.concat([catPiece], parts.map((p, i) => (i ? `APP_PARTS.push(${p});` : `var APP_PARTS=[${p}];`)));
   const total = pieces.reduce((a, p) => a + p.length, 0);
   let sum = 0;
   const inject = pieces.map((p) => { sum += p.length; return '<script>\n' + escapeScript(p) + `\nloadAt(${(LOAD_FILE * sum / total).toFixed(3)});\n</script>\n`; }).join('');
@@ -106,7 +126,7 @@ function build() {
 (async () => {
   // read everything at once: the pages, then what they take in (panels may take in more), until nothing new
   const load = (names) => Promise.all(names.filter((n) => !files.has(n)).map(async (n) => { files.set(n, await fs.promises.readFile(path.join(src, n), 'utf8')); }));
-  await load(['app.html', 'shell.html', 'decors.js']);
+  await load(['app.html', 'shell.html', 'decors.js', '../egger/catalog.json']);
   for (let more; (more = [...files.entries()].filter(([n]) => n.endsWith('.html')).flatMap(([, t]) => refs(t)).filter((n) => !files.has(n))).length;) await load(more);
   const out = build();
   // the same as built before: left as it is

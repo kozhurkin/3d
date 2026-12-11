@@ -104,10 +104,9 @@ function timeline(sc){
     if(!s.sub){const n=s.parts.length,c=s.caravan?ASM.train:0,q0=s.parts[0],nm=q0.name+(n>1?' ×'+n:'');
       const mine=n===1?fitPre(s).filter(f=>FIT.stud[f.id]?f.into===q0:FIT.before.has(f.id)&&f.part===q0):[];
       let i,bench=null;
-      if(mine.length){const f=mine[0],h=f.holes[0],from=[0,0,0];from['xyz'.indexOf(h.ax)]=(f.part===q0?-1:1)*h.s;
-        // on the places, already lying fittings-side up in its heap: no bench move or flip — fittings go straight in there
-        if(u||from[board(q0).t]<0){const b=seg(nm);note(s);fseg(b,'pin',fitPre(s),q0);i=seg(nm,b);bench={i:b,from};}
-        else{note(s);i=seg(nm,fseg(null,'pin',fitPre(s),q0));}}
+      if(mine.length){const f=mine[0],h=f.holes[0],from=[0,0,0];from['xyz'.indexOf(h.ax)]=(f.part===q0?-1:1)*h.s;note(s);
+        if(u||from[board(q0).t]<0){const b=seg(nm);fseg(b,'pin',fitPre(s),q0);i=seg(nm,b);bench={i:b,from};}
+        else i=seg(nm,fseg(null,'pin',fitPre(s),q0));}   // (on the places, lying fittings-side up in its heap: no bench — they go in there)
       else i=seg(nm,pins(s));
       // hang: a door onto the cabinet put up (on the places, its hinges' cups going in) — carried to it, not over it (pose.js: hang)
       const hang=!u&&mine.some(f=>f.id==='hinge');

@@ -138,8 +138,8 @@ function computeParts(p){
   const conf=y=>[[T+CONF_IN,1],[Dc-CONF_IN,-1]].flatMap(([z,i])=>join('confirmat',[xb-T,y+T/2,z],{n:['x',-1],m:['z',i],f:['y',1],h:T/2},backP));
   for(let i=0;i<=p.N+1;i++){
     const y=i===p.N+1?Hb-T:FL+pl+Math.round(i*step),shelf=i>0&&i<=p.N,recess=nd>0&&i>0&&i>=doorFrom;   // (at whole mm: the gaps differ by 1 mm at most)
-    // behind the door: its shelves and the top lid stop TF + DOOR_OUT short of the front edge (18 mm for 16 mm fronts); the bottom stays flush
-    const x0=recess?rx+TF+DOOR_OUT:rx;
+    // behind the door: its shelves and the top lid stop TF + G short of the front edge (G behind it: 18 mm for 16 mm fronts); the bottom stays flush
+    const x0=recess?rx+TF+G:rx;
     const q=add(i===0?'Дно правой колонны':shelf?'Полка правой колонны':'Крышка правой колонны','carcass',x0,xb-T,y,y+T,T,Dc,
       {holes:shelf?fix(y,'dowel',1,x0):[...fix(y,'dowelCam',i===0?-1:1,x0),...conf(y)]});
     if(!i)bottom=q;if(i===doorFrom)doorBot=q;
@@ -148,7 +148,7 @@ function computeParts(p){
   plinth.holes.push(...join('dowelCam',[px+T/2,FL+pl,(T+Dc)/2-FITTINGS.dowelCam.of[1][1]/2],{n:['y',-1],m:['z',1],f:['x',1],h:T/2},bottom));
   /* optional inset door over the top nd sections of the right column: hinged on the left (sideB, inset hinges), G off the sides and under
      the mezzanine (Hb - G), overlaying the lowest closed shelf down to its underside (all sections: G above the bottom, not overlaying it) */
-  if(nd>0&&doorBot){
+  if(nd>0){
     const fy0=doorFrom?doorBot.y0:doorBot.y1+G,fy1=Hb-G,za=T+G,zb=Dc-G,dx=rx+TF;
     const ys=hingeHang(parts,fits,sideB,[sideB.z1,'z0'],['z',-1],['x',dx],['x',1],fy0,fy1);
     add('Дверца правой колонны','front',rx,dx,fy0,fy1,za,zb,
@@ -377,7 +377,7 @@ const k=roomKit('hall',{
   b3d:true,   // «Скачать»: «3D-модель (.b3d)» — its cabinets as an article of Bazis-Mebelshchik, «Деталировка (.csv)»
   fromPlan:['W','L','H','Lw','Rw','Ht','Rv'],   // (the height: the ceiling's less Gc)
   ids:['Gc','Gw','Gr','D','N','Nd','Pl'],
-  onSyncIds:()=>{const e=hq('#h-Nd'),m=String(P.N+1);e.max=m;e.setAttribute('max',m);},
+  onSyncIds:()=>hq('#h-Nd').setAttribute('max',String(P.N+1)),   // (its range: 0…N+1)
   keepFin:true,keepP:['mezzOne'],   // the finish and the mezzanine in one box stay through a reload
   slider:{sel:'#hFrameSd',key:'Sd',max:()=>hLen},   // how far from the bearing wall the side walls show, up to the kitchen wall
   dims:buildDims,

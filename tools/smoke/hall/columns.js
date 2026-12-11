@@ -219,4 +219,4 @@ check('прихожая: «Секций за дверцей» — ползуно
   assert.deepStrictEqual([p.run(() => tt.fur('hall').P.Nd), String(hq('[data-p-out="Nd"]').textContent)], [3, '3'], 'saved across reload');
   hq('#h-resetDef').click();
   assert.deepStrictEqual([p.run(() => tt.fur('hall').P.Nd), String(hq('[data-p-out="Nd"]').textContent)], [0, '0'], 'reset to 0');
-});
+}, { alone: true });

@@ -66,7 +66,7 @@ check('санузел: отделка — базовые, каталог EGGER, 
   assert.strictEqual(tags('[data-basic="H1385_ST40"]'), '<b>К</b><b>Ф</b>');
   assert.match(bq('#b-finNow').innerHTML, /Корпус<\/span>.*Дуб Каселла натуральный H1385 ST40.*Фасады<\/span>.*Дуб Каселла натуральный H1385 ST40/);
   // the carcass's swatch — the catalog's colour and thumb, not the basic decor's stand-in
-  assert.match(bq('#b-finNow').innerHTML, /class="fin-sw" style="background:#b08b65"><img src="data:image\/webp/);
+  assert.match(bq('#b-finNow').innerHTML, /class="fin-sw" style="background:#b78f68"><img src="data:image\/webp/);
   // pick from EGGER catalog: paints the whole cabinet
   const dm = p.document.getElementById('decorModal');
   bq('[data-catalog="egger"]').click();

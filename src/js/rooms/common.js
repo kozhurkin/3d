@@ -191,11 +191,12 @@ function roomKit(id,cfg){
     groups.filter(shown).forEach(g=>{const k=recentKeyOfFinish(finOf(FIN,g));if(k&&!a.includes(k))a.push(k);});
     return a;
   };
-  // the catalog's tags on its cards: each group's decor id found once — the finishes do not change while it is open (a pick closes it)
-  const openCatalog=(where='both',cat='wood')=>{
+  // the catalog's tags on its cards: each group's decor/RAL id found once — the finishes do not change while it is open (a pick closes it)
+  const openCatalog=(where='both',cat,kind='egger')=>{
     if(finLink&&oneOf(where))where='both';   // a tied row: the catalog starts on both
-    const idOf=new Map(groups.map(g=>[finOf(FIN,g),eggerDecorIdOfFinish(finOf(FIN,g))]));
-    openDecorModal({cat,where,groups,keepIds:activeRecentKeys(),finTags:ids=>tags(f=>ids.includes(idOf.get(f))),onPick:setFinish});
+    const keyOf=kind==='ral'?ralIdOfFinish:eggerDecorIdOfFinish;
+    const idOf=new Map(groups.map(g=>[finOf(FIN,g),keyOf(finOf(FIN,g))]));
+    openDecorModal({kind,cat:cat||(kind==='ral'?'all':'wood'),where,groups,keepIds:activeRecentKeys(),finTags:ids=>tags(f=>ids.includes(idOf.get(f))),onPick:setFinish});
   };
   const words=groups.map(g=>FIN_WORD[g]);
   const pickTitle=`Клик — весь шкаф. Правая кнопка или долгое нажатие — только ${words.slice(0,-1).join(', ')} или ${words[words.length-1]}`;
@@ -257,7 +258,7 @@ function roomKit(id,cfg){
     const same=JSON.stringify(FIN.carcass)===JSON.stringify(FIN.front);
     fnEl.innerHTML=groups.filter(g=>FIN_LABEL[g]).map(g=>
       `<span${tie(g)&&' class="tied"'}>${FIN_LABEL[g]}</span><button type="button" class="fin-row${tie(g)}" data-fin-pick="${g}" `
-      +`title="Выбрать декор из каталога EGGER">${finSwatchHtml(FIN[g])}<span>${escHtml(finName(FIN[g]))}</span></button>`
+      +`title="Выбрать декор или цвет">${finSwatchHtml(FIN[g])}<span>${escHtml(finName(FIN[g]))}</span></button>`
     ).join('')+(cfg.finNowTail?cfg.finNowTail():'')
       // beside the carcass and the fronts: swap their decors; tie them (a bracket at their rows, lit when tied; tied — a frame round both)
       +`<div class="fin-acts${finLink?' on':''}"><button type="button" data-fin-swap${same||finLink?' disabled':''} `
@@ -272,7 +273,9 @@ function roomKit(id,cfg){
     fnEl.querySelector('[data-fin-link]').addEventListener('click',()=>{
       finLink=!finLink;if(finLink)setFinish(FIN[finLast],'both');else finChanged();
     });
-    const pickAt=g=>{const cid=eggerDecorIdOfFinish(finOf(FIN,g));openCatalog(g,cid&&eggerCatOf(EGGER.decors[cid])||'wood');};
+    const pickAt=g=>{const f=finOf(FIN,g);
+      if(ralIdOfFinish(f))return openCatalog(g,'all','ral');
+      const cid=eggerDecorIdOfFinish(f);openCatalog(g,cid&&eggerCatOf(EGGER.decors[cid])||'wood','egger');};
     fnEl.querySelectorAll('[data-fin-pick]').forEach(b=>b.addEventListener('click',()=>pickAt(b.dataset.finPick)));
     const tieEl=fnEl.querySelector('.fin-tie');if(tieEl)tieEl.addEventListener('click',()=>pickAt('front'));   // between the tied rows
     if(cfg.afterSyncFinish)cfg.afterSyncFinish();
@@ -288,7 +291,7 @@ function roomKit(id,cfg){
     dirty=true;   // the panels are cut anew from the new decor's picture (its size: boxGeo)
   }
   palette.forEach(b=>{b.title=pickTitle;bindPick(b,()=>basicFin(BASIC_DECORS.find(o=>o.id===b.dataset.basic)),setFinish,groups);});
-  catTiles.forEach(b=>b.addEventListener('click',()=>openCatalog()));
+  catTiles.forEach(b=>b.addEventListener('click',()=>openCatalog('both',undefined,b.dataset.catalog)));
   // own colour: paints live on input (updating a single slot in place), commits to recent history on change
   let ccWhere='both';
   const ccInput=pq('uniColor');
@@ -308,7 +311,8 @@ function roomKit(id,cfg){
   pq('Ec').addEventListener('input',e=>{P.Ec=+e.target.value;applyContrast(mats,FIN,P.Ec);syncEc();});
 
   /* ---------- cut list ---------- */
-  const matName=m=>(cfg.matName&&cfg.matName(m))||(m==='back'?'ХДФ 4':`ЛДСП ${m==='front'?(P.TF||16):(P.T||16)} · `+finName(finOf(FIN,m)));
+  const matName=m=>{if(cfg.matName){const r=cfg.matName(m);if(r)return r;}if(m==='back')return 'ХДФ 4';
+    const f=finOf(FIN,m);return `${f.ral?'МДФ эмаль':'ЛДСП'} ${m==='front'?(P.TF||16):(P.T||16)} · `+finName(f);};
   function cutList(){
     const map=new Map();
     cur.parts.forEach(p=>{

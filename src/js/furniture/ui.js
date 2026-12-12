@@ -1,5 +1,18 @@
-/* ---------- finishes in the panel: basic palette, Egger catalog modal, context menu, long press ---------- */
+/* ---------- finishes in the panel: basic palette, EGGER catalog & RAL Classic modal, context menu, long press ---------- */
 const escHtml=t=>String(t).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+const normQ=t=>String(t||'').trim().toLowerCase().replace(/ё/g,'е');
+const RAL_LOGO_SVG='<svg viewBox="0 0 121 27" fill="none" xmlns="http://www.w3.org/2000/svg">'
+  +'<rect x="0" y="2" width="7" height="23" rx="1.5" fill="#E6B019"/>'
+  +'<rect x="9" y="2" width="7" height="23" rx="1.5" fill="#AC2324"/>'
+  +'<rect x="18" y="2" width="7" height="23" rx="1.5" fill="#234235"/>'
+  +'<rect x="27" y="2" width="7" height="23" rx="1.5" fill="#3172AD"/>'
+  +'<rect x="36" y="2" width="7" height="23" rx="1.5" fill="#3B4044"/>'
+  +'<path fill-rule="evenodd" clip-rule="evenodd" d="M53 4h11c3.8 0 6 2.1 6 5.2 0 2.4-1.3 4.1-3.4 4.8L70.5 23h-4.7l-3.4-8.3h-5.2V23H53V4z'
+  +'M57.2 7.6v3.7h6.3c1.4 0 2.3-.7 2.3-1.85 0-1.15-.9-1.85-2.3-1.85h-6.3z" fill="currentColor"/>'
+  +'<path fill-rule="evenodd" clip-rule="evenodd" d="M82.2 4h4.4l7.4 19h-4.5l-1.5-4.1h-7.2L79.3 23h-4.4L82.2 4z'
+  +'M84.4 8.5l-2.4 6.8h4.8l-2.4-6.8z" fill="currentColor"/>'
+  +'<path d="M98 4h4.2v15.2H113V23H98V4z" fill="currentColor"/>'
+  +'</svg>';
 const EGGER_LOGO_SVG='<svg viewBox="0 0 121 27" fill="none" xmlns="http://www.w3.org/2000/svg">'
   +'<path d="M26.08 3.23C25.03 1.31 22.97 0 20.61 0H0v26.78h26.82V6.17c0-1.06-.27-2.06-.74-2.94z" fill="#DA1737"/>'
   +'<path d="M21.28 19.35H5.54v-1.76c0-.16.1-.23.23-.23h10.31v-2.97H7.13v-1.74c0-.15.08-.23.23-.23h8.71V9.39H5.54V7.63c0-.16.1-.21.23-.21h11.89c2.01 0 3.62 1.63 3.62 3.64v8.29z" fill="#fff"/>'
@@ -70,9 +83,10 @@ const basicFin=b=>eggerFinishOf(b.id)
   ||(b.wood?{type:'wood',decor:b.wood}:{type:'uni',color:b.c,name:b.label,decor:b.id,code:b.code,label:b.name});
 // a room's default finish: the basic decor of its code (only the basic ones are defaults)
 const basicFinOf=code=>basicFin(BASIC_DECORS.find(b=>b.code===code));
-/* a finish as it is shown: one with a code (a basic decor, a room's default, a kept one) — the catalog's board of its code
-   when the catalog is there; with no catalog, no code (an own colour) or not a board in it — itself */
-const liveFin=f=>{const id=eggerDecorIdOfFinish(f);return id&&eggerIsBoard(EGGER.decors[id])&&eggerFinishOf(id)||f;};
+/* a finish as it is shown: a RAL colour — its palette entry; one with an EGGER code (a basic decor, a room's default, a kept one) —
+   the catalog's board of its code when the catalog is there; otherwise itself */
+const liveFin=f=>{const rid=ralIdOfFinish(f);if(rid)return ralFinishOf(rid);
+  const id=eggerDecorIdOfFinish(f);return id&&eggerIsBoard(EGGER.decors[id])&&eggerFinishOf(id)||f;};
 // a finish's swatch: its colour (wood — the catalog's or its stand-in's), a picture over it — the catalog's thumb or its photo
 function finLook(f){
   if(f.type==='uni')return {bg:f.color||'#ccc',img:''};
@@ -82,13 +96,16 @@ function finLook(f){
 const swatchHtml=(tag,cls,f)=>{const l=finLook(f);
   return '<'+tag+' class="'+cls+'" style="background:'+escHtml(l.bg)+'">'+(l.img?'<img src="'+escHtml(l.img)+'" alt="">':'')+'</'+tag+'>';};
 const finSwatchHtml=f=>f?swatchHtml('i','fin-sw',f):'';
-// shared recent decors (Egger catalog IDs + custom #RRGGBB colours) across all rooms, up to 6 stable slots
+// shared recent decors (Egger catalog IDs, RAL Classic IDs and custom #RRGGBB colours) across all rooms, up to 6 stable slots
 const RECENT_KEY='apt-egger-recent',RECENT_MAX=6,recentListeners=[];
 const isCustomKey=k=>typeof k==='string'&&/^#[0-9a-f]{6}$/i.test(k);
-const isValidRecentKey=k=>isCustomKey(k)||!!(EGGER&&eggerIsBoard(EGGER.decors[k])&&!BASIC_DECORS.some(b=>b.id===k));
-// a finish in «Выбранные и недавние»: its catalog id or own colour; a basic decor has its own swatch, not one here
+const isRalKey=k=>typeof k==='string'&&!!RAL_BY_ID[k];
+const isValidRecentKey=k=>isCustomKey(k)||isRalKey(k)||!!(EGGER&&eggerIsBoard(EGGER.decors[k])&&!BASIC_DECORS.some(b=>b.id===k));
+// a finish in «Выбранные и недавние»: its RAL id, catalog id or own colour; a basic decor has its own swatch, not one here
 function recentKeyOfFinish(f){
   if(!f||basicOf(f))return '';
+  const rid=ralIdOfFinish(f);
+  if(rid)return rid;
   const cid=eggerDecorIdOfFinish(f);
   if(cid)return cid;
   if(f.type==='uni'&&isCustomKey(f.color))return f.color.toUpperCase();
@@ -96,11 +113,13 @@ function recentKeyOfFinish(f){
 }
 function recentFinishOf(k){
   if(isCustomKey(k)){const c=k.toUpperCase();return {type:'uni',color:c,name:'Свой цвет '+c};}
+  if(isRalKey(k))return ralFinishOf(k);
   return eggerFinishOf(k);
 }
 // a recent tile's caption: {name, code}; null — a decor no longer in the catalog
 function recentCardMeta(k){
   if(isCustomKey(k))return {name:'Свой цвет',code:k.toUpperCase()};
+  if(isRalKey(k)){const c=RAL_BY_ID[k];return {name:c.name,code:c.code};}
   const d=EGGER&&EGGER.decors[k];
   return d?{name:d.name,code:d.code}:null;
 }
@@ -138,7 +157,7 @@ function pushRecentDecor(id,keepIds=[]){
 }
 function onRecentDecors(fn){recentListeners.push(fn);}
 /* the finish swatches of one room's panel, into its [data-palette] (px — the room's id prefix: #<px>-ccCard, #<px>-uniColor):
-   basic ones (3 wood + 3 plain), the active and recent ones (filled by roomKit), the EGGER catalog tile and the own colour */
+   basic ones (3 wood + 3 plain), the active and recent ones (filled by roomKit), the EGGER catalog, RAL Classic palette and own colour */
 function fillPalette(root,px){
   const box=root.querySelector('[data-palette]');if(!box)return;
   const h=t=>'<h3 style="margin-top:14px">'+t+'</h3>',grp=(label,inner)=>'<div class="decors unis" role="group" aria-label="'+label+'">'+inner+'</div>';
@@ -149,29 +168,76 @@ function fillPalette(root,px){
     +h('Каталог и цвет')+grp('Каталог и цвет',
       '<button type="button" data-catalog="egger"><span class="sw sw-logo" aria-hidden="true">'+EGGER_LOGO_SVG+'</span>'
       +'<span>Каталог EGGER<br><small data-cat-sub></small></span></button>'
+      +'<button type="button" data-catalog="ral"><span class="sw sw-logo" aria-hidden="true">'+RAL_LOGO_SVG+'</span>'
+      +'<span>Палитра RAL<br><small data-ral-sub></small></span></button>'
       +'<label class="cc" id="'+px+'-ccCard"><input type="color" id="'+px+'-uniColor" value="#C2B8AA" aria-label="Свой цвет">'
       +'<span>Свой цвет<br><small>палитра</small></span></label>');
-  // no catalog: its tile says so and opens nothing
-  const cat=box.querySelector('[data-catalog]');cat.disabled=!n;
-  box.querySelector('[data-cat-sub]').textContent=n?plural(n,'декор','декора','декоров'):'не загрузился';
+  // no EGGER catalog: its tile says so and opens nothing
+  const cat=box.querySelector('[data-catalog="egger"]');cat.disabled=!n;
+  cat.querySelector('[data-cat-sub]').textContent=n?plural(n,'декор','декора','декоров'):'не загрузился';
+  box.querySelector('[data-ral-sub]').textContent=plural(RAL_CLASSIC.length,'цвет','цвета','цветов');
 }
-// one catalog modal for the whole page: all Egger boards (LDSP + MDF) -> 3 categories (wood, uni, material) + search + target group
+// one catalog modal for the whole page: EGGER boards (wood, uni, material) or RAL Classic palette (216 colours by 9 groups)
 const DM_WHERE_LABEL={both:'Весь шкаф',carcass:'Корпус',front:'Фасады',top:'Столешница',apron:'Фартук'};
 const DM_CAT_LABEL={wood:'Древесные',uni:'Монотонные',material:'Материалы'};
-const dmBg=document.getElementById('decorModal'),dmClose=document.getElementById('dmClose'),
+const dmBg=document.getElementById('decorModal'),dmTitle=document.getElementById('dmTitle'),dmClose=document.getElementById('dmClose'),
+  dmEggerCats=document.getElementById('dmEggerCats'),dmRalCats=document.getElementById('dmRalCats'),
   dmSearch=document.getElementById('dmSearch'),dmWhere=document.getElementById('dmWhere'),dmGrid=document.getElementById('dmGrid');
 let dmState=null;
 function closeDecorModal(){if(!dmBg||dmBg.hidden)return;dmBg.hidden=true;dmState=null;closeCtx();}
+function renderModalEmpty(jumps){
+  dmGrid.innerHTML='<div class="dmodal-empty">Ничего не найдено'
+    +(jumps.length?' · Найдено в: '+jumps.map(([k,label,n])=>
+      '<button type="button" class="lnk" data-dm-jump="'+k+'">'+escHtml(label)+' ('+n+')</button>').join(', '):'')
+    +'</div>';
+  dmGrid.querySelectorAll('[data-dm-jump]').forEach(b=>b.addEventListener('click',()=>{dmState.cat=b.dataset.dmJump;renderDecorModal();}));
+}
+function renderModalCards(cards,finishOf){
+  dmGrid.innerHTML=cards.map(({id,hex,th,name,code,ids})=>{
+    const tg=dmState.finTags?dmState.finTags(ids||[id]):'';
+    return '<button type="button" class="dmodal-card" data-dm-id="'+escHtml(id)+'" aria-pressed="'+Boolean(tg)+'">'+
+      '<span class="dmodal-sw" style="background:'+escHtml(hex)+'">'+(th?'<img src="'+escHtml(th)+'" alt="" loading="lazy">':'')+'</span>'+
+      '<span>'+escHtml(name)+'<small>'+escHtml(code)+'</small></span>'+
+      '<span class="tags">'+tg+'</span></button>';
+  }).join('');
+  // a click — to the group chosen above («Применить к»), the menu — to one of the room's groups
+  dmGrid.querySelectorAll('[data-dm-id]').forEach(b=>{
+    const id=b.dataset.dmId;
+    bindPick(b,()=>finishOf(id),(f,w)=>{const st=dmState;closeDecorModal();if(st){pushRecentDecor(id,st.keepIds);st.onPick(f,w);}},
+      dmState.groups,()=>dmState.where);
+  });
+}
+function renderRalModal(){
+  const q=normQ(dmState.query);
+  const matchQ=c=>!q||normQ(c.code+' '+c.num+' '+c.name+' '+c.en).includes(q);
+  const allMatch=RAL_CLASSIC.filter(matchQ);
+  const counts={},qCounts={};
+  RAL_GROUPS.forEach(([g])=>{counts[g]=0;qCounts[g]=0;});
+  RAL_CLASSIC.forEach(c=>{counts[c.group]++;if(matchQ(c))qCounts[c.group]++;});
+  const pills=[['all','Все','',RAL_CLASSIC.length,allMatch.length],
+    ...RAL_GROUPS.map(([g,label,dot])=>[g,label,dot,counts[g],qCounts[g]])];
+  dmRalCats.innerHTML=pills.map(([g,label,dot,tot,mq])=>
+    '<button type="button" data-dm-ral="'+g+'" aria-pressed="'+String(dmState.cat===g)+'">'
+    +(dot?'<i style="background:'+dot+'"></i>':'')+escHtml(label)+' <small>'+(q?mq:tot)+'</small></button>').join('');
+  dmRalCats.querySelectorAll('[data-dm-ral]').forEach(b=>b.addEventListener('click',()=>{
+    if(!dmState)return;dmState.cat=b.dataset.dmRal;renderDecorModal();
+  }));
+  const shown=dmState.cat==='all'?allMatch:allMatch.filter(c=>c.group===dmState.cat);
+  if(!shown.length)return renderModalEmpty(RAL_GROUPS.filter(([g])=>g!==dmState.cat&&qCounts[g]>0).map(([g,label])=>[g,label,qCounts[g]]));
+  renderModalCards(shown.map(c=>({id:c.id,hex:c.hex,th:'',name:c.name,code:c.code})),ralFinishOf);
+}
 function renderDecorModal(){
   if(!dmState||!dmBg)return;
+  if(dmState.kind==='ral')return renderRalModal();
   const list=eggerBoardList();
-  const q=dmState.query.trim().toLowerCase();
+  const q=normQ(dmState.query);
   const subs=EGGER.subcategories||{};
   const matchQ=([id,d,alts])=>{
     if(!q)return true;
     const sub=(subs[d.subcategory]&&subs[d.subcategory].name)||'';
     const altStr=(alts||[]).map(([aid,ad])=>ad.code+' '+aid).join(' ');
-    return (d.name+' '+d.code+' '+id+' '+sub+' '+altStr).toLowerCase().includes(q);
+    const ral=d.color&&d.color.ral?'RAL '+d.color.ral:'',ncs=d.color&&d.color.ncs||'';
+    return normQ(d.name+' '+d.code+' '+id+' '+sub+' '+altStr+' '+ral+' '+ncs).includes(q);
   };
   const counts={wood:0,uni:0,material:0},qCounts={wood:0,uni:0,material:0};
   list.forEach(item=>{
@@ -184,35 +250,22 @@ function renderDecorModal(){
     const sm=b.querySelector('small');if(sm)sm.textContent=String(n);
   });
   const shown=list.filter(item=>eggerCatOf(item[1])===dmState.cat&&matchQ(item));
-  if(!shown.length){
-    const other=['wood','uni','material'].filter(c=>c!==dmState.cat&&qCounts[c]>0);
-    dmGrid.innerHTML='<div class="dmodal-empty">Ничего не найдено'
-      +(other.length?' · Найдено в: '+other.map(c=>'<button type="button" class="lnk" data-dm-jump="'+c+'">'+DM_CAT_LABEL[c]+' ('+qCounts[c]+')</button>').join(', '):'')
-      +'</div>';
-    dmGrid.querySelectorAll('[data-dm-jump]').forEach(b=>b.addEventListener('click',()=>{dmState.cat=b.dataset.dmJump;renderDecorModal();}));
-    return;
-  }
-  dmGrid.innerHTML=shown.map(([id,d,alts])=>{
-    const hex=(d.color&&d.color.hex)||'#b8b0a6';
-    const th=eggerThumbOf(id);
-    const tg=dmState.finTags?dmState.finTags((alts||[[id]]).map(a=>a[0])):'';
-    return '<button type="button" class="dmodal-card" data-dm-id="'+escHtml(id)+'" aria-pressed="'+Boolean(tg)+'">'+
-      '<span class="dmodal-sw" style="background:'+escHtml(hex)+'">'+(th?'<img src="'+escHtml(th)+'" alt="" loading="lazy">':'')+'</span>'+
-      '<span>'+escHtml(d.name)+'<small>'+escHtml(d.code)+'</small></span>'+
-      '<span class="tags">'+tg+'</span></button>';
-  }).join('');
-  // a click — to the group chosen above («Применить к»), the menu — to one of the room's groups
-  dmGrid.querySelectorAll('[data-dm-id]').forEach(b=>{
-    const id=b.dataset.dmId;
-    bindPick(b,()=>eggerFinishOf(id),(f,w)=>{const st=dmState;closeDecorModal();if(st){pushRecentDecor(id,st.keepIds);st.onPick(f,w);}},
-      dmState.groups,()=>dmState.where);
-  });
+  if(!shown.length)return renderModalEmpty(['wood','uni','material'].filter(c=>c!==dmState.cat&&qCounts[c]>0).map(c=>[c,DM_CAT_LABEL[c],qCounts[c]]));
+  renderModalCards(shown.map(([id,d,alts])=>({
+    id,hex:(d.color&&d.color.hex)||'#b8b0a6',th:eggerThumbOf(id),name:d.name,code:d.code,ids:(alts||[[id]]).map(a=>a[0])
+  })),eggerFinishOf);
 }
-function openDecorModal({cat='wood',where='both',groups,keepIds=[],finTags,onPick}){
-  if(!dmBg||!EGGER)return;
+function openDecorModal({kind='egger',cat,where='both',groups,keepIds=[],finTags,onPick}){
+  if(!dmBg)return;
+  if(kind==='egger'&&!EGGER)return;
+  if(kind==='ral'&&!RAL_CLASSIC.length)return;
   const initWhere=(where==='both'||groups.includes(where))?where:'both';
-  dmState={cat,where:initWhere,query:'',groups,keepIds,finTags,onPick};
+  dmState={kind,cat:cat||(kind==='ral'?'all':'wood'),where:initWhere,query:'',groups,keepIds,finTags,onPick};
+  if(dmTitle)dmTitle.textContent=kind==='ral'?'Палитра RAL Classic':'Каталог EGGER';
+  if(dmEggerCats)dmEggerCats.hidden=kind==='ral';
+  if(dmRalCats)dmRalCats.hidden=kind!=='ral';
   dmSearch.value='';
+  dmSearch.placeholder=kind==='ral'?'Поиск по коду (7016) или названию…':'Поиск по названию, коду или RAL…';
   const seg=dmWhere.querySelector('.seg');
   const opts=['both',...groups];
   seg.innerHTML=opts.map(w=>'<button type="button" data-dm-where="'+w+'" aria-pressed="'+(w===initWhere)+'">'+(DM_WHERE_LABEL[w]||w)+'</button>').join('');

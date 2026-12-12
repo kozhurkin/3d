@@ -157,6 +157,29 @@ check('b3d: каталог не загрузился — базовые деко
     'W1000 ST9 16 мм ДСП Белый Премиум', 'U702 ST9 16 мм ДСП Кашемир серый', 'U732 ST9 16 мм ДСП Серый асфальт']);
 });
 
+check('b3d: отделка RAL Classic — выгружается как «RAL xxxx <толщина> мм МДФ эмаль <название>» без кромки ABS', async () => {
+  const p = runPage(PAGES.app, { hash: '#bath' }); p.tick();
+  assert.deepStrictEqual(p.run(() => {
+    const f1 = ralFinishOf('RAL_7016'), f2 = ralFinishOf('RAL_9003');
+    return [b3dMat(f1, 'front', 16), b3dMat(f2, 'carcass', 18), b3dBand(f1, 0.8, 16)];
+  }), ['RAL 7016 16 мм МДФ эмаль Антрацитово-серый', 'RAL 9003 18 мм МДФ эмаль Сигнальный белый', null]);
+  // paint bathroom fronts in RAL 7016 (keeping EGGER carcass), export .b3d and inspect parsed panels
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
+  const dm = p.document.getElementById('decorModal');
+  bq('[data-catalog="ral"]').click();
+  dm.querySelector('[data-dm-ral="7"]').click();
+  dm.querySelector('[data-dm-where="front"]').click();
+  dm.querySelector('[data-dm-id="RAL_7016"]').click();
+  const bytes = new Uint8Array(await later(p, (id) => b3dRoom(id), 'bath'));
+  const { parseBazis, describe } = await viewer('parser.js'), objs = describe(await parseBazis(bytes, inflate));
+  const panels = leaves(objs, 4002).map(({ n }) => n);
+  const ralPanels = panels.filter((n) => n.mat === 'RAL 7016 16 мм МДФ эмаль Антрацитово-серый');
+  const ldspPanels = panels.filter((n) => n.mat === CASELLA.mat);
+  assert.ok(ralPanels.length > 0 && ldspPanels.length > 0 && ralPanels.length + ldspPanels.length === panels.length, 'фасады — МДФ эмаль RAL, корпус — ЛДСП');
+  assert.ok(ralPanels.every((n) => n.butts.length === 0), 'у крашеного МДФ нет кромки ABS');
+  assert.ok(ldspPanels.some((n) => n.butts.length > 0), 'у корпуса ЛДСП кромка ABS сохранилась');
+});
+
 /* ---------- крепёж: экземпляр FITTINGS → фурнитура 3001 с отверстиями ---------- */
 Object.keys(ROOMS).forEach((id) => check(`b3d: ${id} — крепёж: штук по именам как в fittingCount, каждое отверстие деталей — в своём крепеже файла, в блоке его корпуса`, async () => {
   const p = runPage(PAGES.app, { hash: '#' + id }); p.tick();

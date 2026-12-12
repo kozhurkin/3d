@@ -85,10 +85,10 @@ const k=roomKit('kitchen',{
   matName:m=>m==='apron'?'Фартук 6 мм · '+finName(finOf(FIN,'apron')):m==='top'?`Столешница ${P.Tt} мм · `+finName(finOf(FIN,'top')):null,
   takeFin:(f,ok)=>{if(ok(f.top))FIN.top=f.top;FIN.apron=ok(f.apron)?f.apron:null;},
   finNowTail:()=>P.Apron?`<span>Фартук</span>`+(FIN.apron
-    ?`<span class="fin-apron"><button type="button" class="fin-row" data-fin-pick="apron" title="Выбрать декор из каталога EGGER">`
+    ?`<span class="fin-apron"><button type="button" class="fin-row" data-fin-pick="apron" title="Выбрать декор или цвет">`
       +`${finSwatchHtml(FIN.apron)}<span>${escHtml(finName(FIN.apron))}</span></button>`
       +` <button class="lnk" id="k-apronReset">как столешница</button></span>`
-    :`<button type="button" class="fin-row" data-fin-pick="apron" title="Выбрать декор из каталога EGGER">`
+    :`<button type="button" class="fin-row" data-fin-pick="apron" title="Выбрать декор или цвет">`
       +`${finSwatchHtml(FIN.top)}<span>как столешница</span></button>`):'',
   afterSyncFinish:()=>{const ar=kq('#k-apronReset');if(ar)ar.addEventListener('click',()=>{FIN.apron=null;applyMaterials(mats,FIN,P.Ec);k.syncFinish();k.updatePanel();});},
   view:{

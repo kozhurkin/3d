@@ -335,6 +335,14 @@ details.sizes summary:focus-visible{outline:2px solid var(--accent);outline-offs
 .dmodal-q{flex:1 1 180px;min-width:160px;height:32px;padding:0 10px;box-sizing:border-box;
   background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:4px;font:400 13px var(--f-body)}
 .dmodal-q:focus{outline:2px solid var(--accent);outline-offset:-1px}
+.dmodal-ral-cats{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px;border-bottom:1px solid var(--line)}
+.dmodal-ral-cats button{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border:1px solid var(--line);border-radius:999px;
+  background:transparent;color:var(--fg);font:500 11px/1.2 var(--f-body);cursor:pointer;white-space:nowrap}
+.dmodal-ral-cats button i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(0,0,0,.22);flex:none}
+.dmodal-ral-cats button small{font:400 10px var(--f-mono);color:var(--muted)}
+.dmodal-ral-cats button:hover{border-color:var(--accent)}
+.dmodal-ral-cats button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+.dmodal-ral-cats button[aria-pressed="true"] small{color:inherit;opacity:.8}
 .dmodal-where{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
 .dmodal-where .seg button{padding:5px 10px;font-size:12px;flex:none}
 .dmodal-body{flex:1;min-height:0;overflow:auto;padding:12px 14px}
@@ -371,7 +379,7 @@ textarea.code{width:100%;height:80px;font:11px var(--f-mono);margin-top:8px;back
 
 <!-- swatch menu of the room panels: apply a finish to one part group only -->
 <div class="ctx" id="ctx" hidden role="menu"><div class="ctx-h">Применить только к</div><button data-where="carcass" role="menuitem">Корпусу</button><button data-where="front" role="menuitem">Фасадам</button><button data-where="top" role="menuitem">Столешнице</button><button data-where="apron" role="menuitem">Фартуку</button></div>
-<!-- Egger decor catalog modal: opened by the EGGER tile in any room panel (furniture/ui.js) -->
+<!-- Egger catalog and RAL palette modal: opened from any room panel (furniture/ui.js) -->
 <div class="dmodal-bg" id="decorModal" hidden role="dialog" aria-modal="true" aria-labelledby="dmTitle">
   <div class="dmodal">
     <div class="dmodal-head">
@@ -379,13 +387,14 @@ textarea.code{width:100%;height:80px;font:11px var(--f-mono);margin-top:8px;back
       <button type="button" class="dmodal-x" id="dmClose" aria-label="Закрыть">×</button>
     </div>
     <div class="dmodal-bar">
-      <div class="seg dmodal-cats" role="group" aria-label="Категория декора">
+      <div class="seg dmodal-cats" id="dmEggerCats" role="group" aria-label="Категория декора">
         <button type="button" data-dm-cat="wood">Древесные <small></small></button>
         <button type="button" data-dm-cat="uni">Монотонные <small></small></button>
         <button type="button" data-dm-cat="material">Материалы <small></small></button>
       </div>
       <input type="search" class="dmodal-q" id="dmSearch" placeholder="Поиск по названию или коду…" aria-label="Поиск декора">
     </div>
+    <div class="dmodal-ral-cats" id="dmRalCats" hidden role="group" aria-label="Группа цветов RAL"></div>
     <div class="dmodal-where" id="dmWhere">
       <span>Применить к:</span>
       <div class="seg" role="group" aria-label="Куда применить"></div>
@@ -436,6 +445,7 @@ textarea.code{width:100%;height:80px;font:11px var(--f-mono);margin-top:8px;back
 <script src="js/views.js"></script>
 <script src="js/plan.js"></script>
 <script src="decors.js"></script>
+<script src="js/furniture/ral.js"></script>
 <script src="js/furniture/materials.js"></script>
 <script src="js/furniture/model.js"></script>
 <script src="js/furniture/fittings.js"></script>

@@ -59,10 +59,10 @@ function shots(tl,W,plan,room){
   tl.at.forEach((a,q)=>{
     const B=W.bench.get(q);
     if(B){const s=heap(q),e={c:B.c,e:s.e};put(B.i,'bench',[...box8(s.c,s.e),...box8(e.c,e.e),...apex(s,e,B.h)]);}
-    // (its arc: to IN out from its place; a door's way there: carried c high over where it lay, then over there — pose.js: hang)
-    const s=where(q,a.i),e=where(q,a.i+1),F=fr(a.i)(a.u),o={c:a.go?spot(mid(q),fr(a.i+1)(a.u),pre(a.off,a.go)):e.c,e:e.e};
-    const c=a.hang&&carry(q,F&&F.Q),way=a.hang?[s,o].flatMap(w=>box8([w.c[0],c,w.c[2]],o.e)):apex(s,o,W.lift.get(q)||0);
-    const pts=[...box8(s.c,s.e),...box8(o.c,o.e),...box8(e.c,e.e),...way,...a.u?unitAt(a.u,a.i):[]];
+    // (its arc: to IN out from its place; a door's way: carried open over where it lay, to IN out from its place open, there — pose.js: hung)
+    const s=where(q,a.i),e=where(q,a.i+1),F=fr(a.i)(a.u),o={c:a.go?spot(mid(q),fr(a.i+1)(a.u),pre(a.off,a.go)):e.c,e:e.e},D=a.hang&&doorWay(q,a);
+    const way=D?[...[s.c,D.p].flatMap(c=>box8([c[0],D.y,c[2]],D.e)),...box8(D.p,D.e),...box8(D.O.c,D.e)]:[...box8(o.c,o.e),...apex(s,o,W.lift.get(q)||0)];
+    const pts=[...box8(s.c,s.e),...box8(e.c,e.e),...way,...a.u?unitAt(a.u,a.i):[]];
     const look=a.go&&slideLook(mv3(F?F.Q:I3,unit(a.go[0],a.go[1])));
     put(a.i,'board',pts,look);if(a.i%1>1e-9)put(a.i+1,'board',pts,look);   // (a caravan's: on into the next one)
     a.moves.forEach(m=>{const f=fr(m.i)(a.u),g=fr(m.i+1)(a.u),p0=spot(mid(q),f,m.from),p1=spot(mid(q),g,m.to),e=turned(f?f.Q:I3,half(q));

@@ -53,9 +53,11 @@ const _q1=new THREE.Quaternion(),_m4=new THREE.Matrix4(),add=(a,b)=>a.map((v,j)=
 function frames(tl,units,t){
   const fs=new Map();
   return u=>{if(!u)return null;if(!fs.has(u)){const x=tl.units.get(u),j=x.join&&x.join.to;
-    const F=j?follow(x,units.get(u),t,tl.units.get(j),units.get(j)):frame(x,units.get(u),t),Q=F.Q,col=j=>new THREE.Vector3(Q[0][j],Q[1][j],Q[2][j]);
-    F.cS=x.cS;F.q=new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(col(0),col(1),col(2)));fs.set(u,F);}return fs.get(u);};
+    const F=j?follow(x,units.get(u),t,tl.units.get(j),units.get(j)):frame(x,units.get(u),t);
+    F.cS=x.cS;F.q=quatOf(F.Q);fs.set(u,F);}return fs.get(u);};
 }
+// a turn (3×3, rows) as a quaternion
+const quatOf=M=>{const col=j=>new THREE.Vector3(M[0][j],M[1][j],M[2][j]);return new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(col(0),col(1),col(2)));};
 // where a board is (mm) off its place by off (from: its place's middle, mm): in its carcass as frame F has it, or on its place (none)
 const spot=(from,F,off)=>{const p=add(from,off);return F?add(F.c,mv3(F.Q,p.map((v,j)=>v-F.cS[j]))):p;};
 // its off at t: its sub-assemblies moved as far as t has them
@@ -68,24 +70,36 @@ const turned=(M,h)=>M.map(r=>r.reduce((s,v,j)=>s+Math.abs(v)*h[j],0));
 const span=(f,a,b)=>smooth(Math.min(1,Math.max(0,(f-a)/(b-a)))),over=f=>span(f,.15,.85);   // (span: smooth from a to b of f)
 const arc=(s,e,y,f)=>s.map((v,j)=>j===1?v+(e[1]-v)*smooth(f)+y*Math.sin(Math.PI*f):v+(e[j]-v)*over(f));
 /* a door onto the cabinet put up (timeline.js: at's hang) from s to e (mm; IN out from its place), carried with its middle c high (its
-   bottom edge ASM.hang over the floor), at f (0…1) of the way: up to c and turned as it hangs over where it lay (hangQ), across at c, then
-   up or down to e there — in front of its place, nothing to go over */
-const hangQ=f=>span(f,.1,.35),hang=(s,e,c,f)=>s.map((v,j)=>j!==1?v+(e[j]-v)*span(f,.3,.7):f<.7?v+(c-v)*span(f,0,.3):c+(e[1]-c)*span(f,.7,1));
-// how high a door's middle is carried (mm): its bottom edge ASM.hang over the floor, turned as it hangs (M: 3×3, rows; none: standing)
-const carry=(q,M)=>turned(M||I3,half(q))[1]+ASM.hang;
+   bottom edge ASM.hang.lift over the floor), at f (0…1) of the way — one move, no stops: up to c (0…0.35), turning as it goes off (hangQ),
+   across (0.15…0.85); up or down to e[1] as it comes on (0.6…1: the last of it straight, in front of its place) — no higher than e or c,
+   never let down onto its place from above */
+const hangQ=f=>span(f,.1,.35),hang=(s,e,c,f)=>s.map((v,j)=>j!==1?v+(e[j]-v)*span(f,.15,.85):v+(c-v)*span(f,0,.35)+(e[1]-c)*span(f,.6,1));
+/* door q (its at a: on the places, off from its place) th open about its axis (furniture/model.js: doorAxis) → {M: its turn (3×3, rows),
+   c: its middle (mm)} */
+const ajar=(q,a,th)=>{const {a:A0,b:B0}=doorAxis(q),A=add(A0,a.off),d=B0.map((v,j)=>v-A0[j]),l=Math.hypot(...d),M=rotAx(d.map(v=>v/l),th);
+  return {M,c:add(A,mv3(M,add(mid(q),a.off).map((v,j)=>v-A[j])))};};
+/* its way: open as it opens in the room (DMAX) — {O: open on its place (ajar), p: IN out from there along its go, e: its half sizes open
+   (along x, y, z), y: how high its middle is carried (its bottom edge ASM.hang.lift over the floor)} */
+const doorWay=(q,a)=>{const O=ajar(q,a,DMAX),e=turned(O.M,half(q));return {O,p:a.go?pre(O.c,a.go):O.c,e,y:e[1]+ASM.hang.lift};};
+/* door o (part q, at a) at e (0…1 of its segment) from s (mm: its heap or bench) turned q0 (v: mm → the scene's): carried open to IN out
+   from its place (hang) for ASM.hang.fly of it, slid in onto its hinges' plates till ASM.hang.shut, then shut */
+function hung(o,v,q,a,s,q0,e){
+  const H=ASM.hang,W=doorWay(q,a);
+  if(e<H.fly){const f=smooth(e/H.fly);o.position.copy(v(hang(s,W.p,W.y,f)));o.quaternion.copy(q0).slerp(quatOf(W.O.M),hangQ(f));return;}
+  if(e<H.shut){const f=smooth((e-H.fly)/(H.shut-H.fly));o.position.copy(v(W.p.map((x,j)=>x+(W.O.c[j]-x)*f)));o.quaternion.copy(quatOf(W.O.M));return;}
+  const S=ajar(q,a,DMAX*(1-smooth(Math.min(1,(e-H.shut)/(1-H.shut)))));o.position.copy(v(S.c));o.quaternion.copy(quatOf(S.M));
+}
 /* the boards of layout group g off their heaps where timeline tl (its geo W) has them at t (those in them: as the layout's flight has
    them); k: toward where they stand in the cabinet, as the layout goes away (0: as the timeline has them). A board's flight: up from its
-   heap in an arc W.lift high (arc), turning, to IN out from its place, for ASM.fly of its segment (a door: carried there — hang); then in.
-   One with a bench (W.bench):
-   from its heap onto the bench first (its own segment, an arc its h high), from there later */
+   heap in an arc W.lift high (arc), turning, to IN out from its place, for ASM.fly of its segment; then in (a door: hung). One with a
+   bench (W.bench): from its heap onto the bench first (its own segment, an arc its h high), from there later */
 function pose(g,k,tl,W,t){
   const fr=frames(tl,W.units,t),v=p=>new THREE.Vector3(p[0]*MM,p[1]*MM,p[2]*MM);
   g.children.forEach(o=>{const L=o.userData.lay,q=o.userData.part,a=L&&tl.at.get(q),B=a&&W.bench.get(q);if(!a||t<=(B?B.i:a.i))return;
     if(B&&t<=a.i){const f=smooth(Math.min(1,t-B.i));o.position.copy(v(arc(mm(L.to),B.c,B.h,f)));o.quaternion.copy(L.q).slerp(B.q,over(f));return;}
     const F=fr(a.u),qa=F?F.q:_q1,e1=Math.min(1,t-a.i),fl=a.go?ASM.fly:1,p0=a.go?pre(a.off,a.go):a.off,s0=B?B.c:mm(L.to),q0=B?B.q:L.q;
-    if(e1<fl){const f=smooth(e1/fl),e=spot(mid(q),F,p0);
-      if(a.hang){o.position.copy(v(hang(s0,e,carry(q,F&&F.Q),f)));o.quaternion.copy(q0).slerp(qa,hangQ(f));}
-      else{o.position.copy(v(arc(s0,e,W.lift.get(q),f)));o.quaternion.copy(q0).slerp(qa,over(f));}}
+    if(a.hang)hung(o,v,q,a,s0,q0,e1);
+    else if(e1<fl){const f=smooth(e1/fl);o.position.copy(v(arc(s0,spot(mid(q),F,p0),W.lift.get(q),f)));o.quaternion.copy(q0).slerp(qa,over(f));}
     else{o.position.copy(v(spot(mid(q),F,e1<1?p0.map((x,j)=>x+(a.off[j]-x)*smooth((e1-fl)/(1-fl))):offAt(a,t))));o.quaternion.copy(qa);}
     if(k>0){o.position.lerp(L.from,smooth(k));o.quaternion.slerp(_q1,smooth(k));}
   });

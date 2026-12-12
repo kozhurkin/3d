@@ -108,7 +108,7 @@ function timeline(sc){
         if(u||from[board(q0).t]<0){const b=seg(nm);fseg(b,'pin',fitPre(s),q0);i=seg(nm,b);bench={i:b,from};}
         else i=seg(nm,fseg(null,'pin',fitPre(s),q0));}   // (on the places, lying fittings-side up in its heap: no bench — they go in there)
       else i=seg(nm,pins(s));
-      // hang: a door onto the cabinet put up (on the places, its hinges' cups going in) — carried to it, not over it (pose.js: hang)
+      // hang: a door onto the cabinet put up (on the places, its hinges' cups going in) — carried to it open, not over it (pose.js: hung)
       const hang=!u&&mine.some(f=>f.id==='hinge');
       s.parts.forEach((q,k)=>at.set(q,{i:i+k*c,bench,u,off,go:s.base?null:s.go,lie,hang,moves:[]}));
       for(let k=1;k<Math.ceil(1+(n-1)*c-1e-9);k++)seg(names[i],lead[i]);screws(s,false,lie&&units.get(u));return;}

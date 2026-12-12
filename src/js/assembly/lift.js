@@ -15,7 +15,7 @@ function lifts(tl,units,boards,bench){
       return {c:lo.map((v,j)=>(v+hi[j])/2),e:lo.map((v,j)=>(hi[j]-v)/2)};}
     return {c:[b.x,b.t/2,b.z],e:[b.B/2,b.t/2,b.L/2]};});
   by.forEach((fly,i)=>{const fr=frames(tl,units,i),os=there(fr,i,b=>fly.includes(b));
-    fly.forEach(b=>{const a=at(b);if(a.hang)return;   // (a door onto its cabinet: carried to it, no arc — pose.js: hang)
+    fly.forEach(b=>{const a=at(b);if(a.hang)return;   // (a door onto its cabinet: carried to it, no arc — pose.js: hung)
       const F=fr(a.u),e=spot(mid(b.p),F,a.go?pre(a.off,a.go):a.off),B=bench.get(b.p);
       const q0=B?B.q:new THREE.Quaternion().setFromRotationMatrix(_m4.makeBasis(...b.ax.map(V)));
       Y.set(b.p,hump(B?B.c:[b.x,b.t/2,b.z],e,half(b.p),f=>axes(q0.clone().slerp(F?F.q:_q1,f)),os));});});

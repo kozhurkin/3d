@@ -8,8 +8,9 @@ const IN=150,PIN=new Set(['dowel','cam']);
 // s: a segment of the timeline, seconds; fly: the part of it a board or a carcass flies in (to IN from its place); its arc (lift.js: hump):
 // hump — mm up at least, clear — mm over what it would go into, at — at how many points of it that is looked at; train: segments
 // between the boards of a caravan (order.js) — each off after the one before; bench — mm between a carcass and its bench (pose.js: geo);
-// hang — mm over the floor a door's bottom edge is carried at to the cabinet it hangs on (pose.js: hang)
-const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3,bench:100,hang:100};
+// hang — a door hung on the cabinet put up (pose.js: hung): lift — mm over the floor its bottom edge is carried at, open; fly — the part
+// of its segment it is carried in (to IN from its place), shut — by when it is in, onto its hinges' plates; then it shuts
+const ASM={s:1,fly:.7,hump:300,clear:50,at:24,train:.3,bench:100,hang:{lift:100,fly:.55,shut:.75}};
 /* the fittings (fits.js): s — the part of its time (timeline.js: fits) one goes in for, in — mm out along its axis it comes from; before —
    kinds that go in before the board comes, as pins do, each body into its own board (a hinge: its cup into the door, its plate onto the side
    — then the door is hung); stud — a kind's bodies that are its pin (the rest go in after; none: all of it); go — which way a kind's body
@@ -41,6 +42,9 @@ const mv3=(M,v)=>M.map(r=>r[0]*v[0]+r[1]*v[1]+r[2]*v[2]),mm3=(A,B)=>A.map(r=>[0,
 const rotX=a=>{const c=Math.cos(a),s=Math.sin(a);return [[1,0,0],[0,c,-s],[0,s,c]];},rotY=a=>{const c=Math.cos(a),s=Math.sin(a);return [[c,0,s],[0,1,0],[-s,0,c]];};
 const rotZ=a=>{const c=Math.cos(a),s=Math.sin(a);return [[c,-s,0],[s,c,0],[0,0,1]];};
 const rot={x:rotX,y:rotY,z:rotZ};
+// a turn (3×3, rows) th about unit axis u (the right-hand rule)
+const rotAx=(u,th)=>{const c=Math.cos(th),s=Math.sin(th),k=1-c,[x,y,z]=u;
+  return [[c+x*x*k,x*y*k-z*s,x*z*k+y*s],[y*x*k+z*s,c+y*y*k,y*z*k-x*s],[z*x*k-y*s,z*y*k+x*s,c+z*z*k]];};
 // M's columns as rows (3×3): a turn's axes — where its x, y, z go
 const cols=M=>M[0].map((_,j)=>M.map(r=>r[j]));
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];

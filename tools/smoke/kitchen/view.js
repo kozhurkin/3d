@@ -116,6 +116,8 @@ check('кухня: отделка — базовые, каталог EGGER (3 к
   dmq('[data-dm-cat="uni"]').click();
   const q = dmq('#dmSearch'); q.value = 'Белый Премиум'; q.dispatch('input');
   assert.deepStrictEqual(dm.querySelectorAll('[data-dm-id]').map((b) => b.dataset.dmId), ['W1000_ST9']);
+  q.value = 'RAL 6012'; q.dispatch('input');
+  assert.deepStrictEqual(dm.querySelectorAll('[data-dm-id]').map((b) => b.dataset.dmId), ['U699_ST9'], 'поиск по коду RAL — декоры с ним в цвете');
   q.value = 'W1000 TM'; q.dispatch('input');
   assert.deepStrictEqual(dm.querySelectorAll('[data-dm-id]').map((b) => b.dataset.dmId), ['W1000_ST9']);
   dmq('[data-dm-where="top"]').click();
@@ -292,12 +294,18 @@ check('кухня: во вкладке — только шкафы и обеде
   assert.deepStrictEqual(r, { desk: [true], vitrine: [true], sofa: [true], wardrobe: [true], mezzanine: [true], sofaShelf: [true], table: [true], pendant: [true], spice: [true] });
 });
 
-check('кухня: палитра RAL Classic (216 цветов) — 9 групп, поиск по коду/названию/ё, выбор, недавние, деталировка (МДФ эмаль), без EGGER', () => {
-  const storage = new Map();
-  let p = runPage(PAGES.app, { storage, parentWin: { appView: 'kitchen' } }); p.tick();
-  const kp = p.document.querySelector('[data-panel="kitchen"]'), kq = (s) => kp.querySelector(s), sub = () => kq('#kSub').textContent;
-  const dm = p.document.getElementById('decorModal'), dmq = (s) => dm.querySelector(s);
-  // 216 unique 4-digit codes, valid #RRGGBB hex, 9 groups summing to 216
+// the kitchen page and its RAL palette: kq — in its panel, dm — the catalog modal, pick(where, id) — a colour from the palette's «Все»
+const ralPage = (opts = {}) => {
+  const p = runPage(PAGES.app, { ...opts, parentWin: { appView: 'kitchen', ...opts.parentWin } }); p.tick();
+  const kq = (s) => p.document.querySelector('[data-panel="kitchen"]').querySelector(s), dm = p.document.getElementById('decorModal');
+  const ids = () => dm.querySelectorAll('[data-dm-id]').map((b) => b.dataset.dmId);
+  const search = (t) => { const q = dm.querySelector('#dmSearch'); q.value = t; q.dispatch('input'); };
+  const pick = (where, id) => { kq('[data-catalog="ral"]').click(); dm.querySelector(`[data-dm-where="${where}"]`).click(); dm.querySelector(`[data-dm-id="${id}"]`).click(); };
+  return { p, kq, dm, dmq: (s) => dm.querySelector(s), sub: () => kq('#kSub').textContent, ids, search, pick };
+};
+
+check('кухня: палитра RAL Classic — 216 цветов с разными кодами и цветом #RRGGBB, 9 групп, названия с «ё»', () => {
+  const { p } = ralPage();
   assert.deepStrictEqual(p.run(() => {
     const nums = new Set(RAL_CLASSIC.map((c) => c.num));
     const badHex = RAL_CLASSIC.filter((c) => !/^#[0-9A-F]{6}$/.test(c.hex));
@@ -305,74 +313,73 @@ check('кухня: палитра RAL Classic (216 цветов) — 9 груп�
     const noYo = RAL_CLASSIC.filter((c) => /желт|черн|зелен|темно|шелк/i.test(c.name)).map((c) => c.name);   // names with «ё», as the groups
     return [RAL_CLASSIC.length, nums.size, badHex.length, byG.length, byG.reduce((a, b) => a + b, 0), noYo];
   }), [216, 216, 0, 9, 216, []]);
-  // EGGER search also finds boards by their color.ral code
-  kq('[data-catalog="egger"]').click();
-  dmq('[data-dm-cat="uni"]').click();
-  const q = dmq('#dmSearch'); q.value = '6012'; q.dispatch('input');
-  assert.ok(dm.querySelectorAll('[data-dm-id]').length >= 1, 'поиск по коду RAL находит близкий декор EGGER');
-  dmq('#dmClose').click();
-  // open RAL Classic modal: defaults to «Все» (216 colours), ordered: Белые и чёрные (9), Серые (7), Жёлтые (1)…
+});
+
+check('кухня: окно палитры RAL — группы по порядку, «Все» сначала, поиск по коду и названию (ё и е), переход в группу с находкой', () => {
+  const { kq, dm, dmq, ids, search } = ralPage();
   kq('[data-catalog="ral"]').click();
   assert.strictEqual(dm.hidden, false);
   assert.strictEqual(dmq('#dmTitle').textContent, 'Палитра RAL Classic');
-  assert.strictEqual(dmq('#dmEggerCats').hidden, true);
-  assert.strictEqual(dmq('#dmRalCats').hidden, false);
+  assert.deepStrictEqual([dmq('#dmEggerCats').hidden, dmq('#dmRalCats').hidden], [true, false], 'группы RAL вместо категорий EGGER');
   assert.deepStrictEqual(dm.querySelectorAll('[data-dm-ral]').map((b) => b.dataset.dmRal), ['all', '9', '7', '1', '2', '3', '4', '5', '6', '8']);
   assert.strictEqual(dmq('[data-dm-ral="all"]').getAttribute('aria-pressed'), 'true', 'по умолчанию открыты Все');
-  const allIds = dm.querySelectorAll('[data-dm-id]').map((b) => b.dataset.dmId);
-  assert.strictEqual(allIds.length, 216);
-  assert.deepStrictEqual([allIds[0], allIds[15], allIds[15 + 38]], ['RAL_9001', 'RAL_7000', 'RAL_1000'], 'сначала белые/чёрные, потом серые, потом жёлтые и т.д.');
-  // filter by group 7 (Серые): 38 colours
+  const all = ids();
+  assert.strictEqual(all.length, 216);
+  assert.deepStrictEqual([all[0], all[15], all[15 + 38]], ['RAL_9001', 'RAL_7000', 'RAL_1000'], 'сначала белые и чёрные, потом серые, потом жёлтые…');
   dmq('[data-dm-ral="7"]').click();
-  assert.strictEqual(dm.querySelectorAll('[data-dm-id]').length, 38);
-  // cross-group search jump + ё/е normalization
-  q.value = 'жёлтый нарцисс'; q.dispatch('input');
-  assert.strictEqual(dm.querySelectorAll('[data-dm-id]').length, 0);
-  assert.ok(dmq('[data-dm-jump="1"]'), 'подсказка перейти в Жёлтые');
-  dmq('[data-dm-jump="1"]').click();
-  assert.deepStrictEqual(dm.querySelectorAll('[data-dm-id]').map((b) => b.dataset.dmId), ['RAL_1007']);
-  // search by code 7016 across all groups and apply to fronts only
+  assert.strictEqual(ids().length, 38, 'Серые');
+  for (const t of ['жёлтый нарцисс', 'желтый нарцисс']) {
+    search(t);
+    assert.deepStrictEqual(ids(), [], 'в Серых его нет');
+    dmq('[data-dm-jump="1"]').click();
+    assert.deepStrictEqual(ids(), ['RAL_1007'], 'подсказка ведёт в Жёлтые: ' + t);
+    dmq('[data-dm-ral="7"]').click();
+  }
   dmq('[data-dm-ral="all"]').click();
-  q.value = '7016'; q.dispatch('input');
-  assert.deepStrictEqual(dm.querySelectorAll('[data-dm-id]').map((b) => b.dataset.dmId), ['RAL_7016']);
-  dmq('[data-dm-where="front"]').click();
-  dmq('[data-dm-id="RAL_7016"]').click();
+  search('7016');
+  assert.deepStrictEqual(ids(), ['RAL_7016']);
+});
+
+check('кухня: цвет RAL на фасадах — без текстуры, «МДФ эмаль» в деталировке, в недавних (и в прихожей); строка отделки открывает его группу', () => {
+  const { p, kq, dm, dmq, ids, sub, pick } = ralPage();
+  pick('front', 'RAL_7016');
   assert.strictEqual(dm.hidden, true);
   assert.match(sub(), /корпус — Белый Премиум W1000 ST9; фасады — Антрацитово-серый RAL 7016;/);
   assert.strictEqual(p.run(() => tt.meshes(tt.fur().model, (q) => q.mat === 'front')[0].material[2].map), null, 'RAL — чистый цвет без текстуры');
   assert.match(kq('#k-csv').value, /МДФ эмаль 16 · Антрацитово-серый RAL 7016/, 'деталировка пишет МДФ эмаль');
-  // recent swatch + cross-room sync to hall
   assert.strictEqual(kq('[data-recent-box]').hidden, false);
   assert.strictEqual(kq('[data-recent-id="RAL_7016"]').querySelector('.tags').innerHTML, '<b>Ф</b>');
   assert.ok(p.document.querySelector('[data-panel="hall"] [data-recent-id="RAL_7016"]'), 'RAL появляется в недавних и в прихожей');
-  // clicking .finnow row of a RAL finish reopens RAL modal at its colour's group (Серые), pre-targeted at that part group, with active card marked
+  // the fronts' row: the palette at the colour's group (Серые), on the fronts, its card marked
   kq('[data-fin-pick="front"]').click();
-  assert.strictEqual(dm.hidden, false);
   assert.strictEqual(dmq('#dmTitle').textContent, 'Палитра RAL Classic');
   assert.deepStrictEqual(dm.querySelectorAll('[data-dm-ral]').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.dmRal), ['7']);
-  assert.strictEqual(dm.querySelectorAll('[data-dm-id]').length, 38);
+  assert.strictEqual(ids().length, 38);
   assert.strictEqual(dmq('[data-dm-where="front"]').getAttribute('aria-pressed'), 'true');
   assert.strictEqual(dmq('[data-dm-id="RAL_7016"]').getAttribute('aria-pressed'), 'true');
-  // context menu on a RAL card (in Белые и чёрные) applies to carcass only
+  // a card's menu: the carcass only
   dmq('[data-dm-ral="9"]').click();
   dmq('[data-dm-id="RAL_9003"]').dispatch('contextmenu', { clientX: 1, clientY: 1 });
   p.document.getElementById('ctx').querySelector('[data-where="carcass"]').click();
   assert.strictEqual(dm.hidden, true);
   assert.match(sub(), /корпус — Сигнальный белый RAL 9003; фасады — Антрацитово-серый RAL 7016;/);
-  // persisted via saveDef & works even without EGGER_CATALOG
-  kq('#k-saveDef').click();
-  p = runPage(PAGES.app, { storage, parentWin: { appView: 'kitchen', EGGER_CATALOG: undefined } }); p.tick();
-  const kp2 = p.document.querySelector('[data-panel="kitchen"]');
-  assert.match(kp2.querySelector('#kSub').textContent, /корпус — Сигнальный белый RAL 9003; фасады — Антрацитово-серый RAL 7016;/);
-  assert.strictEqual(kp2.querySelector('[data-catalog="ral"]').disabled, false, 'палитра RAL работает и без каталога EGGER');
-  kp2.querySelector('[data-catalog="ral"]').click();
-  assert.strictEqual(p.document.getElementById('decorModal').hidden, false);
+});
+
+check('кухня: цвет RAL сохраняется настройками по умолчанию; без каталога EGGER палитра работает', () => {
+  const storage = new Map();
+  const a = ralPage({ storage });
+  a.pick('carcass', 'RAL_9003'); a.pick('front', 'RAL_7016');
+  a.kq('#k-saveDef').click();
+  const { kq, dm, sub } = ralPage({ storage, parentWin: { EGGER_CATALOG: undefined } });
+  assert.match(sub(), /корпус — Сигнальный белый RAL 9003; фасады — Антрацитово-серый RAL 7016;/);
+  assert.strictEqual(kq('[data-catalog="egger"]').disabled, true);
+  assert.strictEqual(kq('[data-catalog="ral"]').disabled, false, 'палитра RAL работает и без каталога EGGER');
+  kq('[data-catalog="ral"]').click();
+  assert.strictEqual(dm.hidden, false);
 });
 
 check('кухня: цвет RAL — только на корпус и фасады: ни в окне палитры, ни в меню его карточек нет столешницы и фартука', () => {
-  const p = runPage(PAGES.app, { parentWin: { appView: 'kitchen' } }); p.tick();
-  const kq = (s) => p.document.querySelector('[data-panel="kitchen"]').querySelector(s);
-  const dm = p.document.getElementById('decorModal'), ctx = p.document.getElementById('ctx');
+  const { p, kq, dm } = ralPage(), ctx = p.document.getElementById('ctx');
   const wheres = () => dm.querySelectorAll('[data-dm-where]').map((b) => b.dataset.dmWhere);
   const menu = (el) => { el.dispatch('contextmenu', { clientX: 1, clientY: 1 }); return ctx.querySelectorAll('[data-where]').filter((b) => !b.hidden).map((b) => b.dataset.where); };
   kq('[data-catalog="egger"]').click();

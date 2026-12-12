@@ -365,3 +365,19 @@ check('кухня: палитра RAL Classic (216 цветов) — 9 груп�
   kp2.querySelector('[data-catalog="ral"]').click();
   assert.strictEqual(p.document.getElementById('decorModal').hidden, false);
 });
+
+check('кухня: цвет RAL — только на корпус и фасады: ни в окне палитры, ни в меню его карточек нет столешницы и фартука', () => {
+  const p = runPage(PAGES.app, { parentWin: { appView: 'kitchen' } }); p.tick();
+  const kq = (s) => p.document.querySelector('[data-panel="kitchen"]').querySelector(s);
+  const dm = p.document.getElementById('decorModal'), ctx = p.document.getElementById('ctx');
+  const wheres = () => dm.querySelectorAll('[data-dm-where]').map((b) => b.dataset.dmWhere);
+  const menu = (el) => { el.dispatch('contextmenu', { clientX: 1, clientY: 1 }); return ctx.querySelectorAll('[data-where]').filter((b) => !b.hidden).map((b) => b.dataset.where); };
+  kq('[data-catalog="egger"]').click();
+  assert.deepStrictEqual(wheres(), ['both', 'carcass', 'front', 'top', 'apron'], 'каталог EGGER — на все группы');
+  dm.querySelector('#dmClose').click();
+  kq('[data-catalog="ral"]').click();
+  assert.deepStrictEqual(wheres(), ['both', 'carcass', 'front'], 'палитра RAL — без столешницы и фартука');
+  assert.deepStrictEqual(menu(dm.querySelector('[data-dm-id="RAL_7016"]')), ['carcass', 'front'], 'меню карточки RAL');
+  ctx.querySelector('[data-where="front"]').click();
+  assert.deepStrictEqual(menu(kq('[data-recent-id="RAL_7016"]')), ['carcass', 'front'], 'меню недавней карточки RAL');
+});

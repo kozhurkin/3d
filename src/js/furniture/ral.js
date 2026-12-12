@@ -86,6 +86,8 @@ const RAL_CLASSIC=[
   .sort((a,b)=>RAL_GROUP_RANK[a.group]-RAL_GROUP_RANK[b.group]||a.num.localeCompare(b.num));
 const RAL_BY_ID=Object.fromEntries(RAL_CLASSIC.map(c=>[c.id,c]));
 const RAL_BY_NUM=Object.fromEntries(RAL_CLASSIC.map(c=>[c.num,c]));
+// the part groups a RAL colour goes to: painted MDF is for the carcass and the fronts, not a worktop or an apron
+const RAL_WHERE=['carcass','front'];
 // a RAL Classic finish (painted MDF/enamel): type 'uni', matte roughness, code & label for cut list and Bazis export
 function ralFinishOf(id){
   const c=RAL_BY_ID[id]||RAL_BY_NUM[id];if(!c)return null;

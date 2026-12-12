@@ -186,6 +186,7 @@ function roomKit(id,cfg){
   // finLast — the one picked last
   let finLink=false,finLast='front';
   const oneOf=w=>w==='carcass'||w==='front';
+  const ralGroups=groups.filter(g=>RAL_WHERE.includes(g));   // a RAL colour's groups: its catalog and its recent swatch's menu
   const activeRecentKeys=()=>{
     const a=[];
     groups.filter(shown).forEach(g=>{const k=recentKeyOfFinish(finOf(FIN,g));if(k&&!a.includes(k))a.push(k);});
@@ -196,7 +197,8 @@ function roomKit(id,cfg){
     if(finLink&&oneOf(where))where='both';   // a tied row: the catalog starts on both
     const keyOf=kind==='ral'?ralIdOfFinish:eggerDecorIdOfFinish;
     const idOf=new Map(groups.map(g=>[finOf(FIN,g),keyOf(finOf(FIN,g))]));
-    openDecorModal({kind,cat:cat||(kind==='ral'?'all':'wood'),where,groups,keepIds:activeRecentKeys(),finTags:ids=>tags(f=>ids.includes(idOf.get(f))),onPick:setFinish});
+    openDecorModal({kind,cat:cat||(kind==='ral'?'all':'wood'),where,groups:kind==='ral'?ralGroups:groups,keepIds:activeRecentKeys(),
+      finTags:ids=>tags(f=>ids.includes(idOf.get(f))),onPick:setFinish});
   };
   const words=groups.map(g=>FIN_WORD[g]);
   const pickTitle=`Клик — весь шкаф. Правая кнопка или долгое нажатие — только ${words.slice(0,-1).join(', ')} или ${words[words.length-1]}`;
@@ -237,7 +239,7 @@ function roomKit(id,cfg){
       recentWrap.querySelectorAll('[data-recent-id]').forEach(b=>{
         const k=b.dataset.recentId;
         b.title=pickTitle;
-        bindPick(b,()=>recentFinishOf(k),(f,w)=>{pushRecentDecor(k,activeRecentKeys());setFinish(f,w);},groups);
+        bindPick(b,()=>recentFinishOf(k),(f,w)=>{pushRecentDecor(k,activeRecentKeys());setFinish(f,w);},isRalKey(k)?ralGroups:groups);
       });
     }
     recentWrap.querySelectorAll('[data-recent-id]').forEach(b=>{

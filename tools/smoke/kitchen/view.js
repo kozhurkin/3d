@@ -302,8 +302,9 @@ check('кухня: палитра RAL Classic (216 цветов) — 9 груп�
     const nums = new Set(RAL_CLASSIC.map((c) => c.num));
     const badHex = RAL_CLASSIC.filter((c) => !/^#[0-9A-F]{6}$/.test(c.hex));
     const byG = RAL_GROUPS.map(([g]) => RAL_CLASSIC.filter((c) => c.group === g).length);
-    return [RAL_CLASSIC.length, nums.size, badHex.length, byG.length, byG.reduce((a, b) => a + b, 0)];
-  }), [216, 216, 0, 9, 216]);
+    const noYo = RAL_CLASSIC.filter((c) => /желт|черн|зелен|темно|шелк/i.test(c.name)).map((c) => c.name);   // names with «ё», as the groups
+    return [RAL_CLASSIC.length, nums.size, badHex.length, byG.length, byG.reduce((a, b) => a + b, 0), noYo];
+  }), [216, 216, 0, 9, 216, []]);
   // EGGER search also finds boards by their color.ral code
   kq('[data-catalog="egger"]').click();
   dmq('[data-dm-cat="uni"]').click();

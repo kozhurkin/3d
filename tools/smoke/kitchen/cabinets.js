@@ -18,7 +18,7 @@ check('кухня: шкафы и техника собираются, панел
   // the panel: sizes, the wall and ceiling from the plan, finishes in the subtitle, what is left free
   assert.strictEqual(kq('[data-p-out="B1"]').textContent, '450 мм');
   assert.strictEqual(kq('#k-W').textContent, '2200 мм'); assert.strictEqual(kq('#k-H').textContent, '2600 мм');
-  assert.match(kq('#kSub').textContent, /корпус — Белый Премиум W1000 ST9; фасады — Кашемир серый U702 ST9; столешница — Дуб Каселла натуральный H1385 ST40/);
+  assert.match(kq('#kSub').textContent, /корпус — Белый Премиум W1000 ST9; фасады — Миндаль бежевый U211 ST9; столешница — Дуб Каселла натуральный H1385 ST40/);
   assert.match(kq('#k-gapBase').textContent, /справа свободно 100 мм/);
   assert.strictEqual(kq('#k-runOver').hidden, true);
   // a wider sink cabinet: the fridge niche stays, the run is longer than the wall and the panel says so

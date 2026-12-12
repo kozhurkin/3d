@@ -92,7 +92,7 @@ function fromModel(w){P.W=kW;P.H=A.H;P.L=A.kL;P.Rx=A.hallW-A.kOver+kW;P.WinS=A.w
 
 /* ---------- finishes and materials ---------- */
 // finish per part group: wood decor or plain colour; at first — basic decors (basicFinOf, furniture/ui.js): white carcass, beige fronts, natural wood worktop
-const FIN={carcass:basicFinOf('W1000 ST9'),front:basicFinOf('U702 ST9'),top:basicFinOf('H1385 ST40'),apron:null};
+const FIN={carcass:basicFinOf('W1000 ST9'),front:basicFinOf('U211 ST9'),top:basicFinOf('H1385 ST40'),apron:null};
 const mats=makeMats();
 applyMaterials(mats,FIN,P.Ec);
 

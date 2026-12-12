@@ -232,15 +232,15 @@ check('санузел: выбранный цвет остаётся после �
   bq('[data-catalog="egger"]').click();
   const dm = p.document.getElementById('decorModal');
   dm.querySelector('[data-dm-cat="uni"]').click();
-  dm.querySelector('[data-dm-id="U702_ST9"]').click();
+  dm.querySelector('[data-dm-id="U211_ST9"]').click();
   const chosen = p.run(() => VS.bath.fin.front);
-  assert.strictEqual(chosen.decor, 'U702_ST9');
+  assert.strictEqual(chosen.decor, 'U211_ST9');
   // a reload: the same browser storage, the bath's carcass and fronts in the colour chosen, the panel shows it
   p = open();
   const q = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s);
   assert.deepStrictEqual(p.run(() => [VS.bath.fin.carcass, VS.bath.fin.front]), [chosen, chosen]);
   assert.ok(q('#bSub').textContent.endsWith(chosen.name), 'the room\'s line names it');
-  assert.strictEqual(q('[data-basic="U702_ST9"]').getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(q('[data-basic="U211_ST9"]').getAttribute('aria-pressed'), 'true');
   // back to the defaults: the factory finish, and it is the one kept
   q('#b-resetDef').click();
   p = open();

@@ -73,8 +73,8 @@ const BASIC_DECORS=[
   {code:'H1385 ST40',label:'Древесный натуральный',wood:'H1385'},
   {code:'H1386 ST40',label:'Древесный коричневый',wood:'H1386'},
   {code:'W1000 ST9',label:'Монотонный белый',c:'#F2F1EC',name:'Белый Премиум'},
-  {code:'U702 ST9',label:'Монотонный бежевый',c:'#C8BDAE',name:'Кашемир серый'},
-  {code:'U732 ST9',label:'Монотонный серый',c:'#7A7D80',name:'Серый асфальт'},
+  {code:'U211 ST9',label:'Монотонный бежевый',c:'#B5A394',name:'Миндаль бежевый'},
+  {code:'U960 ST9',label:'Монотонный серый',c:'#696969',name:'Оникс серый'},
 ].map(b=>Object.assign(b,{id:b.code.replace(' ','_')}));
 // a basic decor's name on its swatch: the catalog's when it is there (as on the finish rows), else its stand-in's label
 const basicName=b=>EGGER&&EGGER.decors[b.id]?EGGER.decors[b.id].name:b.label;

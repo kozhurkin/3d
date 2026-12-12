@@ -69,7 +69,7 @@ check('кухня: каталог не загрузился — базовые �
   // the defaults are basic decors: their stand-ins, known by their codes; so is a basic swatch's pick
   assert.match(sub(), /корпус — Монотонный белый; фасады — Монотонный бежевый; столешница — Древесный натуральный$/);
   assert.strictEqual(kq('[data-basic="W1000_ST9"] .tags').innerHTML, '<b>К</b>');
-  kq('[data-basic="U732_ST9"]').click();
+  kq('[data-basic="U960_ST9"]').click();
   assert.match(sub(), /мм · Монотонный серый; столешница/);
   kq('[data-basic="H1386_ST40"]').click();
   assert.match(sub(), /мм · Древесный коричневый; столешница/);
@@ -80,7 +80,7 @@ check('кухня: отделка — базовые, каталог EGGER (3 к
   const p = runPage(PAGES.app, { parentWin: { appView: 'kitchen' } }); p.tick();
   const kp = p.document.querySelector('[data-panel="kitchen"]'), kq = (s) => kp.querySelector(s), sub = () => kq('#kSub').textContent;
   assert.deepStrictEqual(kp.querySelectorAll('[data-basic]').map((b) => b.dataset.basic),
-    ['H1367_ST40', 'H1385_ST40', 'H1386_ST40', 'W1000_ST9', 'U702_ST9', 'U732_ST9'], 'базовые декоры — по коду: три древесных, три монотонных');
+    ['H1367_ST40', 'H1385_ST40', 'H1386_ST40', 'W1000_ST9', 'U211_ST9', 'U960_ST9'], 'базовые декоры — по коду: три древесных, три монотонных');
   assert.deepStrictEqual(kp.querySelectorAll('[data-catalog]').map((b) => b.dataset.catalog), ['egger', 'ral']);
   assert.ok(kq('[data-catalog="egger"] .sw-logo svg'), 'логотип EGGER на плашке');
   assert.ok(kq('[data-catalog="ral"] .sw-logo svg'), 'логотип RAL на плашке');
@@ -91,13 +91,13 @@ check('кухня: отделка — базовые, каталог EGGER (3 к
   assert.strictEqual(kq('[data-catalog="egger"]').getAttribute('aria-pressed'), null);
   assert.strictEqual(kq('[data-catalog="ral"]').getAttribute('aria-pressed'), null);
   assert.strictEqual(tags('[data-basic="W1000_ST9"]'), '<b>К</b>');
-  assert.strictEqual(tags('[data-basic="U702_ST9"]'), '<b>Ф</b>');
+  assert.strictEqual(tags('[data-basic="U211_ST9"]'), '<b>Ф</b>');
   assert.strictEqual(tags('[data-basic="H1385_ST40"]'), '<b>С</b><b>А</b>');
   assert.strictEqual(kq('[data-recent-box]').hidden, true);
   // with the catalog the defaults (basic decors) are its decors of their codes: their names; the swatches name them so
   assert.ok(['Дуб Каселла коричневый<br><small>H1386 ST40', 'Белый Премиум<br><small>W1000 ST9'].every((t) => kq('[data-palette]').innerHTML.includes(t)));
   assert.ok(!kq('[data-palette]').innerHTML.includes('Древесный'), 'no stand-in label with the catalog there');
-  assert.match(sub(), /корпус — Белый Премиум W1000 ST9; фасады — Кашемир серый U702 ST9; столешница — Дуб Каселла натуральный H1385 ST40/);
+  assert.match(sub(), /корпус — Белый Премиум W1000 ST9; фасады — Миндаль бежевый U211 ST9; столешница — Дуб Каселла натуральный H1385 ST40/);
   // open unified EGGER catalog: all 3 categories deduplicated by decor code (wood 80, uni 86, material 15 = 181)
   assert.strictEqual(kq('[data-catalog="egger"] [data-cat-sub]').textContent, '181 декор');
   const dm = p.document.getElementById('decorModal'), dmq = (s) => dm.querySelector(s);
@@ -259,7 +259,7 @@ check('кухня: фасады, деталировка, настройки по
   kq('#k-resetDef').click();
   assert.deepStrictEqual(p.run('(f=>[f.P.B1,f.P.Fr])(tt.fur())'), [450, 600]);
   assert.ok(!storage.has('apt-kitchen-v2'));
-  assert.match(kq('#kSub').textContent, /корпус — Белый Премиум W1000 ST9; фасады — Кашемир серый U702 ST9/);
+  assert.match(kq('#kSub').textContent, /корпус — Белый Премиум W1000 ST9; фасады — Миндаль бежевый U211 ST9/);
 });
 
 check('кухня: размер между полками — один на навесной шкаф, за дверцами не виден, без полок — нет', () => {

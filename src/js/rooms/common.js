@@ -314,7 +314,7 @@ function roomKit(id,cfg){
 
   /* ---------- cut list ---------- */
   const matName=m=>{if(cfg.matName){const r=cfg.matName(m);if(r)return r;}if(m==='back')return 'ХДФ 4';
-    const f=finOf(FIN,m);return `${f.ral?'МДФ эмаль':'ЛДСП'} ${m==='front'?(P.TF||16):(P.T||16)} · `+finName(f);};
+    const f=finOf(FIN,m);return `${finBoard(f)} ${m==='front'?(P.TF||16):(P.T||16)} · `+finName(f);};
   function cutList(){
     const map=new Map();
     cur.parts.forEach(p=>{

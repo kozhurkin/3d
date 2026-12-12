@@ -93,6 +93,10 @@ function ralFinishOf(id){
   const c=RAL_BY_ID[id]||RAL_BY_NUM[id];if(!c)return null;
   return {type:'uni',ral:c.num,color:c.hex,code:c.code,label:c.name,name:c.name+' '+c.code,finish:'matt'};
 }
+/* what a finish's board is: a RAL colour — painted MDF (enamel, no ABS band), any other — the board given (the cut list and the cards:
+   ЛДСП; the Bazis file: ДСП) */
+const finPainted=f=>!!(f&&f.ral);
+const finBoard=(f,board='ЛДСП')=>finPainted(f)?'МДФ эмаль':board;
 // a finish's RAL id ('RAL_7016'), '' if not a RAL Classic finish
 function ralIdOfFinish(f){
   if(!f)return '';

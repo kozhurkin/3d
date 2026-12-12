@@ -20,7 +20,7 @@ const INFO={
     url:'https://www.dns-shop.ru/product/de9f444231d3ed20/stiralno-susilnaa-masina-haier-hwd80-bp14959a-belyj/',shop:'DNS'}),
   sinkCab:()=>{const n=washNiche(),S=SINK_CAB,y0=WASH.sinkT+S.Gap,y1=Math.min(y0+S.H,A.H),cm=v=>Math.round(v/10);   // its width is the niche's
     return {title:'Зеркальный шкафчик над раковиной',lines:[`${cm(n.w)} × ${cm(S.D)} см, высота ${cm(y1-y0)} см: во всю ширину ниши.`,
-      `Корпус — ${finOf(FIN,'carcass').ral?'МДФ эмаль':'ЛДСП'} ${finName(finOf(FIN,'carcass'))}, фасады — ${finName(finOf(FIN,'front'))}; на дверях зеркало 4 мм.`,
+      `Корпус — ${finBoard(finOf(FIN,'carcass'))} ${finName(finOf(FIN,'carcass'))}, фасады — ${finName(finOf(FIN,'front'))}; на дверях зеркало 4 мм.`,
       `Две распашные двери, ${S.N} полки внутри.`,
       `Низ в ${cm(y0)} см от пола, на ${cm(S.Gap)} см выше раковины; на крыше светильник 45 см.`,
       'Нажатие открывает и закрывает двери.']};},

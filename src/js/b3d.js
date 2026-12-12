@@ -52,16 +52,16 @@ function b3dDecor(fin){
   else if(fin.code&&fin.label)return {code:fin.code,name:fin.label};
   throw new Error(`Нет кода декора для названия материала: ${finName(fin)}`);
 }
-const B3D_KIND='ДСП';   // the kind of a board in its name: the cabinets' boards are ЛДСП (RAL Classic — painted MDF/enamel)
+const B3D_KIND='ДСП';   // the kind of a ЛДСП board in its name (a RAL colour's — finBoard: МДФ эмаль)
 // a board: «H1385 ST40 16 мм ДСП Дуб Каселла натуральный», RAL: «RAL 7016 16 мм МДФ эмаль Антрацитово-серый»; HDF back — «ХДФ 4 мм»
 const b3dMat=(fin,mat,t)=>{if(mat==='back')return `ХДФ ${t} мм`;const d=b3dDecor(fin);
-  return `${d.code} ${t} мм ${fin.ral?'МДФ эмаль':B3D_KIND} ${d.name}`;};
+  return `${d.code} ${t} мм ${finBoard(fin,B3D_KIND)} ${d.name}`;};
 const b3dBandWidth=t=>({16:19,18:22})[t]||t+4;   // the band's width for a board t thick, mm
 const b3dComma=v=>String(v).replace('.',',');
 // Thick of a band in the file: as Bazis has it (its sample: «0,8х19» — 1.0, and so it must be), not the band's own
 const B3D_BAND_THICK={0.8:1};
 // a band: «H1385 ST40 19х0,8 мм КРОМКА ABS Дуб Каселла натуральный» (Sign — «0,8х19», as in Bazis's sample); painted MDF (RAL) has no ABS band
-const b3dBand=(fin,band,t)=>{if(fin.ral)return null;const w=b3dBandWidth(t),d=b3dDecor(fin);
+const b3dBand=(fin,band,t)=>{if(finPainted(fin))return null;const w=b3dBandWidth(t),d=b3dDecor(fin);
   return {mat:`${d.code} ${w}х${b3dComma(band)} мм КРОМКА ABS ${d.name}`,sign:`${b3dComma(band)}х${w}`,thick:B3D_BAND_THICK[band]??band,width:w};};
 /* how a board lies, by the axis across it (its thickness; B3D_FORMAT.md §5): x — a side, y — a horizontal, z — a frontal. q — its turn
    (bzMaker), at — Trans (mm) from its box, wh — the room axes of the contour's width and height, seg — the edge of the box each

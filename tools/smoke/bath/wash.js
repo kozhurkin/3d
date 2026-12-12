@@ -163,6 +163,10 @@ check('санузел: шкафчик над раковиной — отдель
   assert.strictEqual(ci[1], '60 × 20 см, высота 70 см: во всю ширину ниши.');
   assert.strictEqual(ci[2], 'Корпус — ЛДСП Дуб Каселла натуральный H1385 ST40, фасады — Дуб Каселла натуральный H1385 ST40; на дверях зеркало 4 мм.');
   assert.match(ci[4], /^Низ в 130 см от пола, на 30 см выше раковины/);
+  // a RAL carcass: painted MDF, not ЛДСП
+  const bq = (s) => p.document.querySelector('[data-panel="bath"]').querySelector(s), dm = p.document.getElementById('decorModal');
+  bq('[data-catalog="ral"]').click(); dm.querySelector('[data-dm-where="carcass"]').click(); dm.querySelector('[data-dm-id="RAL_9003"]').click();
+  assert.strictEqual(info(`${cab}.children[0]`)[2], 'Корпус — МДФ эмаль Сигнальный белый RAL 9003, фасады — Дуб Каселла натуральный H1385 ST40; на дверях зеркало 4 мм.');
   assert.strictEqual(p.run(() => infoOf(tt.doors(tt.item('wash', 'bath').children.slice(-1)[0], 'bath')[0].g.children.find((c) => c.userData.mirror === true)).title),
     'Зеркальный шкафчик над раковиной');
 });

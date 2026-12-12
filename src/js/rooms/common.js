@@ -197,7 +197,7 @@ function roomKit(id,cfg){
     if(finLink&&oneOf(where))where='both';   // a tied row: the catalog starts on both
     const keyOf=kind==='ral'?ralIdOfFinish:eggerDecorIdOfFinish;
     const idOf=new Map(groups.map(g=>[finOf(FIN,g),keyOf(finOf(FIN,g))]));
-    openDecorModal({kind,cat:cat||(kind==='ral'?'all':'wood'),where,groups:kind==='ral'?ralGroups:groups,keepIds:activeRecentKeys(),
+    openDecorModal({kind,cat,where,groups:kind==='ral'?ralGroups:groups,keepIds:activeRecentKeys(),
       finTags:ids=>tags(f=>ids.includes(idOf.get(f))),onPick:setFinish});
   };
   const words=groups.map(g=>FIN_WORD[g]);

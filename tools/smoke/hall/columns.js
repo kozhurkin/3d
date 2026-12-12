@@ -137,7 +137,7 @@ check('прихожая: крепёж правой колонны — шкант
   assert.deepStrictEqual(plinth().slice(0, 4).map((h) => h[1]), [13, 37, 13, 37].map((y) => FL + y));
 });
 
-check('прихожая: «Секций за дверцей» — ползунок 0…N+1, утапливает закрытые полки и крышку на TF + 2, не перекрывает дно над цоколем, вкладные петли слева', () => {
+check('прихожая: «Секций за дверцей» — ползунок 0…N+1, из плиты каркаса (T, её отделка), утапливает закрытые полки и крышку на T + 2, не перекрывает дно над цоколем, вкладные петли слева', () => {
   const storage = new Map();
   const open = () => { const p = runPage(PAGES.app, { storage, parentWin: { appView: 'hall' } }); p.tick(); return p; };
   let p = open();
@@ -156,6 +156,9 @@ check('прихожая: «Секций за дверцей» — ползуно
       shelves: shelves.map((s) => [s.x0, s.x1, s.y0, s.y1, s.z0, s.z1, s.band]),
       lid: [lid.x0, lid.x1, lid.y0, lid.y1, lid.z0, lid.z1, lid.band],
       door: door && [door.x0, door.x1, door.y0, door.y1, door.z0, door.z1, door.u, door.pivot, door.band],
+      // its board: the carcass's (its face's material — a shelf's), in the fronts' holder («Без фасадов» takes it off)
+      board: door && (() => { const m = (q) => tt.meshes(f.model, (o) => o === q)[0], dm = m(door);
+        return [door.mat, dm.material[0] === m(shelves[0]).material[2], dm.parent.userData.front === true]; })(),
       hinges, nDoors: f.doors.length, faults: [...tt.joints('hall'), ...tt.shapes('hall')], asm: tt.assembly('hall') };
   });
   // Nd = 2: top 2 shelves and top lid recessed by 18 mm (16 + 2), inset door overlays them with 2 mm gap, hinged on the left (sideB)
@@ -176,6 +179,7 @@ check('прихожая: «Секций за дверцей» — ползуно
   assert.deepStrictEqual(r.door[8], ['y0', 'y1', 'z0', 'z1'], 'door banded all round');
   assert.deepStrictEqual(r.hinges, Array(2).fill(['inset', 'Боковина правой колонны у несущей стены', r.rx + 8, r.T + 2]), 'two inset hinges on left side');
   assert.strictEqual(r.nDoors, 4, 'three mezzanine doors + right column door');
+  assert.deepStrictEqual(r.board, ['carcass', true, true], 'door of the carcass board, its finish, off with the fronts');
   assert.deepStrictEqual([r.faults, r.asm], [[], []], 'Nd=2 clean');
   // Nd = N + 1 (all 6 sections closed): all 5 shelves + lid recessed, bottom over plinth stays flush and is NOT overlaid (door starts 2 mm above it)
   set('Nd', 6);
@@ -186,11 +190,12 @@ check('прихожая: «Секций за дверцей» — ползуно
   assert.deepStrictEqual(r.door.slice(0, 6), [r.rx, r.rx + 16, r.bot[3] + 2, r.Hb - 2, r.T + 2, r.Dc - 2], 'all sections: door 2 mm above bottom, not overlaying it');
   assert.strictEqual(r.hinges.length, 4, 'full-height door: 4 inset hinges');
   assert.deepStrictEqual([r.faults, r.asm], [[], []], 'all sections clean');
-  // 18 mm fronts: recessed by 20 mm so the gap behind the door stays 2 mm
+  // 18 mm fronts: the door is still the carcass's 16, the recess still 18
   hq('[data-thick="18"][data-for="TF"]').click();
   r = read();
   assert.strictEqual(r.bot[0], r.rx, 'TF 18: bottom still flush');
-  assert.deepStrictEqual([...r.shelves.map((s) => s[0]), r.lid[0]], Array(6).fill(r.rx + 20), 'TF 18: all shelves and lid 20 mm shorter');
+  assert.deepStrictEqual([r.door[1] - r.door[0], r.board[0]], [16, 'carcass'], 'TF 18: door still 16, of the carcass board');
+  assert.deepStrictEqual([...r.shelves.map((s) => s[0]), r.lid[0]], Array(6).fill(r.rx + 18), 'TF 18: all shelves and lid still 18 mm shorter');
   assert.strictEqual(r.lid[0] - r.door[1], 2, 'TF 18: gap still 2 mm');
   assert.deepStrictEqual([r.faults, r.asm], [[], []], 'TF 18 clean');
   hq('[data-thick="16"][data-for="TF"]').click();

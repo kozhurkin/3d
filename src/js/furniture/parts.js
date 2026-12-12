@@ -111,8 +111,9 @@ function buildParts(c,mats,{prev=[],open=false}={}){
     const d=Object.assign({g,a:pd?pd.a:0,t:pd?pd.t:(open?DMAX:0),last:pd&&pd.last,max:DMAX},extra);turnDoor(d);doors.push(d);};
   c.parts.forEach(p=>{
     const cx=(p.x0+p.x1)/2*MM,cy=(p.y0+p.y1)/2*MM,cz=(p.z0+p.z1)/2*MM,mesh=partMesh(p,mats,partSeed(p));meshOf.set(p,mesh);
-    if(p.mat==='front'){
-      const holder=new THREE.Group(),key=p.name+'|'+doors.length,ax=doorAxis(p);
+    const ax=doorAxis(p);
+    if(p.mat==='front'||ax){   // the fronts, and a door of another board (the carcass's): «Без фасадов» takes them off
+      const holder=new THREE.Group(),key=p.name+'|'+doors.length;
       if(ax&&ax.kind==='slide'){
         // pull-out drawer: the front and the drawer box (inSlide) slide forward together
         mesh.position.set(cx,cy,cz);slideHolders[p.slide]=holder;

@@ -138,8 +138,8 @@ function computeParts(p){
   const conf=y=>[[T+CONF_IN,1],[Dc-CONF_IN,-1]].flatMap(([z,i])=>join('confirmat',[xb-T,y+T/2,z],{n:['x',-1],m:['z',i],f:['y',1],h:T/2},backP));
   for(let i=0;i<=p.N+1;i++){
     const y=i===p.N+1?Hb-T:FL+pl+Math.round(i*step),shelf=i>0&&i<=p.N,recess=nd>0&&i>0&&i>=doorFrom;   // (at whole mm: the gaps differ by 1 mm at most)
-    // behind the door: its shelves and the top lid stop TF + G short of the front edge (G behind it: 18 mm for 16 mm fronts); the bottom stays flush
-    const x0=recess?rx+TF+G:rx;
+    // behind the door (of the carcass's board): its shelves and the top lid stop T + G short of the front edge (18 mm); the bottom stays flush
+    const x0=recess?rx+T+G:rx;
     const q=add(i===0?'Дно правой колонны':shelf?'Полка правой колонны':'Крышка правой колонны','carcass',x0,xb-T,y,y+T,T,Dc,
       {holes:shelf?fix(y,'dowel',1,x0):[...fix(y,'dowelCam',i===0?-1:1,x0),...conf(y)]});
     if(!i)bottom=q;if(i===doorFrom)doorBot=q;
@@ -147,12 +147,13 @@ function computeParts(p){
   // the plinth's top into the bottom: a dowel and a cam fitting in the middle of its length (the pair centred), the cam behind it (unseen)
   plinth.holes.push(...join('dowelCam',[px+T/2,FL+pl,(T+Dc)/2-FITTINGS.dowelCam.of[1][1]/2],{n:['y',-1],m:['z',1],f:['x',1],h:T/2},bottom));
   /* optional inset door over the top nd sections of the right column: hinged on the left (sideB, inset hinges), G off the sides and under
-     the mezzanine (Hb - G), overlaying the lowest closed shelf down to its underside (all sections: G above the bottom, not overlaying it) */
+     the mezzanine (Hb - G), overlaying the lowest closed shelf down to its underside (all sections: G above the bottom, not overlaying it).
+     Of the carcass's board (T, its finish), not the fronts': it stands inside the column, among its shelves; opens by its pivot (doorAxis) */
   if(nd>0){
-    const fy0=doorFrom?doorBot.y0:doorBot.y1+G,fy1=Hb-G,za=T+G,zb=Dc-G,dx=rx+TF;
+    const fy0=doorFrom?doorBot.y0:doorBot.y1+G,fy1=Hb-G,za=T+G,zb=Dc-G,dx=rx+T;
     const ys=hingeHang(parts,fits,sideB,[sideB.z1,'z0'],['z',-1],['x',dx],['x',1],fy0,fy1);
-    add('Дверца правой колонны','front',rx,dx,fy0,fy1,za,zb,
-      {pivot:{x:rx,z:za,s:-1},holes:hingeCups([rx+TF/2,za],fy0,fy1,{n:['z',1],f:['x',1],h:TF/2,ys,fits})});
+    add('Дверца правой колонны','carcass',rx,dx,fy0,fy1,za,zb,
+      {pivot:{x:rx,z:za,s:-1},holes:hingeCups([rx+T/2,za],fy0,fy1,{n:['z',1],f:['x',1],h:T/2,ys,fits})});
   }
   /* top: two separate carcasses for easier installation, or one (mezzOne) — its bottom, top and rails across the whole width,
      a partition centred on the right column's left face (rx: the right door's left edge, 1 mm right of the middle of the gap

@@ -255,17 +255,18 @@ function renderDecorModal(){
     id,hex:(d.color&&d.color.hex)||'#b8b0a6',th:eggerThumbOf(id),name:d.name,code:d.code,ids:(alts||[[id]]).map(a=>a[0])
   })),eggerFinishOf);
 }
+// the modal's two kinds: its title, its row of categories, the one it opens at, the search's hint
+const DM_KINDS={
+  egger:{title:'Каталог EGGER',cats:dmEggerCats,cat:'wood',hint:'Поиск по названию, коду или RAL…'},
+  ral:{title:'Палитра RAL Classic',cats:dmRalCats,cat:'all',hint:'Поиск по коду (7016) или названию…'}
+};
 function openDecorModal({kind='egger',cat,where='both',groups,keepIds=[],finTags,onPick}){
-  if(!dmBg)return;
-  if(kind==='egger'&&!EGGER)return;
-  if(kind==='ral'&&!RAL_CLASSIC.length)return;
-  const initWhere=(where==='both'||groups.includes(where))?where:'both';
-  dmState={kind,cat:cat||(kind==='ral'?'all':'wood'),where:initWhere,query:'',groups,keepIds,finTags,onPick};
-  if(dmTitle)dmTitle.textContent=kind==='ral'?'Палитра RAL Classic':'Каталог EGGER';
-  if(dmEggerCats)dmEggerCats.hidden=kind==='ral';
-  if(dmRalCats)dmRalCats.hidden=kind!=='ral';
-  dmSearch.value='';
-  dmSearch.placeholder=kind==='ral'?'Поиск по коду (7016) или названию…':'Поиск по названию, коду или RAL…';
+  if(!dmBg||kind==='egger'&&!EGGER)return;
+  const K=DM_KINDS[kind],initWhere=(where==='both'||groups.includes(where))?where:'both';
+  dmState={kind,cat:cat||K.cat,where:initWhere,query:'',groups,keepIds,finTags,onPick};
+  dmTitle.textContent=K.title;
+  Object.values(DM_KINDS).forEach(k=>{k.cats.hidden=k!==K;});
+  dmSearch.value='';dmSearch.placeholder=K.hint;
   const seg=dmWhere.querySelector('.seg');
   const opts=['both',...groups];
   seg.innerHTML=opts.map(w=>'<button type="button" data-dm-where="'+w+'" aria-pressed="'+(w===initWhere)+'">'+(DM_WHERE_LABEL[w]||w)+'</button>').join('');

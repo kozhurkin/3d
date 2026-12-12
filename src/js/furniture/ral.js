@@ -85,12 +85,11 @@ const RAL_CLASSIC=[
 ].map(([num,hex,name,en])=>({id:'RAL_'+num,num,code:'RAL '+num,hex,name,en,group:num[0]}))
   .sort((a,b)=>RAL_GROUP_RANK[a.group]-RAL_GROUP_RANK[b.group]||a.num.localeCompare(b.num));
 const RAL_BY_ID=Object.fromEntries(RAL_CLASSIC.map(c=>[c.id,c]));
-const RAL_BY_NUM=Object.fromEntries(RAL_CLASSIC.map(c=>[c.num,c]));
 // the part groups a RAL colour goes to: painted MDF is for the carcass and the fronts, not a worktop or an apron
 const RAL_WHERE=['carcass','front'];
-// a RAL Classic finish (painted MDF/enamel): type 'uni', code & label for cut list and Bazis export
+// a RAL Classic finish of its id ('RAL_7016'; painted MDF/enamel): type 'uni', code & label for cut list and Bazis export
 function ralFinishOf(id){
-  const c=RAL_BY_ID[id]||RAL_BY_NUM[id];if(!c)return null;
+  const c=RAL_BY_ID[id];if(!c)return null;
   return {type:'uni',ral:c.num,color:c.hex,code:c.code,label:c.name,name:c.name+' '+c.code};
 }
 /* what a finish's board is: a RAL colour — painted MDF (enamel, no ABS band), any other — the board given (the cut list and the cards:
@@ -98,4 +97,4 @@ function ralFinishOf(id){
 const finPainted=f=>!!(f&&f.ral);
 const finBoard=(f,board='ЛДСП')=>finPainted(f)?'МДФ эмаль':board;
 // a finish's RAL id ('RAL_7016'), '' if not a RAL Classic finish
-const ralIdOfFinish=f=>f&&f.ral&&RAL_BY_NUM[f.ral]?'RAL_'+f.ral:'';
+const ralIdOfFinish=f=>f&&f.ral&&RAL_BY_ID['RAL_'+f.ral]?'RAL_'+f.ral:'';

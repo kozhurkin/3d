@@ -276,7 +276,7 @@ function roomKit(id,cfg){
       finLink=!finLink;if(finLink)setFinish(FIN[finLast],'both');else finChanged();
     });
     const pickAt=g=>{const f=finOf(FIN,g);
-      if(ralIdOfFinish(f))return openCatalog(g,'all','ral');
+      const rid=ralIdOfFinish(f);if(rid)return openCatalog(g,RAL_BY_ID[rid].group,'ral');   // at its colour's group, as a decor at its category
       const cid=eggerDecorIdOfFinish(f);openCatalog(g,cid&&eggerCatOf(EGGER.decors[cid])||'wood','egger');};
     fnEl.querySelectorAll('[data-fin-pick]').forEach(b=>b.addEventListener('click',()=>pickAt(b.dataset.finPick)));
     const tieEl=fnEl.querySelector('.fin-tie');if(tieEl)tieEl.addEventListener('click',()=>pickAt('front'));   // between the tied rows

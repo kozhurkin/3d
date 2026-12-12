@@ -344,14 +344,16 @@ check('кухня: палитра RAL Classic (216 цветов) — 9 груп�
   assert.strictEqual(kq('[data-recent-box]').hidden, false);
   assert.strictEqual(kq('[data-recent-id="RAL_7016"]').querySelector('.tags').innerHTML, '<b>Ф</b>');
   assert.ok(p.document.querySelector('[data-panel="hall"] [data-recent-id="RAL_7016"]'), 'RAL появляется в недавних и в прихожей');
-  // clicking .finnow row of a RAL finish reopens RAL modal («Все»), pre-targeted at that group, with active card marked
+  // clicking .finnow row of a RAL finish reopens RAL modal at its colour's group (Серые), pre-targeted at that part group, with active card marked
   kq('[data-fin-pick="front"]').click();
   assert.strictEqual(dm.hidden, false);
   assert.strictEqual(dmq('#dmTitle').textContent, 'Палитра RAL Classic');
-  assert.strictEqual(dmq('[data-dm-ral="all"]').getAttribute('aria-pressed'), 'true');
+  assert.deepStrictEqual(dm.querySelectorAll('[data-dm-ral]').filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.dataset.dmRal), ['7']);
+  assert.strictEqual(dm.querySelectorAll('[data-dm-id]').length, 38);
   assert.strictEqual(dmq('[data-dm-where="front"]').getAttribute('aria-pressed'), 'true');
   assert.strictEqual(dmq('[data-dm-id="RAL_7016"]').getAttribute('aria-pressed'), 'true');
-  // context menu on a RAL card applies to carcass only
+  // context menu on a RAL card (in Белые и чёрные) applies to carcass only
+  dmq('[data-dm-ral="9"]').click();
   dmq('[data-dm-id="RAL_9003"]').dispatch('contextmenu', { clientX: 1, clientY: 1 });
   p.document.getElementById('ctx').querySelector('[data-where="carcass"]').click();
   assert.strictEqual(dm.hidden, true);
